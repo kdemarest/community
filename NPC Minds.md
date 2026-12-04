@@ -358,7 +358,7 @@ These are mechanisms and vocabulary only. vox's content stays its own (d3).
 
 | Part | What it is | In community today |
 |---|---|---|
-| Habits | the daily schedule: which activity, where, when | the 24-character activity strings (`habit.js`); to become Skyrim-style packages with time windows |
+| Habits | the daily schedule: which activity, where, when | Skyrim-style packages with time windows, by job (`routine.js`, phase 4); goTo overrides them |
 | Behaviors | named sequences of verbs (section 14) | quest commands, partly |
 | Knowledge | facts with scopes (section 12) | none |
 | Relationships | family, household, work, friends | family and household (`createRelatedness`, `household.js`) |

@@ -17,6 +17,8 @@ type GameTime = { day: number, hour: number, minute: number };
 type QuestState = { stage: number | null, status: 'waiting' | 'running' | 'complete' | 'failed' };
 type Gender = 'male' | 'female';
 type Skill = 'unskilled' | 'skilled' | 'excellent' | 'epic';
+type Mood = { mood: number, word: 'miserable' | 'unhappy' | 'uneasy' | 'content' | 'happy' | 'cheerful', needs: { food: number, rest: number, joy: number } };
+type Doing = { activity: 'sleep' | 'rise' | 'eat' | 'work' | 'shop' | 'visit' | 'drink' | 'rest' | 'play' | 'school' | 'pray' | 'beg' | 'errand' | 'idle', at: string | null, until: number | null };
 
 interface World {
 
@@ -57,6 +59,20 @@ interface World {
      * @example w.isAlive('esbern')
      */
     isAlive(who: PersonId): boolean;
+
+    /**
+     * What a person is doing now, and where: by their daily routine (until is the hour it ends), or an errand they were sent on with goTo (until is null: until resume()). On an errand, someone breaks off to eat or sleep when a need runs low (activity eat or sleep, until null), then goes back. at is a place's id, or the person or thing they walk to; null when not yet known.
+     * Refused when: who is dead.
+     * @example w.doing('brynjolf')
+     */
+    doing(who: PersonId): Doing;
+
+    /**
+     * How a person feels: their mood (0 to 100, 50 is even) in a word, and their needs (each 0, empty, to 100, full). Thoughts move the mood; low needs bring bad ones.
+     * Refused when: who is dead.
+     * @example w.mood('brynjolf').word === 'miserable'
+     */
+    mood(who: PersonId): Mood;
 
     /**
      * A person's job, in words: "farmer", "farm hand", "priest"; a child's is "baby", "toddler" or "child".
@@ -318,3 +334,21 @@ interface Quest {
 }
 
 declare const Quest: { Data: { [id: string]: Quest } };
+
+/** A daily routine is a list of packages, as Skyrim's AI packages. For each hour, the first package that covers it and whose conditions hold wins: exceptions go on top. Every hour needs a package with no condition. */
+type Activity = 'sleep' | 'rise' | 'eat' | 'work' | 'shop' | 'visit' | 'drink' | 'rest' | 'play' | 'school' | 'pray' | 'beg';
+/** Where: a kind of place, found for each person (their home, their work, the tavern nearest home...). A town without one leaves them at home. */
+type PlaceKind = 'home' | 'work' | 'eatery' | 'tavern' | 'shop' | 'temple' | 'school' | 'entertainment' | 'kin';
+type RoutineCondition = 'restDay' | 'nightWatch';
+interface Package {
+    /** Whole hours, 0 to 24. to before from runs past midnight: from 22 to 6. */
+    from: number;
+    to: number;
+    do: Activity;
+    /** One kind, or several with weights ({ home: 2, tavern: 1 }), picked each time the package begins. Left out: the activity's own place. */
+    at?: PlaceKind | { [kind in PlaceKind]?: number };
+    /** The package counts only while the condition holds (if), or doesn't (unless). */
+    if?: RoutineCondition;
+    unless?: RoutineCondition;
+}
+declare const Routine: { Data: { [id: string]: Package[] }, forJob: { [job: string]: string } };

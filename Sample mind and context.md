@@ -75,7 +75,7 @@ This is what `node tools/mind.js brynjolf` will print in phase 5.
 
 **m16 Plans** (actor, sample, phase 10): today, run the distraction at the market. Tonight, collect from the client at the inn.
 
-**m17 Habits** (sim, real for now): his routine is the schedule string, which phase 4 replaces with packages. Today the quest's `goTo` overrides it and keeps him at the stall.
+**m17 Habits** (sim, real): his routine is "early", a farm hand's packages (up at 5, the farm 6 to 17, a drink at the brewery 18 to 20). Today the quest's `goTo` overrides it and keeps him at the stall; `w.doing('brynjolf')` says so.
 
 **m18 Behaviors** (author, sample, phase 12): "the Falmer Blood Elixir pitch", a named sequence of verbs: gather a crowd, then speak three lines.
 
@@ -122,7 +122,7 @@ Answer with: what you say, any tool calls, three short replies the player might 
 
 ### c2 Verbs (author, real) [cached: everyone], about 3,200 tokens
 
-These are the actor's 27 verbs as tool definitions, generated today by `node tools/verbs.js --tools`: has, gold, isAt, whereIs, inReach, isAlive, job, name, age, gender, skill, isOpen, quest, relation, time, help, give, pay, take, drop, goTo, resume, open, close, persuade, setStage and say. They are written so that Brynjolf never names himself, and each says when it is refused. recall() and note() come in phases 8 and 10.
+These are the actor's 28 verbs as tool definitions, generated today by `node tools/verbs.js --tools`: has, gold, isAt, whereIs, inReach, isAlive, job, name, age, gender, skill, isOpen, doing, quest, relation, time, help, give, pay, take, drop, goTo, resume, open, close, persuade, setStage and say. They are written so that Brynjolf never names himself, and each says when it is refused. recall() and note() come in phases 8 and 10.
 
 ### c3 World canon (author, sample, phase 6) [cached: everyone], about 1,500 tokens
 

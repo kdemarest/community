@@ -72,6 +72,14 @@ From then on, each phase adds its own tests to the suite.
 
 ## 4. Packages (d2)
 
+*Done, 4 Dec 2026.*
+- `routine.js`: eleven routines (trade, early, evening, guard, temple, leisure, child, little, domestic, indigent, idle), each a list of packages `{ from, to, do, at, if, unless }`, chosen by job, and for children by age. Exceptions on top: every seventh day is a rest day for most; half of each barracks' guards keep the night watch. Places are kinds (home, work, tavern, shop, kin, temple, school...), each picked once when a package begins; visiting goes to a relative's home.
+- The schedule strings, their glyphs and the location-type classes are gone from `habit.js`.
+- Checked when the module loads: every routine covers every hour with an unconditional package, and names only activities, places and conditions that exist. The shape is typed at the end of `verbs.d.ts`, so a model can write routines.
+- New verb `doing(who)`: the activity, where, and until when (or an errand, sent by goTo). 29 verbs.
+- `node tools/sim.js --check-routines`: a week in which everyone must reach every package's place in time. Eight towns of 60 pass, with the rest day and the night watch.
+
+Planned as:
 1. Routines become blocks: `{ from, to, do, at, unless }`, one set per job, with exceptions (sick, festival, night watch).
 2. The schedule strings and their glyph letters go.
 
@@ -79,6 +87,14 @@ From then on, each phase adds its own tests to the suite.
 
 ## 5. The mind's data (m1–m25)
 
+*Done, 4 Dec 2026.*
+- `mind.js`: every person has a mind (`person.mind`) of the 25 parts, each with its writers. Seven are read from the sim whenever asked, so they can't disagree with it: identity, role, mood, habits (the routine and `doing`), possessions, home, and the lineage in the backstory. The rest are stored and saved; most are empty until the phase that fills them (6, 7, 8, 10, 11, 12), and the mind says which.
+- `write(part, value, role)` refuses a fact (a part read from the sim) and any part that isn't the writer's: the actor can never change a fact.
+- Needs, thoughts and mood work now, as RimWorld's: food, rest and joy fall each hour, and the routine fills them where it happens (a meal, sleep, a drink, a visit); low needs bring thoughts (hungry, exhausted), and so do some hours (a drink after work, saw family); the mood is 50 plus the thoughts. New verb `mood(who)`; 30 verbs.
+- Saves grow from 112 KB to 152 KB (the empty parts of 49 minds, ancestors included).
+- **Needs come before errands** (Ken, 4 Dec 2026). A quest's `goTo` held Brynjolf at his stall until he starved (mood 18 by evening). Now someone on an errand breaks off when food or rest falls below 20, eats or sleeps (`doing` says so), and goes back at 80. `--follow brynjolf` shows it.
+
+Planned as:
 1. The mind's parts on Person, each tagged with who writes it: **sim** (facts), **vox** (the situation), **author** (canon and the starting mind), **actor** (subjective notes only: beliefs, thoughts, opinions, plans, memory). Facts belong to the sim; the actor can never change one.
 2. Saved and loaded with the sim (phase 1).
 

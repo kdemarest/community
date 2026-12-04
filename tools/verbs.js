@@ -155,8 +155,24 @@ function test() {
     check(`goTo: Delphine walked to the bedroom in ${minutes} game minutes, and stays`, w.isAt("delphine", "bedroomSleepingGiantInn"));
     for (let i = 0; i < 60; i++) sim.step(1000);
     check("an hour later she is still there", w.isAt("delphine", "bedroomSleepingGiantInn"));
+    check(`doing: sent by goTo, she is on an errand: ${JSON.stringify(w.doing("delphine"))}`, w.doing("delphine").activity === "errand" && w.doing("delphine").at === "bedroomSleepingGiantInn");
     w.resume("delphine");
     check("resume: back to her routine", world.find("delphine").destination === null);
+    sim.step(1000);
+    const routineDoing = w.doing("delphine");
+    check(`doing: by her routine, ${JSON.stringify(routineDoing)}`, routineDoing.activity !== "errand" && typeof routineDoing.until === "number" && typeof routineDoing.at === "string");
+    check(`doing: the player, standing, is idle: ${JSON.stringify(w.doing("player"))}`, w.doing("player").activity === "idle");
+    const mood = w.mood("delphine");
+    check(`mood: ${JSON.stringify(mood)}`, mood.mood >= 0 && mood.mood <= 100 && typeof mood.word === "string" && mood.needs.food >= 0);
+    const mind = world.find("delphine").mind;
+    let factErr = null;
+    try { mind.write("role", {}, "actor"); } catch (e) { factErr = e; }
+    check("the mind: a fact (her role) can't be written there", factErr && /read from the sim/.test(factErr.message));
+    let actorErr = null;
+    try { mind.write("traits", ["brave"], "actor"); } catch (e) { actorErr = e; }
+    check("the mind: an actor can't write the author's parts (traits)", actorErr && /can't write Traits/.test(actorErr.message));
+    mind.think("test", "a test thought", 10, 1, "actor");
+    check("the mind: an actor's thought moves the mood", w.mood("delphine").mood === Math.min(100, mood.mood + 10));
 
     // Speech
     w.say("delphine", "Welcome to the Sleeping Giant.", "player");

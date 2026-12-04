@@ -2,131 +2,14 @@ Module.add( 'habit', ()=>{
 
 let Habit = {};
 
-Habit.Glyphable = class {
-	constructor(glyph,moreFunctions) {
-		this.id = null;
-		this.glyph = glyph;
-		Object.assign( this, moreFunctions );
-	}
-}
-
-Habit.GlyphableHash = class extends HashManager {
-	add(typeId,type) {
-		type.id = typeId;
-		super.add(typeId,type);
-	}
-	getByGlyph(glyph) {
-		return this.find( a => a.glyph == glyph );
-	}
-	getById(id) {
-		console.assert( id && this.hash[id] );
-		return this.hash[id];
-	}
-};
-
-
-Habit.ActivityType = class extends Habit.Glyphable {
-	constructor(glyph,locationHash) {
-		super(glyph);
-		this.locationHash = locationHash;
-		Object.each( this.locationHash, (value,locationId) => {
-			console.assert( this.isValidLocation(locationId) );
-		});
-	}
-	isValidLocation(locationId) {
-		return Habit.LocationTypeHash.get(locationId);
-	}
-	pickLocationType() {
-		let picker = new Pick.Table().scanKeys( this.locationHash );
-		let locationId = picker.pick();
-		console.assert( locationId );
-		let locationType = Habit.LocationTypeHash.get( locationId );
-		console.assert( locationType );
-		return locationType;
-	}
-}
-
-Habit.LocationType = class extends Habit.Glyphable {
-}
-
-Habit.LocationTypeHash = new class extends Habit.GlyphableHash {
-	constructor() {
-		super();
-		this.add( 'home',	new Habit.LocationType('h', {
-			getLocation: (habit) => {
-				return habit.household.circle;
-			}
-		}));
-		this.add( 'eatery',	new Habit.LocationType('t', {
-			getLocation: (habit) => {
-				let tavern = habit.venueNearestToHome('tavern');
-				return (tavern || habit.household).circle;
-			}
-		}));
-		this.add( 'shop',	new Habit.LocationType('s', {
-			getLocation: (habit) => {
-				let picker = habit.venuePicker( venue => 
-					venue.type.isShop ? habit.nearnessToHome(venue) : 0
-				);
-				return (picker.pickAllowEmpty() || habit.household).circle;
-			}
-		}));
-		this.add( 'work',   new Habit.LocationType('w', {
-			getLocation: (habit) => {
-				return habit.venue ? habit.venue.circle : habit.household.circle;
-			}
-		}));
-		this.add( 'visit',   new Habit.LocationType('w', {
-			getLocation: (habit) => {
-				return habit.venue ? habit.venue.circle : habit.household.circle;
-			}
-		}));
-		this.add( 'entertainment',   new Habit.LocationType('w', {
-			getLocation: (habit) => {
-				let picker = habit.venuePicker( venue =>
-					venue.produces.id=='entertainment' ? habit.nearnessToHome(venue) : 0
-				);
-				return (picker.pickAllowEmpty() || habit.household).circle;
-			}
-		}));
-		this.add( 'liquor',   new Habit.LocationType('w', {
-			getLocation: (habit) => {
-				let picker = habit.venuePicker( venue =>
-					venue.type.servesLiquor ? habit.nearnessToHome(venue) : 0
-				);
-				return (picker.pickAllowEmpty() || habit.household).circle;
-			}
-		}));
-	}
-}();
-
-Habit.ActivityTypeHash = new class extends Habit.GlyphableHash {
-	constructor() {
-		super();
-		this.add( 'sleep',		new Habit.ActivityType( '.', { home:1 }) );
-		this.add( 'rest',		new Habit.ActivityType( 'r', { home:1, entertainment:1 }) );
-		this.add( 'morning',	new Habit.ActivityType( 'm', { home:1 }) );
-		this.add( 'shop',		new Habit.ActivityType( 's', { shop:1 }) );
-		this.add( 'eat',		new Habit.ActivityType( 'E', { home:1, eatery:1 }) );
-		this.add( 'work',		new Habit.ActivityType( 'w', { work:1 }) );
-		this.add( 'visit',		new Habit.ActivityType( 'v', { visit:1 }) );
-		this.add( 'drink',		new Habit.ActivityType( 'd', { liquor:1 }) );	// it shared visit's 'v' (code review, B5)
-	}
-}();
-/*
-The next thing to do is go through all the different jobTypes and give them
-sensible schedules. Farmers and fishers wake quite early and return early.
-Blue collar spends time in tavern.
-etc.
-*/
-
 Habit.Manager = class {
 	constructor(person) {
 		this.person = person;
-		//			  	  [0123456789te0123456789te]
-		this.activity	= person.jobType.activity || '......mEwwwwEswwwvEssrr.';
-		this.places = {};
-		this.destinationMemory = { hour: null, location: null };
+		// What they are doing by their routine (routine.js): the package, and the place picked for it
+		// when it began. null until their first step. --follow prints it.
+		this.doing = null;
+		// A break from an errand (goTo) to eat or sleep: { need, do, place }, or null (checkBreak).
+		this.onBreak = null;
 	}
 	get venue() {
 		return this.person.venue || this.person.household;
@@ -134,35 +17,6 @@ Habit.Manager = class {
 	get household() {
 		return this.person.household;
 	}
-	// How much a venue near home appeals: the nearer, the likelier it's picked. It was the distance
-	// from wherever the person stood, so the farthest venue was the likeliest (code review, B4).
-	nearnessToHome(venue) {
-		let home = this.household.circle;
-		let d = Distance.get(venue.circle.x-home.x,venue.circle.y-home.y) / this.unitDistance;
-		return 1/(1+d);
-	}
-	venuePicker(fn) {
-		return new Pick.Table().scanArray( this.person.community.venueList.list, fn );
-	}
-	venueNearestTo(origin,criteriaFn) {
-		let closestDist2 = 9999*9999;
-		let closestVenue = null;
-		this.person.community.venueList.traverse( venue => {
-			if( criteriaFn(venue) ) {
-				let dist2 = Distance.squared(venue.circle.x-origin.x,venue.circle.y-origin.y);
-				if( dist2 < closestDist2 ) {
-					closestDist2 = dist2;
-					closestVenue = venue;
-				}
-			}
-		});
-		return closestVenue;
-	}
-
-	venueNearestToHome(venueTypeId) {
-		return this.venueNearestTo( this.household.circle, venue=>venue.type.id==venueTypeId );
-	}
-
 	get x() {
 		return this.person.circle.x;
 	}
@@ -209,29 +63,52 @@ Habit.Manager = class {
 		return this.person.community.clock;
 	}
 
-	locationAt(hour) {
-		if( this.destinationMemory.hour !== hour ) {
-			let activityGlyph	= this.activity.substring(hour,hour+1);
-			console.assert( activityGlyph, 'Habit: no activity at hour '+hour+' for '+this.person.id );
-			let activityType	= Habit.ActivityTypeHash.getByGlyph(activityGlyph); 
-			console.assert( activityType, 'Habit: no activity has the glyph '+activityGlyph );
-			let locationType	= activityType.pickLocationType();
-			console.assert( locationType );
-
-			this.destinationMemory.hour = hour;
-			this.destinationMemory.location = locationType.getLocation(this);
+	// The package they follow 15 minutes from now (so they set off in time), and its place, picked
+	// once when the package begins.
+	follow() {
+		let ahead = this.clock.aheadMinutes(15);
+		let now = Routine.at( this.person, ahead.day, ahead.hour );
+		let d = this.doing;
+		if( !d || d.routineId !== now.routineId || d.index !== now.index || d.startDay !== now.startDay ) {
+			this.doing = {
+				routineId: now.routineId,
+				index: now.index,
+				startDay: now.startDay,
+				pkg: now.pkg,
+				place: Routine.placeFor( this.person, now.pkg )
+			};
 		}
+		return this.doing;
+	}
 
-		return this.destinationMemory.location;
+	// Needs come before errands (Ken, 4 Dec 2026): someone a quest or a mind sent somewhere with goTo
+	// breaks off when a need runs low, to eat or to sleep, and goes back once it is well filled. On
+	// their routine they need no break: it has meals and sleep in it.
+	checkBreak() {
+		let person = this.person;
+		if( !person.destination || person.noHabits ) {
+			this.onBreak = null;
+			return;
+		}
+		let needs = person.mind.needs;
+		if( this.onBreak ) {
+			if( needs[this.onBreak.need] < Habit.breakHash[this.onBreak.need].until ) return;
+			this.onBreak = null;
+		}
+		for( let need in Habit.breakHash ) {
+			let b = Habit.breakHash[need];
+			if( needs[need] < b.below ) {
+				this.onBreak = { need: need, do: b.do, place: Routine.placeFor( person, { do: b.do } ) };
+				return;
+			}
+		}
 	}
 
 	get destination() {
 		if( this.person.destination ) {
-			return this.person.destination;
+			return this.onBreak ? this.onBreak.place.circle : this.person.destination;
 		}
-		// give 15 minutes to get to your next location.
-		let hour = this.clock.aheadMinutes(15).hour;
-		return this.locationAt(hour);
+		return this.follow().place.circle;
 	}
 
 	get atDestination() {
@@ -244,6 +121,7 @@ Habit.Manager = class {
 		// reach (a topic may hand things over, and that needs reach: verbs.js, inReach).
 		let talk = this.person.world.talk;
 		if( talk && (talk.person === this.person.id || this.person === this.person.world.player) ) return;
+		this.checkBreak();
 		if( this.person.noHabits ) {
 			// The player has no routine: they stand where they are, or walk where they goTo.
 			if( !this.person.destination ) return;
@@ -266,6 +144,12 @@ Habit.Manager = class {
 			return;
 		}
 	}
+};
+
+// When a need breaks an errand (below), and when the break ends (until), and what they do.
+Habit.breakHash = {
+	food: { below: 20, until: 80, do: 'eat' },
+	rest: { below: 20, until: 80, do: 'sleep' }
 };
 
 return {

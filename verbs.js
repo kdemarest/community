@@ -233,7 +233,11 @@ Verbs.returnTypeHash = {
 	GameTime: '{ day: number, hour: number, minute: number }',
 	QuestState: '{ stage: number | null, status: \'waiting\' | \'running\' | \'complete\' | \'failed\' }',
 	Gender: '\'male\' | \'female\'',
-	Skill: '\'unskilled\' | \'skilled\' | \'excellent\' | \'epic\''
+	Skill: '\'unskilled\' | \'skilled\' | \'excellent\' | \'epic\'',
+	Mood: '{ mood: number, word: \'miserable\' | \'unhappy\' | \'uneasy\' | \'content\' | \'happy\' | \'cheerful\', needs: { food: number, rest: number, joy: number } }',
+	// The activities are routine.js's (it checks this list against its own), plus errand (sent by goTo)
+	// and idle (the player, standing).
+	Doing: '{ activity: \'sleep\' | \'rise\' | \'eat\' | \'work\' | \'shop\' | \'visit\' | \'drink\' | \'rest\' | \'play\' | \'school\' | \'pray\' | \'beg\' | \'errand\' | \'idle\', at: string | null, until: number | null }'
 };
 
 // ---- The verbs -------------------------------------------------------------------------------
@@ -304,6 +308,43 @@ Verbs.hash = {
 		callers: ['sim','author','actor'],
 		example: 'w.isAlive(\'esbern\')',
 		run: (world,a) => a.who.isAlive
+	},
+	doing: {
+		kind: 'query',
+		summary: 'What a person is doing now, and where: by their daily routine (until is the hour it ends), or an errand they were sent on with goTo (until is null: until resume()). On an errand, someone breaks off to eat or sleep when a need runs low (activity eat or sleep, until null), then goes back. at is a place\'s id, or the person or thing they walk to; null when not yet known.',
+		args: [ { id: 'who', type: 'person' } ],
+		returns: { ts: 'Doing' },
+		callers: ['sim','author','actor'],
+		refuses: [ 'who is dead' ],
+		example: 'w.doing(\'brynjolf\')',
+		check: (world,a) => alive(a.who,'do anything'),
+		run: (world,a) => {
+			let p = a.who;
+			if( p.destination && p.habit.onBreak ) return { activity: p.habit.onBreak.do, at: p.habit.onBreak.place.id, until: null };	// a break from the errand
+			if( p.destination ) return { activity: 'errand', at: p.destination.id, until: null };
+			if( p.noHabits ) {
+				let place = placeOf(world,p);
+				return { activity: 'idle', at: place ? place.id : null, until: null };
+			}
+			let d = p.habit.doing;	// null before their first step
+			if( !d ) {
+				let clock = world.community.clock;
+				let now = Routine.at( p, clock.day, clock.hour );
+				return { activity: now.pkg.do, at: null, until: now.pkg.to };
+			}
+			return { activity: d.pkg.do, at: d.place.id, until: d.pkg.to };
+		}
+	},
+	mood: {
+		kind: 'query',
+		summary: 'How a person feels: their mood (0 to 100, 50 is even) in a word, and their needs (each 0, empty, to 100, full). Thoughts move the mood; low needs bring bad ones.',
+		args: [ { id: 'who', type: 'person' } ],
+		returns: { ts: 'Mood' },
+		callers: ['sim','author','actor'],
+		refuses: [ 'who is dead' ],
+		example: 'w.mood(\'brynjolf\').word === \'miserable\'',
+		check: (world,a) => alive(a.who,'feel anything'),
+		run: (world,a) => ({ mood: a.who.mind.mood, word: a.who.mind.moodWord, needs: Object.assign( {}, a.who.mind.needs ) })
 	},
 	job: {
 		kind: 'query',
@@ -793,6 +834,7 @@ Verbs.declarations = function(role) {
 	push( '}', '' );
 	if( role !== 'actor' ) push( 'declare const w: World;', '' );
 	if( role === 'author' ) push( Quest.typeText.trim(), '' );	// the author writes quests (quest.js)
+	if( role === 'author' ) push( Routine.typeText().trim(), '' );	// and routines (routine.js)
 	return lines.join('\n');
 };
 

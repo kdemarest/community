@@ -28,6 +28,7 @@ class Person {
 		this.stats		= new Stats();
 		this.circle		= null;
 		this.habit		= new Habit.Manager(this);
+		this.mind		= new MindData(this);	// the m-list (mind.js)
 
 		this.inventory  = new ListManager([]);
 		this.gold		= culture.purseFor(jobType);	// coins carried (the verbs pay and gold)
@@ -309,6 +310,7 @@ class Person {
 	}
 	tick(dt) {
 		this.habit.tick(dt);
+		this.mind.tick();
 	}
 }
 
