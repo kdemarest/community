@@ -31,6 +31,8 @@ class World {
 		this.community = null;
 		this.player = null;
 		this.verbLog = [];	// every action and refusal through the verbs (verbs.js)
+		this.questList = [];	// each quest's run: where it stands (quest.js)
+		this.talk = null;		// the player's conversation, while one is open (quest.js)
 	}
 	// The verbs as the sim calls them; verbsFor(caller) as an author or an actor does (verbs.js).
 	get verbs() {
@@ -39,7 +41,6 @@ class World {
 	verbsFor(caller) {
 		return new VerbHandle(this,caller);
 	}
-	static get saveTransient() { return ['scriptManager']; }	// rebuilt from the quest data on load (Sim.load)
 	get personList() {
 		return this.community.personList;
 	}
@@ -74,7 +75,7 @@ class Item {
 		this.id = id;
 		this.circle = circle;	// where it lies; while someone carries it, it is where they are
 		this.holder = null;		// the person carrying it (verbs.js: give, take, drop)
-		this.state = 'open';
+		this.isOpen = null;		// a door, chest or the like: true or false; null for things that don't open
 	}
 }
 
@@ -95,7 +96,9 @@ function placeQuestTestCast(world) {
 	function within(id,venue) {
 		let d = venue.circle;
 		let pos = {x:0,y:0};
-		[pos.x,pos.y] = Distance.clockPick(d.x,d.y,d.radius);
+		// Halfway out from the middle, so all of it (0.3 of the place's size around that) is inside: on
+		// the edge, as it was, the place's middle lay just outside, and whereIs said "outdoors".
+		[pos.x,pos.y] = Distance.clockPick(d.x,d.y,d.radius*0.5);
 		return new Circle( id, pos.x, pos.y, d.radius*0.3 )
 	}
 
@@ -119,9 +122,13 @@ function placeQuestTestCast(world) {
 
 	let delphinesRoom = makeSite( 'delphinesRoom', delphine.venue );
 	makeSite( 'bedroomSleepingGiantInn', delphine.venue );
-	makeItem( 'hornOfJurgen', brandShei.venue );
-	makeItem( 'delphinesRoomDoor', delphinesRoom );
-	makeItem( 'delphineWardrobe', delphinesRoom );
+	// Delphine got to the horn first (A Blade in the Dark): it starts in her hands. Made where it lay,
+	// at Brand-Shei's, so the random numbers, and the town, stay as they were.
+	let horn = makeItem( 'hornOfJurgen', brandShei.venue );
+	delphine.inventory.add( horn );
+	horn.holder = delphine;
+	makeItem( 'delphinesRoomDoor', delphinesRoom ).isOpen = true;
+	makeItem( 'delphineWardrobe', delphinesRoom ).isOpen = false;
 	makeSite( 'bladesHiddenRoom', delphinesRoom );
 
 	makeSite( 'brynjolfStall', madesi.venue );
@@ -130,9 +137,8 @@ function placeQuestTestCast(world) {
 	makeItem( 'madesiRing', mStall );
 }
 
-// One running simulation: the clock, the world, its community, the player, and the scripts.
+// One running simulation: the clock, the world, its community, the player, and the quests.
 class Sim {
-	static get saveTransient() { return ['scriptManager']; }
 	// seed: the same seed makes the same town and the same days (Plan.md, phase 1).
 	constructor({ population, clockRate, seed }) {
 		console.assert( population > 0, 'Sim needs a population' );
@@ -160,34 +166,17 @@ class Sim {
 		this.player = this.makePlayer();
 		world.player = this.player;
 
-		this.makeScriptManager();
-	}
-
-	makeScriptManager() {
-		Object.assignIds( Quest.Data );
-		Object.assignIds( Journal.Data );
-		let scriptManager = new Script.Manager();
-		scriptManager.setObserver(this.player);
-		scriptManager.addDefinitionHash( Quest.Data );
-		scriptManager.validateDefinitions(new Script.Validator(this.world,scriptManager));
-		this.world.scriptManager = scriptManager;
-		this.scriptManager = scriptManager;
-
-		// The quest runtime never ran (code review, A1) and is being rewritten (NPC Minds.md, d1).
-		// Until then quests are validated but not run, and the sim says so rather than freezing.
-		this.questsRun = false;
-		console.warn( 'Quests are validated but not run: the quest runtime is being rewritten (NPC Minds.md, d1).' );
+		Quest.setup(world);	// checks every quest, and readies a run for each (quest.js)
 	}
 
 	// The whole sim as JSON text, and back (save.js). Watchers listen again after a load.
 	save() {
-		console.assert( !this.questsRun, 'Sim.save: running quests can\'t be saved until the quest runtime is rewritten (NPC Minds.md, d1)' );
 		return Save.write(this);
 	}
 	static load(text) {
 		let sim = Save.read(text);
 		console.assert( sim instanceof Sim, 'Sim.load: the save\'s root is not a Sim' );
-		sim.makeScriptManager();
+		Quest.afterLoad(sim.world);
 		return sim;
 	}
 
@@ -199,9 +188,8 @@ class Sim {
 			id: 'player',
 			circle: new Circle('player',0,0,community.personRadius),
 			journal: new Journal(),
-			noHabits: true,
-			dialog: null,
-			scriptManager: null
+			noHabits: true,	// the player stands still, until they goTo somewhere (habit.js)
+			dialog: null
 		});
 		let lodging = new Household();
 		lodging.add(player);
@@ -214,10 +202,8 @@ class Sim {
 	step(dt) {
 		console.assert( Number.isFinite(dt) && dt >= 0, 'Sim.step needs a time in milliseconds' );
 		this.clock.tick(dt);
-		if( this.questsRun ) {
-			this.scriptManager.eventTick(dt);
-		}
 		this.world.community.tick(dt);
+		Quest.update(this.world);
 	}
 }
 

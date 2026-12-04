@@ -164,6 +164,24 @@ Save.write = function(root) {
 	});
 };
 
+// The names with a setter (or a getter alone, which assignment can't pass) anywhere on an object's
+// prototype chain: made once per prototype.
+let settersByProto = new Map();
+function settersOf(obj) {
+	let proto = Object.getPrototypeOf(obj);
+	if( !settersByProto.has(proto) ) {
+		let names = new Set();
+		for( let p = proto ; p ; p = Object.getPrototypeOf(p) ) {
+			for( let key of Object.getOwnPropertyNames(p) ) {
+				let desc = Object.getOwnPropertyDescriptor(p,key);
+				if( desc.set || desc.get || desc.writable === false ) names.add(key);
+			}
+		}
+		settersByProto.set(proto,names);
+	}
+	return settersByProto.get(proto);
+}
+
 Save.read = function(text) {
 	let data = JSON.parse(text);
 	if( data.format !== FORMAT ) throw new Error( 'Save.read: not a community save (format '+data.format+')' );
@@ -179,30 +197,37 @@ Save.read = function(text) {
 		return Object.create(ctor.prototype);
 	});
 
-	let decode = (value,where) => {
+	// where is a function making the place's name, called only for an error: a save has ~100,000
+	// values, and building each name took most of a load's time (Ken: toolchain speed).
+	let decode = (value,whereFn) => {
+		let where = () => whereFn();
 		if( value === null || typeof value !== 'object' ) return value;
 		if( value.r !== undefined ) {
-			console.assert( objects[value.r] !== undefined, 'Save.read: '+where+' refers to object '+value.r+', which isn\'t in the save' );
+			if( objects[value.r] === undefined ) throw new Error( 'Save.read: '+where()+' refers to object '+value.r+', which isn\'t in the save' );
 			return objects[value.r];
 		}
 		if( value.s !== undefined ) {
-			if( !(value.s in cat.staticByPath) ) throw new Error( 'Save.read: '+where+' is the static data '+value.s+', which no longer exists' );
+			if( !(value.s in cat.staticByPath) ) throw new Error( 'Save.read: '+where()+' is the static data '+value.s+', which no longer exists' );
 			return cat.staticByPath[value.s];
 		}
 		if( value.u ) return undefined;
 		if( value.n !== undefined ) return Number(value.n);
-		throw new Error( 'Save.read: '+where+' holds a value Save didn\'t write: '+JSON.stringify(value) );
+		throw new Error( 'Save.read: '+where()+' holds a value Save didn\'t write: '+JSON.stringify(value) );
 	};
 
 	data.objects.forEach( (entry,i) => {
 		let obj = objects[i];
 		if( entry.a ) {
-			entry.a.forEach( (v,k) => obj.push( decode(v,'object '+i+'['+k+']') ) );
+			entry.a.forEach( (v,k) => obj.push( decode(v,() => 'object '+i+'['+k+']') ) );
 			return;
 		}
+		let setters = settersOf(obj);
 		for( let key in entry.f ) {
-			// defineProperty, not assignment: assignment would run a class's setter of the same name.
-			Object.defineProperty( obj, key, { value: decode(entry.f[key],'object '+i+'.'+key), writable: true, enumerable: true, configurable: true } );
+			let value = decode(entry.f[key],() => 'object '+i+'.'+key);
+			// Assignment would run a class's setter of the same name (or set __proto__): defineProperty then.
+			// It is several times slower, so only where it's needed (Ken: toolchain speed).
+			if( setters.has(key) || key === '__proto__' ) Object.defineProperty( obj, key, { value: value, writable: true, enumerable: true, configurable: true } );
+			else obj[key] = value;
 		}
 	});
 	objects.forEach( obj => {
@@ -221,6 +246,13 @@ for( let moduleId in Module.list ) {
 	}
 }
 catalogMade = makeCatalog();
+
+// Static data added after the modules loaded (a quest file tools/quests.js loads, Quest.Data.<id> = ...)
+// joins the catalog here. Only before any sim is built: a walk later would take the sim, which the
+// page's singletons point into, for static data.
+Save.recatalog = function() {
+	catalogMade = makeCatalog();
+};
 
 return {
 	Save: Save

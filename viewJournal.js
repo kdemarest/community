@@ -16,11 +16,11 @@ View.Journal = class extends View.Showable {
 			]).convenient();
 		
 			let s = '<div><b>Journal</b></div>';
+			let esc = String.escapeHtml;
 			journal.traverse( entry => {
-				s += (entry.status||'open')+' '+anchor(entry,entry.text)+'<br/>';
-				Object.each( entry.stageHash, stage => {
-					s += (stage.done ? '# ' : '')+stage.text+'<br/>';
-				});
+				s += (entry.status||'open')+' '+anchor(entry,esc(entry.text))+'<br/>';
+				entry.logList.forEach( text => s += '<i>'+esc(text)+'</i><br/>' );
+				entry.objectiveList.forEach( o => s += (o.done ? '# ' : '')+esc(o.text)+'<br/>' );
 			});
 			finish(s);
 			guiMessage( 'viewShow', this.divId );

@@ -36,7 +36,8 @@ class VerbRefused extends Error {
 
 Verbs.callerRoleList = ['sim','author','actor'];
 
-// Who is calling: { role:'sim' }, { role:'author' }, or { role:'actor', person:<PersonId> }.
+// Who is calling: { role:'sim' }, { role:'author' }, or { role:'actor', person:<PersonId> }. A quest's
+// functions call as { role:'author', quest:<QuestId> }, so the record says which quest acted.
 function assertCaller(caller) {
 	console.assert( caller && Verbs.callerRoleList.includes(caller.role), 'Verbs: a caller is { role: '+Verbs.callerRoleList.join('|')+' }, not '+JSON.stringify(caller) );
 	console.assert( caller.role !== 'actor' || typeof caller.person === 'string', 'Verbs: an actor caller names its person: { role:\'actor\', person:<id> }' );
@@ -62,6 +63,33 @@ function isWithin(entity,place) {
 	let c = place.circle;
 	console.assert( c, 'Verbs: the place '+place.id+' has no circle' );
 	return Distance.within( at.x-c.x, at.y-c.y, c.radius );
+}
+// Within reach: close enough to hand something over, open it, or talk. Two are within reach when one
+// place holds both and is no bigger than a building (a site, a home, a venue up to BUILDING_UNITS
+// units across: every place but the lake), or when they stand within one unit of each other (outdoors,
+// or in a big place). A unit is the town's unit circle, a small home's size.
+const BUILDING_UNITS = 2.5;
+function inReach(world,a,b) {
+	let unit = world.community.unitCircle.radius;
+	let pa = positionOf(a);
+	let pb = positionOf(b);
+	if( Distance.within( pa.x-pb.x, pa.y-pb.y, unit ) ) return true;
+	let most = BUILDING_UNITS*unit;
+	// Plain loops that stop at the first shared place: the automatic playthrough asks this thousands of times.
+	for( let list of [world.siteList.list, world.householdList.list, world.venueList.list] ) {
+		for( let place of list ) {
+			let c = place.circle;
+			if( c && c.radius <= most && Distance.within( pa.x-c.x, pa.y-c.y, c.radius ) && Distance.within( pb.x-c.x, pb.y-c.y, c.radius ) ) return true;
+		}
+	}
+	return false;
+}
+Verbs.inReach = inReach;	// for the quest runtime: talking needs reach too
+// The refusal when b is out of a's reach, saying where each is; null when within reach.
+function reach(world,a,b) {
+	if( inReach(world,a,b) ) return null;
+	let where = e => { let p = placeOf(world,e); return p ? 'at '+p.id : 'outdoors'; };
+	return b.id+' is out of '+a.id+'\'s reach ('+a.id+' is '+where(a)+', '+b.id+' '+where(b)+'): go to them first';
 }
 // The smallest place around the entity (a site in a venue before the venue), or null when outside.
 function placeOf(world,entity) {
@@ -122,6 +150,18 @@ Verbs.typeHash = {
 			return e ? ok(e) : no( 'no person or thing has the id "'+v+'"' );
 		}
 	},
+	// Where someone can walk: a place, a person (followed as they move), or a thing (where it lies, or
+	// its holder, followed).
+	destination: {
+		ts: 'PlaceId | PersonId | ThingId',
+		doc: 'Where to walk: a place\'s id, or a person\'s or a thing\'s id, to walk to them.',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'where to go is an id (a string), not '+JSON.stringify(v) );
+			let e = placeById(world,v) || personById(world,v) || world.itemList.find( item => item.id === v );
+			return e ? ok(e) : no( 'no place, person or thing has the id "'+v+'"' );
+		}
+	},
 	amount: {
 		ts: 'number',
 		doc: 'A whole number of gold coins, 1 or more.',
@@ -134,6 +174,51 @@ Verbs.typeHash = {
 		schema: { type: 'string', minLength: 1, maxLength: 1000 },
 		resolve: (world,v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 1000 ? ok(v) : no( 'text is a string of 1 to 1000 characters' )
 	},
+	// A thing, or one a quest makes (its makes lists it) that isn't made yet: has() asks about either,
+	// so a quest can wait for the player to hold what it will make. Anything else is refused, typos too.
+	thingOrMade: {
+		ts: 'ThingId',
+		doc: 'A thing\'s id, or the id of one a quest makes (listed in its makes) and hasn\'t made yet.',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'a thing is named by its id (a string), not '+JSON.stringify(v) );
+			let t = world.itemList.find( item => item.id === v );
+			if( t ) return ok(t);
+			let maker = Object.keys(Quest.Data).find( id => (Quest.Data[id].makes || []).includes(v) );
+			return maker ? ok({ notYetMade: v, maker: maker }) : no( 'no thing has the id "'+v+'", and no quest makes it (a quest lists what it makes in makes)' );
+		}
+	},
+	newThing: {
+		ts: 'ThingId',
+		doc: 'An id no thing has yet: letters and digits, starting with a letter.',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' || !/^[A-Za-z][A-Za-z0-9]*$/.test(v) ) return no( 'a new thing\'s id is letters and digits, starting with a letter, not '+JSON.stringify(v) );
+			return world.find(v) ? no( 'something already has the id "'+v+'"' ) : ok(v);
+		}
+	},
+	quest: {
+		ts: 'QuestId',
+		doc: 'A quest\'s id, such as "aBladeInTheDark".',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'a quest is named by its id (a string), not '+JSON.stringify(v) );
+			let run = world.questList.find( r => r.id === v );
+			return run ? ok(run) : no( 'no quest has the id "'+v+'"' );
+		}
+	},
+	stage: {
+		ts: 'number',
+		doc: 'A quest stage\'s number.',
+		schema: { type: 'integer', minimum: 0 },
+		resolve: (world,v) => Number.isInteger(v) && v >= 0 ? ok(v) : no( 'a stage is a whole number, 0 or more, not '+JSON.stringify(v) )
+	},
+	difficulty: {
+		ts: 'number',
+		doc: 'How hard, from 0 (sure to work) to 100 (can\'t work).',
+		schema: { type: 'integer', minimum: 0, maximum: 100 },
+		resolve: (world,v) => Number.isInteger(v) && v >= 0 && v <= 100 ? ok(v) : no( 'a difficulty is a whole number from 0 to 100, not '+JSON.stringify(v) )
+	},
 	topic: {
 		ts: 'string',
 		doc: 'A help topic: a verb\'s name, or one of the topics help() lists.',
@@ -145,13 +230,17 @@ Verbs.typeHash = {
 // Types the verbs return, as the typed file spells them.
 Verbs.returnTypeHash = {
 	Relation: '\'self\' | \'spouse\' | \'mother\' | \'father\' | \'child\' | \'twin\' | \'sibling\' | \'household\' | \'coworker\'',
-	GameTime: '{ day: number, hour: number, minute: number }'
+	GameTime: '{ day: number, hour: number, minute: number }',
+	QuestState: '{ stage: number | null, status: \'waiting\' | \'running\' | \'complete\' | \'failed\' }',
+	Gender: '\'male\' | \'female\'',
+	Skill: '\'unskilled\' | \'skilled\' | \'excellent\' | \'epic\''
 };
 
 // ---- The verbs -------------------------------------------------------------------------------
 // id: { kind, summary, args: [{ id, type, doc, optional }], returns: { ts, doc } (queries),
-//       callers, actorAs (the argument an actor fills with itself), refuses (the checks, in words,
-//       for the typed file), example, check(world,a,caller) -> a refusal or null, run(world,a,caller) }
+//       callers, actorAs (the argument an actor fills with itself; false when none is), refuses (the
+//       checks, in words, for the typed file), example, check(world,a,caller) -> a refusal or null, run(world,a,caller),
+//       rolls (an action that rolls the dice returns what it rolled, which is recorded with it) }
 
 let alive = (p,what) => p.isAlive ? null : p.id+' is dead'+(what ? ', and can\'t '+what : '');
 
@@ -161,12 +250,12 @@ Verbs.hash = {
 
 	has: {
 		kind: 'query',
-		summary: 'Whether a person carries a thing.',
-		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' } ],
+		summary: 'Whether a person carries a thing. A thing a quest makes (its makes) and hasn\'t made yet is carried by no one.',
+		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thingOrMade' } ],
 		returns: { ts: 'boolean' },
 		callers: ['sim','author','actor'],
 		example: 'w.has(\'player\', \'hornOfJurgen\')',
-		run: (world,a) => a.thing.holder === a.who
+		run: (world,a) => !a.thing.notYetMade && a.thing.holder === a.who
 	},
 	gold: {
 		kind: 'query',
@@ -198,6 +287,15 @@ Verbs.hash = {
 			return place ? place.id : null;
 		}
 	},
+	inReach: {
+		kind: 'query',
+		summary: 'Whether two are close enough to hand something over, open it, or talk: in one place no bigger than a building, or a step apart. Giving, paying, taking, opening, closing, persuading and talking all need it.',
+		args: [ { id: 'who', type: 'located' }, { id: 'other', type: 'located' } ],
+		returns: { ts: 'boolean' },
+		callers: ['sim','author','actor'],
+		example: 'w.inReach(\'player\', \'delphine\')',
+		run: (world,a) => inReach(world,a.who,a.other)
+	},
 	isAlive: {
 		kind: 'query',
 		summary: 'Whether a person is alive.',
@@ -209,12 +307,70 @@ Verbs.hash = {
 	},
 	job: {
 		kind: 'query',
-		summary: 'A person\'s job, such as "farmer", "priest" or "child".',
+		summary: 'A person\'s job, in words: "farmer", "farm hand", "priest"; a child\'s is "baby", "toddler" or "child".',
 		args: [ { id: 'who', type: 'person' } ],
 		returns: { ts: 'string' },
 		callers: ['sim','author','actor'],
-		example: 'w.job(\'delphine\') === \'bartender\'',
-		run: (world,a) => a.who.jobType.id
+		example: 'w.job(\'delphine\') === \'farm hand\'',
+		run: (world,a) => a.who.text.job
+	},
+	name: {
+		kind: 'query',
+		summary: 'A person\'s full name, as people say it: "Delphine Waller".',
+		args: [ { id: 'who', type: 'person' } ],
+		returns: { ts: 'string' },
+		callers: ['sim','author','actor'],
+		example: 'w.name(\'delphine\')',
+		run: (world,a) => String.capitalize(a.who.text.nameFull)
+	},
+	age: {
+		kind: 'query',
+		summary: 'A person\'s age in years.',
+		args: [ { id: 'who', type: 'person' } ],
+		returns: { ts: 'number' },
+		callers: ['sim','author','actor'],
+		example: 'w.age(\'delphine\') >= 18',
+		run: (world,a) => a.who.age
+	},
+	gender: {
+		kind: 'query',
+		summary: 'A person\'s gender.',
+		args: [ { id: 'who', type: 'person' } ],
+		returns: { ts: 'Gender' },
+		callers: ['sim','author','actor'],
+		example: 'w.gender(\'delphine\') === \'female\'',
+		run: (world,a) => a.who.text.gender
+	},
+	skill: {
+		kind: 'query',
+		summary: 'How good a person is at their job.',
+		args: [ { id: 'who', type: 'person' } ],
+		returns: { ts: 'Skill' },
+		callers: ['sim','author','actor'],
+		refuses: [ 'who is a child, or has no trade' ],
+		example: 'w.skill(\'madesi\') === \'excellent\'',
+		check: (world,a) => a.who.isMinor || !a.who.jobType || a.who.jobType.isChild ? a.who.id+' has no trade' : null,
+		run: (world,a) => a.who.text.skillLevel
+	},
+	isOpen: {
+		kind: 'query',
+		summary: 'Whether a door, chest or the like is open.',
+		args: [ { id: 'thing', type: 'thing' } ],
+		returns: { ts: 'boolean' },
+		callers: ['sim','author','actor'],
+		refuses: [ 'the thing doesn\'t open' ],
+		example: 'w.isOpen(\'delphinesRoomDoor\')',
+		check: (world,a) => a.thing.isOpen === null ? a.thing.id+' doesn\'t open or close' : null,
+		run: (world,a) => a.thing.isOpen
+	},
+	quest: {
+		kind: 'query',
+		summary: 'Where a quest stands: its stage (null until it starts) and whether it is waiting to start, running, complete or failed.',
+		args: [ { id: 'quest', type: 'quest' } ],
+		returns: { ts: 'QuestState' },
+		callers: ['sim','author','actor'],
+		example: 'w.quest(\'aChanceArrangement\').status === \'complete\'',
+		run: (world,a) => ({ stage: a.quest.stage, status: a.quest.status })
 	},
 	relation: {
 		kind: 'query',
@@ -270,11 +426,12 @@ Verbs.hash = {
 		args: [ { id: 'from', type: 'person' }, { id: 'to', type: 'person' }, { id: 'thing', type: 'thing' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'from',
-		refuses: [ 'either is dead', 'from and to are the same person', 'from doesn\'t carry the thing' ],
+		refuses: [ 'either is dead', 'from and to are the same person', 'from doesn\'t carry the thing', 'to is out of from\'s reach (inReach)' ],
 		example: 'w.give(\'delphine\', \'player\', \'hornOfJurgen\')',
 		check: (world,a) => alive(a.from,'give') || alive(a.to,'take anything') ||
 			(a.from === a.to ? a.from.id+' already has it' : null) ||
-			(a.thing.holder !== a.from ? a.from.id+' doesn\'t carry '+a.thing.id+(a.thing.holder ? ' ('+a.thing.holder.id+' does)' : '') : null),
+			(a.thing.holder !== a.from ? a.from.id+' doesn\'t carry '+a.thing.id+(a.thing.holder ? ' ('+a.thing.holder.id+' does)' : '') : null) ||
+			reach(world,a.from,a.to),
 		run: (world,a) => {
 			a.from.inventory.remove( t => t === a.thing );
 			a.to.inventory.add( a.thing );
@@ -287,11 +444,12 @@ Verbs.hash = {
 		args: [ { id: 'from', type: 'person' }, { id: 'to', type: 'person' }, { id: 'amount', type: 'amount' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'from',
-		refuses: [ 'either is dead', 'from and to are the same person', 'from has fewer coins than the amount' ],
+		refuses: [ 'either is dead', 'from and to are the same person', 'from has fewer coins than the amount', 'to is out of from\'s reach (inReach)' ],
 		example: 'w.pay(\'player\', \'delphine\', 10)',
 		check: (world,a) => alive(a.from,'pay') || alive(a.to,'be paid') ||
 			(a.from === a.to ? 'paying oneself does nothing' : null) ||
-			(a.from.gold < a.amount ? a.from.id+' has '+a.from.gold+' gold, not '+a.amount : null),
+			(a.from.gold < a.amount ? a.from.id+' has '+a.from.gold+' gold, not '+a.amount : null) ||
+			reach(world,a.from,a.to),
 		run: (world,a) => {
 			a.from.gold -= a.amount;
 			a.to.gold += a.amount;
@@ -303,10 +461,11 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
-		refuses: [ 'who is dead', 'someone carries the thing (to get it from them, they give it)' ],
+		refuses: [ 'who is dead', 'someone carries the thing (to get it from them, they give it)', 'the thing is out of reach (inReach)' ],
 		example: 'w.take(\'player\', \'madesiRing\')',
 		check: (world,a) => alive(a.who,'take anything') ||
-			(a.thing.holder ? a.thing.holder.id+' carries '+a.thing.id+': only they can give it' : null),
+			(a.thing.holder ? a.thing.holder.id+' carries '+a.thing.id+': only they can give it' : null) ||
+			reach(world,a.who,a.thing),
 		run: (world,a) => {
 			a.who.inventory.add( a.thing );
 			a.thing.holder = a.who;
@@ -331,15 +490,19 @@ Verbs.hash = {
 	},
 	goTo: {
 		kind: 'action',
-		summary: 'Walk to a place and stay there, instead of the daily routine, until resume().',
-		args: [ { id: 'who', type: 'person' }, { id: 'place', type: 'place' } ],
+		summary: 'Walk to a place, a person or a thing, and stay there, instead of the daily routine, until resume(). A person is followed as they walk; so is a carried thing\'s holder.',
+		args: [ { id: 'who', type: 'person' }, { id: 'to', type: 'destination' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
-		refuses: [ 'who is dead', 'who is the player (the player moves themselves)' ],
+		refuses: [ 'who is dead', 'who is the player, and the caller isn\'t (the player moves themselves)', 'to is who', 'to is dead' ],
 		example: 'w.goTo(\'delphine\', \'bedroomSleepingGiantInn\')',
-		check: (world,a) => alive(a.who,'walk') || (a.who === world.player ? 'the player moves themselves' : null),
+		check: (world,a,caller) => alive(a.who,'walk') ||
+			(a.who === world.player && !(caller.role === 'actor' && caller.person === world.player.id) ? 'the player moves themselves' : null) ||
+			(a.to === a.who ? a.who.id+' is already with themselves' : null) ||
+			(a.to.isAlive === false ? a.to.id+' is dead; go to where they lie by place' : null),
 		run: (world,a) => {
-			a.who.destination = a.place.circle;
+			// The same circle object as the person's, or the holder's: so the walk follows them.
+			a.who.destination = a.to.holder ? a.to.holder.circle : a.to.circle;
 		}
 	},
 	resume: {
@@ -353,6 +516,81 @@ Verbs.hash = {
 		check: (world,a) => alive(a.who) || (a.who.destination ? null : a.who.id+' is already following their routine'),
 		run: (world,a) => {
 			a.who.destination = null;
+		}
+	},
+	open: {
+		kind: 'action',
+		summary: 'Open a door, chest or the like.',
+		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'the thing doesn\'t open', 'it is open already', 'the thing is out of reach (inReach)' ],
+		example: 'w.open(\'player\', \'delphinesRoomDoor\')',
+		check: (world,a) => alive(a.who,'open anything') ||
+			(a.thing.isOpen === null ? a.thing.id+' doesn\'t open or close' : a.thing.isOpen ? a.thing.id+' is open already' : null) ||
+			reach(world,a.who,a.thing),
+		run: (world,a) => {
+			a.thing.isOpen = true;
+		}
+	},
+	close: {
+		kind: 'action',
+		summary: 'Close a door, chest or the like.',
+		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'the thing doesn\'t close', 'it is closed already', 'the thing is out of reach (inReach)' ],
+		example: 'w.close(\'player\', \'delphinesRoomDoor\')',
+		check: (world,a) => alive(a.who,'close anything') ||
+			(a.thing.isOpen === null ? a.thing.id+' doesn\'t open or close' : !a.thing.isOpen ? a.thing.id+' is closed already' : null) ||
+			reach(world,a.who,a.thing),
+		run: (world,a) => {
+			a.thing.isOpen = false;
+		}
+	},
+	persuade: {
+		kind: 'action',
+		summary: 'Try to talk someone round: the sim rolls, and returns whether it worked. Until people have traits and skills (Plan.md, phase 5), it works (100 - difficulty) times in 100.',
+		args: [ { id: 'who', type: 'person' }, { id: 'target', type: 'person' }, { id: 'difficulty', type: 'difficulty' } ],
+		returns: { ts: 'boolean' },
+		rolls: true,
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'either is dead', 'who and target are the same person', 'target is out of who\'s reach (inReach)' ],
+		example: 'w.persuade(\'player\', \'brynjolf\', 50)',
+		check: (world,a) => alive(a.who,'persuade anyone') || alive(a.target,'be persuaded') ||
+			(a.who === a.target ? 'persuading oneself does nothing' : null) ||
+			reach(world,a.who,a.target),
+		run: (world,a) => Math.rng()*100 >= a.difficulty
+	},
+	make: {
+		kind: 'action',
+		summary: 'Make a new thing, carried by someone: what a quest needs that the world doesn\'t have.',
+		args: [ { id: 'thing', type: 'newThing' }, { id: 'holder', type: 'person' } ],
+		callers: ['sim','author'],
+		refuses: [ 'something already has the id', 'the holder is dead', 'a quest makes a thing its makes doesn\'t list' ],
+		example: 'w.make(\'cinnamon\', \'Dawson.child.Q\')',
+		check: (world,a,caller) => alive(a.holder,'carry it') ||
+			(caller.quest && !(Quest.Data[caller.quest].makes || []).includes(a.thing) ? 'quest '+caller.quest+' makes "'+a.thing+'" without listing it: add makes: [\''+a.thing+'\'] to the quest' : null),
+		run: (world,a) => {
+			let at = a.holder.circle;
+			let item = new Item( a.thing, new Circle( a.thing, at.x, at.y, at.radius ) );
+			world.itemList.push( item );
+			a.holder.inventory.add( item );
+			item.holder = a.holder;
+		}
+	},
+	setStage: {
+		kind: 'action',
+		summary: 'Move a quest on to a stage. Stages stick: a quest never goes back.',
+		args: [ { id: 'quest', type: 'quest' }, { id: 'stage', type: 'stage' } ],
+		callers: ['sim','author','actor'],
+		actorAs: false,	// no argument is the actor: the check reads the caller (setBy)
+		refuses: [ 'the quest isn\'t running', 'it has no such stage', 'it is at or past that stage', 'the stage\'s when doesn\'t hold', 'an actor sets only the stages that list one of its aliases in setBy' ],
+		example: 'w.setStage(\'aBladeInTheDark\', 10)',
+		check: (world,a,caller) => Quest.canSetStage(world,a.quest,a.stage,caller),
+		run: (world,a,caller) => {
+			Quest.setStage(world,a.quest,a.stage,caller);
 		}
 	},
 	say: {
@@ -382,10 +620,10 @@ Object.entries(Verbs.hash).forEach( ([id,verb]) => {
 		console.assert( typeof arg.id === 'string' && Verbs.typeHash[arg.type], where+': argument '+JSON.stringify(arg)+' needs an id and a type from Verbs.typeHash' );
 	});
 	console.assert( verb.kind !== 'query' || verb.returns, where+': a query says what it returns' );
-	console.assert( verb.kind !== 'action' || !verb.returns, where+': an action returns nothing (it is recorded instead)' );
+	console.assert( verb.kind !== 'action' || !verb.returns === !verb.rolls, where+': an action returns nothing (it is recorded instead), unless it rolls: then it returns the roll' );
 	console.assert( Array.isArray(verb.callers) && verb.callers.every( r => Verbs.callerRoleList.includes(r) ), where+': callers come from '+Verbs.callerRoleList.join(', ') );
 	console.assert( !verb.actorAs || verb.args.find( arg => arg.id === verb.actorAs && arg.type === 'person' ), where+': actorAs names a person argument' );
-	console.assert( !verb.callers.includes('actor') || verb.kind === 'query' || verb.actorAs, where+': an action an actor may call says which argument is the actor (actorAs)' );
+	console.assert( !verb.callers.includes('actor') || verb.kind === 'query' || verb.actorAs !== undefined, where+': an action an actor may call says which argument is the actor (actorAs), or false when none is and its check looks at the caller' );
 	console.assert( !verb.check || typeof verb.check === 'function', where+': check is a function' );
 	console.assert( !verb.check || Array.isArray(verb.refuses), where+': a verb with a check lists what it refuses, in words (refuses)' );
 	console.assert( typeof verb.run === 'function', where+' needs run' );
@@ -399,10 +637,12 @@ function argsFor(verb,role) {
 	return role === 'actor' && verb.actorAs ? verb.args.filter( arg => arg.id !== verb.actorAs ) : verb.args;
 }
 
-function record(world,caller,verbId,args,refused) {
+function record(world,caller,verbId,args,refused,result) {
 	let clock = world.community.clock;
-	let entry = { time: clock.time, by: caller.role === 'actor' ? caller.person : caller.role, verb: verbId, args: args && typeof args === 'object' ? Object.assign( Array.isArray(args) ? [] : {}, args ) : args };
+	let by = caller.role === 'actor' ? caller.person : caller.quest ? 'quest:'+caller.quest : caller.role;
+	let entry = { time: clock.time, by: by, verb: verbId, args: args && typeof args === 'object' ? Object.assign( Array.isArray(args) ? [] : {}, args ) : args };
 	if( refused ) entry.refused = refused;
+	if( result !== undefined ) entry.result = result;
 	world.verbLog.push(entry);
 }
 
@@ -454,8 +694,8 @@ Verbs.call = function(world,verbId,args,caller) {
 	}
 	let value = p.verb.run(world,p.a,caller);
 	if( isAction ) {
-		console.assert( value === undefined, 'Verbs: the action '+verbId+' returned a value; actions return nothing' );
-		record(world,caller,verbId,args);
+		console.assert( (value === undefined) === !p.verb.rolls, 'Verbs: the action '+verbId+(p.verb.rolls ? ' rolls, and must return the roll' : ' returned a value; actions return nothing') );
+		record(world,caller,verbId,args,null,value);
 	}
 	return { ok: true, value: value };
 };
@@ -467,15 +707,20 @@ Verbs.can = function(world,verbId,args,caller) {
 
 // The JS handle: each verb a method taking its arguments in order (an actor's without itself).
 // world.verbs is the sim's; world.verbsFor(caller) anyone's.
+// queriesOnly: a handle for conditions (a quest's when and if), which may ask but not act.
 class VerbHandle {
-	constructor(world,caller) {
+	constructor(world,caller,queriesOnly=false) {
 		assertCaller(caller);
 		this.world = world;
 		this.caller = caller;
+		this.queriesOnly = queriesOnly;
 	}
 }
 Object.values(Verbs.hash).forEach( verb => {
 	VerbHandle.prototype[verb.id] = function(...values) {
+		if( this.queriesOnly && verb.kind === 'action' ) {
+			throw new Error( verb.id+' is an action, and a condition only asks (has, isAt, quest...): act in a do instead' );
+		}
 		let names = argsFor(verb,this.caller.role);
 		if( values.length > names.length ) {
 			throw new VerbRefused( verb.id, verb.id+' takes '+names.length+' arguments ('+names.map( arg => arg.id ).join(', ')+'), not '+values.length );
@@ -507,6 +752,16 @@ function exampleFor(verb,role) {
 	return example.replace( /\(\s*'[^']*'\s*,?\s*/, '(' );
 }
 
+// The id types (PersonId...), each once: the first type that spells it says what it is.
+function idTypes() {
+	let seen = {};
+	return Object.values(Verbs.typeHash).filter( t => {
+		if( !/Id/.test(t.ts) || t.ts.includes('|') || seen[t.ts] ) return false;
+		seen[t.ts] = true;
+		return true;
+	});
+}
+
 // verbs.d.ts for one kind of caller: what the models read.
 Verbs.declarations = function(role) {
 	console.assert( Verbs.callerRoleList.includes(role), 'Verbs.declarations: role is one of '+Verbs.callerRoleList.join(', ') );
@@ -521,10 +776,7 @@ Verbs.declarations = function(role) {
 			: '// Call them on the world handle w: w.give(\'delphine\', \'player\', \'hornOfJurgen\'). A refused call throws\n// VerbRefused with the reason, and changes nothing.',
 		''
 	);
-	Object.entries(Verbs.typeHash).forEach( ([,t]) => {
-		if( !/Id/.test(t.ts) || t.ts.includes('|') ) return;
-		push( '/** '+t.doc+' */', 'type '+t.ts+' = string;' );
-	});
+	idTypes().forEach( t => push( '/** '+t.doc+' */', 'type '+t.ts+' = string;' ) );
 	Object.entries(Verbs.returnTypeHash).forEach( ([name,ts]) => push( 'type '+name+' = '+ts+';' ) );
 	push( '', 'interface World {' );
 	['query','action'].forEach( kind => {
@@ -540,6 +792,7 @@ Verbs.declarations = function(role) {
 	});
 	push( '}', '' );
 	if( role !== 'actor' ) push( 'declare const w: World;', '' );
+	if( role === 'author' ) push( Quest.typeText.trim(), '' );	// the author writes quests (quest.js)
 	return lines.join('\n');
 };
 

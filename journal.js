@@ -1,62 +1,59 @@
 Module.add( 'journal', ()=>{
 
+// The player's journal: one entry per quest the player knows of, written by the quest runtime
+// (quest.js) as stages are reached. An entry has the quest's title, its log lines (kept), its
+// objectives (the current one open, earlier ones done), the thing the map marks, and its status.
 class Journal extends HashManager {
 	constructor() {
 		super();
 	}
 	add(id,text) {
-		let entry = this.get(id) || super.add(id,{
-			text: text,
-			status: '',
-			mark: null,
-			stageHash: {},
-			isSelected: true
+		console.assert( !this.get(id), 'Journal.add: '+id+' has an entry already' );
+		super.add(id,{
+			text:			text,
+			status:			'',
+			mark:			null,
+			logList:		[],
+			objectiveList:	[],
+			isSelected:		true
 		});
+		return this.get(id);
+	}
+	entry(id) {
+		let entry = this.get(id);
+		console.assert( entry, 'Journal: no entry '+id );
 		return entry;
 	}
-	stageTraverse(id,fn) {
-		return Object.each( this.get(id).stageHash, fn );
+	remove(id) {
+		delete this.hash[id];	// a repeatable quest begins again with a clean entry (quest.js)
 	}
-	stageAdd(id,stageId,text) {
-		let stageHash = this.get(id).stageHash;
-		if( stageHash[stageId] ) {
-			return;
-		}
-		stageHash[stageId] = {
-			id:		stageId,
-			text:	text,
-			done:	false
-		}
-		return stageHash[stageId];
+	log(id,text) {
+		this.entry(id).logList.push(text);
 	}
-	stageExists(id,stageId) {
-		return this.get(id) && this.get(id).stageHash[stageId]
+	objective(id,stage,text) {
+		this.entry(id).objectiveList.push({ stage: stage, text: text, done: false });
 	}
-	stageSetDone(id,stageId,isDone) {
-		let stageHash = this.get(id).stageHash;
-		if( stageHash ) {
-			stageHash[stageId].done = isDone;
-		}
+	objectivesDone(id) {
+		this.entry(id).objectiveList.forEach( o => o.done = true );
+	}
+	// The open objective's text, or null.
+	objectiveText(id) {
+		let entry = this.get(id);
+		let open = entry ? entry.objectiveList.find( o => !o.done ) : null;
+		return open ? open.text : null;
 	}
 	mark(id,entity) {
-		this.get(id).mark = entity;
+		console.assert( entity && entity.circle, 'Journal.mark: '+id+' marks something with no place' );
+		this.entry(id).mark = entity;
 	}
 	setStatus(id,status) {
-		console.assert( !this.get(id).status );
-		this.get(id).status = status;
-	}
-	setFailed(id) {
-		this.setStatus(id,'failed');
-	}
-	setComplete(id) {
-		this.setStatus(id,'complete');
+		console.assert( !this.entry(id).status, 'Journal.setStatus: '+id+' is '+this.entry(id).status+' already' );
+		this.entry(id).status = status;
 	}
 	isComplete(id) {
 		return this.get(id) && this.get(id).status == 'complete';
 	}
 }
-
-Journal.Data = {};
 
 return {
 	Journal: Journal

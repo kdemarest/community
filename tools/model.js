@@ -11,10 +11,10 @@ const ROOT = path.resolve(__dirname, "..");
 const MODEL = [
     "utilModule.js", "utilDebug.js", "utilities.js", "utilClone.js", "utilPick.js",
     "time.js", "clock.js",
-    "dataNames.js", "dataCulture.js", "dataAspect.js", "journal.js", "quest.js", "dialog.js",
+    "dataNames.js", "dataCulture.js", "dataAspect.js", "journal.js",
     "cLayout.js", "cBuilder.js",
     "stats.js", "person.js", "habit.js", "venue.js", "household.js", "aspect.js", "community.js",
-    "world.js", "verbs.js", "save.js"
+    "world.js", "verbs.js", "quest.js", "questData.js", "dialog.js", "save.js"
 ];
 
 // debug: DebugSetup's switches (which logs print); production defaults to off.

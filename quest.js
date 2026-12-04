@@ -1,1665 +1,674 @@
 Module.add( 'quest', ()=>{
 
-//===========================================================
-//===========================================================
-/*
-
-cast: just the id's of anything - a person, an item, a site, etc.
-
-stateHash: hash of states. Always gets an implicit state called 'complete' if not exists
-<state>: array of sequential commands
-	- onEvent: <who> <conditional> <finish> <do>(see below)
-
-* onEvent specifies who it applies to, and may be
-	- types are onTick, onTalk, onInteract
-* conditionals, which can include not:1 include
-	- query: (anyId)
-		isAt (anyId)
-		isState (some state)
-		isSstage (some quest stage)
-		has (itemId)
-		lt: less than
-		gt: greater than
-	-change - just like any change statement. Will return True on success.
-* finish can be
-	- goto: <state>
-	- exit - to stop processing and exit the dialog
-	- deadend - to just stop processing but keep talking
-
-* do [ sequence of commands ]
-
-* commands include
-	- journal - alters the journal with done, start and mark
-	- pl: what the player says
-	- me: what I say
-	- if: any conditional... do: ... else: ...
-	- choice: n adds a choice to the speech's list of player choices. can combine with "if"
-	- ask: n stops adding choices and pauses execution until a choice is made
-	- pick: choose one option for an array
-	- change(anyId) - pick as target and does an operation upon them
-		- ops are gold/amount, setState/st, give/itemId, travelTo/id, talkTo/whom etc.
-	- await: [ list of conditionals ] all must be true to continue execution
-	  we can even check whether, for example, a character is actually heading for a location...
-	- goto 'state'. Clears the EVENT array for current state. (must always end a sequence)
-	- exit 'state'  Just like goto, except the leaves the dialog
-	- run 'label'. Runs the label named.
-
-EVENTS implement as a great big array. If something has a label then it get kept
-instead of getting immediately run.
-journal | state | who | onEvent | label | condition | finish | do
-
-COMMANDS also implement as a big array.
-
-Each event keeps its own state.
-
-*/
-
+// The quest runtime (NPC Minds.md, d1; Plan.md, phase 3). A quest is a JS object shaped like
+// Skyrim's: aliases (its cast, filled when it starts), numbered stages that stick, objectives for the
+// journal, and topics (what people say about it, gated by stage and condition). The quests themselves
+// are in questData.js; the shape, as the author model reads it, is Quest.typeText below, which
+// verbs.d.ts carries after the verbs.
+//
+// Stages stick (Ken: "one can satisfy a quest condition right in the middle of what a casual observer
+// might consider a pure sequence"). A stage is a fact about the world, not a place in a script: each
+// step, a running quest jumps to the highest stage above its own whose `when` holds, so anyone (the
+// sim, the player, a mind in conversation) can finish a stage at any moment. A quest never goes back.
+//
+// Every effect goes through the verbs (verbs.js): a quest's functions get w, a handle that calls as
+// { role:'author', quest:<id> }, so what a quest did is in world.verbLog under its name. Conditions
+// (when, if, start, an alias's test) get a handle that may only ask: an action there throws.
+//
+// Talk: Quest.talkStart(world,person) opens a conversation with the player, talkChoose picks one of
+// the choices offered, talkEnd leaves. Each line is said through the verb say, so it is recorded and
+// the page shows it. The dialog view (viewDialog.js) and tools/quests.js's automatic player both talk
+// through these.
 
 let Quest = {
-	Data: {},
-	hash: []
+	Data: {}	// the quests by id, in the order the greetings are tried (questData.js)
 };
 
-Journal.Data.aBladeInTheDark = {
-	rent:	{
-		bullet: "Rent the Attic Room in Riverwood",
-		detail: "Somebody got to the horn of Jurgen Windcaller before me. I need to meet them in Riverwood."
-	},
-	meet1:	{
-		bullet: "Enter the room",
-	},
-	meet2: {
-		bullet: "Meet Delphine",
-	},
-	find: {
-		bullet: "Find Esbern in Riften"
-	}
-};
+Quest.questFields	= ['title','summary','start','repeat','endless','makes','aliases','stages','topics'];
+Quest.stageFields	= ['when','do','log','objective','marker','complete','fail','setBy'];
+Quest.topicFields	= ['who','at','player','greet','goodbye','if','say','do','stage','then','next','once','end'];
+Quest.reservedList	= ['id','stage','speaker','reached','minutesSince','anyone','player'];	// names an alias can't take
+Quest.aliasKindList	= ['person','thing','place'];
+Quest.thenDepthMax	= 20;	// a topic's then leading to another's, so many deep, is a loop
+Quest.jumpMax		= 100;	// stages entered in one step, so many, is a loop
 
-Quest.Data.tavernKeeper = {
-	generator: 'delphine',
-	cast: {
-		giver:		null,
-		bedroom:	'bedroomSleepingGiantInn',
-	},
-	flag: {
-		canAfford:	{ query: 'player', key: 'gold', gte: 10 },
-		roomRented: { isTimer: true },
-	},
-	priority: 'normal',
-	stateHash: {
-		BEGIN: [
-			{ to: 'giver', event: 'talk', do: [
-				{ if: { query: 'giver', key: 'noTavern' }, do: [
-					{ exit: 0 }
-				]},
-				{ me: "Welcome to the Sleeping Giant Inn." },
-				{ pl: "I'd like to rent a room. (10 gold)" },
-				{ if: 'canAfford', do: [
-					{ change: 'player', gold: -10 },
-					{ me: "OK. Follow me." },
-					{ exit: 'lead' }
-				],
-				else: [
-					{ me: "Come back when you have more coin." },
-				]}
+let stageListCache = new WeakMap();
 
-			]}
-		],
-		lead: [
-			{ to: 'giver', event: 'talk', do: [
-				{ me: "Follow me to your room." }
-			]},
-			{ to: 'giver', event: 'tick', do: [
-				{ change: 'giver', travelTo: 'bedroom' },
-				{ await: [
-					{ query: 'giver', isAt: 'bedroom' },
-					{ query: 'player', isAt: 'bedroom' },
-				]},
-				{ me: "Here you are. Have a good night sleep." },
-				{ exit: 'rented' }
-			]}
-		],
-		rented: [
-			{ to: 'giver', event: 'talk', do: [
-				{ me: "I hope you are enjoying your room." }
-			]},
-			{ to: 'giver', event: 'tick', do: [
-				{ timer: 'roomRented', start: 50 },
-				{ await: 'roomRented' },
-				{ goto: 'BEGIN' }
-			]}
-		]
-	}
-}
-
-Quest.Data.aBladeInTheDark = {
-	generator: 'delphine',
-	cast: {
-		// Possibly the player is always in the cast...
-		giver:		null,
-		delphine:	'delphine',
-		brynjolf:	'brynjolf',
-		esbern:		'esbern',
-		bedroom:	'bedroomSleepingGiantInn',
-		delroom:	'delphinesRoom',
-		delroomDoor:'delphinesRoomDoor',
-		horn:		'hornOfJurgen',
-		wardrobe:	'delphineWardrobe',
-		bladeRoom:	'bladesHiddenRoom',
-	},
-	flag: {
-		// This can't be calculated immediately, because you might improve your
-		// stats and then return. So we calculate it on-demand, and re-use it
-		// thereafter.
-		brPersuade:	{ fn: c=>c.player.persuade(50), cache: true }
-	},
-	priority: 'quest',
-	declareHash: {
-		reveal: [
-			{ me: "Yeah. I bet I know your guy. He's hiding out in the Ratway Warrens. Paying us good coin for nobody to know about it." },
-			{ deadend: 1 }
-		]
-	},
-	stateHash: {
-		BEGIN: [
-			{ journal: 'aBladeInTheDark', start: 'rent', mark: 'delphine' },
-			{ to: 'delphine', event: 'talk', do: [
-				{ priority: 'normal' },
-				{ pl: "I'd like to rent the attic room. (10 gold)" },
-				{ change: 'player', gold: -10 },
-				{ me: "Attic room, eh? Well... we don't have an attic room, but you can have the one on the left. Make yourself at home." },
-				{ exit: 'meet1' }
-			]}
-		],
-		meet1: [
-			{ change: 'delphine', key: 'noTavern', value: 'true' },
-			{ journal: 'aBladeInTheDark', done: 'rent', start: 'meet1', mark: 'bedroom' },
-			{ to: 'delphine', event: 'tick', do: [
-				{ change: 'delphine', travelTo: 'bedroom' },
-				{ await: [
-					{ query: 'delphine', isAt: 'bedroom' },
-					{ query: 'player', isAt: 'bedroom' }
-				]},
-				{ me: "So you're the Dragonborn I've been hearing so much about." },
-				{ me: "I think you're looking for this." },
-				{ change: 'player', give: 'horn' },
-				{ me: "We need to talk. Follow me." },
-				{ exit: 'meet2' }
-			]}
-		],
-		meet2: [
-			{ journal: 'aBladeInTheDark', done: 'meet1', start: 'meet2', mark: 'delroom' },
-			{ to: 'delphine', event: 'tick', do: [
-				{ change: 'delphine', travelTo: 'delroom' },
-				{ await: [
-					{ query: 'delroom', isAt: 'delroom' },
-					{ query: 'player', isAt: 'delroom' },
-					{ query: 'delroomDoor', hasState: 'open' },
-				]},
-				{ me: "Close the door." },
-				{ exit: 0 }
-			]},
-			{ to: 'delphine', event: 'tick', do: [
-				{ await: [
-					{ query: 'delroomDoor', hasState: 'closed' }
-				]},
-				{ me: "Now we can talk." },
-				{ goto: 'meet3' }
-			]}
-		],
-		meet3: [
-			{ journal: 'aBladeInTheDark', mark: 'bladeRoom' },
-			{ change: 'wardrobe', key: 'state', value: 'open' },
-			{ change: 'delphine', travelTo: 'bladeRoom' },
-			{ to: 'delphine', event: 'tick', do: [
-				{ await: [
-					{ query: 'delphine', isAt: 'bedroom' },
-					{ query: 'player', isAt: 'bedroom' }
-				]},
-				{ me: "The greybeards seem to think you're the dragonborn. I hope they're right." },
-				{ pl: "So what now?" },
-				{ goto: 'find' }
-			]}
-		],
-		find: [
-			{ to: 'delphine', event: 'talk', do: [
-				{ onEscape: [
-					{ me: "You'll be back. If you're really Dragonborn this is your destiny." },
-				]},
-				{ if: 'talkResumed', do: [
-					{ me: "Have you found Esbern yet? Get to it!" },
-				],
-				else: [
-					{ me: "Go find Esbern." },
-				]},
-				{ exit: 0 }
-			]},
-			{ to: 'esbern', event: 'talk', do: [
-				{ me: "You found me!" },
-				{ exit: 'complete' }
-			]},
-			{ to: 'brynjolf', event: 'talk', do: [
-				{ pl: "I'm looking for this old guy hiding out in Riften." },
-				{ if: { query: 'aChanceArrangement', stage: 'complete' }, do: [
-					{ run: 'reveal' }
-				]},
-				{ me: "Expecting free information, eh? Help me deal with business first.\n"+
-					  "Besides, you look like your pockets are a little light on coin, am I right?"
-				},
-				{ choice: "Let me find him first. Dragons are bad for business. (Persuade)", do: [
-					{ if: 'brPersuade', do: [
-						{ me: "Aye, you've got a point there." },
-						{ run: 'reveal' },
-					],
-					else: [
-						{ me: "Passing on a golden opportunity is worse." },
-						{ goto: { quest: 'aChanceArrangement', state: 'getInstructions' } }
-					]}
-				]},
-				{ choice: "Hold on - I just wanted some information.", do: [
-					{ me: "And I'm busy. You help me out, and I'll help you out. That's just how it is." },
-					{ deadend: 1 },
-				]},
-				{ ask: true }
-			]},
-		],
-		complete: [
-			{ journal: 'aBladeInTheDark', complete: true },
-			{ to: 'delphine', event: 'talk', do: [
-				{ me: "Well done. I'm glad you found Esbern." },
-				{ exit: 'complete' }
-			]},
-		]
-	}
-}
-
-Journal.Data.miscellaneous = {
-	listenBrynjolf: {
-		bullet: "Listen to Brynjolf's Scheme"
-	}
-}
-
-Journal.Data.aChanceArrangement = {
-	meet:	{
-		bullet: "Meet Brynjolf During Daytime",
-	},
-	steal:	{
-		bullet: "Steal Madesi's Ring",
-	},
-	plant:	{
-		bullet: "Plant Madesi's Ring on Brand-Shei",
-	},
-	speak:	{
-		bullet: "Speak to Brynjolf"
-	}
-};
-
-
-
-Quest.Data.aChanceArrangement = {
-	generator: 'brynjolf',
-	cast: {
-		brynjolf:	'brynjolf',
-		bStall:		'brynjolfStall',
-		madesi:		'madesi',
-		mStall:		'madesiStall',
-		brandShei:	'brandShei',
-		ring:		'madesiRing',	// auto found among all items
-	},
-	flag: {
-		// these all go directly onto 'c'
-		seekingEsbern:	{ fn: c => c.quest.findEsbern.inProgress },
-		framedMadesi:	{ fn: c => c.quest.aChanceArrangement.complete },
-		persuade1:		{ fn: c => c.player.persuade(50) },
-		haveGold:		{ fn: c => c.player.gold >= 500 },
-		killedGuard:	{ fn: c => c.quest.riftenGate.killedGuard },
-		scamTime:		{ fn: c => c.time >= 8 && c.time <= 12+8 },
-		stoleRing:		{ query: 'player', has: 'ring' },
-		plantedRing:	{ query: 'brandShei', has: 'ring' },
-		atStallDaytime:	[
-			{ query: 'scamTime' },
-			{ query: 'brynjolf', isAt: 'bStall' },
-			{ query: 'player', isAt: 'bStall' },
-		],
-	},
-	declareHash: {
-		explain: [
-			{ if: { query: 'state', eq: 'getStarted' }, do: [
-				{ choice: "I'm ready. Let's get this started.", do: [
-					{ me: "Good. Wait until I start the distraction, etc..." },
-					{ exit: 'stealRing' }
-				]}
-			]},
-			{ choice: "Why are we doing this to Brand-Shei?", do: [
-				{ me: "We've been contracted..." },
-				{ deadend: 1 }
-			]},
-			{ choice: "How am I supposed to do all of this?", do: [
-				{ me: "Do you want me to hold... blah blah" },
-				{ deadend: 1 }
-			]},
-			{ ask: true }
-		],
-		speechify: [
-			{ me: 'Gather round everyone.' },
-			{ me: 'etc etc. some of you will doubt...' },
-			{ say: 'madesi', text: 'Is this another scam like last time?' }
-		]
-	},
-	stateHash: {
-		BEGIN: [
-			{ to: 'brynjolf', event: 'tick', do: [
-				{ await: 'atStallDaytime' },
-				{ change: 'brynjolf', talkTo: 'player' }
-			]},
-			{ to: 'brynjolf', event: 'talk', do: [
-				{ onEscape: [
-					{ me: "I can take a hint. You want to make some coin, come find me." },
-					{ exit: 'getInstructions' },
-				]},
-				{ if: 'haveGold', do: [
-					{ me: "Never done an honest day's work in your life for all that coin you carry..." },
-				],
-				else: [
-					{ me: "Running a little light in the pockets, lad?" }
-				]},
-				{ journal: 'miscellaneous', start: 'listenBrynjolf', mark: 'brynjolf' },
-				{ pl: "I'm sorry, what?", do: [
-					{ me: "I'm saying you've got the coin, but you didn't earn a Septim of it honestly. I can tell." },
-					{ deadend: 1 },
-				]},
-				{ choice: "How could you possibly know that?", do: [
-					{ me: "Look how you sniffed out my little scheme at the North Gate. You knew it was a shakedown and you called him on it. That's what I'm talking about." },
-					{ pl: "So the guard at the North Gate was your man?" },
-					{ me: "Aye, that he was..." },
-					{ if: 'killedGuard', do: [
-						{ me: "Killing him was impulsive, but I'll let it go." },
-					],
-					else: [
-						{ me: "I admire how you handled that." }
-					]},
-					{ pl: "You seem to be well acquainted with wealth." },
-					{ me: "Wealth is my business. Help me out and I can add to yours. Would you like a taste?" }
-				]},
-				{ choice: "My wealth is none of your business.", do: [
-					{ me: "Oh, but that's where your wrong lad. Wealth is my business. Maybe you'd like a taste?" },
-				]},
-				{ ask: true },
-				{ pl: "What do you have in mind?" },
-				{ me: "A bit of an errand. Need extra hands." },
-				{ goto: 'getInstructions' }
-			]}
-		],
-		getInstructions: [
-			{ to: 'brynjolf', event: 'talk', do: [
-				{ if: 'talkResumed', do: [
-					{ me: "Glad to see you came to your senses." },
-				]},
-				{ choice: "What do I have to do?", do: [
-					{ me: "Simple... I'm going to cause... Steal Madesi's ring and plant it on Brand-Shei." },
-				]},
-				{ choice: "No, nevermind.", do: [
-					{ me: "You're trying my patience." },
-					{ exit: 0 }
-				]},
-				{ ask: true },
-				{ choice: "Why plant the ring on Brand-Shei?", do: [
-					{ me: "There's someone that want to see him put out of business permanently. That's all you need to know." },
-					{ if: 'scamTime', do: [
-						{ me: "Now, you tell me when you're ready and we'll get started." },
-					],
-					else: [
-						{ me: "I'll be out in the market all day. Meet me then if you've still got the stomach for it." },
-					]},
-				]},
-				{ choice: "Break the law? Are you kidding?", do: [
-					{ me: "Sorry... I usually have a nose for this kind of thing. Never mind then, lad. If you change your mind, come find me." },
-					{ exit: 0 }
-				]},
-				{ ask: true },
-				{ exit: 'getStarted' },
-			]},
-		],
-		getStarted: [
-			{ journal: 'miscellaneous', done: 'listenBrynjolf' },
-			{ journal: 'aChanceArrangement', start: 'meet', mark: 'brynjolf' },
-			{ to: 'brynjolf', event: 'tick', do: [
-				{ await: 'scamTime' },
-				{ change: 'brynjolf', travelTo: 'bStall' },
-			]},
-			{ to: 'brynjolf', event: 'tick', do: [
-				{ await: 'atStallDaytime' },
-				{ me: "I'm ready when you are. Just give the word." },
-				{ change: 'brynjolf', talkTo: 'player' }
-			]},
-			{ run: 'explain' }
-		],
-		stealRing: [
-			{ run: 'explain' },
-			{ run: 'speechify' },
-			{ journal: 'aChanceArrangement', done: 'meet', start: 'steal', mark: 'ring' },
-			{ to: 'player', event: 'tick', do: [
-				{ await: 'stoleRing' },
-				{ goto: 'plantRing' }
-			]}
-		],
-		plantRing: [
-			{ run: 'explain' },
-			{ run: 'speechify' },
-			{ journal: 'aChanceArrangement', done: 'steal', start: 'plant', mark: 'brandShei' },
-			{ to: 'player', event: 'tick', do: [
-				{ await: 'plantedRing' },
-				{ goto: 'speakBrynjolf' }
-			]}
-		],
-		speakBrynjolf: [
-			{ journal: 'aChanceArrangement', done: 'plant', start: 'speak', mark: 'brynjolf' },
-			{ to: 'brynjolf', event: 'talk', do: [
-				{ journal: 'aChanceArrangement', done: 'speak', complete: true },
-				{ me: "My organization's been having a run of bad luck... There's more if you think you can handle it." },
-			]}
-		]
-	}
-};
-
-
-let Script = {};
-
-Script.Result = {
-	ADVANCE: 1,
-	AWAIT_REPLY: 2,
-	AWAIT_CONDITION: 4,
-	END: 8,
-	POP: 16 & 1,
-};
-
-Script.Command = new function() {
-	this.eventIdHash = {
-		'talk': 1,
-		'tick': 1,
-		'trade': 1,
-		'hit': 1,
-		'suffer': 1
-	};
-
-	this.specHash = {
-		sGenerator: {
-			tString: 'tEntityId',
-			tFunction: true
-		},
-		sCastHash: {
-			thisObjectIsKeyValuePairs: true,
-			tObject: 'sCastDef',
-		},
-		sCastDef: {
-			tString: 'tEntityId',
-			tNull: true
-		},
-		sFlagHash: {
-			thisObjectIsKeyValuePairs: true,
-			tObject: 'sFlagDef'
-		},
-		sFlagDef: {
-			tObject: 'commandType:FLAG',
-			tArray: 'sConditional',
-			tBoolean: true,
-			tUndefined: true
-		},
-		sDeclareHash: {
-			thisObjectIsKeyValuePairs: true,
-			tObject: 'sDeclareDef'
-		},
-		sDeclareDef: {
-			tArray: 'sCommandBlock'
-		},
-		sStateHash: {
-			thisObjectIsKeyValuePairs: true,
-			tObject: 'sStateDef'
-		},
-		sStateDef: {
-			tArray: 'sStateCommandBlock'
-		},
-		sStateCommandBlock: {
-			tObject: 'commandType:STATE',
-		},
-		sConditional: {
-			tBoolean: true,
-			tString: 'tFlagId',
-			tObject: 'commandType:CONDITIONAL',
-			tArray:  'sConditional'
-		},
-		sCommandBlock: {
-			tObject: 'commandType:CMD',
-		},
-		sDialog: {
-			tString: 'tString'
-		},
-		sQuestStateTarget: {
-			tNumber: true,
-			tString: 'tStateId',
-			tObject: 'tQuestStateId'
-		},
-	}
-
-	this.cmdHash = {
-		definition: {
-			commandKeys: {
-				id:			['tString'],
-				generator:	'sGenerator',
-				cast:		'sCastHash',
-				flag:		'sFlagHash',
-				priority:	'tPriority',
-				declareHash: 'sDeclareHash',
-				stateHash:	'sStateHash'
-			}
-		},
-		priority: {
-			cmdFn: 'cmdPriority',
-			allow: ['DEF','CMD'],
-			commandKeys: {
-				priority:	['tPriority']
-			}
-		},
-		query: {
-			cmdFn: 'cmdQuery',
-			allow: ['CONDITIONAL','FLAG'],
-			commandKeys: {
-				query: 		['tCastId','tFlagId','tJournalId'],
-				key:		['tString','tUndefined'],
-				eq:			['tString','tNumber','tBoolean','tUndefined'],
-				lt:			['tNumber','tUndefined'],
-				gt:			['tNumber','tUndefined'],
-				lte:		['tNumber','tUndefined'],
-				gte:		['tNumber','tUndefined'],
-				isAt:		['tCastId','tUndefined'],
-				has:		['tCastId','tUndefined'],
-				hasState:	['tString','tUndefined'],
-				stage:		['tString','tUndefined']
-			}
-		},
-		event: {
-			cmdFn: 'cmdEvent',
-			allow: ['STATE'],
-			commandKeys: {
-				event:		['tEventId'],
-				to:			['tCastId'],
-				label:		['tLabel','tUndefined'],
-				do:			'sCommandBlock',
-			},
-		},
-		onEscape: {
-			cmdFn: 'cmdOnEscape',
-			allow: ['CMD'],
-			commandKeys: {
-				onEscape: 'sCommandBlock',
-			},
-		},
-		journal: {
-			cmdFn: 'cmdJournal',
-			allow: ['STATE','CMD'],
-			commandKeys: {
-				journal:	['tJournalId'],
-				done: 		['tJournalStage','tUndefined'],
-				start:		['tJournalStage','tUndefined'],
-				mark:		['tCastId','tUndefined'],
-				complete:	['tBoolean','tUndefined'],
-				fail:		['tBoolean','tUndefined'],
-			},
-		},
-		pl: {
-			cmdFn: 'cmdPl',
-			allow: ['CMD'],
-			commandKeys: {
-				pl:			['tDialog'],
-				do:			'sCommandBlock'
-			},
-		},
-		me: {
-			cmdFn: 'cmdMe',
-			allow: ['CMD','PICK'],
-			commandKeys: {
-				me:			['tDialog'],
-			},
-		},
-		say: {
-			cmdFn: 'cmdMe',
-			allow: ['CMD','PICK'],
-			commandKeys: {
-				say:		['tCastId'],
-				text:		['tDialog'],
-			},
-		},
-		if: {
-			cmdFn: 'cmdIf',
-			allow: ['STATE','CMD'],
-			commandKeys: {
-				if: 'sConditional',
-				do: 'sCommandBlock',
-				else: 'sCommandBlock',
-			},
-		},
-		choice: {
-			cmdFn: 'cmdChoice',
-			allow: ['CMD'],
-			commandKeys: {
-				choice:		['tDialog'],
-				do:			'sCommandBlock',
-			},
-		},
-		ask: {
-			cmdFn: 'cmdAsk',
-			allow: ['CMD'],
-			commandKeys: {
-				ask:		['tTrue'],
-			},
-		},
-		pick: {
-			cmdFn: 'cmdPick',
-			allow: ['CMD','PICK'],
-			commandKeys: {
-				pick:		['tPickArray'],
-			},
-		},
-		set: {
-			cmdFn: 'cmdSet',
-			allow: ['CMD','CONDITIONAL'],
-			commandKeys: {
-				set:		['tFlagId'],
-				value:		['tString','tNumber','tBoolean','tUndefined'],
-			},
-		},
-		change: {
-			cmdFn: 'cmdChange',
-			allow: ['STATE','CMD','CONDITIONAL'],
-			commandKeys: {
-				change:		['tCastId'],
-				key:		['tString','tUndefined'],
-				value:		['tString','tNumber','tBoolean','tUndefined'],
-				gold:		['tNumber','tUndefined'],
-				give:		['tCastId','tUndefined'],
-				travelTo:	['tCastId','tUndefined'],
-				talkTo:		['tCastId','tUndefined'],
-			},
-		},
-		await: {
-			cmdFn: 'cmdAwait',
-			allow: ['CMD'],
-			commandKeys: {
-				await: 'sConditional',
-			},
-		},
-		goto: {
-			cmdFn: 'cmdGoto',
-			allow: ['CMD'],
-			commandKeys: {
-				goto: 'sQuestStateTarget',
-			},
-		},
-		exit: {
-			cmdFn: 'cmdExit',
-			allow: ['CMD'],
-			commandKeys: {
-				exit: 'sQuestStateTarget',
-			},
-		},
-		deadend: {
-			cmdFn: 'cmdDeadend',
-			allow: ['CMD'],
-			commandKeys: {
-				deadend: ['tNumber']
-			}
-		},
-		run: {
-			cmdFn: 'cmdRun',
-			allow: ['CMD'],
-			commandKeys: {
-				run: 'tDeclareId',
-			},
-		},
-		isTimer: {
-			cmdFn: 'cmdIsTimer',
-			allow: ['FLAG'],
-			commandKeys: {
-				isTimer:	['tBoolean'],
-			},
-		},
-		timer: {
-			cmdFn: 'cmdTimer',
-			allow: ['CMD'],
-			commandKeys: {
-				timer:		['tFlagId'],
-				start:		['tNumber']
-			},
-		},
-		fn: {
-			cmdFn: 'cmdFn',
-			allow: ['FLAG'],
-			commandKeys: {
-				fn:			['tFunction'],
-				cache:		['tBoolean','tUndefined']
-			},
-		},
-	};
-	Object.assignIds(this.specHash);
-
-	this.cmdFind = (cmd) => {
-		for( let commandId in this.cmdHash ) {
-			if( cmd[commandId] !== undefined ) {
-				return commandId;
-			}
-		}
-		return null;
-	}
-
-	return this;
-}
-
-Script.Validator = class {
-	constructor(world,manager) {
-		this.world = world;
-		this.manager = manager;
+// One quest in one world: where it stands. Saved with the sim; its data is static (saved as its path).
+class QuestRun {
+	constructor(id) {
+		console.assert( Quest.Data[id], 'QuestRun: no quest has the id '+id );
+		this.id = id;
+		this.data = Quest.Data[id];
 		this.reset();
-		this.content = this.setupContent();
 	}
 	reset() {
-		this.definition = null;
-		this.cast = null;
-		this.flag = null;
-		this.stateHash = null;
-		this.declareHash = {};
-
-		this.commandContext = {};
-
-		this.error = null;
+		this.status		= 'waiting';	// waiting (to start), running, complete, failed
+		this.stage		= null;
+		this.alias		= {};			// alias name: the id that fills it
+		this.reachedAt	= {};			// stage: the game time it was reached
+		this.said		= {};			// topic id: true, for topics said once
+		this.waitingFor	= null;			// why a waiting quest hasn't started, for tools/quests.js
 	}
-	clearCommandContext() {
-		for( let key in this.commandContext ) {
-			delete this.commandContext[key];
-		}
+	get isEnded() {
+		return this.status === 'complete' || this.status === 'failed';
 	}
-	assert(value,text) {
-		if( !value ) {
-			let err = text+' in '+this.trail.join('.');
-			throw err;
-		}
-		return true;
+	stageData(stage) {
+		let s = this.data.stages[stage];
+		console.assert( s || stage === 0, 'Quest '+this.id+' has no stage '+stage );
+		return s || {};	// stage 0 may be left out: it is only the start
 	}
-	test(value,text) {
-		if( !value ) {
-			console.assert(text);
-			this.error = this.error || text;
-			return false;
-		}
-		return true;
-	}
-	getType(value) {
-		if( Array.isArray(value) ) return 'tArray';
-		if( Object.isObject(value) ) return 'tObject';
-		if( value === null ) return 'tNull';
-		return 't'+String.capitalize(typeof value);
-	}
-
-	setupContent() {
-		let priorityValues = { normal: 1, quest: 2 };
-
-		let content = {};
-		content.tCastId   = value => this.test( this.cast[value] !== undefined, 'cast "'+value+'" not found' );
-		content.tFlagId   = value => this.test( this.flag[value] !== undefined, 'flag "'+value+'" not found' );
-		content.tEventId  = value => this.test( Script.Command.eventIdHash[value] !== undefined, 'eventId "'+value+'" not found' );
-		content.tEntityId = value => this.test( this.world.find(value), 'entity "'+value+'" not found' );
-		content.tTrue     = value => this.test( value===true, 'must be true' );
-		content.tBoolean  = value => this.test( value===true || value===false, 'must be boolean' );
-		content.tNumber   = value => this.test( Number.isFinite(value), 'must be number' );
-		content.tFunction = value => this.test( typeof value === 'function', 'must be function' );
-		content.tString   = value => this.test( typeof value === 'string', 'must be string' );
-		content.tDialog   = value => this.test( typeof value === 'string', 'dialog must be string' );
-		content.tPriority = value => this.test( priorityValues[value] !== undefined, 'bad priority '+value );
-		content.tDeclareId  = value => {
-			return this.test( this.declareHash[value] !== undefined, 'declrare "'+value+'" not found' );
-		}
-		content.tStateId  = value => {
-			return this.test( this.stateHash[value] !== undefined, 'state "'+value+'" not found' );
-		}
-		content.tQuestStateId = value => {
-			let def = this.manager.getDefinition(value.quest);
-			if( !this.test( def, 'Quest "'+value.quest+'" does not exist' ) ) {
-				return;
-			}
-			return this.test( def.stateHash[value.state] !== undefined, 'state "'+value.state+'" not found' );
-		}
-		content.tLabel    = value => {
-			let found = false;
-			for( let stateId in this.stateHash ) {
-				found = found || this.stateHash[stateId].label === value;
-			}
-			return this.test( found, 'label reference bad'+value );
-		}
-		content.tJournalId = value => {
-			this.commandContext.journalId = value;
-			return this.test( Journal.Data[value] !== undefined );
-		}
-		content.tJournalStage = value => {
-			if( this.commandContext.journalId === undefined ) {
-				this.assert( 'No journal: specified. Must specify journal: first.' );
-			} 
-			return this.test( Journal.Data[this.commandContext.journalId][value] !== undefined );
-		}
-
-		return content;
-	}
-
-	testContent(typeId,value) {
-		console.assert( this.content[typeId] );
-		return this.content[typeId](value);
-	}
-
-	checkHash(hash,structId) {
-		let spec = Script.Command.specHash[structId];
-		for( let key in hash ) {
-			let typeId = this.getType(hash[key]);
-			this.assert( spec[typeId], "Unsupported type "+typeId );
-			//console.log('freeform is',key, spec.id+'.'+typeId );
-			// id: sCastDef
-			// tNull: true
-			// tString: entityId
-			this.validateKV( key, hash[key], spec[typeId] );
-		}
-	}
-
-	checkCommand(commandHash,cmdId) {
-		this.assert( cmdId, 'Unknown command '+JSON.stringify(commandHash) );
-		this.trail.push(cmdId);
-		console.assert( cmdId );
-		console.assert( Script.Command.cmdHash[cmdId] );
-		console.assert( Script.Command.cmdHash[cmdId].commandKeys );
-		// This is the spec that describes the contents of this commandHash.
-		let validCommands = Script.Command.cmdHash[cmdId].commandKeys;
-		this.clearCommandContext();
-		for( let key in commandHash ) {
-			if( key.startsWith('__') ) {
-				continue;
-			}
-			let structId = validCommands[key];
-			this.assert( structId, "Invalid key "+key );
-
-			// A command leads to its type, or a terminal type validation
-			if( Script.Command.specHash[structId] ) {
-				this.validateKV( key, commandHash[key], structId );
-			}
-			else {
-				this.validateTerminus( commandHash[key], structId );
-			}
-		}
-		this.trail.pop();
-	}
-
-	validateTerminus( value, structId ) {
-		// Is this just a reference to a another spec? If so, resolve it.
-		if( structId === true ) {
-			return;
-		}
-
-		// List of terminal types
-		if( Array.isArray(structId) ) {
-			let ok = false;
-			for( let i in structId ) {
-				ok = ok || this.testContent( structId[i], value );
-			}
-			this.assert( ok, "Wrong type. Must be "+structId.join(', ') );
-			return;
-		}
-
-		// Singular type. Might require iteration, or not.
-		if( this.content[structId] ) {
-			this.error = null;
-			let ok = this.testContent( structId, value );
-			this.assert( ok, this.error );
-			return;
-		}
-
-		let typeId = this.getType(value);
-		this.assert( false, "a "+typeId+" can't be a "+structId );
-	}
-
-
-//===============================================
-//===============================================
-//===============================================
-//===============================================
-	validateKVInner(value,structId) {
-
-		let typeId = this.getType(value);
-
-		console.logValidator('val',this.trail.join('.'),':',JSON.stringify(value).substr(0,30),'as',structId);
-
-		if( typeId === 'tArray' ) {
-			// What type is each record in the array?
-			let spec = Script.Command.specHash[structId];
-			console.assert( spec );
-			console.logValidator("ARRAY START",spec);
-			for( let i=0 ; i<value.length ; ++i ) {
-				let record   = value[i];
-				let structId = spec[this.getType(record)];
-				this.validateKV( i+1, record, structId );
-			}
-			return;
-		}
-
-		if( typeId === 'tObject' ) {
-			if( Script.Command.cmdHash[structId] ) {
-				this.checkCommand( value, structId );
-				return;
-			}
-
-			console.assert( typeof structId === 'string' );
-			if( structId.startsWith('commandType:') ) {
-				let cmdId = Script.Command.cmdFind(value);
-				this.checkCommand(value,cmdId);
-				return;
-			}
-
-			let temp = Script.Command.specHash[structId];
-			if( temp && temp.thisObjectIsKeyValuePairs ) {
-				let hashStructId = Script.Command.specHash[structId].tObject;
-				this.checkHash( value, hashStructId );
-				return;
-			}
-		}
-
-		if( Script.Command.specHash[structId] ) {
-			let spec = Script.Command.specHash[structId];
-			console.assert( spec[typeId] );
-			this.validateKVInner( value, spec[typeId] );
-			return;
-		}
-
-		return this.validateTerminus( value, structId );
-
-	}
-
-	validateKV(key,value,structId) {
-		this.trail.push(key);
-		this.validateKVInner(value,structId);
-		this.trail.pop();
-	}
-
-	validate(definition) {
-		this.definition = definition;
-		this.cast = definition.cast || {};
-		this.flag = definition.flag || {};
-		this.declareHash = definition.declareHash || {};
-		this.stateHash = definition.stateHash || {};
-		this.ip = [0];
-		this.trail = [];
-		this.error = null;
-
-		this.validateKV(
-			definition.id,
-			definition,
-			'definition'
-		);
+	// The stage numbers in order; made once per quest, since the quest's data doesn't change.
+	get stageList() {
+		if( !stageListCache.has(this.data) ) stageListCache.set( this.data, Object.keys(this.data.stages).map(Number).sort( (a,b) => a-b ) );
+		return stageListCache.get(this.data);
 	}
 }
 
-Script.Query = new class {
-	constructor() {
-		this.process = null;
-	}
-	testOne(process,anyId,param) {
-		this.process = process;
-		let result = true;
-		let f = this.process.flag(anyId);
-		if( f ) {
-			if( f.isTimer ) {
-				return f.isComplete;
-			}
-			if( f.fn ) {
-				return f.fn(process);
-			}
-			if( f.test ) {
-				return this.testAny(process,f.test,{});
-			}
-			throw new Error( 'Script.testOne: flag '+anyId+' has a shape the quest runtime never handled (being rewritten, NPC Minds.md d1)' );
-		}
-		let entity = this.process.cast(anyId);
-		if( entity ) {
-			if( param.key !== undefined ) {
-				result = result && this.key(entity,param.key,param);
-			}
-			if( param.isAt !== undefined ) {
-				result = result && this.isAt(entity,param.isAt);
-			}
-			if( param.has !== undefined ) {
-				result = result && this.has(entity,param.has);
-			}
-			if( param.hasState !== undefined ) {
-				result = result && this.hasState(entity,param.hasState);
-			}
-			return result;
-		}
-		throw new Error( 'Script.testOne: '+anyId+' is neither a flag nor in the cast (the quest runtime is being rewritten, NPC Minds.md d1)' );
-	}
-	testList(process,conList,param) {
-		let result = true;
-		let i = 0;
-		while( result && i < conList.length ) {
-			result = result && this.testOne(process,conList[i],{});
-			++i
-		}
-		return result;
-	}
-	testAny(process,anyId,param) {
-		if( typeof anyId == 'string' ) {	// must be a flag to check
-			return this.testOne(process,anyId,{});
-		}
-		if( Object.isObject(anyId) ) {
-			let queryId = anyId.query;
-			return this.testOne(process,queryId,anyId);
-		}
-		if( Array.isArray(anyId) ) {
-			return this.testList(process,anyId);
-		}
-		throw new Error( 'Script.testAny: a case the quest runtime never handled (being rewritten, NPC Minds.md d1)' );
-	}
-	compare(lvalue,param) {
-		if( param.eq  ) return lvalue == param.eq;
-		if( param.lt  ) return lvalue <  param.eq;
-		if( param.gt  ) return lvalue >  param.eq;
-		if( param.lte ) return lvalue <= param.eq;
-		if( param.gte ) return lvalue >= param.eq;
-		return lvalue;
-	}
-	key(entity,key,param) {
-		let lvalue = entity.key;
-		return this.compare(lvalue,param);
-	}
-	isAt(entity,siteId) {
-		let site   = this.process.world.find(siteId);
-		return Distance.within(
-			entity.circle.x-site.circle.x,
-			entity.circle.y-site.circle.y,
-			entity.circle.radius+site.circle.radius
-		);
-	}
-	has(entity,itemId) {
-		return this.entity.inventory.find( item=>item.id==itemId );
-	}
-	hasState(entity,state) {
-		return entity.state == state;
-	}
-}
+// ---- Checking a quest ------------------------------------------------------------------------
+// Every error in one quest, as a list of strings (empty when it is good). The world is optional: with
+// it, fixed alias ids are checked against what exists. Quest.setup refuses to run quests with errors,
+// and the author's quests (Plan.md, phase 2) are judged by it, then by tools/quests.js.
 
-Script.Process = class {
-	constructor( callerId, entry, stateId, eventId, entityId, labelId, cmdList ) {
-		this.id       = entry.id+'.'+(eventId?eventId+'.':'')+(entityId?entityId+'.':'')+Date.makeUid();
+let isFn = v => typeof v === 'function';
+let isText = v => typeof v === 'string' && v.length > 0 || isFn(v);
 
-		console.assert( entry.isEntry );
-		this.entry    = entry;
-		this.callerId = callerId;
-		this.eventId  = eventId;
-
-		console.assert( entityId===null || entry.world.find(entityId) );
-		this.entityId = entityId;
-		this.labelId  = labelId;
-		this.stateId  = stateId;
-
-		console.assert( Array.isArray(cmdList) );
-		this.cmdList  = cmdList;
-		this.ip       = 0;
-		this.stack    = [];
-		this.active   = false;
-		this.$stateChange = null;
-		this.$exitDialog  = false;
-
+Quest.validate = function(id,data,world) {
+	let errors = [];
+	let err = (where,msg) => errors.push( id+(where ? '.'+where : '')+': '+msg );
+	if( !data || typeof data !== 'object' ) {
+		err('','a quest is an object');
+		return errors;
 	}
-
-	// QUICK ACCESS VARS
-	get name() {
-		return (this.labelId?this.labelId+':':'')+this.entry.id+'.'+this.stateId+'.'+this.eventId+'.'+this.entityId;
-	}
-	get observer() {
-		return this.entry.manager.observer;
-	}
-	get world() {
-		return this.observer.world;
-	}
-	get player() {
-		return this.observer
-	}
-	get dialog() {
-		return this.observer.dialog;
-	}
-	get manager() {
-		return this.entry.manager;
-	}
-
-	/// STACK
-	stackPush(cmdList) {
-		this.ip += 1;	// So that a pop puts us back on the right line.
-		this.stack.push(this.cmdList);
-		this.stack.push(this.ip);
-		this.cmdList = cmdList;
-		this.ip = -1;
-	}
-	stackPop() {
-		console.assert(this.stack.length > 0);
-		this.ip = this.stack.pop();
-		this.cmdList = this.stack.pop();
-	}
-/*
-	resolve(n) {
-		if( typeof n === 'function' ) {
-			return n(this);
-		}
-		if( typeof n === 'string' ) {
-			if( this.entry.castExists(n) ) {
-				return this.world.find(this.entry.castGet(n));
-			}
-			if( this.entry.flagExists(n) ) {
-				return this.entry.flagGet(n);
-			}
-			let entity = this.world.find(n);
-			if( entity ) {
-				return entity;
-			}
-			return n;
-		}
-		return n;
-	}
-*/
-	// CAST
-	cast(n) {
-		return this.entry.cast(n);
-	}
-	castExists(n) {
-		return this.entry.castExists(n);
-	}
-
-	// FLAG
-	flag(n) {
-		return this.entry.flag(n);
-	}
-	flagExists(n) {
-		return this.entry.flagExists(n);
-	}
-
-
-	// HELPERS
-	activate(state=true) {
-		this.active = state;
-	}
-
-	cmdEvent(param) {
-		let castId   = param.to;
-		let eventId  = param.event;
-		let entityId = this.cast(castId).id;
-		let process = new Script.Process(
-			this.id,
-			this.entry,
-			this.stateId,
-			eventId,
-			entityId,
-			param.label,
-			param['do']
-		);
-		this.entry.manager.addProcess(process);
-		return Script.Result.ADVANCE;
-	}
-	cmdOnEscape(param) {
-		this.observer.dialog.addSay( this.id, param.me );
-		return Script.Result.END;
-	}
-	cmdJournal(param) {
-		let journal = this.observer.journal;
-		let journalId = param.journal;
-		console.assert( Journal.Data[journalId] );
-		let journalTitle = String.uncamel( journalId );
-
-		journal.add( journalId, journalTitle );
-
-		if( param.done !== undefined ) {
-			journal.stageSetDone( journalId, param.done, Journal.Data[journalId][param.done] );
-		}
-		if( param.start !== undefined ) {
-			journal.stageAdd( journalId, param.start, Journal.Data[journalId][param.start] );
-		}
-		if( param.mark !== undefined ) {
-			let entity = this.cast(param.mark);
-			journal.mark( journalId, entity );
-		}
-		if( param.complete ) {
-			journal.setComplete( journalId );
-		}
-		if( param.fail ) {
-			journal.setFailed( journalId );
-		}
-		return Script.Result.ADVANCE;
-	}
-	cmdPl(param) {
-		this.observer.dialog.addReply( this.id, param.pl );
-		return Script.Result.ADVANCE | Script.Result.AWAIT_REPLY;
-	}
-	cmdMe(param) {
-		console.assert( !this.dialog.hasSay );
-		this.observer.dialog.addSay( this.id, param.me );
-		return Script.Result.ADVANCE;
-	}
-	cmdChoice(param) {
-		this.observer.dialog.addReply( this.id, param.choice, param['do'] );
-		return Script.Result.ADVANCE;
-	}
-	cmdAsk(param) {
-		return Script.Result.ADVANCE | Script.Result.AWAIT_REPLY;
-	}
-	cmdQuery(param) {
-		console.assert(false);
-	}
-	cmdAwait(param) {
-		let result = Script.Query.testAny(this,param.await,param);
-		if( !result ) {
-			return Script.Result.AWAIT_CONDITION;
-		}
-		return Script.Result.ADVANCE;
-	}
-	cmdTimer(param) {
-		console.assert( Number.isFinite(param.start) );
-		let flagId = param.timer;
-		let timer  = this.entry.flag[flagId];
-		console.assert( timer.isTimer );
-		timer.timeLeft = param.start;
-		timer.isComplete = false;
-		timer.isRunning = true;
-		return Script.Result.ADVANCE;	
-	}
-	cmdIf(param) {
-		let $if		= param['if'];
-		let $then	= param['do'];
-		let $else	= param['else'];
-		if( Script.Query.testAny(this,$if,param) ) {
-			this.stackPush($then);
-		}
-		else if( $else ) {
-			this.stackPush($else);
-		}
-		return Script.Result.ADVANCE;
-	}
-	cmdSet(param) {
-		let flagId = param.set;
-		this.entry.flagHash[flagId] = param.value===undefined ? true : param.value;
-	}
-	cmdChange(param) {
-		let castId = param.change;
-		let entity = this.cast(castId);
-
-		if( param.key ) {
-			let value = param.value === undefined ? true : param.value;
-			entity[param.key] = value;
-		}
-		if( Number.isFinite(param.gold) ) {
-			entity.gold += param.gold;
-		}
-		if( param.give ) {
-			let item = this.world.find(param.give);
-			item.takeFrom(item.owner);
-			item.giveTo(entity);
-		}
-		if( param.travelTo ) {
-			let location = this.world.find(param.travelTo);
-			entity.destination = location.circle;
-		}
-		if( param.talkTo ) {
-			throw new Error( 'Script.cmdChange: talkTo is not implemented (the quest runtime is being rewritten, NPC Minds.md d1)' );
-		}
-		return Script.Result.ADVANCE;	
-	}
-	jumpTo(target) {
-		let entryId = Object.isObject(target) ? target.quest : this.entry.id;
-		let stateId = Object.isObject(target) ? target.state : target;
-		this.$stateChange = {
-			entryId: entryId,
-			stateId: stateId
-		}
-	}
-	cmdGoto(param) {
-		this.jumpTo(param.goto);
-		return Script.Result.END;
-	}
-	cmdExit(param) {
-		this.$exitDialog = true;
-		if( !Number.isFinite(param.exit) ) {
-			this.jumpTo(param.exit);
-		}
-		return Script.Result.END;
-	}
-	cmdRun(param) {
-		let codeBlock = this.declareHash[param.run];
-		this.stackPush(codeBlock);
-	}
-	cmdDeadend(param) {
-		return Script.Result.POP;
-	}
-	execute() {
-		console.assert( this.ip>=0 && this.ip<this.cmdList.length );
-		let cmd = this.cmdList[this.ip];
-		let spec = Script.Command.findSpec( cmd );
-		console.assert(spec);
-		let result = this[spec.cmdId](cmd);
-		return result;
-	}
-	executeAll() {
-		while( this.ip < this.cmdList.length ) {
-			let result = this.execute();
-			if( !(result & Script.Result.ADVANCE) ) {
-				throw new Error( 'Script.executeAll: a case the quest runtime never handled (being rewritten, NPC Minds.md d1)' );
-			}
-			this.ip += 1;
-		}
-		this.complete();
-	}
-	executeUntilStop() {
-		let result;
-		do {
-			result = this.execute();
-			if( result & Script.Result.POP ) {
-				this.stackPop();
-			}
-			if( result & Script.Result.ADVANCE ) {
-				this.ip += 1;
-				while( this.ip >= this.cmdList.length ) {
-					if( this.stack.length <= 0 ) {
-						result = Script.Result.END;
-						break;
-					}
-					this.stackPop();
-				}
-			}
-		} while( result & Script.Result.ADVANCE );
-		if( result & Script.Result.END ) {
-			this.complete();
-		}
-		if( this.$stateChange ) {
-			console.assert( result & Script.Result.END );
-			this.manager.setEntryState(
-				this.$stateChange.entryId,
-				this.$stateChange.stateId,
-				this.eventId,
-				this.entityId
-			);
-			if( this.$exitDialog ) {
-				this.manager.exitDialog();
-			}
-		}
-		return {
-			result: result,
-			stateChange: this.$stateChange,
-			exitDialog: this.$exitDialog
-		}
-	}
-	complete() {
-		this.isComplete = true;
-	}
-	run() {
-		if( this.isComplete ) {
-			return false;
-		}
-		return this.executeUntilStop();
-	}
-}
-
-Script.Entry = class {
-	constructor( manager, definition ) {
-		this.manager = manager;
-		this.definition = definition;
-		this.castHash = null;
-		this.flagHash = null;
-		this.timerHash = {};
-		this.stateId = null;
-		this.stateProcess = null;
-	}
-
-	// ACCESS FUNCTIONS
-	get id() {
-		return this.definition.id;
-	}
-	get isEntry() {
-		return true;
-	}
-	get world() {
-		return this.manager.observer.world;
-	}
-
-	// CAST
-	cast(n) {
-		let value;
-		if( this.castHash[n] !== undefined ) {
-			value = this.castHash[n];
-		}
-		else {
-			value = this.definition.cast[n];
-		}
-		console.assert( value !== undefined );
-		if( typeof value === 'function' ) {
-			value = value(this);
-		}
-		return this.world.find(value);
-	}
-	castExists(n) {
-		return this.cast(n) !== undefined;
-	}
-
-	// FLAG
-	flag(n) {
-		let value;
-		if( this.flagHash[n] !== undefined ) {
-			value = this.flagHash[n];
-		}
-		else {
-			value = this.definition.flag[n];
-		}
-		console.assert( value !== undefined );
-		if( typeof value === 'function' ) {
-			value = value(this);
-		}
-		return value;
-	}
-	flagExists(n) {
-		return this.flag(n) !== undefined;
-	}
-
-	// TIMER
-	setTimer(timerId,duration) {
-	}
-
-	castAssign(injectCastHash) {
-		this.castHash = Object.assign( {}, injectCastHash );
-	}
-	flagAssign(injectFlagHash) {
-		// For now we will assume that all flags just get recalculated
-		// every time.
-		this.flagHash = Object.assign( {}, injectFlagHash );
-	}
-	generate(genSpec) {
-		console.assert(genSpec.cast && genSpec.cast.giver);
-		this.castAssign(genSpec.cast || {});
-		this.flagAssign(genSpec.flag || {});
-	}
-	setState(newStateId) {
-		if( this.stateId === newStateId ) {
-			return true;
-		}
-
-		if( this.stateId ) {
-			this.manager.killProcess( this.id, this.stateId );
-		}
-
-		console.logScript( this.id+'.state = '+newStateId );
-		// At some point this needs to scan the process list and REMOVE all
-		// processes that are not the incoming state.
-		this.stateId = newStateId;
-		this.flag.state = this.stateId;
-		let commandList = this.definition.stateHash[this.stateId];
-		console.assert( Array.isArray( commandList ) );
-
-		this.stateProcess = new Script.Process( this.id, this, this.stateId, null, null, null, commandList );
-		this.stateProcess.executeAll();
-	}
-	tickTimers() {
-		for( let flagId in this.flagHash ) {
-			let n = this.flagHash[flagId];
-			if( !n.isTimer || !n.isRunning ) {
-				continue;
-			}
-			console.assert(Number.isFinite(n.timeLeft));
-			n.timeLeft -= 1;
-			if( n.timeLeft <= 0 ) {
-				n.timeLeft = 0;
-				n.isComplete = true;
-				n.isRunning = true;
-			}
-		}
-	}
-}
-
-Script.Definition = class {
-	constructor(data) {
-		console.assert( data.id );
-		Object.assign( this, data );
-
-		this.cast = this.cast || {};
-		this.cast.player = 'player';
-		this.flag = this.flag || {};
-		this.flag.state = false;
-		this.flag.talkResumed = false;
-		this.__giverList = {};
-
-		for( let key in this.flag ) {
-			if( typeof this.flag[key] === 'function' ) {
-				this.flag[key] = {
-					readonly: true,
-					value: this.flag[key]
-				}
-			}
-		}
-	}
-	__testGeneration() {
-		// For now we only have the VERY SIMPLEST possible generator.
-		let entityId = this.generator;
-		console.assert( typeof entityId === 'string' );
-		if( this.__giverList[entityId] ) {
-			return;
-		}
-		this.__giverList[entityId] = true;
-		return {
-			cast: {
-				giver: entityId
-			}
-		}
-	}
-}
-
-
-
-Script.Manager = class {
-	constructor(validator) {
-		this.observer       = null;
-		this.definitionList = new ListManager([]);
-		this.entryList      = new ListManager([]);
-		this.processList    = new ListManager([]);
-		this.secondAccumulator = 0;
-	}
-	setObserver(observer) {
-		this.observer = observer;
-	}
-	getEntry(entryId) {
-		return this.manager.entryList.find( e=>e.id==entryId );
-	}
-	getDefinition(definitionId) {
-		return this.definitionList.find(d=>d.id==definitionId);
-	}
-	addDefinition( definitionRaw ) {
-		console.logScript( 'add definition', definitionRaw.id );
-		let definition = new Script.Definition( definitionRaw );
-		this.definitionList.push( definition );
-	}
-	addDefinitionHash(definitionHash) {
-		Object.each( definitionHash, (definition) => {
-			this.addDefinition( definition );
+	Object.keys(data).forEach( k => { if( !Quest.questFields.includes(k) ) err(k,'not a quest field (they are '+Quest.questFields.join(', ')+')'); } );
+	if( typeof data.title !== 'string' || !data.title ) err('title','every quest has a title');
+	if( data.start !== undefined && !isFn(data.start) ) err('start','start is a function (w) => boolean');
+	if( data.makes !== undefined ) {
+		if( !Array.isArray(data.makes) || !data.makes.every( t => typeof t === 'string' && /^[A-Za-z][A-Za-z0-9]*$/.test(t) ) ) err('makes','makes lists the ids of the things the quest makes (w.make): letters and digits');
+		else data.makes.forEach( t => {
+			// Already in the world, and not because this quest made it (a loaded save): a clash.
+			let madeHere = world && world.verbLog.some( e => e.verb === 'make' && !e.refused && e.by === 'quest:'+id && e.args.thing === t );
+			if( world && world.find(t) && !madeHere ) err('makes',t+' is already a thing in the world: make a new one, or use it as it is');
+			let other = Object.keys(Quest.Data).find( q => q !== id && (Quest.Data[q].makes || []).includes(t) );
+			if( other ) err('makes',t+' is made by quest '+other+' too: give it another id');
 		});
 	}
-	validateDefinitions(validator) {
-		this.definitionList.traverse( definition => {
-			validator.validate(definition);
-		});
-	}
-	killProcess( entryId, stateId ) {
-		this.processList.remove( process => process.entry.id==entryId && process.stateId==stateId );
-	}
-	addProcess( process ) {
-		console.logScript( 'add process', process.name );
-		this.processList.push( process );
-	}
-	scanGenerators() {
-		this.definitionList.traverse( definition => {
-			let genSpec = definition.__testGeneration();
-			if( !genSpec ) {
-				return;
-			}
-			let entry = new Script.Entry( this, definition );
-			this.entryList.add( entry );
 
-			entry.generate(genSpec);
-		});
-	}
-	setEntryState(entryId,stateId) {
-		let entry = this.getEntry(entryId);
-		// At some point, if the entry is not found, we might
-		// instantiate it. Someday...
-		console.assert( entry );
-		console.assert( entry.definition.stateHash[stateId] );
-		entry.setState( stateId );
-	}
-	exitDialog() {
-		guiMessage('untalkPerson');
-	}
-	beginAsNeeded() {
-		this.entryList.traverse( entry => {
-			if( !entry.stateId && entry.definition.stateHash['BEGIN'] ) {
-				entry.setState( 'BEGIN' );
-			}
-		});
-	}
-	collect(eventId,filterFn) {
-		let list = [];
-
-		this.processList.traverse( process => {
-			if( process.eventId == eventId && filterFn(process) ) {
-				list.push(process);
-			}
-		});
-
-		return list;
-	}
-	eventTalk(speaker) {
-		let list = this.collect('talk',p=>p.entityId==speaker.id);
-		list.forEach( p=>p.run() );
-	}
-	eventTick(dt) {
-		this.beginAsNeeded();
-		let list = this.collect('tick',p=>true);
-		list.forEach( p=>p.run() );
-
-		this.secondAccumulator += dt;
-		while( this.secondAccumulator >= 1.0 ) {
-			this.entryList.traverse( entry => entry.tickTimers() );
-			this.secondAccumulator -= 1.0;
+	let aliases = data.aliases || {};
+	Object.entries(aliases).forEach( ([name,spec]) => {
+		let where = 'aliases.'+name;
+		if( Quest.reservedList.includes(name) ) err(where,'"'+name+'" is reserved (q.'+name+' means something else); name the alias otherwise');
+		if( typeof spec === 'string' ) {
+			if( world && !world.find(spec) && !world.personList.find( p => p.id === spec ) ) err(where,'nothing in the world has the id "'+spec+'"');
+			return;
 		}
+		let kinds = spec && typeof spec === 'object' ? Object.keys(spec) : [];
+		if( kinds.length !== 1 || !Quest.aliasKindList.includes(kinds[0]) ) {
+			err(where,'an alias is an id, or one of { person: test }, { thing: test }, { place: test }');
+			return;
+		}
+		let tests = Array.isArray(spec[kinds[0]]) ? spec[kinds[0]] : [spec[kinds[0]]];
+		if( !tests.length || !tests.every(isFn) ) err(where,'a test is a function (w, id, q) => boolean, or a list of them, tried in order');
+	});
+	let isAlias = name => aliases[name] !== undefined;
+
+	let stages = data.stages;
+	if( !stages || typeof stages !== 'object' ) {
+		err('stages','every quest has stages: { 10: {...}, 20: {...} }');
+		stages = {};
+	}
+	let stageNums = Object.keys(stages).map(Number);
+	Object.entries(stages).forEach( ([key,s]) => {
+		let where = 'stages.'+key;
+		if( !/^\d+$/.test(key) ) err(where,'a stage is a whole number, 0 or more');
+		if( !s || typeof s !== 'object' ) {
+			err(where,'a stage is an object');
+			return;
+		}
+		Object.keys(s).forEach( k => { if( !Quest.stageFields.includes(k) ) err(where+'.'+k,'not a stage field (they are '+Quest.stageFields.join(', ')+')'); } );
+		if( s.when !== undefined && !isFn(s.when) ) err(where+'.when','when is a function (w, q) => boolean');
+		if( s.when !== undefined && key === '0' ) err(where+'.when','stage 0 is where a quest starts: use the quest\'s start instead');
+		if( s.do !== undefined && !isFn(s.do) ) err(where+'.do','do is a function (w, q) => void');
+		if( s.log !== undefined && !isText(s.log) ) err(where+'.log','log is text, or a function (w, q) => text');
+		if( s.objective !== undefined && !isText(s.objective) ) err(where+'.objective','objective is text, or a function (w, q) => text');
+		if( s.marker !== undefined && !isAlias(s.marker) ) err(where+'.marker','a marker names an alias, not "'+s.marker+'"');
+		if( s.complete !== undefined && s.complete !== true ) err(where+'.complete','complete is true or left out');
+		if( s.fail !== undefined && s.fail !== true ) err(where+'.fail','fail is true or left out');
+		if( s.complete && s.fail ) err(where,'a stage completes the quest or fails it, not both');
+		if( s.setBy !== undefined && !(Array.isArray(s.setBy) && s.setBy.every(isAlias)) ) err(where+'.setBy','setBy lists aliases (the people whose minds may set this stage)');
+	});
+	if( data.endless ) {
+		if( stageNums.some( n => stages[n].complete || stages[n].fail ) ) err('endless','an endless quest never completes or fails');
+	}
+	else if( !stageNums.some( n => stages[n].complete ) ) {
+		err('stages','no stage has complete: true, so the quest can never end (or mark it endless)');
+	}
+	let isStage = n => n === 0 || stageNums.includes(n);
+
+	let topics = data.topics || {};
+	let nextSet = {};
+	let thenSet = {};
+	Object.values(topics).forEach( t => {
+		if( t && Array.isArray(t.next) ) t.next.forEach( n => nextSet[n] = true );
+		if( t && typeof t.then === 'string' ) thenSet[t.then] = true;
+	});
+	let hasDynamicThen = Object.values(topics).some( t => t && isFn(t.then) );
+	Object.entries(topics).forEach( ([tid,t]) => {
+		let where = 'topics.'+tid;
+		if( !t || typeof t !== 'object' ) {
+			err(where,'a topic is an object');
+			return;
+		}
+		Object.keys(t).forEach( k => { if( !Quest.topicFields.includes(k) ) err(where+'.'+k,'not a topic field (they are '+Quest.topicFields.join(', ')+')'); } );
+		if( t.who !== 'anyone' && !isAlias(t.who) ) err(where+'.who','who names an alias, or is \'anyone\'; not '+JSON.stringify(t.who));
+		let kinds = ['player','greet','goodbye'].filter( k => t[k] !== undefined );
+		if( kinds.length > 1 ) err(where,'a topic is a choice (player), a greet or a goodbye: one of them, not '+kinds.join(' and '));
+		if( t.player !== undefined && !isText(t.player) ) err(where+'.player','player is what the player says: text, or a function (w, q) => text');
+		if( t.greet !== undefined && t.greet !== true ) err(where+'.greet','greet is true or left out');
+		if( t.goodbye !== undefined && t.goodbye !== true ) err(where+'.goodbye','goodbye is true or left out');
+		if( !kinds.length && !thenSet[tid] && !hasDynamicThen ) err(where,'a topic with no player, greet or goodbye is a reply, reached by another topic\'s then; none leads here');
+		let ats = t.at === undefined ? [] : Array.isArray(t.at) ? t.at : [t.at];
+		ats.forEach( n => { if( !Number.isInteger(n) || !isStage(n) ) err(where+'.at','at names stages the quest has, not '+JSON.stringify(n)); } );
+		if( data.endless && t.at !== undefined ) err(where+'.at','an endless quest has no stages to be at');
+		if( t.if !== undefined && !isFn(t.if) ) err(where+'.if','if is a function (w, q) => boolean');
+		let lineOk = l => typeof l === 'string' && l.length > 0 || (l && typeof l === 'object' && typeof l.text === 'string' && (l.who === 'player' || isAlias(l.who)) && Object.keys(l).every( k => k === 'who' || k === 'text' ));
+		if( t.say !== undefined && !isFn(t.say) && !(Array.isArray(t.say) ? t.say.length && t.say.every(lineOk) : lineOk(t.say)) ) {
+			err(where+'.say','say is a line or a list of lines; a line is text (said by who) or { who: \'player\' or an alias, text }; or a function (w, q) returning those');
+		}
+		if( t.do !== undefined && !isFn(t.do) ) err(where+'.do','do is a function (w, q) => void');
+		if( t.stage !== undefined && !(Number.isInteger(t.stage) && isStage(t.stage) && t.stage !== 0) ) err(where+'.stage','stage names a stage the quest has (not 0), not '+JSON.stringify(t.stage));
+		if( typeof t.then === 'string' && !topics[t.then] ) err(where+'.then','no topic "'+t.then+'"');
+		if( typeof t.then === 'string' && topics[t.then] && ['player','greet','goodbye'].some( k => topics[t.then][k] !== undefined ) ) err(where+'.then','then leads to a reply (a topic with no player, greet or goodbye); "'+t.then+'" isn\'t one');
+		if( t.then !== undefined && typeof t.then !== 'string' && !isFn(t.then) ) err(where+'.then','then is a topic id, or a function (w, q) => topic id');
+		if( t.then !== undefined && (t.next !== undefined || t.end !== undefined) ) err(where,'a topic with then leaves next and end to the reply');
+		if( t.next !== undefined ) {
+			if( !Array.isArray(t.next) || !t.next.length ) err(where+'.next','next lists the topics offered right after this one');
+			else t.next.forEach( n => {
+				if( !topics[n] ) err(where+'.next','no topic "'+n+'"');
+				else if( topics[n].player === undefined ) err(where+'.next','"'+n+'" is offered as a choice, so it needs player');
+			});
+		}
+		if( t.goodbye && (t.next !== undefined || t.then !== undefined) ) err(where,'a goodbye ends the talk: no next or then');
+		['once','end'].forEach( k => { if( t[k] !== undefined && t[k] !== true ) err(where+'.'+k,k+' is true or left out'); } );
+	});
+	return errors;
+};
+
+// ---- Running ---------------------------------------------------------------------------------
+
+// The handles a quest's functions get: one that acts, one that only asks.
+function actHandle(world,run) {
+	return new VerbHandle(world,{ role: 'author', quest: run.id });
+}
+function askHandle(world,run) {
+	return new VerbHandle(world,{ role: 'author', quest: run.id },true);
+}
+
+// q, the quest as its functions see it: each alias's id by name, and where the quest stands.
+function view(world,run,speaker) {
+	let q = Object.assign( {}, run.alias );
+	q.id = run.id;
+	q.stage = run.stage;
+	q.speaker = speaker || null;
+	q.reached = n => run.reachedAt[n] !== undefined;
+	q.minutesSince = n => {
+		if( run.reachedAt[n] === undefined ) throw new Error( 'q.minutesSince('+n+'): the quest hasn\'t reached stage '+n+' (check q.reached first)' );
+		return (world.community.clock.time - run.reachedAt[n]) / (60*1000);
+	};
+	return q;
+}
+
+// A quest's function, called so that any error names the quest and the place in it.
+function call(run,where,fn,...args) {
+	try {
+		return fn(...args);
+	}
+	catch( e ) {
+		if( e.questWhere ) throw e;
+		let err = new Error( 'quest '+run.id+', '+where+': '+e.message );
+		err.questWhere = where;
+		err.cause = e;
+		throw err;
 	}
 }
+function textOf(world,run,where,v,speaker) {
+	if( !isFn(v) ) return v;
+	let text = call(run,where,v,askHandle(world,run),view(world,run,speaker));
+	console.assert( typeof text === 'string' && text, 'quest '+run.id+', '+where+': the function returned '+JSON.stringify(text)+', not text' );
+	return text;
+}
+
+Quest.setup = function(world) {
+	let errors = [];
+	Object.entries(Quest.Data).forEach( ([id,data]) => errors.push( ...Quest.validate(id,data,world) ) );
+	if( errors.length ) throw new Error( 'The quests have errors:\n  '+errors.join('\n  ') );
+	world.questList = Object.keys(Quest.Data).map( id => new QuestRun(id) );
+	world.questMinute = null;
+	world.talk = null;
+};
+
+// A loaded save: every quest must still be valid, and a quest added since the save starts fresh.
+Quest.afterLoad = function(world) {
+	let errors = [];
+	Object.entries(Quest.Data).forEach( ([id,data]) => errors.push( ...Quest.validate(id,data,world) ) );
+	if( errors.length ) throw new Error( 'The quests have errors:\n  '+errors.join('\n  ') );
+	Object.keys(Quest.Data).forEach( id => {
+		if( !world.questList.find( run => run.id === id ) ) world.questList.push( new QuestRun(id) );
+	});
+};
+
+function candidates(world,kind) {
+	if( kind === 'person' ) return world.personList.list.filter( p => p.isAlive && p !== world.player );
+	if( kind === 'thing' ) return world.itemList.list.slice();
+	return [ ...world.venueList.list, ...world.siteList.list, ...world.householdList.list ];
+}
+
+// Fills the aliases and starts the quest, or says why it waits (run.waitingFor).
+function tryStart(world,run) {
+	let data = run.data;
+	if( data.start && !call(run,'start',data.start,askHandle(world,run)) ) {
+		run.waitingFor = 'its start doesn\'t hold yet';
+		return;
+	}
+	let alias = {};
+	let used = {};
+	for( let [name,spec] of Object.entries(data.aliases || {}) ) {
+		if( typeof spec === 'string' ) {
+			console.assert( world.find(spec), 'quest '+run.id+', aliases.'+name+': nothing in the world has the id "'+spec+'"' );
+			alias[name] = spec;
+			used[spec] = true;
+			continue;
+		}
+		let kind = Object.keys(spec)[0];
+		let tests = Array.isArray(spec[kind]) ? spec[kind] : [spec[kind]];
+		let partial = Object.assign( {}, run, { alias: alias } );
+		let found = null;
+		for( let i=0 ; i<tests.length && !found ; ++i ) {
+			let fits = candidates(world,kind).filter( c => !used[c.id] && call(run,'aliases.'+name,tests[i],askHandle(world,run),c.id,view(world,partial)) );
+			if( fits.length ) found = fits[Math.randInt(0,fits.length)];	// seeded (Plan.md, phase 1)
+		}
+		if( !found ) {
+			run.waitingFor = 'no '+kind+' fits the alias '+name+' yet';
+			return;
+		}
+		alias[name] = found.id;
+		used[found.id] = true;
+	}
+	run.alias = alias;
+	run.status = 'running';
+	run.waitingFor = null;
+	enter(world,run,0,'start');
+}
+
+// The journal: the quest's entry, its log lines and its current objective, on the player's journal.
+function journal(world,run,s) {
+	let j = world.player.journal;
+	let q = view(world,run);
+	if( (s.log || s.objective) && !j.get(run.id) ) j.add(run.id,run.data.title);
+	if( !j.get(run.id) ) return;
+	if( s.objective ) j.objectivesDone(run.id);
+	if( s.log ) j.log(run.id,textOf(world,run,'stages.'+run.stage+'.log',s.log));
+	if( s.objective ) j.objective(run.id,run.stage,textOf(world,run,'stages.'+run.stage+'.objective',s.objective));
+	if( s.marker ) j.mark(run.id,world.find(q[s.marker]));
+	if( s.complete || s.fail ) {
+		j.objectivesDone(run.id);
+		j.setStatus(run.id,s.complete ? 'complete' : 'failed');
+	}
+}
+
+function enter(world,run,stage,why) {
+	let s = run.stageData(stage);
+	run.stage = stage;
+	run.reachedAt[stage] = world.community.clock.time;
+	journal(world,run,s);
+	world.community.events.emit( 'questStage', { quest: run.id, stage: stage, why: why, objective: s.objective ? world.player.journal.objectiveText(run.id) : null } );
+	if( s.do ) call(run,'stages.'+stage+'.do',s.do,actHandle(world,run),view(world,run));
+	if( s.complete ) run.status = 'complete';
+	if( s.fail ) run.status = 'failed';
+}
+
+// The highest stage above the quest's own whose when holds, or null.
+function nextStage(world,run) {
+	let list = run.stageList.filter( n => n > run.stage && run.data.stages[n].when ).reverse();
+	let w = askHandle(world,run);
+	for( let n of list ) {
+		if( call(run,'stages.'+n+'.when',run.data.stages[n].when,w,view(world,run)) ) return n;
+	}
+	return null;
+}
+
+function advance(world,run) {
+	for( let jumps=0 ; run.status === 'running' ; ++jumps ) {
+		console.assert( jumps < Quest.jumpMax, 'quest '+run.id+': entered '+Quest.jumpMax+' stages in one step; its whens and dos loop' );
+		let n = nextStage(world,run);
+		if( n === null ) return;
+		enter(world,run,n,'when');
+	}
+}
+Quest.advanceAll = function(world) {
+	world.questList.forEach( run => advance(world,run) );
+};
+
+// Each step of the sim (Sim.step): running quests jump ahead; once a game minute, waiting quests try
+// to start, and an ended repeatable quest begins again.
+Quest.update = function(world) {
+	let minute = Math.floor( world.community.clock.time / (60*1000) );
+	let newMinute = minute !== world.questMinute;
+	world.questMinute = minute;
+	world.questList.forEach( run => {
+		if( newMinute && run.isEnded && run.data.repeat ) {
+			world.player.journal.remove(run.id);
+			run.reset();
+		}
+		if( newMinute && run.status === 'waiting' ) tryStart(world,run);
+		advance(world,run);
+	});
+};
+
+// The verb setStage's check and effect (verbs.js).
+Quest.canSetStage = function(world,run,stage,caller) {
+	if( run.status !== 'running' ) return run.id+' isn\'t running (it is '+run.status+')';
+	if( stage !== 0 && !run.data.stages[stage] ) return run.id+' has no stage '+stage+' (its stages: '+run.stageList.join(', ')+')';
+	if( stage <= run.stage ) return run.id+' is at stage '+run.stage+', and stages stick';
+	let s = run.data.stages[stage];
+	if( s.when && !call(run,'stages.'+stage+'.when',s.when,askHandle(world,run),view(world,run)) ) return 'stage '+stage+'\'s when doesn\'t hold yet';
+	if( caller.role === 'actor' ) {
+		let mine = (s.setBy || []).filter( name => run.alias[name] === caller.person );
+		if( !mine.length ) return 'only '+((s.setBy || []).map( name => run.alias[name] ).join(' or ') || 'the quest itself')+' may set '+run.id+' to stage '+stage;
+	}
+	return null;
+};
+Quest.setStage = function(world,run,stage,caller) {
+	enter(world,run,stage,caller.role === 'actor' ? caller.person : caller.quest ? 'quest:'+caller.quest : caller.role);
+	advance(world,run);
+};
+
+// ---- Talk ------------------------------------------------------------------------------------
+
+// Whether a topic of this quest is offered by this person now.
+function offered(world,run,tid,personId) {
+	let t = run.data.topics[tid];
+	if( run.status === 'waiting' ) return false;
+	if( t.who === 'anyone' ? personId === world.player.id : run.alias[t.who] !== personId ) return false;
+	if( t.at === undefined ? run.status !== 'running' : !(Array.isArray(t.at) ? t.at : [t.at]).includes(run.stage) ) return false;
+	if( t.once && run.said[tid] ) return false;
+	return !t.if || call(run,'topics.'+tid+'.if',t.if,askHandle(world,run),view(world,run,personId));
+}
+
+// The quests in the order their topics are offered: those under way first, then the rest, each in
+// Quest.Data's order.
+function runsInOrder(world) {
+	let list = world.questList.filter( run => run.status !== 'waiting' );
+	return [ ...list.filter( run => run.stage > 0 ), ...list.filter( run => !(run.stage > 0) ) ];
+}
+
+function topLevel(world,personId) {
+	let choices = [];
+	runsInOrder(world).forEach( run => {
+		let inNext = {};
+		Object.values(run.data.topics || {}).forEach( t => (t.next || []).forEach( n => inNext[n] = true ) );
+		Object.entries(run.data.topics || {}).forEach( ([tid,t]) => {
+			if( t.player !== undefined && !inNext[tid] && offered(world,run,tid,personId) ) choices.push({ quest: run.id, topic: tid });
+		});
+	});
+	return choices;
+}
+
+function firstOf(world,personId,kind) {
+	for( let run of runsInOrder(world) ) {
+		for( let tid in run.data.topics || {} ) {
+			if( run.data.topics[tid][kind] && offered(world,run,tid,personId) ) return { run: run, tid: tid };
+		}
+	}
+	return null;
+}
+
+function runFor(world,questId) {
+	let run = world.questList.find( r => r.id === questId );
+	console.assert( run, 'Quest: no quest '+questId );
+	return run;
+}
+
+// Says the topic's lines, does its effects, and sets what comes next in the talk.
+function runTopic(world,run,tid,personId,asChoice,depth=0) {
+	console.assert( depth < Quest.thenDepthMax, 'quest '+run.id+', topics.'+tid+': then leads on '+Quest.thenDepthMax+' times; it loops' );
+	let talk = world.talk;
+	let t = run.data.topics[tid];
+	let where = 'topics.'+tid;
+	let w = actHandle(world,run);
+	let player = world.player.id;
+	let sayLine = (who,text) => {
+		call(run,where,() => w.say(who,text,who === player ? personId : player));
+		talk.lines.push({ who: who, text: text });
+	};
+	if( asChoice ) sayLine(player,textOf(world,run,where+'.player',t.player,personId));
+	if( t.say !== undefined ) {
+		let lines = isFn(t.say) ? call(run,where+'.say',t.say,askHandle(world,run),view(world,run,personId)) : t.say;
+		lines = Array.isArray(lines) ? lines : [lines];
+		lines.forEach( line => {
+			if( typeof line === 'string' ) return sayLine(personId,line);
+			console.assert( line && typeof line.text === 'string', 'quest '+run.id+', '+where+'.say: a line is text or { who, text }, not '+JSON.stringify(line) );
+			sayLine(line.who === 'player' ? player : run.alias[line.who],line.text);
+		});
+	}
+	if( t.once ) run.said[tid] = true;
+	if( t.do ) call(run,where+'.do',t.do,w,view(world,run,personId));
+	// A topic's stage is set only if the quest hasn't passed it: stages stick.
+	if( t.stage !== undefined && run.status === 'running' && t.stage > run.stage ) call(run,where+'.stage',() => w.setStage(run.id,t.stage));
+	Quest.advanceAll(world);
+	if( t.then !== undefined ) {
+		let next = isFn(t.then) ? call(run,where+'.then',t.then,w,view(world,run,personId)) : t.then;
+		let reply = run.data.topics[next];
+		console.assert( reply && ['player','greet','goodbye'].every( k => reply[k] === undefined ), 'quest '+run.id+', '+where+'.then: "'+next+'" is not a reply of this quest' );
+		return runTopic(world,run,next,personId,false,depth+1);
+	}
+	if( t.end ) {
+		talk.ended = true;
+		talk.choices = [];
+		return;
+	}
+	let next = (t.next || []).filter( n => offered(world,run,n,personId) ).map( n => ({ quest: run.id, topic: n }) );
+	talk.choices = next.length ? next : topLevel(world,personId);
+}
+
+// What a person offers the player now, without saying anything: their greeting, their goodbye and
+// their choices, as 'quest.topic'. For tools/quests.js's automatic player, and later the actor's context.
+Quest.offers = function(world,personId) {
+	let person = world.personList.find( p => p.id === personId );
+	console.assert( person, 'Quest.offers: no person "'+personId+'"' );
+	if( !person.isAlive ) return { greet: null, goodbye: null, choices: [] };
+	let name = found => found ? found.run.id+'.'+found.tid : null;
+	return {
+		greet: name(firstOf(world,personId,'greet')),
+		goodbye: name(firstOf(world,personId,'goodbye')),
+		choices: topLevel(world,personId).map( c => c.quest+'.'+c.topic )
+	};
+};
+
+// What the conversation shows: who, the lines just said, and the choices, numbered from 0.
+Quest.talkState = function(world) {
+	let talk = world.talk;
+	console.assert( talk, 'Quest.talkState: no one is talking' );
+	return {
+		person: talk.person,
+		lines: talk.lines.slice(),
+		ended: talk.ended,
+		choices: talk.choices.map( (c,n) => {
+			let run = runFor(world,c.quest);
+			return { n: n, quest: c.quest, topic: c.topic, text: textOf(world,run,'topics.'+c.topic+'.player',run.data.topics[c.topic].player,talk.person) };
+		})
+	};
+};
+
+// The player starts talking with a person: they greet the player, and the choices are offered.
+// Whether the player can talk with the person now: null if so, or why not. Talking needs the person
+// within reach (Verbs.inReach), as handing things over does: a quest topic often gives or pays.
+// The dead can be "talked with" (the dialog shows their name and no choices).
+Quest.canTalk = function(world,personId) {
+	let person = world.personList.find( p => p.id === personId );
+	console.assert( person && person !== world.player, 'Quest.canTalk: no one to talk with is "'+personId+'"' );
+	if( !person.isAlive || Verbs.inReach(world,world.player,person) ) return null;
+	let where = world.verbs.whereIs(personId);
+	return world.verbs.name(personId)+' is '+(where ? 'at '+where : 'outdoors')+', out of earshot';
+};
+
+Quest.talkStart = function(world,personId) {
+	console.assert( !world.talk, 'Quest.talkStart: the player is already talking with '+(world.talk && world.talk.person)+' (talkEnd first)' );
+	let person = world.personList.find( p => p.id === personId );
+	console.assert( person && person !== world.player, 'Quest.talkStart: no one to talk with is "'+personId+'"' );
+	let far = Quest.canTalk(world,personId);
+	console.assert( !far, 'Quest.talkStart: '+far+' (check Quest.canTalk first)' );
+	world.talk = { person: personId, lines: [], choices: [], ended: false };
+	if( !person.isAlive ) {
+		world.talk.ended = true;	// the dead say nothing; the dialog shows their name and no choices
+		return Quest.talkState(world);
+	}
+	let greet = firstOf(world,personId,'greet');
+	if( greet ) runTopic(world,greet.run,greet.tid,personId,false);
+	else world.talk.choices = topLevel(world,personId);
+	return Quest.talkState(world);
+};
+
+Quest.talkChoose = function(world,n) {
+	let talk = world.talk;
+	console.assert( talk && !talk.ended, 'Quest.talkChoose: no conversation is open' );
+	let c = talk.choices[n];
+	console.assert( c, 'Quest.talkChoose: there is no choice '+n+' (there are '+talk.choices.length+')' );
+	talk.lines = [];
+	runTopic(world,runFor(world,c.quest),c.topic,talk.person,true);
+	return Quest.talkState(world);
+};
+
+// The player leaves. Unless the person ended the talk, they may say a goodbye. Returns its lines.
+Quest.talkEnd = function(world) {
+	let talk = world.talk;
+	console.assert( talk, 'Quest.talkEnd: no one is talking' );
+	talk.lines = [];
+	if( !talk.ended ) {
+		let goodbye = firstOf(world,talk.person,'goodbye');
+		if( goodbye ) runTopic(world,goodbye.run,goodbye.tid,talk.person,false);
+	}
+	let lines = talk.lines;
+	world.talk = null;
+	return lines;
+};
+
+// ---- The shape, as the author reads it (in verbs.d.ts, after the verbs) ----------------------
+
+Quest.typeText = `
+// ---- Quests ----
+// A quest is a JS object in Quest.Data, shaped like Skyrim's. Stages stick: each moment, a running
+// quest jumps to the highest stage above its own whose when holds, and it never goes back. So a stage
+// is a fact about the world ("the player has the ring"), and anyone may bring it about at any time.
+// Write each when so that it holds only once the quest has truly got there: if it could hold earlier
+// too, add q.stage >= n or q.reached(n). Functions get w (the verbs) and q (this quest).
+
+/** Your quest, as its functions see it: each alias's id by name, and where the quest stands. */
+interface QuestView {
+    /** Each alias's id, by the alias's name: q.giver. */
+    [alias: string]: any;
+    id: QuestId;
+    /** The current stage. */
+    stage: number;
+    /** Outside a topic, no one. */
+    speaker: PersonId | null;
+    /** Whether the quest has been at this stage. */
+    reached(stage: number): boolean;
+    /** Game minutes since the quest reached this stage (throws if it hasn't). */
+    minutesSince(stage: number): number;
+}
+/** In a topic, q also says who the player is talking with. */
+interface TopicView extends QuestView {
+    speaker: PersonId;
+}
+/** A condition only asks (has, isAt, quest...); an action in one throws. */
+type Condition = (w: World, q: QuestView) => boolean;
+type Effect = (w: World, q: QuestView) => void;
+type Text = string | ((w: World, q: QuestView) => string);
+type TopicCondition = (w: World, q: TopicView) => boolean;
+type TopicEffect = (w: World, q: TopicView) => void;
+type TopicText = string | ((w: World, q: TopicView) => string);
+/** A line: text, said by the topic's person; or said by the player or another alias. */
+type Line = string | { who: 'player' | string; text: string };
+/** Whether an id fits an alias: q holds the aliases filled before this one. */
+type AliasTest = (w: World, id: string, q: QuestView) => boolean;
+
+interface Stage {
+    /** The stage is reached by itself as soon as this holds (and the quest is below it). */
+    when?: Condition;
+    /** What happens as the stage is reached. */
+    do?: Effect;
+    /** A line for the player's journal, kept. */
+    log?: Text;
+    /** What the player should do now; shown until the next stage with an objective. */
+    objective?: Text;
+    /** The alias the map marks for the objective. */
+    marker?: string;
+    /** Reaching this stage completes the quest. */
+    complete?: true;
+    /** Reaching this stage fails the quest. Give it a high number, so it wins the jump. */
+    fail?: true;
+    /** The aliases whose minds may set this stage in conversation (setStage), when its when holds. */
+    setBy?: string[];
+}
+
+/**
+ * Something a person says about the quest. A choice (player) is offered to the player; a greet is said
+ * when the player starts talking; a goodbye when they leave; a topic with none of these is a reply,
+ * reached by another topic's then. Its lines are said, then do runs, then stage is set (if the quest
+ * hasn't passed it), then then, next or end decides what comes after: next's choices, or the
+ * person's other choices again.
+ */
+interface Topic {
+    /** The alias who says it, or 'anyone' (every person: small talk). */
+    who: string;
+    /** The stages at which it is offered. Left out: while the quest runs. */
+    at?: number | number[];
+    /** What the player says to choose it. */
+    player?: TopicText;
+    greet?: true;
+    goodbye?: true;
+    /** Offered only while this holds. */
+    if?: TopicCondition;
+    say?: Line | Line[] | ((w: World, q: TopicView) => Line | Line[]);
+    do?: TopicEffect;
+    /** The stage it moves the quest to. */
+    stage?: number;
+    /** The reply that follows at once: a topic id, or a function choosing one. */
+    then?: string | ((w: World, q: TopicView) => string);
+    /** The choices offered right after it, instead of the person's others. Topics named in a next are offered only there. */
+    next?: string[];
+    /** Said only once. */
+    once?: true;
+    /** The person ends the conversation after it. */
+    end?: true;
+}
+
+interface Quest {
+    title: string;
+    /** For the people in it and for the author: what it is about, in a sentence or two. */
+    summary?: string;
+    /** It starts when this holds and its aliases fill. Left out: at once. */
+    start?: (w: World) => boolean;
+    /** It starts again after it ends. */
+    repeat?: true;
+    /** It never ends: talk that is always there (small talk). */
+    endless?: true;
+    /** The ids of the things it makes with w.make, which must be listed here. Until made, w.has says no one carries them. */
+    makes?: ThingId[];
+    /** The cast: a fixed id, or a test that picks one when the quest starts. A list of tests is tried in order. */
+    aliases?: { [name: string]: string | { person: AliasTest | AliasTest[] } | { thing: AliasTest | AliasTest[] } | { place: AliasTest | AliasTest[] } };
+    /** By number. Stage 0, the start, may be left out. */
+    stages: { [stage: number]: Stage };
+    topics?: { [id: string]: Topic };
+}
+
+declare const Quest: { Data: { [id: string]: Quest } };
+`;
 
 return {
 	Quest: Quest,
-	Script: Script
+	QuestRun: QuestRun
 }
 
 });

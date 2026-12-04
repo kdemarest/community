@@ -240,8 +240,14 @@ Habit.Manager = class {
 	}
 
 	tick(dt) {
+		// The player and whoever they talk with stand still until the talk ends, so they stay within
+		// reach (a topic may hand things over, and that needs reach: verbs.js, inReach).
+		let talk = this.person.world.talk;
+		if( talk && (talk.person === this.person.id || this.person === this.person.world.player) ) return;
 		if( this.person.noHabits ) {
-			return;
+			// The player has no routine: they stand where they are, or walk where they goTo.
+			if( !this.person.destination ) return;
+			this.everRun = true;
 		}
 		if( !this.everRun ) {
 			let d = this.destination;

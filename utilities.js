@@ -137,6 +137,10 @@ Module.add('utilities',function(){
 	String.capitalize = function(s) {
 	    return s.charAt(0).toUpperCase() + s.slice(1);
 	}
+	// Text made safe to put in HTML: words a quest or a mind wrote are shown as text, never as markup.
+	String.escapeHtml = function(text) {
+		return String(text).replace( /[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', '\'':'&#39;' })[c] );
+	};
 	String.uncamel = function(id) {
 		let s = '';
 		for( let i=0 ; i<id.length ; ++i ) {

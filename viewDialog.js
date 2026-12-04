@@ -31,6 +31,7 @@ View.Dialog = class extends View.Showable {
 	dialogClose() {
 		Gui.keyHandler.remove( '.viewDialog' );	// or each conversation added one more (code review, D2)
 		this.setVisible(false);
+		if( this.observer.dialog ) this.observer.dialog.close();
 		this.observer.dialog = null;
 	}
 	draw() {
@@ -45,24 +46,30 @@ View.Dialog = class extends View.Showable {
 			}},
 		]).convenient();
 
-		let speech = this.dialog.getSpeech();
+		let dialog = this.dialog;
+		let esc = String.escapeHtml;
+		let world = this.observer.world;
+		// Lines are text, never markup: a quest or a mind wrote them.
+		let said = dialog.lines.map( line => {
+			let who = line.who === world.player.id ? 'You' : cap(world.find(line.who).text.nameFirst);
+			return '<p><b>'+esc(who)+':</b> '+esc(line.text)+'</p>';
+		}).join('');
+		if( !person.isAlive ) said = '<p>(dead)</p>';
+		if( dialog.far ) said = '<p>('+esc(dialog.far)+'.)</p>'+(dialog.walkingTo ? '<p>(You set off toward '+esc(world.verbs.name(dialog.walkingTo))+'.)</p>' : '');
 
 		let s = '';
 		s += '<table>';
 		s += '<tr>';
 		s += '<th class="portrait"><img src="icons/children.png"></th>';
-		s += '<th class="heading"><h1>'+cap(person.text.nameFull)+'</h1><p>'+speech.say+'</p></th>';
+		s += '<th class="heading"><h1>'+esc(cap(person.text.nameFull))+'</h1>'+said+'</th>';
 		s += '</tr>';
 		s += '<tr>';
 		s += '<td class="topic"><h1>Topics</h1></td>';
 		s += '<td class="choice">';
 		s += '<ul>';
 		this.replyCount = 0;
-		speech.replyList.forEach( reply => {
-			if( !reply.text ) {
-				return;
-			}
-			s += '<li'+(reply.said?' class="said"':'')+'>'+anchor(reply,reply.text)+'</li>';
+		dialog.choices.forEach( choice => {
+			s += '<li>'+anchor(choice,esc(choice.text))+'</li>';
 			this.replyCount++;
 		});
 		s += '</ul>';
@@ -73,6 +80,7 @@ View.Dialog = class extends View.Showable {
 		super.message(...arguments);
 		if( msg == 'talkPerson' ) {
 			let person = payload;
+			if( this.observer.dialog ) this.dialogClose();	// one conversation at a time
 			this.observer.dialog = new Dialog.Manager(this.observer,person);
 			this.dialogOpen(person);
 			this.setVisible(true);

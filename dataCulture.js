@@ -1,24 +1,58 @@
 Module.add('dataCulture',function() {
 
 
+// Names handed out in a shuffled order, each once until all are used. The shuffle is the repo's own,
+// from a seed it takes once from the sim's random numbers: so it never touches the static name list
+// (which used to be shuffled in place, so a second town built in the same page or Node process got
+// other names than the first from the same seed), and a loaded save makes the same order again.
+let nameOrderCache = new WeakMap();	// source list: { 'seed:round': the shuffled copy }, since every load remakes it
 class NameRepo {
-	constructor(nameList) {
-		console.assert(nameList);
-		this.nameList = nameList;
+	constructor(source) {
+		console.assert( Array.isArray(source) && source.length, 'NameRepo needs a list of names' );
+		this.source = source;	// static data: saved as its path
+		this.seed = Math.floor( Math.rng() * 4294967296 );
+		this.round = 0;
 		this.index = 0;
-		this.shuffle();
+		this.order();
 	}
-	shuffle() {
-		Array.shuffle( this.nameList );
+	// This round's order: a copy of the source, shuffled by the repo's own generator (mulberry32).
+	order() {
+		if( !nameOrderCache.has(this.source) ) nameOrderCache.set(this.source,{});
+		let cache = nameOrderCache.get(this.source);
+		let key = this.seed+':'+this.round;
+		if( cache[key] ) {
+			this.nameList = cache[key];	// shared, and only ever read (pickUnique)
+			return;
+		}
+		let a = (this.seed + this.round * 0x9E3779B9) >>> 0;
+		let rand = () => {
+			a = (a + 0x6D2B79F5) >>> 0;
+			let t = a;
+			t = Math.imul(t ^ t >>> 15, t | 1);
+			t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+			return ((t ^ t >>> 14) >>> 0) / 4294967296;
+		};
+		let list = this.source.slice();
+		for( let i = list.length - 1 ; i > 0 ; i-- ) {
+			let j = Math.floor( rand() * (i + 1) );
+			[list[i], list[j]] = [list[j], list[i]];
+		}
+		this.nameList = list;
+		cache[key] = list;
+	}
+	afterLoad() {
+		this.order();
 	}
 	get pickUnique() {
 		if( this.index >= this.nameList.length ) {
-			this.shuffle();
+			this.round++;
+			this.order();
 			this.index = 0;
 		}
 		return this.nameList[this.index++];
 	}
 };
+NameRepo.saveTransient = ['nameList'];	// remade from source, seed and round (afterLoad)
 
 class NameRepoGendered {
 	constructor(namesMale,namesFemale) {
@@ -171,7 +205,10 @@ class CultureBase {
 return {
 	CultureBase: CultureBase,
 	NameRepo: NameRepo,
-	NameRepoGendered: NameRepoGendered
+	NameRepoGendered: NameRepoGendered,
+	// dataNames.js sets Name without a module: exported here too, so save.js knows the name lists as
+	// static data and saves them by path, not as thousands of names in every save.
+	Name: Name
 }
 
 });

@@ -119,6 +119,36 @@ frame(16);
 check("the journal view has its heading", document.getElementById("viewJournal").textContent.includes("Journal"));
 failOnErrors("opening the views");
 
+// Talk, as a player does: shift-click Delphine. She is out of earshot, so the dialog offers the walk
+// to her; walk, then talk, pick a choice in the dialog, and leave.
+const delphine = sim.world.find("delphine");
+const Quest = vm.runInContext("Quest", ctx);
+const dialogDiv = document.getElementById("viewDialog");
+const leaf = text => [...dialogDiv.querySelectorAll("*")].filter(e => e.children.length === 0 && e.textContent.includes(text))[0];
+vm.runInContext("guiMessage", ctx)("talkPerson", delphine);
+frame(16);
+check(`out of reach, the dialog says so: "${Quest.canTalk(sim.world, "delphine")}"`, dialogDiv.textContent.includes("out of earshot"));
+const walk = leaf("Walk over to");
+check("and offers the walk to her", !!walk);
+walk.dispatchEvent(new document.defaultView.Event("click", { bubbles: true }));
+let walkFrames = 0;
+while (Quest.canTalk(sim.world, "delphine") && walkFrames < 60) { frame(1000); walkFrames++; }
+check(`the player walked within reach of Delphine (${walkFrames} frames of a second)`, Quest.canTalk(sim.world, "delphine") === null);
+vm.runInContext("guiMessage", ctx)("untalkPerson");
+vm.runInContext("guiMessage", ctx)("talkPerson", delphine);
+frame(16);
+check("the dialog shows Delphine's greeting", dialogDiv.textContent.includes("Welcome to the Sleeping Giant Inn."));
+const attic = leaf("rent the attic room");
+check("the dialog offers the attic room", !!attic);
+attic.dispatchEvent(new document.defaultView.Event("click", { bubbles: true }));
+frame(16);
+check("picking it: Delphine answers, and the quest moves on", dialogDiv.textContent.includes("we don't have an attic room") && sim.world.verbs.quest("aBladeInTheDark").stage === 10);
+vm.runInContext("guiMessage", ctx)("untalkPerson");
+vm.runInContext("guiMessage", ctx)("showJournal");
+frame(16);
+check("the journal has the quest's new objective", document.getElementById("viewJournal").textContent.includes("Enter the room"));
+failOnErrors("talking");
+
 // The page's own loop runs the days, in frames of ten seconds (ten game minutes at rate 1): the
 // browser's sixtieth of a second would take a minute a day here.
 const day = 24 * 60 * 60 * 1000;

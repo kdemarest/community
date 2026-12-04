@@ -146,8 +146,9 @@ View.City = class extends View.Panel {
 	tick(dt) {
 		super.tick(dt);
 		this.observer.journal.traverse( entry => {
-			if( entry.isSelected ) {
-				console.assert( Object.isObject(entry.mark) && entry.mark.circle );
+			// An entry marks something only while one of its objectives does (quest.js): genuinely optional.
+			if( entry.isSelected && entry.mark && !entry.status ) {
+				console.assert( entry.mark.circle, 'the journal marks something with no place' );
 				this.panel.data.mark = entry.mark;
 			}
 		});

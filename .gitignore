@@ -104,3 +104,9 @@ dist
 .tern-port
 
 .DS_Store
+
+# The author tests' runs: each model's quests, their checks and the report (tools/author.js)
+tests/author/runs/
+
+# Files copied to attach to an email (dev/CLAUDE.md, Attaching files)
+.attach/

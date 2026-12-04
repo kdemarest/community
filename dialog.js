@@ -1,152 +1,48 @@
 Module.add('dialog',()=>{
 
-//
-// Speakers must have the following members:
-// - dialogMemory - a has to contain everything they've spoken about
-// - id - to uniquely identify them
+// The player's side of a conversation, for the dialog view (viewDialog.js). The talk itself (who says
+// what, which choices are offered) is the quest runtime's: Quest.talkStart, talkChoose and talkEnd
+// (quest.js). The old question-and-answer small talk is quest data now (questData.js, smallTalk).
 
 let Dialog = {};
 
 Dialog.Manager = class {
 	constructor(observer,speaker) {
-		this.observer  = observer;
-		this.speaker   = speaker;
-		this.reset();
-		this.observer.world.scriptManager.eventTalk(speaker);
+		this.world = observer.world;
+		this.speaker = speaker;
+		// Talking needs them within reach (Quest.canTalk). Out of reach, the one choice is to walk to
+		// them (following them if they walk), and then talk again.
+		this.far = Quest.canTalk(this.world,speaker.id);
+		this.walkingTo = null;
+		if( this.far ) {
+			this.state = { lines: [], choices: [{ walkTo: speaker.id, text: 'Walk over to '+this.world.verbs.name(speaker.id)+'.' }], ended: false };
+			return;
+		}
+		this.state = Quest.talkStart(this.world,speaker.id);
 	}
-	reset() {
-		this.say = null;
-		this.replyList = [];
-		this.topicList = [];
+	get lines() {
+		return this.state.lines;
 	}
-
-	getSpeech() {
-		return this;
+	get choices() {
+		return this.state.choices;
 	}
-
-	addSay(processId,text) {
-		this.say = text;
+	get ended() {
+		return this.state.ended;
 	}
-
-	addReply(processId,text) {
-		this.replyList.push({
-			processId: processId,
-			text: text
-		});
+	select(choice) {
+		if( choice.walkTo ) {
+			this.world.verbsFor({ role: 'actor', person: this.world.player.id }).goTo(choice.walkTo);
+			this.walkingTo = choice.walkTo;
+			this.state = { lines: [], choices: [], ended: true };
+			return;
+		}
+		this.state = Quest.talkChoose(this.world,choice.n);
 	}
-
-	get hasSay() {
-		return !!this.say;
-	}
-
-	get hasReplies() {
-		return this.replyList.length > 0;
-	}
-
-	select(reply) {
-		this.questId = reply.quest.id;
-		reply.quest.select(reply);
-		this.lastSay = reply.say || this.lastSay;
-		this.reset();
-		this.observer.world.scriptManager.eventTalk(this.speaker);
+	// The player leaves; any goodbye is said (and shows in the situation log).
+	close() {
+		if( this.world.talk ) Quest.talkEnd(this.world);
 	}
 };
-
-/*
-Quest.Data.aboutMe = {
-	mayGive: person=>true,
-	stateId: 'main',
-	stateHash: {
-		main: {
-			giver: [
-				{	Q: 'What is your name?',
-					A: c=>`My name is ${c.me.text.nameFull}.`
-				},
-				{	Q: 'How old are you?',
-					A: c=>`I am ${c.me.age} years old.`
-				},
-				{	Q: 'What do you do for a living?',
-					A: c=>`Since I was young I trained as a ${c.me.text.job}.`,
-					onQ: 'job'
-				}
-			]
-		},
-		job: {
-			giver: [
-				{	Q: 'Are you good at it?',
-					A: c=>`Some call me ${c.me.text.skillLevel} at what I do.`
-				},
-				{	Q: 'Do you enjoy the work?',
-					A: 'It is all I have ever known.'
-				},
-				{	Q: c=>'How long have you been a '+c.me.text.job+'?',
-					A: c=>`Ever since I was ${c.me.text.boyGirl}`
-				},
-				{	Q: c=>'Lets talk about something else.',
-					onQ: 'main'
-				}
-			]
-		}
-	}
-}
-
-Quest.Data.aboutJob = {
-	mayGive: person => person.jobType && !person.isIndigent && !person.isMinor,
-	stateId: 'main',
-	topic: 'job',
-	stateHash: {
-		main: {
-			giver: {
-				Q: 'Tell me about your job.',
-				A: c=> 'I am a '+c.me.text.job
-			}
-		}
-	}
-}
-*/
-
-/*
-ThreadType.gameGreeter = {
-	mayGive: person=>true,
-	phraseHash: {
-		top: {
-			player: 'c1/To dust we ever shall return. Even the mighty may not withstand time.',
-		},
-		c1: {
-			say: 'But upon what authority comes this information to you, for I have seen much.',
-			player: 'Only gods live forever.'
-		},
-		c2: {
-			say: 'No, for what is life but the use of energy. There is more than enough to power our slight frames, even to the end of all things. If only one had the will, and the means.',
-			player: 'Do not envy what only gods possess, for that way lies cataclysm.',
-		},
-		c3: {
-			say: 'But I do envy it. I do.'
-		}
-	}
-}
-
-ThreadType.dwarvenKnowledge = {
-	topic: 'dwarves',
-	mayGive: person=>person.isDwarf,
-	phraseHash: {
-		top: {
-			say: 'What would you like to know about dwarves?',
-			player: [
-				'whyUnder/Why do you live under ground?',
-				'insult/I heard dwarven women have beards.'
-			]
-		},
-		whyUnder: {
-			say: 'All the better to be close to the gems. Glorious gems!',
-		},
-		insult: {
-			say: 'That is outrageous!',
-			fnOnce: context => context.player.affinity.dwarves--
-		}
-	}
-}
-*/
 
 return {
 	Dialog: Dialog

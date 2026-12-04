@@ -11,7 +11,7 @@ Everything later needs these: tests that repeat, notes that can be replayed, and
 1. **Seeded randomness.** *Done, 3 Dec 2026.* `Math.rng()` (sfc32, `Math.seedRandom(seed)` in `utilities.js`) replaces `Math.random` across the model, and ids are a count, not the time. `Sim` requires a seed. The page takes `?seed=N` and prints the seed of each new town; `tools/sim.js` takes `--seed N`. Two runs with seed 42 print the same 174 lines, word for word.
 2. **Save and load.** *Done, 3 Dec 2026.* `sim.save()` and `Sim.load(text)` (`save.js`) write the whole object graph as JSON. Each object is written once, and references between them come back exactly. Static data (job types, quest data, name lists) is saved as its path. Stored closures were replaced with data, so a saved sim holds no functions, and one that did would fail loudly, naming where. `tools/sim.js --check-save` and `tools/page.js` prove it: a loaded save writes back the same text, and a day later the loaded sim and the original match byte for byte. 30 people take about 160 KB, saved in 50 ms and loaded in 90 ms.
 3. **The verb registry.** *Done, 4 Dec 2026.* `verbs.js` holds one table of verbs. Each verb has its arguments and types, who may call it (sim, author, actor), its check and its effect.
-   - **16 verbs so far, all things the sim can really do.** Queries: `has`, `gold`, `isAt`, `whereIs`, `isAlive`, `job`, `relation`, `time`, `help`. Actions: `give`, `pay`, `take`, `drop`, `goTo`, `resume`, `say`. People now carry gold, and things know who holds them.
+   - **16 verbs at first (27 after phase 3), all things the sim can really do.** Queries: `has`, `gold`, `isAt`, `whereIs`, `isAlive`, `job`, `relation`, `time`, `help`. Actions: `give`, `pay`, `take`, `drop`, `goTo`, `resume`, `say`. People now carry gold, and things know who holds them.
    - **The verbs other phases need come with those phases,** so a verb never exists without its effect: `setStage` with the quest runtime (phase 3), routines with packages (phase 4), `remember` and `opinion` with the mind's data (phase 5), `knows` and `recall` with knowledge (phase 8).
    - **How each caller uses them.** Code calls `world.verbs.give('delphine','player','hornOfJurgen')`, and a refusal throws `VerbRefused` with the reason. An actor makes tool calls, `Verbs.call(world,'give',{to,thing},{role:'actor',person})`, and only as its own person: it never names itself, and a refusal comes back as data, in the same turn.
    - **Everything is recorded.** Every action and every refusal goes into `world.verbLog`, which is saved with the sim.
@@ -30,6 +30,19 @@ Everything later needs these: tests that repeat, notes that can be replayed, and
 
 From then on, each phase adds its own tests to the suite.
 
+**The author tests: done, 4 Dec 2026** (`node tools/author.js [--models ...] [--briefs ...] [--judge]`).
+- Four briefs (`tests/author/briefs.js`): a brother's debt with several ways to settle it, a lost toy, a letter whose answer depends on the player, a night vigil that fails if the player leaves.
+- Each model gets `verbs.d.ts`, the cinnamon quest as the example, and the town at seed 42: every person with their family, every place and thing (`--town` prints it, about 12 KB).
+- Each answer is checked by machine: one code block, it loads, its types hold (TypeScript, strict, `tools/typecheck.js`), it validates, and the automatic player finishes it. `--judge` has Opus score the ones that pass, side by side: fit, use of the town, writing, play.
+- Through `claude -p` on Ken's subscription, with no tools and our own system prompt: 12 quests and the judge in about 4 minutes. At API prices that would be about $1.
+- **First full run:** Sonnet and Opus 4 of 4, Haiku 3 of 4 (an alias id it made up). Opus scores 4 to 5 everywhere and uses the families best; Haiku and Sonnet write working quests that ignore the town. The runs, answers and report are in `tests/author/runs/` (not tracked).
+- **What the first runs taught the game** (each was fixed, and each made the quests more honest):
+  - Nothing needed nearness: the automatic player took a toy from across town. Now giving, paying, taking, opening, closing, persuading and talking need the two within reach (`inReach`: one place no bigger than a building, or a step apart). The page's dialog offers to walk over to someone out of earshot. The player and whoever they talk with stand still until the talk ends.
+  - `goTo` takes a person or a thing as well as a place, and follows a person who walks.
+  - Every model used `w.has` on a thing the quest would make later, which threw. A quest now lists what it makes (`makes`); `has` says no one carries such a thing until it is made, and `make` refuses anything unlisted.
+  - The test cast's spots and things lay just outside their places (picked on the edge), so `whereIs` said "outdoors". The horn now starts in Delphine's hands, as the quest says.
+  - The automatic player tries one action at a time, the quest's own people and things and its marker first, then waiting. All five quests play through in about 7 s (from 20 s).
+
 1. **Scenes:** a fixed set of synthesized moments, written in the shape vox will send: an angry bear two meters from the player; the player naked; seven traps in three rooms and 40 blocks; a vast hall where undead can be heard groaning; plus town moments (a famine, a wedding, a stranger asking for the healer).
 2. **Briefs:** "write a quest where...", "answer the player as this person", "plan your day".
 3. **Runs:** each brief goes to Haiku, Sonnet and Opus, with the typed verbs and one example. We count the errors automatically (the validator), and Opus and Ken judge the quality.
@@ -39,11 +52,23 @@ From then on, each phase adds its own tests to the suite.
 
 ## 3. The quest runtime (d1)
 
-1. Quests are JS objects shaped like Skyrim's: aliases filled by conditions, stages that stick, objectives, and a jump to the highest stage whose condition holds.
-2. Existing quests (`Quest.Data`) are translated into the new form; the old small talk becomes data (earlier d2).
-3. The validator grows into an automatic playthrough: every quest is played to completion offline, in Node, or it fails.
+*Done, 4 Dec 2026.*
+1. **Quests are JS objects shaped like Skyrim's** (`quest.js` runs them, `questData.js` holds them):
+   - aliases, filled by a fixed id or by tests when the quest starts;
+   - numbered stages that stick: each step, a running quest jumps to the highest stage whose `when` holds;
+   - objectives and log lines for the journal, with a marker for the map;
+   - topics (choices, greetings, goodbyes and replies), gated by stage and condition, with `next`, `then`, `once` and `end`.
+   - Every effect goes through the verbs. A quest's functions act as `{ role: 'author', quest }`, so the record names the quest. Conditions get a handle that may only ask: an action there throws.
+   - New verbs for it: `setStage` (an actor only for stages that list its alias in `setBy`), `quest`, `persuade` (a seeded roll, recorded), `open`, `close`, `isOpen`, `make`, `name`, `age`, `gender`, `skill`. 27 verbs now. The player may `goTo` themselves.
+   - The shape is typed at the end of `verbs.d.ts` (about 12 KB in all). TypeScript's checker, in strict mode, accepts every quest in `questData.js` against it.
+2. **The old quests are translated:** A Blade in the Dark, A Chance Arrangement, the tavern room (repeatable), and the July 2020 cinnamon fetch. The old small talk is now an endless quest, `smallTalk` (earlier d2). The dialog view and the journal run on the new runtime. The old script engine is gone.
+3. **The automatic playthrough:** `node tools/quests.js` plays each quest to completion through the player's own verbs and the page's talk. It searches best first, from saved copies of the sim, and fails any quest it can't finish. All five pass, in about 7 s (20 s at first). It checks the quests' types first. The validator (`Quest.validate`) names every error in a quest before it runs.
+4. **Fixed on the way:**
+   - A second town built in one process got other names than the first from the same seed: the name lists were shuffled in place.
+   - The name lists were written into every save. Now they are saved by path, and saves are 30% smaller.
+   - Loading is 3 times faster (no string built per field, and assignment where no setter needs `defineProperty`).
 
-*Ken sees:* `node tools/quests.js` playing each quest through, stage by stage.
+*Ken sees:* `node tools/quests.js` (add `--lines` for the talk), playing each quest through, stage by stage.
 
 ## 4. Packages (d2)
 

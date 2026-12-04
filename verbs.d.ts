@@ -10,15 +10,20 @@ type PersonId = string;
 type ThingId = string;
 /** A place's id: a venue ("garden.4"), a home ("Waller-21") or a spot within one ("bedroomSleepingGiantInn"). */
 type PlaceId = string;
+/** A quest's id, such as "aBladeInTheDark". */
+type QuestId = string;
 type Relation = 'self' | 'spouse' | 'mother' | 'father' | 'child' | 'twin' | 'sibling' | 'household' | 'coworker';
 type GameTime = { day: number, hour: number, minute: number };
+type QuestState = { stage: number | null, status: 'waiting' | 'running' | 'complete' | 'failed' };
+type Gender = 'male' | 'female';
+type Skill = 'unskilled' | 'skilled' | 'excellent' | 'epic';
 
 interface World {
 
     // ---- Queries: read the world, change nothing ----
 
     /**
-     * Whether a person carries a thing.
+     * Whether a person carries a thing. A thing a quest makes (its makes) and hasn't made yet is carried by no one.
      * @example w.has('player', 'hornOfJurgen')
      */
     has(who: PersonId, thing: ThingId): boolean;
@@ -42,16 +47,60 @@ interface World {
     whereIs(who: PersonId | ThingId): PlaceId | null;
 
     /**
+     * Whether two are close enough to hand something over, open it, or talk: in one place no bigger than a building, or a step apart. Giving, paying, taking, opening, closing, persuading and talking all need it.
+     * @example w.inReach('player', 'delphine')
+     */
+    inReach(who: PersonId | ThingId, other: PersonId | ThingId): boolean;
+
+    /**
      * Whether a person is alive.
      * @example w.isAlive('esbern')
      */
     isAlive(who: PersonId): boolean;
 
     /**
-     * A person's job, such as "farmer", "priest" or "child".
-     * @example w.job('delphine') === 'bartender'
+     * A person's job, in words: "farmer", "farm hand", "priest"; a child's is "baby", "toddler" or "child".
+     * @example w.job('delphine') === 'farm hand'
      */
     job(who: PersonId): string;
+
+    /**
+     * A person's full name, as people say it: "Delphine Waller".
+     * @example w.name('delphine')
+     */
+    name(who: PersonId): string;
+
+    /**
+     * A person's age in years.
+     * @example w.age('delphine') >= 18
+     */
+    age(who: PersonId): number;
+
+    /**
+     * A person's gender.
+     * @example w.gender('delphine') === 'female'
+     */
+    gender(who: PersonId): Gender;
+
+    /**
+     * How good a person is at their job.
+     * Refused when: who is a child, or has no trade.
+     * @example w.skill('madesi') === 'excellent'
+     */
+    skill(who: PersonId): Skill;
+
+    /**
+     * Whether a door, chest or the like is open.
+     * Refused when: the thing doesn't open.
+     * @example w.isOpen('delphinesRoomDoor')
+     */
+    isOpen(thing: ThingId): boolean;
+
+    /**
+     * Where a quest stands: its stage (null until it starts) and whether it is waiting to start, running, complete or failed.
+     * @example w.quest('aChanceArrangement').status === 'complete'
+     */
+    quest(quest: QuestId): QuestState;
 
     /**
      * What `other` is to `who`: "mother" means other is who's mother. Family first, then the home and the workplace they share; null for none.
@@ -76,21 +125,21 @@ interface World {
 
     /**
      * Hand a thing you carry to someone.
-     * Refused when: either is dead; from and to are the same person; from doesn't carry the thing.
+     * Refused when: either is dead; from and to are the same person; from doesn't carry the thing; to is out of from's reach (inReach).
      * @example w.give('delphine', 'player', 'hornOfJurgen')
      */
     give(from: PersonId, to: PersonId, thing: ThingId): void;
 
     /**
      * Give someone gold coins.
-     * Refused when: either is dead; from and to are the same person; from has fewer coins than the amount.
+     * Refused when: either is dead; from and to are the same person; from has fewer coins than the amount; to is out of from's reach (inReach).
      * @example w.pay('player', 'delphine', 10)
      */
     pay(from: PersonId, to: PersonId, amount: number): void;
 
     /**
      * Pick up a thing no one carries.
-     * Refused when: who is dead; someone carries the thing (to get it from them, they give it).
+     * Refused when: who is dead; someone carries the thing (to get it from them, they give it); the thing is out of reach (inReach).
      * @example w.take('player', 'madesiRing')
      */
     take(who: PersonId, thing: ThingId): void;
@@ -103,11 +152,11 @@ interface World {
     drop(who: PersonId, thing: ThingId): void;
 
     /**
-     * Walk to a place and stay there, instead of the daily routine, until resume().
-     * Refused when: who is dead; who is the player (the player moves themselves).
+     * Walk to a place, a person or a thing, and stay there, instead of the daily routine, until resume(). A person is followed as they walk; so is a carried thing's holder.
+     * Refused when: who is dead; who is the player, and the caller isn't (the player moves themselves); to is who; to is dead.
      * @example w.goTo('delphine', 'bedroomSleepingGiantInn')
      */
-    goTo(who: PersonId, place: PlaceId): void;
+    goTo(who: PersonId, to: PlaceId | PersonId | ThingId): void;
 
     /**
      * Go back to the daily routine after goTo().
@@ -115,6 +164,41 @@ interface World {
      * @example w.resume('delphine')
      */
     resume(who: PersonId): void;
+
+    /**
+     * Open a door, chest or the like.
+     * Refused when: who is dead; the thing doesn't open; it is open already; the thing is out of reach (inReach).
+     * @example w.open('player', 'delphinesRoomDoor')
+     */
+    open(who: PersonId, thing: ThingId): void;
+
+    /**
+     * Close a door, chest or the like.
+     * Refused when: who is dead; the thing doesn't close; it is closed already; the thing is out of reach (inReach).
+     * @example w.close('player', 'delphinesRoomDoor')
+     */
+    close(who: PersonId, thing: ThingId): void;
+
+    /**
+     * Try to talk someone round: the sim rolls, and returns whether it worked. Until people have traits and skills (Plan.md, phase 5), it works (100 - difficulty) times in 100.
+     * Refused when: either is dead; who and target are the same person; target is out of who's reach (inReach).
+     * @example w.persuade('player', 'brynjolf', 50)
+     */
+    persuade(who: PersonId, target: PersonId, difficulty: number): boolean;
+
+    /**
+     * Make a new thing, carried by someone: what a quest needs that the world doesn't have.
+     * Refused when: something already has the id; the holder is dead; a quest makes a thing its makes doesn't list.
+     * @example w.make('cinnamon', 'Dawson.child.Q')
+     */
+    make(thing: ThingId, holder: PersonId): void;
+
+    /**
+     * Move a quest on to a stage. Stages stick: a quest never goes back.
+     * Refused when: the quest isn't running; it has no such stage; it is at or past that stage; the stage's when doesn't hold; an actor sets only the stages that list one of its aliases in setBy.
+     * @example w.setStage('aBladeInTheDark', 10)
+     */
+    setStage(quest: QuestId, stage: number): void;
 
     /**
      * Say something aloud, to someone or to whoever hears.
@@ -125,3 +209,112 @@ interface World {
 }
 
 declare const w: World;
+
+// ---- Quests ----
+// A quest is a JS object in Quest.Data, shaped like Skyrim's. Stages stick: each moment, a running
+// quest jumps to the highest stage above its own whose when holds, and it never goes back. So a stage
+// is a fact about the world ("the player has the ring"), and anyone may bring it about at any time.
+// Write each when so that it holds only once the quest has truly got there: if it could hold earlier
+// too, add q.stage >= n or q.reached(n). Functions get w (the verbs) and q (this quest).
+
+/** Your quest, as its functions see it: each alias's id by name, and where the quest stands. */
+interface QuestView {
+    /** Each alias's id, by the alias's name: q.giver. */
+    [alias: string]: any;
+    id: QuestId;
+    /** The current stage. */
+    stage: number;
+    /** Outside a topic, no one. */
+    speaker: PersonId | null;
+    /** Whether the quest has been at this stage. */
+    reached(stage: number): boolean;
+    /** Game minutes since the quest reached this stage (throws if it hasn't). */
+    minutesSince(stage: number): number;
+}
+/** In a topic, q also says who the player is talking with. */
+interface TopicView extends QuestView {
+    speaker: PersonId;
+}
+/** A condition only asks (has, isAt, quest...); an action in one throws. */
+type Condition = (w: World, q: QuestView) => boolean;
+type Effect = (w: World, q: QuestView) => void;
+type Text = string | ((w: World, q: QuestView) => string);
+type TopicCondition = (w: World, q: TopicView) => boolean;
+type TopicEffect = (w: World, q: TopicView) => void;
+type TopicText = string | ((w: World, q: TopicView) => string);
+/** A line: text, said by the topic's person; or said by the player or another alias. */
+type Line = string | { who: 'player' | string; text: string };
+/** Whether an id fits an alias: q holds the aliases filled before this one. */
+type AliasTest = (w: World, id: string, q: QuestView) => boolean;
+
+interface Stage {
+    /** The stage is reached by itself as soon as this holds (and the quest is below it). */
+    when?: Condition;
+    /** What happens as the stage is reached. */
+    do?: Effect;
+    /** A line for the player's journal, kept. */
+    log?: Text;
+    /** What the player should do now; shown until the next stage with an objective. */
+    objective?: Text;
+    /** The alias the map marks for the objective. */
+    marker?: string;
+    /** Reaching this stage completes the quest. */
+    complete?: true;
+    /** Reaching this stage fails the quest. Give it a high number, so it wins the jump. */
+    fail?: true;
+    /** The aliases whose minds may set this stage in conversation (setStage), when its when holds. */
+    setBy?: string[];
+}
+
+/**
+ * Something a person says about the quest. A choice (player) is offered to the player; a greet is said
+ * when the player starts talking; a goodbye when they leave; a topic with none of these is a reply,
+ * reached by another topic's then. Its lines are said, then do runs, then stage is set (if the quest
+ * hasn't passed it), then then, next or end decides what comes after: next's choices, or the
+ * person's other choices again.
+ */
+interface Topic {
+    /** The alias who says it, or 'anyone' (every person: small talk). */
+    who: string;
+    /** The stages at which it is offered. Left out: while the quest runs. */
+    at?: number | number[];
+    /** What the player says to choose it. */
+    player?: TopicText;
+    greet?: true;
+    goodbye?: true;
+    /** Offered only while this holds. */
+    if?: TopicCondition;
+    say?: Line | Line[] | ((w: World, q: TopicView) => Line | Line[]);
+    do?: TopicEffect;
+    /** The stage it moves the quest to. */
+    stage?: number;
+    /** The reply that follows at once: a topic id, or a function choosing one. */
+    then?: string | ((w: World, q: TopicView) => string);
+    /** The choices offered right after it, instead of the person's others. Topics named in a next are offered only there. */
+    next?: string[];
+    /** Said only once. */
+    once?: true;
+    /** The person ends the conversation after it. */
+    end?: true;
+}
+
+interface Quest {
+    title: string;
+    /** For the people in it and for the author: what it is about, in a sentence or two. */
+    summary?: string;
+    /** It starts when this holds and its aliases fill. Left out: at once. */
+    start?: (w: World) => boolean;
+    /** It starts again after it ends. */
+    repeat?: true;
+    /** It never ends: talk that is always there (small talk). */
+    endless?: true;
+    /** The ids of the things it makes with w.make, which must be listed here. Until made, w.has says no one carries them. */
+    makes?: ThingId[];
+    /** The cast: a fixed id, or a test that picks one when the quest starts. A list of tests is tried in order. */
+    aliases?: { [name: string]: string | { person: AliasTest | AliasTest[] } | { thing: AliasTest | AliasTest[] } | { place: AliasTest | AliasTest[] } };
+    /** By number. Stage 0, the start, may be left out. */
+    stages: { [stage: number]: Stage };
+    topics?: { [id: string]: Topic };
+}
+
+declare const Quest: { Data: { [id: string]: Quest } };
