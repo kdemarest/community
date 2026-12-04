@@ -1,0 +1,37 @@
+// Loads community's model in Node, with no page: the same modules index.html loads, minus the GUI,
+// in a vm context that stands for the window. tools/sim.js and tools/verbs.js use it.
+//   const context = require("./model.js").load({ production: true });  // context.Sim, context.Verbs...
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const ROOT = path.resolve(__dirname, "..");
+
+// The model's files, in index.html's order, without the GUI's.
+const MODEL = [
+    "utilModule.js", "utilDebug.js", "utilities.js", "utilClone.js", "utilPick.js",
+    "time.js", "clock.js",
+    "dataNames.js", "dataCulture.js", "dataAspect.js", "journal.js", "quest.js", "dialog.js",
+    "cLayout.js", "cBuilder.js",
+    "stats.js", "person.js", "habit.js", "venue.js", "household.js", "aspect.js", "community.js",
+    "world.js", "verbs.js", "save.js"
+];
+
+// debug: DebugSetup's switches (which logs print); production defaults to off.
+function load(debug = {}) {
+    const context = {
+        console, Date, Math, JSON, Object, Array, String, Number, Boolean, Error, TypeError, Map, Set,
+        performance: { now: () => Number(process.hrtime.bigint()) / 1e6 }
+    };
+    context.window = context;
+    vm.createContext(context);
+    for (const file of MODEL) {
+        const code = fs.readFileSync(path.join(ROOT, file), "utf8");
+        vm.runInContext(code, context, { filename: path.join(ROOT, file) });
+    }
+    const switches = Object.assign({ inception: false, production: false, household: false, script: false, validator: false }, debug);
+    vm.runInContext(`Module.realize(); window.Debug = DebugSetup(${JSON.stringify(switches)});`, context);
+    return context;
+}
+
+module.exports = { load, ROOT, MODEL };

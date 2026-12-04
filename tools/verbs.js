@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+// community's verbs (verbs.js) as the models and Ken see them.
+//   node tools/verbs.js [--for author|actor|sim]   print the typed file (verbs.d.ts) for that caller (default author)
+//   node tools/verbs.js --write                    write verbs.d.ts (the author's) into the repo
+//   node tools/verbs.js --check                    fail if verbs.d.ts is stale (verbs.js changed since --write)
+//   node tools/verbs.js --tools [actor]            the actor's verbs as tool definitions (JSON), for the model's API
+//   node tools/verbs.js --help [topic] [--for ...] the manual, as help(topic) answers it
+//   node tools/verbs.js --test                     try every verb on seed 42's town: each effect, each refusal,
+//                                                  an actor's rules, the log, and save and load
+// Any failure stops it with exit 1.
+const fs = require("fs");
+const path = require("path");
+const model = require("./model.js");
+
+const argv = process.argv.slice(2);
+const option = name => {
+    const i = argv.indexOf(name);
+    return i < 0 ? undefined : argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : true;
+};
+const ROLE = option("--for") === undefined ? "author" : option("--for");
+const DTS = path.join(model.ROOT, "verbs.d.ts");
+
+const context = model.load();
+const { Verbs } = context;
+if (!Verbs.callerRoleList.includes(ROLE)) throw new Error(`verbs: --for takes ${Verbs.callerRoleList.join(", ")}, not ${ROLE}`);
+
+if (argv.includes("--write")) {
+    fs.writeFileSync(DTS, Verbs.declarations("author"));
+    console.log(`verbs: wrote ${DTS} (${Object.keys(Verbs.hash).length} verbs)`);
+} else if (argv.includes("--check")) {
+    const now = Verbs.declarations("author");
+    if (!fs.existsSync(DTS) || fs.readFileSync(DTS, "utf8") !== now) {
+        console.error("verbs: verbs.d.ts is stale (verbs.js changed): run node tools/verbs.js --write");
+        process.exit(1);
+    }
+    console.log("verbs: verbs.d.ts is current");
+} else if (argv.includes("--tools")) {
+    const role = option("--tools") === true ? "actor" : option("--tools");
+    console.log(JSON.stringify(Verbs.toolSchemas(role), null, 2));
+} else if (argv.includes("--help")) {
+    const topic = option("--help") === true ? "topics" : option("--help");
+    const text = Verbs.helpText(topic, ROLE);
+    if (text === null) throw new Error(`verbs: no help topic "${topic}" for the ${ROLE}`);
+    console.log(text);
+} else if (argv.includes("--test")) {
+    test();
+} else {
+    process.stdout.write(Verbs.declarations(ROLE));
+}
+
+function test() {
+    const { Sim, VerbRefused } = context;
+    const sim = new Sim({ population: 30, clockRate: 1.0, seed: 42 });
+    const world = sim.world;
+    const w = world.verbs;
+    const community = world.community;
+    let checks = 0;
+    const check = (what, ok) => {
+        if (!ok) throw new Error(`verbs test: ${what}`);
+        checks++;
+        console.log(`ok   ${what}`);
+    };
+    // A refusal from JS: it throws VerbRefused, whose reason must say this.
+    const refuses = (what, fn, says) => {
+        let err = null;
+        try { fn(); } catch (e) { err = e; }
+        if (!(err instanceof VerbRefused)) throw new Error(`verbs test: ${what}: expected a refusal, got ${err ? err.stack : "none"}`);
+        if (!err.reason.includes(says)) throw new Error(`verbs test: ${what}: the refusal "${err.reason}" doesn't say "${says}"`);
+        checks++;
+        console.log(`ok   ${what}: "${err.reason}"`);
+    };
+    const said = [];
+    sim.events.listen((type, payload) => { if (type === "said") said.push(payload); });
+
+    // Things
+    check("the player starts without the horn", w.has("player", "hornOfJurgen") === false);
+    w.take("player", "hornOfJurgen");
+    check("take: the player carries the horn", w.has("player", "hornOfJurgen") && world.player.inventory.length === 1);
+    check("a carried thing is where its holder is", w.whereIs("hornOfJurgen") === w.whereIs("player"));
+    w.give("player", "delphine", "hornOfJurgen");
+    check("give: Delphine has it, the player doesn't", w.has("delphine", "hornOfJurgen") && !w.has("player", "hornOfJurgen") && world.player.inventory.length === 0);
+    refuses("give what you don't carry", () => w.give("player", "delphine", "hornOfJurgen"), "player doesn't carry hornOfJurgen (delphine does)");
+    refuses("take what someone carries", () => w.take("player", "hornOfJurgen"), "delphine carries hornOfJurgen");
+    refuses("give to yourself", () => w.give("delphine", "delphine", "hornOfJurgen"), "already has it");
+    refuses("a thing that doesn't exist", () => w.has("player", "excalibur"), "no thing has the id \"excalibur\"");
+    w.drop("delphine", "hornOfJurgen");
+    check("drop: no one carries it, and it lies where Delphine stands", !w.has("delphine", "hornOfJurgen") && w.whereIs("hornOfJurgen") === w.whereIs("delphine"));
+
+    // Gold
+    const delphineGold = w.gold("delphine");
+    check("the player starts with 50 gold", w.gold("player") === 50);
+    w.pay("player", "delphine", 10);
+    check("pay: 10 gold moves", w.gold("player") === 40 && w.gold("delphine") === delphineGold + 10);
+    refuses("pay more than you have", () => w.pay("player", "delphine", 1000), "player has 40 gold, not 1000");
+    refuses("pay nothing", () => w.pay("player", "delphine", 0), "an amount is a whole number of coins");
+    refuses("pay part of a coin", () => w.pay("player", "delphine", 2.5), "an amount is a whole number of coins");
+
+    // An actor: Delphine's mind
+    const actor = { role: "actor", person: "delphine" };
+    const d = world.verbsFor(actor);
+    d.take("hornOfJurgen");
+    check("an actor acts as itself, without naming itself: take(thing)", w.has("delphine", "hornOfJurgen"));
+    const asOther = Verbs.call(world, "give", { from: "player", to: "delphine", thing: "hornOfJurgen" }, actor);
+    check(`an actor can't act as someone else: "${asOther.refused}"`, !asOther.ok && asOther.refused === "you can only give as yourself");
+    const tooMany = Verbs.call(world, "pay", { to: "player", amount: 5, tip: 1 }, actor);
+    check(`an argument the verb doesn't take is refused: "${tooMany.refused}"`, !tooMany.ok && tooMany.refused.includes("pay takes to, amount; not \"tip\""));
+    const missing = Verbs.call(world, "pay", { to: "player" }, actor);
+    check(`a missing argument is refused: "${missing.refused}"`, !missing.ok && missing.refused === "pay needs amount (number)");
+    const noVerb = Verbs.call(world, "fly", {}, actor);
+    check(`a verb that doesn't exist is refused: "${noVerb.refused}"`, !noVerb.ok && noVerb.refused.includes("help('verbs')"));
+    check("Verbs.can says yes without doing it", Verbs.can(world, "give", { to: "player", thing: "hornOfJurgen" }, actor) === null && w.has("delphine", "hornOfJurgen"));
+    check("as a tool call, a refusal is data, not a throw", Verbs.call(world, "pay", { to: "player", amount: 100000 }, actor).ok === false);
+
+    // Moving
+    refuses("the player can't be sent", () => w.goTo("player", "bedroomSleepingGiantInn"), "the player moves themselves");
+    refuses("resume with no goTo", () => w.resume("delphine"), "already following their routine");
+    w.goTo("delphine", "bedroomSleepingGiantInn");
+    let minutes = 0;
+    while (!w.isAt("delphine", "bedroomSleepingGiantInn") && minutes < 6 * 60) { sim.step(1000); minutes++; }
+    check(`goTo: Delphine walked to the bedroom in ${minutes} game minutes, and stays`, w.isAt("delphine", "bedroomSleepingGiantInn"));
+    for (let i = 0; i < 60; i++) sim.step(1000);
+    check("an hour later she is still there", w.isAt("delphine", "bedroomSleepingGiantInn"));
+    w.resume("delphine");
+    check("resume: back to her routine", world.find("delphine").destination === null);
+
+    // Speech
+    w.say("delphine", "Welcome to the Sleeping Giant.", "player");
+    check("say: the sim tells whoever listens", said.length === 1 && said[0].who === "delphine" && said[0].to === "player");
+    refuses("say to yourself", () => w.say("delphine", "Hm.", "delphine"), "talking to oneself");
+    refuses("say nothing", () => w.say("delphine", "  "), "text is a string of 1 to 1000 characters");
+
+    // People
+    const parent = community.personList.list.find(p => p.isAlive && p.childList.length && p.childList.some(c => c.isAlive));
+    const child = parent.childList.find(c => c.isAlive);
+    check(`relation: ${parent.id} is ${child.id}'s ${parent.isMale ? "father" : "mother"}`, w.relation(child.id, parent.id) === (parent.isMale ? "father" : "mother"));
+    check("relation: and the child is their child", w.relation(parent.id, child.id) === "child");
+    check("relation: oneself", w.relation("player", "player") === "self");
+    const dead = community.ancestorList.list[0];
+    check(`the dead keep their ids: ${dead.id} is not alive`, w.isAlive(dead.id) === false);
+    refuses("the dead can't act", () => w.say(dead.id, "Boo."), "is dead");
+    check(`job: Delphine is a ${w.job("delphine")}`, typeof w.job("delphine") === "string");
+    const t = w.time();
+    check(`time: day ${t.day}, ${t.hour}:${String(t.minute).padStart(2, "0")}`, t.day === sim.clock.day && t.hour === sim.clock.hour);
+
+    // The manual and the typed files
+    check("help() lists the topics", w.help().startsWith("Help topics:"));
+    check("help('give') for an actor leaves the actor out", d.help("give").startsWith("give(to: PersonId, thing: ThingId): void") && d.help("give").includes("You are from."));
+    refuses("help on nothing", () => w.help("flying"), "no help topic \"flying\"");
+    const dts = Verbs.declarations("author");
+    check("verbs.d.ts declares every verb", Object.keys(Verbs.hash).every(id => dts.includes(`    ${id}(`)));
+    check("the actor's file leaves the actor out", Verbs.declarations("actor").includes("give(to: PersonId, thing: ThingId): void;"));
+    const giveTool = Verbs.toolSchemas("actor").find(tool => tool.name === "give");
+    check("the actor's give tool takes to and thing", JSON.stringify(giveTool.input_schema.required) === JSON.stringify(["to", "thing"]));
+
+    // The record, and save and load
+    const log = world.verbLog;
+    check(`every action and refusal is recorded (${log.length} entries)`, log.some(e => e.verb === "give" && !e.refused) && log.some(e => e.by === "delphine" && e.refused === "you can only give as yourself"));
+    const text = sim.save();
+    const loaded = Sim.load(text);
+    check("save and load keep who carries what, the gold and the record", loaded.world.verbs.has("delphine", "hornOfJurgen") && loaded.world.verbs.gold("player") === 40 && loaded.world.verbLog.length === log.length && loaded.save() === text);
+
+    console.log(`Verb test passed: ${checks} checks on ${Object.keys(Verbs.hash).length} verbs.`);
+}

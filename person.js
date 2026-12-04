@@ -30,7 +30,8 @@ class Person {
 		this.habit		= new Habit.Manager(this);
 
 		this.inventory  = new ListManager([]);
-		this.destination = null;
+		this.gold		= culture.purseFor(jobType);	// coins carried (the verbs pay and gold)
+		this.destination = null;	// a place's circle while goTo() overrides the routine
 
 		this.wounded	= false;
 		this.diseased	= false;

@@ -7,21 +7,7 @@
 // --check-save: after the days, saves the sim, loads the save, runs both a day more, and checks that
 // their saves match byte for byte (and that a loaded save writes back the same text). For debugging the model fast, and later for
 // the minds, which need the sim without a browser (NPC Minds.md).
-const fs = require("fs");
-const path = require("path");
-const vm = require("vm");
-
-const ROOT = path.resolve(__dirname, "..");
-
-// The model's files, in index.html's order, without the GUI's.
-const MODEL = [
-    "utilModule.js", "utilDebug.js", "utilities.js", "utilClone.js", "utilPick.js",
-    "time.js", "clock.js",
-    "dataNames.js", "dataCulture.js", "dataAspect.js", "journal.js", "quest.js", "dialog.js",
-    "cLayout.js", "cBuilder.js",
-    "stats.js", "person.js", "habit.js", "venue.js", "household.js", "aspect.js", "community.js",
-    "world.js", "save.js"
-];
+const model = require("./model.js");
 
 function arg(name, fallback) {
     const i = process.argv.indexOf(name);
@@ -36,22 +22,7 @@ const QUIET = process.argv.includes("--quiet");
 const CHECK_SAVE = process.argv.includes("--check-save");
 const SEED_GIVEN = arg("--seed", null); // optional: without it, a new town
 
-// The modules write their globals onto window: here the context is the window.
-const context = {
-    console, Date, Math, JSON, Object, Array, String, Number, Boolean, Error, TypeError, Map, Set,
-    performance: { now: () => Number(process.hrtime.bigint()) / 1e6 }
-};
-context.window = context;
-vm.createContext(context);
-for (const file of MODEL) {
-    const code = fs.readFileSync(path.join(ROOT, file), "utf8");
-    vm.runInContext(code, context, { filename: path.join(ROOT, file) });
-}
-vm.runInContext(`
-    Module.realize();
-    window.Debug = DebugSetup({ inception: false, production: ${!QUIET}, household: false, script: false, validator: false });
-`, context);
-
+const context = model.load({ production: !QUIET });
 const { Sim } = context;
 const seed = SEED_GIVEN === null ? context.Math.freshSeed() : SEED_GIVEN;
 const sim = new Sim({ population: POPULATION, clockRate: 1.0, seed });

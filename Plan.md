@@ -10,9 +10,15 @@ Everything later needs these: tests that repeat, notes that can be replayed, and
 
 1. **Seeded randomness.** *Done, 3 Dec 2026.* `Math.rng()` (sfc32, `Math.seedRandom(seed)` in `utilities.js`) replaces `Math.random` across the model, and ids are a count, not the time. `Sim` requires a seed. The page takes `?seed=N` and prints the seed of each new town; `tools/sim.js` takes `--seed N`. Two runs with seed 42 print the same 174 lines, word for word.
 2. **Save and load.** *Done, 3 Dec 2026.* `sim.save()` and `Sim.load(text)` (`save.js`) write the whole object graph as JSON. Each object is written once, and references between them come back exactly. Static data (job types, quest data, name lists) is saved as its path. Stored closures were replaced with data, so a saved sim holds no functions, and one that did would fail loudly, naming where. `tools/sim.js --check-save` and `tools/page.js` prove it: a loaded save writes back the same text, and a day later the loaded sim and the original match byte for byte. 30 people take about 160 KB, saved in 50 ms and loaded in 90 ms.
-3. **The verb registry.** One list of verbs (`give`, `say`, `goTo`, `knows`, `has`...), each with its arguments, its check and its effect. The sim, the quests, the minds and the tests all use the same list. It is written out as a typed file (`verbs.d.ts`) that the models read, plus `help(topic)`.
+3. **The verb registry.** *Done, 4 Dec 2026.* `verbs.js` holds one table of verbs. Each verb has its arguments and types, who may call it (sim, author, actor), its check and its effect.
+   - **16 verbs so far, all things the sim can really do.** Queries: `has`, `gold`, `isAt`, `whereIs`, `isAlive`, `job`, `relation`, `time`, `help`. Actions: `give`, `pay`, `take`, `drop`, `goTo`, `resume`, `say`. People now carry gold, and things know who holds them.
+   - **The verbs other phases need come with those phases,** so a verb never exists without its effect: `setStage` with the quest runtime (phase 3), routines with packages (phase 4), `remember` and `opinion` with the mind's data (phase 5), `knows` and `recall` with knowledge (phase 8).
+   - **How each caller uses them.** Code calls `world.verbs.give('delphine','player','hornOfJurgen')`, and a refusal throws `VerbRefused` with the reason. An actor makes tool calls, `Verbs.call(world,'give',{to,thing},{role:'actor',person})`, and only as its own person: it never names itself, and a refusal comes back as data, in the same turn.
+   - **Everything is recorded.** Every action and every refusal goes into `world.verbLog`, which is saved with the sim.
+   - **One table, several outputs.** `verbs.d.ts` (about 1,100 tokens, valid TypeScript), the actor's own typed file, the actor's tool definitions and `help(topic)` are all written from the table.
+   - `node tools/verbs.js --test` makes 44 checks: every effect, every refusal, the actor's rules, the record, and save and load.
 
-*Ken sees:* `node tools/sim.js --seed 42` printing the same town twice; `tools/verbs.js` printing the typed file.
+*Ken sees:* `node tools/sim.js --seed 42` printing the same town twice; `node tools/verbs.js` printing the typed file (`--for actor` for what an NPC's mind gets).
 
 **Testing, as vox does** (Ken, 3 Dec 2026: vox's notes on running tests efficiently): the model in Node (`tools/sim.js`); the whole page in Node with linkedom (`tools/page.js`), in seconds; Ocular only for real pixels, in a hidden page of community's own (`OCULAR_PAGE=community`).
 

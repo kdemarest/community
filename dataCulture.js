@@ -71,6 +71,14 @@ class CultureBase {
 		return Math.fChance( 0.1 * Math.clamp(person.age-this.marryingAge,0,9) );
 	}
 
+	// The coins a person starts with, by their job's wealth: a fixed table, no roll, so adding it left
+	// every seed's town as it was.
+	purseFor(jobType) {
+		let purseByWealth = { none: 0, low: 10, medium: 40, high: 200 };
+		let wealth = jobType.wealth || 'none';	// a child's or an adventurer's job has none
+		console.assert( purseByWealth[wealth] !== undefined, 'purseFor: unknown wealth '+wealth+' for job '+jobType.id );
+		return purseByWealth[wealth];
+	}
 	getRespect(person) {
 		let wealthLookup = {
 			none: 0,

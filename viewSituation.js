@@ -19,6 +19,12 @@ View.Situation = class extends View.Observer {
 				this.div.scrollTop = this.div.scrollHeight;
 			}
 		}
+		// Words a person said (the verb say): text, never markup, since a mind may have written it.
+		if( msg == 'said' ) {
+			let line = document.createElement('div');
+			line.textContent = payload.who+(payload.to ? ' to '+payload.to : '')+': "'+payload.text+'"';
+			this.div.appendChild(line);
+		}
 	}
 }
 

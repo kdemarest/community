@@ -30,6 +30,14 @@ class World {
 		this.siteList = new ListManager([]);
 		this.community = null;
 		this.player = null;
+		this.verbLog = [];	// every action and refusal through the verbs (verbs.js)
+	}
+	// The verbs as the sim calls them; verbsFor(caller) as an author or an actor does (verbs.js).
+	get verbs() {
+		return new VerbHandle(this,{ role: 'sim' });
+	}
+	verbsFor(caller) {
+		return new VerbHandle(this,caller);
 	}
 	static get saveTransient() { return ['scriptManager']; }	// rebuilt from the quest data on load (Sim.load)
 	get personList() {
@@ -64,7 +72,8 @@ class Site {
 class Item {
 	constructor(id,circle) {
 		this.id = id;
-		this.circle = circle;
+		this.circle = circle;	// where it lies; while someone carries it, it is where they are
+		this.holder = null;		// the person carrying it (verbs.js: give, take, drop)
 		this.state = 'open';
 	}
 }
@@ -197,6 +206,7 @@ class Sim {
 		let lodging = new Household();
 		lodging.add(player);
 		lodging.isLodging = true;
+		player.gold = 50;	// a traveler's purse, until session zero says otherwise
 		community.personList.add( player );
 		return player;
 	}

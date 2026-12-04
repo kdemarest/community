@@ -127,6 +127,9 @@ while (sim.clock.time < (DAYS + 0.01) * day) frame(10000);
 failOnErrors("running the days");
 check(`the page ran ${DAYS} game days (to day ${sim.clock.day}) in ${((Date.now() - t0) / 1000).toFixed(1)} s`, true);
 check("the situation view logged the town's news", document.getElementById("viewSituation").textContent.length > 0);
+sim.world.verbs.say("delphine", "Mind the <b>stairs</b>.", "player");
+frame(16);
+check("the situation view shows what someone said, as text, not markup", document.getElementById("viewSituation").textContent.includes('delphine to player: "Mind the <b>stairs</b>."'));
 
 const text = sim.save();
 check(`the page's sim saves and loads (${Math.round(text.length / 1024)} KB)`, vm.runInContext("Sim", ctx).load(text).save() === text);

@@ -1,0 +1,591 @@
+Module.add( 'verbs', ()=>{
+
+// One registry of verbs (NPC Minds.md, section 7; Plan.md, phase 1, step 3). Every way to read or
+// change the world from outside the sim's own tick is a verb here: its arguments, who may call it,
+// its check and its effect. Everything else is made from this one table, so a verb can't exist in
+// one place and not another (how the old quest.js broke):
+//   - JS callers (quests, the sim, tests) use a handle: world.verbs.give('delphine','player','horn').
+//     A refusal throws VerbRefused with the reason.
+//   - An actor (an NPC's live mind) calls them as tools: Verbs.call(world,'give',{to,thing},caller),
+//     and a refusal comes back as { ok:false, refused } for the mind to read, in the same turn.
+//   - verbs.d.ts, the typed file the models read, and the actor's tool schemas, are written from it
+//     (node tools/verbs.js). So is help(topic), the manual a mind reads when it needs to.
+//
+// A verb is a query (reads the world, changes nothing) or an action (changes it). Each action, and
+// every refusal, is recorded in world.verbLog, which is saved with the sim: the notes, /undo and the
+// tests read it (Plan.md, phase 10).
+//
+// Callers (NPC Minds.md, the writer tags): 'sim' (the sim's own code and tests), 'author' (quests
+// and the author model, offline) and 'actor' (an NPC's mind, in the moment). An actor acts only as
+// its own person: the argument a verb names in actorAs is filled with the actor, and can't be anyone
+// else. Until knowledge (Plan.md, phase 8), an actor's queries see the whole world.
+//
+// Not checked yet: whether people are together (give, pay, take). The player doesn't move in the
+// 2D town, so a rule about distance would refuse every trade with them; vox's positions will allow it.
+
+let Verbs = {};
+
+class VerbRefused extends Error {
+	constructor(verbId,reason) {
+		super(reason);
+		this.name = 'VerbRefused';
+		this.verbId = verbId;
+		this.reason = reason;
+	}
+}
+
+Verbs.callerRoleList = ['sim','author','actor'];
+
+// Who is calling: { role:'sim' }, { role:'author' }, or { role:'actor', person:<PersonId> }.
+function assertCaller(caller) {
+	console.assert( caller && Verbs.callerRoleList.includes(caller.role), 'Verbs: a caller is { role: '+Verbs.callerRoleList.join('|')+' }, not '+JSON.stringify(caller) );
+	console.assert( caller.role !== 'actor' || typeof caller.person === 'string', 'Verbs: an actor caller names its person: { role:\'actor\', person:<id> }' );
+}
+
+// ---- Where things are ------------------------------------------------------------------------
+
+function personById(world,id) {
+	let community = world.community;
+	return community.personList.find( p => p.id === id ) || community.ancestorList.find( p => p.id === id );
+}
+function placeById(world,id) {
+	return world.venueList.find( v => v.id === id ) || world.siteList.find( s => s.id === id ) || world.householdList.find( h => h.id === id );
+}
+// The circle a person or thing is at: a carried thing is where its holder is.
+function positionOf(entity) {
+	let circle = entity.holder ? entity.holder.circle : entity.circle;
+	console.assert( circle, 'Verbs: '+entity.id+' has no position' );
+	return circle;
+}
+function isWithin(entity,place) {
+	let at = positionOf(entity);
+	let c = place.circle;
+	console.assert( c, 'Verbs: the place '+place.id+' has no circle' );
+	return Distance.within( at.x-c.x, at.y-c.y, c.radius );
+}
+// The smallest place around the entity (a site in a venue before the venue), or null when outside.
+function placeOf(world,entity) {
+	let best = null;
+	let consider = place => {
+		if( place.circle && isWithin(entity,place) && (!best || place.circle.radius < best.circle.radius) ) best = place;
+	};
+	world.siteList.traverse( consider );
+	world.venueList.traverse( consider );
+	world.householdList.traverse( consider );
+	return best;
+}
+
+// ---- Argument types --------------------------------------------------------------------------
+// Each resolves the value a caller gave into what the verb works on, or refuses with the reason.
+
+let ok = value => ({ value: value });
+let no = refused => ({ refused: refused });
+
+Verbs.typeHash = {
+	person: {
+		ts: 'PersonId',
+		doc: 'A person\'s id, such as "delphine", "player" or "Dawson.child.Q". The dead keep theirs.',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'a person is named by their id (a string), not '+JSON.stringify(v) );
+			let p = personById(world,v);
+			return p ? ok(p) : no( 'no person has the id "'+v+'"' );
+		}
+	},
+	thing: {
+		ts: 'ThingId',
+		doc: 'A thing\'s id, such as "hornOfJurgen": anything that can be carried, given or dropped.',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'a thing is named by its id (a string), not '+JSON.stringify(v) );
+			let t = world.itemList.find( item => item.id === v );
+			return t ? ok(t) : no( 'no thing has the id "'+v+'"' );
+		}
+	},
+	place: {
+		ts: 'PlaceId',
+		doc: 'A place\'s id: a venue ("garden.4"), a home ("Waller-21") or a spot within one ("bedroomSleepingGiantInn").',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'a place is named by its id (a string), not '+JSON.stringify(v) );
+			let place = placeById(world,v);
+			return place ? ok(place) : no( 'no place has the id "'+v+'"' );
+		}
+	},
+	located: {
+		ts: 'PersonId | ThingId',
+		doc: 'A person\'s or a thing\'s id.',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'a person or thing is named by its id (a string), not '+JSON.stringify(v) );
+			let e = personById(world,v) || world.itemList.find( item => item.id === v );
+			return e ? ok(e) : no( 'no person or thing has the id "'+v+'"' );
+		}
+	},
+	amount: {
+		ts: 'number',
+		doc: 'A whole number of gold coins, 1 or more.',
+		schema: { type: 'integer', minimum: 1 },
+		resolve: (world,v) => Number.isInteger(v) && v >= 1 ? ok(v) : no( 'an amount is a whole number of coins, 1 or more, not '+JSON.stringify(v) )
+	},
+	text: {
+		ts: 'string',
+		doc: 'Words, up to 1000 characters.',
+		schema: { type: 'string', minLength: 1, maxLength: 1000 },
+		resolve: (world,v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 1000 ? ok(v) : no( 'text is a string of 1 to 1000 characters' )
+	},
+	topic: {
+		ts: 'string',
+		doc: 'A help topic: a verb\'s name, or one of the topics help() lists.',
+		schema: { type: 'string' },
+		resolve: (world,v) => typeof v === 'string' ? ok(v) : no( 'a topic is a string' )
+	}
+};
+
+// Types the verbs return, as the typed file spells them.
+Verbs.returnTypeHash = {
+	Relation: '\'self\' | \'spouse\' | \'mother\' | \'father\' | \'child\' | \'twin\' | \'sibling\' | \'household\' | \'coworker\'',
+	GameTime: '{ day: number, hour: number, minute: number }'
+};
+
+// ---- The verbs -------------------------------------------------------------------------------
+// id: { kind, summary, args: [{ id, type, doc, optional }], returns: { ts, doc } (queries),
+//       callers, actorAs (the argument an actor fills with itself), refuses (the checks, in words,
+//       for the typed file), example, check(world,a,caller) -> a refusal or null, run(world,a,caller) }
+
+let alive = (p,what) => p.isAlive ? null : p.id+' is dead'+(what ? ', and can\'t '+what : '');
+
+Verbs.hash = {
+
+	// -- queries --
+
+	has: {
+		kind: 'query',
+		summary: 'Whether a person carries a thing.',
+		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' } ],
+		returns: { ts: 'boolean' },
+		callers: ['sim','author','actor'],
+		example: 'w.has(\'player\', \'hornOfJurgen\')',
+		run: (world,a) => a.thing.holder === a.who
+	},
+	gold: {
+		kind: 'query',
+		summary: 'How many gold coins a person carries.',
+		args: [ { id: 'who', type: 'person' } ],
+		returns: { ts: 'number' },
+		callers: ['sim','author','actor'],
+		example: 'w.gold(\'player\') >= 10',
+		run: (world,a) => a.who.gold
+	},
+	isAt: {
+		kind: 'query',
+		summary: 'Whether a person or thing is in a place (a carried thing is where its holder is).',
+		args: [ { id: 'who', type: 'located' }, { id: 'place', type: 'place' } ],
+		returns: { ts: 'boolean' },
+		callers: ['sim','author','actor'],
+		example: 'w.isAt(\'delphine\', \'bedroomSleepingGiantInn\')',
+		run: (world,a) => isWithin(a.who,a.place)
+	},
+	whereIs: {
+		kind: 'query',
+		summary: 'The place a person or thing is in: the smallest one around them, or null when outdoors.',
+		args: [ { id: 'who', type: 'located' } ],
+		returns: { ts: 'PlaceId | null' },
+		callers: ['sim','author','actor'],
+		example: 'w.whereIs(\'brynjolf\')',
+		run: (world,a) => {
+			let place = placeOf(world,a.who);
+			return place ? place.id : null;
+		}
+	},
+	isAlive: {
+		kind: 'query',
+		summary: 'Whether a person is alive.',
+		args: [ { id: 'who', type: 'person' } ],
+		returns: { ts: 'boolean' },
+		callers: ['sim','author','actor'],
+		example: 'w.isAlive(\'esbern\')',
+		run: (world,a) => a.who.isAlive
+	},
+	job: {
+		kind: 'query',
+		summary: 'A person\'s job, such as "farmer", "priest" or "child".',
+		args: [ { id: 'who', type: 'person' } ],
+		returns: { ts: 'string' },
+		callers: ['sim','author','actor'],
+		example: 'w.job(\'delphine\') === \'bartender\'',
+		run: (world,a) => a.who.jobType.id
+	},
+	relation: {
+		kind: 'query',
+		summary: 'What `other` is to `who`: "mother" means other is who\'s mother. Family first, then the home and the workplace they share; null for none.',
+		args: [ { id: 'who', type: 'person' }, { id: 'other', type: 'person' } ],
+		returns: { ts: 'Relation | null' },
+		callers: ['sim','author','actor'],
+		example: 'w.relation(\'player\', \'delphine\')',
+		run: (world,a) => {
+			let p = a.who;
+			let o = a.other;
+			if( p === o ) return 'self';
+			if( p.spouse === o ) return 'spouse';
+			if( p.mother === o ) return 'mother';
+			if( p.father === o ) return 'father';
+			if( o.mother === p || o.father === p ) return 'child';
+			if( p.isTwin && p.twinList.includes(o) ) return 'twin';
+			if( p.isSiblingOf(o) ) return 'sibling';
+			if( p.household && p.household === o.household ) return 'household';
+			if( p.venue && p.venue === o.venue ) return 'coworker';
+			return null;
+		}
+	},
+	time: {
+		kind: 'query',
+		summary: 'The game\'s day (from 0) and time of day.',
+		args: [],
+		returns: { ts: 'GameTime' },
+		callers: ['sim','author','actor'],
+		example: 'w.time().hour >= 20',
+		run: (world) => {
+			let clock = world.community.clock;
+			return { day: clock.day, hour: clock.hour, minute: clock.minute };
+		}
+	},
+	help: {
+		kind: 'query',
+		summary: 'The manual: help() lists its topics, help(\'verbs\') every verb, help(\'give\') one verb in full.',
+		args: [ { id: 'topic', type: 'topic', optional: true } ],
+		returns: { ts: 'string' },
+		callers: ['sim','author','actor'],
+		refuses: [ 'there is no such topic' ],
+		example: 'w.help(\'give\')',
+		check: (world,a,caller) => a.topic === undefined || Verbs.helpText(a.topic,caller.role) !== null ? null : 'there is no help topic "'+a.topic+'"; help() lists them',
+		run: (world,a,caller) => Verbs.helpText(a.topic === undefined ? 'topics' : a.topic, caller.role)
+	},
+
+	// -- actions --
+
+	give: {
+		kind: 'action',
+		summary: 'Hand a thing you carry to someone.',
+		args: [ { id: 'from', type: 'person' }, { id: 'to', type: 'person' }, { id: 'thing', type: 'thing' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'from',
+		refuses: [ 'either is dead', 'from and to are the same person', 'from doesn\'t carry the thing' ],
+		example: 'w.give(\'delphine\', \'player\', \'hornOfJurgen\')',
+		check: (world,a) => alive(a.from,'give') || alive(a.to,'take anything') ||
+			(a.from === a.to ? a.from.id+' already has it' : null) ||
+			(a.thing.holder !== a.from ? a.from.id+' doesn\'t carry '+a.thing.id+(a.thing.holder ? ' ('+a.thing.holder.id+' does)' : '') : null),
+		run: (world,a) => {
+			a.from.inventory.remove( t => t === a.thing );
+			a.to.inventory.add( a.thing );
+			a.thing.holder = a.to;
+		}
+	},
+	pay: {
+		kind: 'action',
+		summary: 'Give someone gold coins.',
+		args: [ { id: 'from', type: 'person' }, { id: 'to', type: 'person' }, { id: 'amount', type: 'amount' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'from',
+		refuses: [ 'either is dead', 'from and to are the same person', 'from has fewer coins than the amount' ],
+		example: 'w.pay(\'player\', \'delphine\', 10)',
+		check: (world,a) => alive(a.from,'pay') || alive(a.to,'be paid') ||
+			(a.from === a.to ? 'paying oneself does nothing' : null) ||
+			(a.from.gold < a.amount ? a.from.id+' has '+a.from.gold+' gold, not '+a.amount : null),
+		run: (world,a) => {
+			a.from.gold -= a.amount;
+			a.to.gold += a.amount;
+		}
+	},
+	take: {
+		kind: 'action',
+		summary: 'Pick up a thing no one carries.',
+		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'someone carries the thing (to get it from them, they give it)' ],
+		example: 'w.take(\'player\', \'madesiRing\')',
+		check: (world,a) => alive(a.who,'take anything') ||
+			(a.thing.holder ? a.thing.holder.id+' carries '+a.thing.id+': only they can give it' : null),
+		run: (world,a) => {
+			a.who.inventory.add( a.thing );
+			a.thing.holder = a.who;
+		}
+	},
+	drop: {
+		kind: 'action',
+		summary: 'Put down a thing you carry, where you stand.',
+		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'who doesn\'t carry the thing' ],
+		example: 'w.drop(\'player\', \'hornOfJurgen\')',
+		check: (world,a) => alive(a.who,'drop anything') ||
+			(a.thing.holder !== a.who ? a.who.id+' doesn\'t carry '+a.thing.id : null),
+		run: (world,a) => {
+			let at = a.who.circle;
+			a.who.inventory.remove( t => t === a.thing );
+			a.thing.holder = null;
+			a.thing.circle = new Circle( a.thing.id, at.x, at.y, at.radius );
+		}
+	},
+	goTo: {
+		kind: 'action',
+		summary: 'Walk to a place and stay there, instead of the daily routine, until resume().',
+		args: [ { id: 'who', type: 'person' }, { id: 'place', type: 'place' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'who is the player (the player moves themselves)' ],
+		example: 'w.goTo(\'delphine\', \'bedroomSleepingGiantInn\')',
+		check: (world,a) => alive(a.who,'walk') || (a.who === world.player ? 'the player moves themselves' : null),
+		run: (world,a) => {
+			a.who.destination = a.place.circle;
+		}
+	},
+	resume: {
+		kind: 'action',
+		summary: 'Go back to the daily routine after goTo().',
+		args: [ { id: 'who', type: 'person' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'who is already following their routine' ],
+		example: 'w.resume(\'delphine\')',
+		check: (world,a) => alive(a.who) || (a.who.destination ? null : a.who.id+' is already following their routine'),
+		run: (world,a) => {
+			a.who.destination = null;
+		}
+	},
+	say: {
+		kind: 'action',
+		summary: 'Say something aloud, to someone or to whoever hears.',
+		args: [ { id: 'who', type: 'person' }, { id: 'text', type: 'text' }, { id: 'to', type: 'person', optional: true } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who or to is dead', 'to is who' ],
+		example: 'w.say(\'delphine\', \'Welcome to the Sleeping Giant.\', \'player\')',
+		check: (world,a) => alive(a.who,'speak') || (a.to && alive(a.to,'hear')) || (a.to === a.who ? 'talking to oneself: leave out to' : null),
+		run: (world,a) => {
+			world.community.events.emit( 'said', { who: a.who.id, to: a.to ? a.to.id : null, text: a.text } );
+		}
+	}
+};
+
+// ---- Checking the table itself, once, as the module loads ------------------------------------
+
+Object.entries(Verbs.hash).forEach( ([id,verb]) => {
+	verb.id = id;
+	let where = 'Verbs.hash.'+id;
+	console.assert( ['query','action'].includes(verb.kind), where+': kind is query or action' );
+	console.assert( typeof verb.summary === 'string' && verb.summary, where+' needs a summary' );
+	console.assert( Array.isArray(verb.args), where+' needs args (an array)' );
+	verb.args.forEach( arg => {
+		console.assert( typeof arg.id === 'string' && Verbs.typeHash[arg.type], where+': argument '+JSON.stringify(arg)+' needs an id and a type from Verbs.typeHash' );
+	});
+	console.assert( verb.kind !== 'query' || verb.returns, where+': a query says what it returns' );
+	console.assert( verb.kind !== 'action' || !verb.returns, where+': an action returns nothing (it is recorded instead)' );
+	console.assert( Array.isArray(verb.callers) && verb.callers.every( r => Verbs.callerRoleList.includes(r) ), where+': callers come from '+Verbs.callerRoleList.join(', ') );
+	console.assert( !verb.actorAs || verb.args.find( arg => arg.id === verb.actorAs && arg.type === 'person' ), where+': actorAs names a person argument' );
+	console.assert( !verb.callers.includes('actor') || verb.kind === 'query' || verb.actorAs, where+': an action an actor may call says which argument is the actor (actorAs)' );
+	console.assert( !verb.check || typeof verb.check === 'function', where+': check is a function' );
+	console.assert( !verb.check || Array.isArray(verb.refuses), where+': a verb with a check lists what it refuses, in words (refuses)' );
+	console.assert( typeof verb.run === 'function', where+' needs run' );
+	console.assert( typeof verb.example === 'string', where+' needs an example' );
+});
+
+// ---- Calling ---------------------------------------------------------------------------------
+
+// The arguments a caller passes: an actor doesn't pass itself.
+function argsFor(verb,role) {
+	return role === 'actor' && verb.actorAs ? verb.args.filter( arg => arg.id !== verb.actorAs ) : verb.args;
+}
+
+function record(world,caller,verbId,args,refused) {
+	let clock = world.community.clock;
+	let entry = { time: clock.time, by: caller.role === 'actor' ? caller.person : caller.role, verb: verbId, args: args && typeof args === 'object' ? Object.assign( Array.isArray(args) ? [] : {}, args ) : args };
+	if( refused ) entry.refused = refused;
+	world.verbLog.push(entry);
+}
+
+// Everything but the effect: the verb, its arguments resolved, and its check. Returns
+// { verb, a } or { refused }. args is an object of the verb's arguments by name.
+function prepare(world,verbId,args,caller) {
+	assertCaller(caller);
+	console.assert( world && world.community, 'Verbs: needs the world' );
+	let verb = Verbs.hash[verbId];
+	if( !verb ) return { refused: 'there is no verb "'+verbId+'"; help(\'verbs\') lists them' };
+	if( !verb.callers.includes(caller.role) ) return { verb, refused: verbId+' is not a verb for '+(caller.role === 'actor' ? 'an actor' : 'the '+caller.role) };
+	if( args === null || typeof args !== 'object' || Array.isArray(args) ) return { verb, refused: verbId+' takes its arguments by name, as an object' };
+	let given = Object.assign( {}, args );
+	if( caller.role === 'actor' && verb.actorAs ) {
+		if( given[verb.actorAs] !== undefined && given[verb.actorAs] !== caller.person ) {
+			return { verb, refused: 'you can only '+verbId+' as yourself' };
+		}
+		given[verb.actorAs] = caller.person;
+	}
+	for( let key in given ) {
+		if( !verb.args.find( arg => arg.id === key ) ) {
+			return { verb, refused: verbId+' takes '+(argsFor(verb,caller.role).map( arg => arg.id ).join(', ') || 'nothing')+'; not "'+key+'"' };
+		}
+	}
+	let a = {};
+	for( let arg of verb.args ) {
+		let value = given[arg.id];
+		if( value === undefined ) {
+			if( arg.optional ) continue;
+			return { verb, refused: verbId+' needs '+arg.id+' ('+Verbs.typeHash[arg.type].ts+')' };
+		}
+		let r = Verbs.typeHash[arg.type].resolve(world,value);
+		if( r.refused ) return { verb, refused: verbId+': '+arg.id+': '+r.refused };
+		a[arg.id] = r.value;
+	}
+	let refused = verb.check ? verb.check(world,a,caller) : null;
+	if( refused ) return { verb, refused: verbId+': '+refused };
+	return { verb, a };
+}
+
+// A call as a tool makes it: the result, or the refusal as data. Never throws for a refusal; a bug
+// in a verb still throws.
+Verbs.call = function(world,verbId,args,caller) {
+	let p = prepare(world,verbId,args,caller);
+	let isAction = p.verb && p.verb.kind === 'action';
+	if( p.refused ) {
+		record(world,caller,verbId,args,p.refused);
+		return { ok: false, refused: p.refused };
+	}
+	let value = p.verb.run(world,p.a,caller);
+	if( isAction ) {
+		console.assert( value === undefined, 'Verbs: the action '+verbId+' returned a value; actions return nothing' );
+		record(world,caller,verbId,args);
+	}
+	return { ok: true, value: value };
+};
+
+// Whether the call would be allowed, without doing it: null, or the refusal.
+Verbs.can = function(world,verbId,args,caller) {
+	return prepare(world,verbId,args,caller).refused || null;
+};
+
+// The JS handle: each verb a method taking its arguments in order (an actor's without itself).
+// world.verbs is the sim's; world.verbsFor(caller) anyone's.
+class VerbHandle {
+	constructor(world,caller) {
+		assertCaller(caller);
+		this.world = world;
+		this.caller = caller;
+	}
+}
+Object.values(Verbs.hash).forEach( verb => {
+	VerbHandle.prototype[verb.id] = function(...values) {
+		let names = argsFor(verb,this.caller.role);
+		if( values.length > names.length ) {
+			throw new VerbRefused( verb.id, verb.id+' takes '+names.length+' arguments ('+names.map( arg => arg.id ).join(', ')+'), not '+values.length );
+		}
+		let args = {};
+		values.forEach( (v,i) => { if( v !== undefined ) args[names[i].id] = v; } );
+		let r = Verbs.call(this.world,verb.id,args,this.caller);
+		if( !r.ok ) throw new VerbRefused(verb.id,r.refused);
+		return r.value;
+	};
+});
+
+// ---- The typed file, the tool schemas and the manual -----------------------------------------
+
+function signature(verb,role) {
+	let params = argsFor(verb,role).map( arg => arg.id+(arg.optional ? '?' : '')+': '+Verbs.typeHash[arg.type].ts );
+	return verb.id+'('+params.join(', ')+'): '+(verb.returns ? verb.returns.ts : 'void');
+}
+function verbsFor(role) {
+	return Object.values(Verbs.hash).filter( verb => verb.callers.includes(role) );
+}
+function exampleFor(verb,role) {
+	if( role !== 'actor' ) return verb.example;
+	// An actor calls a tool, not w; and leaves itself out: the example's first argument is the actor's
+	// (actorAs is first in every verb so far).
+	let example = verb.example.replace( /^w\./, '' );
+	if( !verb.actorAs ) return example;
+	console.assert( verb.args[0].id === verb.actorAs, 'Verbs: '+verb.id+'\'s actor example assumes actorAs is its first argument' );
+	return example.replace( /\(\s*'[^']*'\s*,?\s*/, '(' );
+}
+
+// verbs.d.ts for one kind of caller: what the models read.
+Verbs.declarations = function(role) {
+	console.assert( Verbs.callerRoleList.includes(role), 'Verbs.declarations: role is one of '+Verbs.callerRoleList.join(', ') );
+	let lines = [];
+	let push = (...s) => lines.push(...s);
+	push(
+		'// community\'s verbs, for the '+role+'. Generated from verbs.js by node tools/verbs.js: don\'t edit.',
+		'// Every way to read or change the world is one of these. Queries read and change nothing; actions',
+		'// change the world, and each is recorded.',
+		role === 'actor'
+			? '// You call them as tools, as yourself: you never name yourself. A refused call returns the reason,\n// and changes nothing.'
+			: '// Call them on the world handle w: w.give(\'delphine\', \'player\', \'hornOfJurgen\'). A refused call throws\n// VerbRefused with the reason, and changes nothing.',
+		''
+	);
+	Object.entries(Verbs.typeHash).forEach( ([,t]) => {
+		if( !/Id/.test(t.ts) || t.ts.includes('|') ) return;
+		push( '/** '+t.doc+' */', 'type '+t.ts+' = string;' );
+	});
+	Object.entries(Verbs.returnTypeHash).forEach( ([name,ts]) => push( 'type '+name+' = '+ts+';' ) );
+	push( '', 'interface World {' );
+	['query','action'].forEach( kind => {
+		push( '', '    // ---- '+(kind === 'query' ? 'Queries: read the world, change nothing' : 'Actions: change the world, each one recorded')+' ----' );
+		verbsFor(role).filter( verb => verb.kind === kind ).forEach( verb => {
+			push( '', '    /**', '     * '+verb.summary );
+			// Only arguments with something to say: the types and names say the rest, and every line costs tokens.
+			argsFor(verb,role).filter( arg => arg.doc ).forEach( arg => push( '     * @param '+arg.id+' '+arg.doc ) );
+			if( role === 'actor' && verb.actorAs ) push( '     * You are '+verb.actorAs+'.' );
+			if( verb.refuses ) push( '     * Refused when: '+verb.refuses.join('; ')+'.' );
+			push( '     * @example '+exampleFor(verb,role), '     */', '    '+signature(verb,role)+';' );
+		});
+	});
+	push( '}', '' );
+	if( role !== 'actor' ) push( 'declare const w: World;', '' );
+	return lines.join('\n');
+};
+
+// The actor's verbs as tool definitions (name, description, input_schema), for the model's API.
+Verbs.toolSchemas = function(role) {
+	return verbsFor(role).map( verb => {
+		let properties = {};
+		let required = [];
+		argsFor(verb,role).forEach( arg => {
+			let t = Verbs.typeHash[arg.type];
+			properties[arg.id] = Object.assign( {}, t.schema, { description: arg.doc || t.doc } );
+			if( !arg.optional ) required.push(arg.id);
+		});
+		let description = verb.summary + (verb.refuses ? ' Refused when: '+verb.refuses.join('; ')+'.' : '');
+		return { name: verb.id, description: description, input_schema: { type: 'object', properties: properties, required: required } };
+	});
+};
+
+// The manual's topics besides the verbs themselves.
+Verbs.topicHash = {
+	topics: role => 'Help topics: verbs, ids, refusals, or any verb\'s name ('+verbsFor(role).map( verb => verb.id ).join(', ')+').',
+	verbs: role => verbsFor(role).map( verb => signature(verb,role)+'\n    '+verb.summary ).join('\n'),
+	ids: () => Object.values(Verbs.typeHash).filter( t => /Id/.test(t.ts) && !t.ts.includes('|') ).map( t => t.ts+': '+t.doc ).join('\n'),
+	refusals: role => 'A verb the world can\'t allow is refused, with the reason, and changes nothing: "give: delphine doesn\'t carry hornOfJurgen". '+
+		(role === 'actor' ? 'The reason comes back to you as the call\'s result; act on it.' : 'From JS it throws VerbRefused (its reason in .reason).')+
+		' Every action and every refusal is recorded.'
+};
+
+// One topic's text, or null when there is no such topic for this role.
+Verbs.helpText = function(topic,role) {
+	if( Verbs.topicHash[topic] ) return Verbs.topicHash[topic](role);
+	let verb = Verbs.hash[topic];
+	if( !verb || !verb.callers.includes(role) ) return null;
+	let lines = [ signature(verb,role), verb.summary ];
+	argsFor(verb,role).forEach( arg => lines.push( '  '+arg.id+': '+(arg.doc || Verbs.typeHash[arg.type].doc)+(arg.optional ? ' (optional)' : '') ) );
+	if( role === 'actor' && verb.actorAs ) lines.push( '  You are '+verb.actorAs+'.' );
+	if( verb.returns ) lines.push( 'Returns '+verb.returns.ts+'.' );
+	if( verb.refuses ) lines.push( 'Refused when: '+verb.refuses.join('; ')+'.' );
+	lines.push( 'Example: '+exampleFor(verb,role) );
+	return lines.join('\n');
+};
+
+return {
+	Verbs: Verbs,
+	VerbRefused: VerbRefused,
+	VerbHandle: VerbHandle
+}
+
+});
