@@ -79,7 +79,7 @@ class GuiManager {
 class GuiKeyHandler {
 	constructor() {
 		this.handlerList = [];
-		$(document).keydown( this.trigger.bind(this) );
+		document.addEventListener( 'keydown', this.trigger.bind(this) );
 	}
 	trigger(e) {
 		for( let i=0 ; i<this.handlerList.length ; ++i ) {
@@ -107,7 +107,6 @@ let Gui = new class {
 	constructor() {
 		this.manager = null;
 		this.keyHandler = new GuiKeyHandler();
-		this.cachedContent = {};
 	}
 
 	createManager() {
@@ -122,50 +121,9 @@ let Gui = new class {
 		});
 	}
 
-	layout( layoutList ) {
-		Object.each( layoutList, (layout,divId) => {
-			Object.each( layout, (fn,key) => {
-				let me = $(divId);
-				if( me.length ) {
-					let value = fn($(divId));
-					me[key](value);
-					//console.log( 'Set '+divId+'.'+key+' = '+value );
-				}
-			});
-		});
-	}
 	remove(view) {
 		view._onRemove();
 	}
-	cachedRenderDiv(divId,content,classList) {
-		let wasUpdated = false;
-		Object.each( classList, (state,className) => {
-			if( $(divId).hasClass(className) != state ) {
-				$(divId).toggleClass(className);
-				wasUpdated = true;
-			}
-		});
-		if( content !== this.cachedContent[divId] ) {
-			$(divId).show().html(content);
-			this.cachedContent[divId] = content;
-			wasUpdated = true;
-		}
-		return wasUpdated;
-	}
-
-	cachedRenderElements(target,source) {
-		let wasUpdated = false;
-		let targetContent = $(target).html();
-		let sourceContent = '<div>'+$(source).html()+'</div>';
-		if( targetContent != sourceContent ) {
-			$(target).empty();
-			$(source).appendTo(target);
-			wasUpdated = true;
-		}
-		return wasUpdated;
-	}
-
-
 }
 
 

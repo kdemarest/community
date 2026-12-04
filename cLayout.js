@@ -106,7 +106,7 @@ class Cluster extends ListManager {
 				return;
 			}
 			let d = Distance.get( c.x-circle.x, c.y-circle.y );
-			if( d==0 ) debugger;
+			console.assert( d!=0, 'Layout: '+circle.id+' sits exactly on '+c.id );
 			if( d < c.radius+circle.radius ) {
 				//console.log('collide: '+String.coords(c.x,c.y)+'->'+String.coords(circle.x,circle.y)+'='+Math.fixed(d,3)+' < '+Math.fixed(c.radius,3)+'+'+Math.fixed(circle.radius,3));
 			}
@@ -143,22 +143,19 @@ class Cluster extends ListManager {
 		console.assert( Number.isFinite(this.x) && Number.isFinite(this.y) && Number.isFinite(circle.x) && Number.isFinite(circle.y) );
 		let dx = xCenter-circle.x;
 		let dy = yCenter-circle.y;
-		let dist = Distance.get(dx,dy);
-		dx = dx * step; //(dx / dist) * step;
-		dy = dy * step; //(dy / dist) * step;
+		dx = dx * step;
+		dy = dy * step;
 		console.assert( Number.isFinite(dx) && Number.isFinite(dy) );
 		let repLimit = Math.floor(1/(step||1)+2);
 		console.assert( Number.isFinite(repLimit) );
-		let collisionList = null;
+		let collisionList;
 		do {
 			circle.x += dx;
 			circle.y += dy;
 			collisionList = this.collisionDetect(circle);
 		} while( --repLimit && collisionList.length == 0 );
-		if( !repLimit ) {
-			console.log('Endless travel for '+circle.id+' radius '+circle.radius);
-		}
-		//console.assert( repLimit );
+		// Running out of steps means the circle reached the center with nothing in its way: it settles
+		// there, which is a fine place. (It printed "Endless travel", though nothing was wrong.)
 		circle.x -= dx;
 		circle.y -= dy;
 		return collisionList;

@@ -8,6 +8,10 @@ window.Module = new class {
 			fn = id;
 			id = this.count++;
 		}
+		// Two files registering one id would silently drop the first (code review, C2).
+		if( this.list[id] ) {
+			throw new Error( 'Module.add: a module with id '+id+' is already registered' );
+		}
 		this.list[id] = {
 			moduleId: id,
 			hasRun: false,
@@ -27,24 +31,20 @@ window.Module = new class {
 				windowVars[key] = true;
 			}
 
-			//console.log('Initializing '+id);
 			let globals = this.list[mod.moduleId].initFn(window,mod.moduleId);
 			mod.hasRun = true;
 			for( let varId in globals ) {
-				// console.log('Importing '+varId);
 				window[varId] = globals[varId];
 			}
 			mod.globals = globals;
 			for( let i in this ) {
 				if( i!=='list' && i!=='count' ) {
-					alert('Rogue declaration in module '+moduleId+' is '+i);
-					console.log("Rogue declaration "+i);
-					delete this[i]
+					throw new Error( 'Module '+moduleId+' declared '+i+' on Module itself' );
 				}
 			}
 			for( let key in window ) {
-				if( !windowVars[key] && !globals[key] ) {
-					throw 'Error: rogue declaration in scope window in module '+moduleId+' is '+key;
+				if( !windowVars[key] && !(globals && key in globals) ) {
+					throw new Error( 'Module '+moduleId+' declared the global '+key+' without exporting it' );
 				}
 			}
 		}

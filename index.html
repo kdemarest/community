@@ -5,7 +5,6 @@
 <link rel="stylesheet" type="text/css" href="minireset.css">
 <link rel="stylesheet" type="text/css" href="index.css">
 
-<script src="jquery.3.3.1.js" charset="utf-8"></script>
 <script src="utilModule.js" charset="utf-8"></script>
 <script src="utilDebug.js" charset="utf-8"></script>
 
@@ -50,6 +49,8 @@
 <script src="viewJournal.js" charset="utf-8"></script>
 
 <script src="dataFeed.js" charset="utf-8"></script>
+<script src="world.js" charset="utf-8"></script>
+<script src="save.js" charset="utf-8"></script>
 
 <script>
 
@@ -59,167 +60,34 @@ window.Debug = DebugSetup({
 	inception: false,
 	production: true,
 	household: false,
-	script: true
+	script: true,
+	validator: false
 });
 
-
-console.assert = function(n) {
-	if( !n ) {
-		debugger;
-	}
-}
-
-Aspect.Situation = class {
-	constructor(data) {
-		Object.assign( this, data );
-		this.isFirstDay = true;
-	}
-	destroy() {
-		this.dead = true;
-		if( this.onDestroy ) {
-			this.onDestroy.call(this,this);
-		}
-	}
-	tickDay() {
-		if( this.isFirstDay ) {
-			if( this.onFirstDay ) {
-				this.onFirstDay.call(this,this);
-			}
-			this.isFirstDay = false
-			if( this.dead ) return;
-		}
-		if( this.onDaily ) {
-			this.onDaily.call(this,this);
-		}
-	}
-}
-
-class World {
-	constructor() {
-		this.itemList = new ListManager([]);
-		this.siteList = new ListManager([]);
-		this.community = null;
-	}
-	get personList() {
-		return this.community.personList;
-	}
-	get venueList() {
-		return this.community.venueList;
-	}
-	get householdList() {
-		return this.community.householdList;
-	}
-	find(id) {
-		let entity = null;
-		if( id === 'player' ) {
-			return true;
-		}
-		entity = entity || this.personList.find( site=>site.id==id );
-		entity = entity || this.siteList.find( site=>site.id==id );
-		entity = entity || this.itemList.find( item=>item.id==id );
-		entity = entity || this.venueList.find( venue=>venue.id==id );
-		entity = entity || this.householdList.find( household=>household.id==id );
-
-		return entity;
-	}
-}
-
-class Site {
-	constructor(id,circle) {
-		this.id = id;
-		this.circle = circle;
-	}
-}
-
-class Item {
-	constructor(id,circle) {
-		this.id = id;
-		this.circle = circle;
-		this.state = 'open';
-	}
-}
-
-function hardcodeTestPeople(world) {
-	function assignPerson(id,fillColor,criteriaFn) {
-		let person = world.community.personList.find( person => {
-			return !person.hardcoded && person.venue && person.isAlive && criteriaFn(person);
-		});
-		console.assert(person);
-		person.hardcoded = true;
-		person.fillColor = fillColor || 'red';
-		person.id = id;
-		person.nameFirst = String.capitalize(id);
-		return person;
-	}
-
-	function within(id,venue) {
-		let d = venue.circle;
-		let pos = {x:0,y:0};
-		[pos.x,pos.y] = Distance.clockPick(d.x,d.y,d.radius);
-		return new Circle( id, pos.x, pos.y, d.radius*0.3 )
-	}
-
-	function makeSite(id,venue) {
-		let site = new Site( id, within(id,venue) );
-		world.siteList.push( site );
-		return site;
-	}
-
-	function makeItem(id,venue) {
-		let item = new Item( id, within(id,venue) );
-		world.itemList.push( item );
-		return item;
-	}
-
-	let brynjolf  = assignPerson( 'brynjolf',  'purple', person=>person.isMale && person.age>=18 );
-	let madesi    = assignPerson( 'madesi',    null,	person=>person.isMale && person.age>=18 );
-	let brandShei = assignPerson( 'brandShei', null,	person=>person.isMale && person.age>=18 );
-	let esbern    = assignPerson( 'esbern',    null,	person=>person.isMale && person.age>=18 );
-	let delphine  = assignPerson( 'delphine',  'cyan',	person=>person.isFemale && person.age>=18 );
-
-	let delphinesRoom = makeSite( 'delphinesRoom', delphine.venue );
-	makeSite( 'bedroomSleepingGiantInn', delphine.venue );
-	makeItem( 'hornOfJurgen', brandShei.venue );
-	makeItem( 'delphinesRoomDoor', delphinesRoom );
-	makeItem( 'delphineWardrobe', delphinesRoom );
-	makeSite( 'bladesHiddenRoom', delphinesRoom );
-
-	makeSite( 'brynjolfStall', madesi.venue );
-	makeSite( 'madesiStall', madesi.venue );
-	let mStall = makeSite( 'mStall', madesi.venue );
-	makeItem( 'madesiRing', mStall );
-}
-
-
+// The page: build the sim (world.js), then the GUI over it.
 function main() {
-	let population = 30;
+	// ?seed=N rebuilds a town exactly; without it, each load is a new town. Its seed is printed to replay it.
+	let seedParam = new URLSearchParams(location.search).get('seed');
+	let seed = seedParam === null ? Math.freshSeed() : Number(seedParam);
+	console.assert( Number.isInteger(seed), '?seed= needs a whole number, not '+seedParam );
+	console.log( 'Town seed '+seed+': add ?seed='+seed+' to the address to build it again.' );
+	let sim = new Sim({ population: 30, clockRate: 1.0, seed: seed });
+	window.sim = sim;	// for the console, Ocular and tests: the one place to reach the model from outside
+	let community = sim.world.community;
 
-	let clock = new Time.Clock(1.0);
+	// What the model tells the watcher goes to the GUI.
+	sim.events.listen( (type,payload) => guiMessage(type,payload) );
 
-	//Quest.Validate();
-	Object.assignIds( Quest.Data );
-	Object.assignIds( Journal.Data );
-
-	let world = new World();
-
-	let community = new Community( new CultureBase(Name.humanFirst,Name.humanLast) );
-	community.clock = clock;
-	community.world = world;
-	world.community = community;
-
-	community.communityBuilder.build(population);
-
-	console.logInception( community.venueList.map( obj => obj.text ).join('\n') );
-	//console.log( community.personList.map( obj => obj.text.nameFull ).join('\n') );
+	console.logInception( community.venueList.map( obj => obj.text.text ).join('\n') );
 	console.logInception( community.householdList.map( obj => obj.text.text ).join('\n') );
-	console.logInception( community.personList.map( person => person.text.lineage ).join('\n') );
 	console.logInception( "Population="+community.population+" and "+community.ancestorList.length+" dead" );
 
-	community.dataFeed = {};
-	community.dataFeed.wellbeing 	= new DataFeed.Wellbeing(community);
-	community.dataFeed.morale		= new DataFeed.Morale(community);
-	community.dataFeed.productivity	= new DataFeed.Productivity(community,community.dataFeed.morale,community.dataFeed.wellbeing);
-	community.dataFeed.city			= new DataFeed.City(community);
+	// The GUI's feeds read the model; they belong to the page, not the model (a saved sim holds no GUI).
+	let dataFeed = {};
+	dataFeed.wellbeing 	= new DataFeed.Wellbeing(community);
+	dataFeed.morale		= new DataFeed.Morale(community);
+	dataFeed.productivity	= new DataFeed.Productivity(community,dataFeed.morale,dataFeed.wellbeing);
+	dataFeed.city			= new DataFeed.City(community);
 
 	Gui.panelTier = {
 		viewProductivity: 0,
@@ -231,10 +99,10 @@ function main() {
 	}
 
 	function viewMakerFn() {
-		this.add('productivity',new View.Productivity(	'viewProductivity', community.dataFeed.productivity ) );
-		this.add('morale',		new View.Morale(		'viewMorale', community.dataFeed.morale ) );
-		this.add('wellbeing',	new View.Wellbeing(		'viewWellbeing', community.dataFeed.wellbeing ) );
-		this.add('city', 		new View.City(			'viewCity', community.dataFeed.city ) );
+		this.add('productivity',new View.Productivity(	'viewProductivity', dataFeed.productivity ) );
+		this.add('morale',		new View.Morale(		'viewMorale', dataFeed.morale ) );
+		this.add('wellbeing',	new View.Wellbeing(		'viewWellbeing', dataFeed.wellbeing ) );
+		this.add('city', 		new View.City(			'viewCity', dataFeed.city ) );
 		this.add('situation',	new View.Situation(		'viewSituation' ) );
 		this.add('household',	new View.Household(		'viewHousehold' ) );
 		this.add('person',		new View.Person(		'viewPerson' ) );
@@ -242,83 +110,16 @@ function main() {
 		this.add('journal',		new View.Journal(		'viewJournal' ) );
 	}
 
-	hardcodeTestPeople(world);
-
-	let player = new Person( community.culture, community, JobTypeHash.adventurer, null, {
-		id: 'player',
-		circle: new Circle('player',0,0,community.personRadius),
-		journal: new Journal(),
-		noHabits: true,
-		dialog: null,
-		scriptManager: null
-	});
-	community.personList.add( player );
-
-	let observer = player;
-
-	let scriptManager = new Script.Manager();
-	scriptManager.setObserver(observer);
-	scriptManager.addDefinitionHash( Quest.Data );
-	scriptManager.validateDefinitions(new Script.Validator(world,scriptManager));
-	scriptManager.scanGenerators();
-	world.scriptManager = scriptManager;
-
 	let gui = Gui.createManager( ()=>{} );
 	gui.create( viewMakerFn );
-	guiMessage( 'observer', observer );
-
-	window.addEventListener('resize', onResize );
-	onResize();
-
-	setTimeout( ()=>{
-		let event = new Event('resize');
-		window.dispatchEvent(event);
-	}, 100 );
-
-	let famineHappened;
-	function hackTick(dt) {
-		if( !famineHappened ) {
-			famineHappened = true;
-			community.situationList.add( new Aspect.Situation({
-				community: community,
-				description: 'Famine!',
-				onFirstDay: (sitch) => {
-					sitch.community.aspect.food.silos.amount = 0;
-					guiMessage( 'situation', 'Famine! All stored food wiped out!' );
-					sitch.destroy();
-				}
-			}));
-			community.situationList.add( new Aspect.Situation({
-				community: community,
-				description: 'Cistern Sabotage!',
-				onFirstDay: (sitch) => {
-					sitch.community.aspect.water.cisterns.amount = 0;
-					guiMessage( 'situation', 'Cistern Sabotage! The cisterns were drained!' );
-					sitch.destroy();
-				}
-			}));
-		}
-	}
-
+	guiMessage( 'observer', sim.player );
 
 	Time.animationFrameTicker( dt => {
-		hackTick(dt);
-		clock.tick(dt);
-		scriptManager.eventTick(dt);
-		community.tick(dt);
+		sim.step(dt);
 		gui.tick(dt);
 		gui.render(dt);
 	});
 }
-
-function onResize() {
-	Gui.layout({
-//		'#guiCity': {
-//			height: self => $('window').height()
-//		}
-	});
-}
-
 
 </script>
 

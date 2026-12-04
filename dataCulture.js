@@ -1,4 +1,4 @@
-Module.add('dataBasics',function() {
+Module.add('dataCulture',function() {
 
 
 class NameRepo {
@@ -78,7 +78,10 @@ class CultureBase {
 			medium: 2000,
 			high: 3000
 		}
-		let n = wealthLookup[person.wealth||'none'];
+		// A job with no wealth (a child's, a beggar's) has null: none.
+		let wealth = person.jobType.wealth || 'none';
+		console.assert( wealthLookup[wealth] !== undefined, 'getRespect: unknown wealth '+wealth+' for job '+person.jobType.id );
+		let n = wealthLookup[wealth];
 
 		n += (person.jobType.respectBonus||0);
 
@@ -100,7 +103,7 @@ class CultureBase {
 			( !person.isDomestic || !host.isDomestic ) &&
 			(host.isSingle || host.isWidow || host.isWidower) &&
 			!host.hasMinorChildren &&
-			(!host.houseAtWorkplaceIfSingle && !person.houseAtWorkplaceIfSingle) &&
+			(!host.jobType.houseAtWorkplaceIfSingle && !person.jobType.houseAtWorkplaceIfSingle) &&
 			host.culture.singleCohabitAgeMatch(host,person)
 		;
 	}
@@ -153,31 +156,14 @@ class CultureBase {
 		return skillChoice[Math.randInt(0,skillChoice.length)];
 	}
 	generateAge(isChild) {
-		let pickAge = (ageRange,min,max) => {
-			let bell = () => ( Math.random()+Math.random()+Math.random() ) / 3;
-			let n;
-			let repsLimit2 = 200;
-			do {
-				let repsLimit = 200;
-				while( --repsLimit ) {
-					n = bell();
-					let center = this.centroidAge/ageRange;
-					let reroll = Math.abs(center-n) / (1-center);
-					if( Math.pow(Math.random(),2) > reroll ) {
-						break;
-					}
-				}
-				console.assert( repsLimit );
-			} while( (n<min/ageRange || n>max/ageRange) && --repsLimit2 );
-			console.assert( repsLimit2 );
-			return Math.floor(n*ageRange);
-		}
-		return isChild ? Math.randInt(0,this.ageOfMajority) : Math.randInt(this.ageOfMajority,this.maxAge); //pickAge(this.maxAge,this.ageOfMajority,this.maxAge);
+		return isChild ? Math.randInt(0,this.ageOfMajority) : Math.randInt(this.ageOfMajority,this.maxAge);
 	}
 }
 
 return {
-	CultureBase: CultureBase
+	CultureBase: CultureBase,
+	NameRepo: NameRepo,
+	NameRepoGendered: NameRepoGendered
 }
 
 });

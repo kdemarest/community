@@ -919,12 +919,7 @@ Script.Validator = class {
 		}
 
 		let typeId = this.getType(value);
-		if( ['tFunction','tString','tNumber','tBoolean'].includes(typeId) ) {
-			debugger;
-			return;
-		}
-
-		this.assert( false, "unhandled type "+structId );
+		this.assert( false, "a "+typeId+" can't be a "+structId );
 	}
 
 
@@ -936,14 +931,13 @@ Script.Validator = class {
 
 		let typeId = this.getType(value);
 
-		console.log('val',this.trail.join('.'),':',JSON.stringify(value).substr(0,30));
-		console.log('   as',structId);
+		console.logValidator('val',this.trail.join('.'),':',JSON.stringify(value).substr(0,30),'as',structId);
 
 		if( typeId === 'tArray' ) {
 			// What type is each record in the array?
 			let spec = Script.Command.specHash[structId];
 			console.assert( spec );
-			console.log("ARRAY START",spec);
+			console.logValidator("ARRAY START",spec);
 			for( let i=0 ; i<value.length ; ++i ) {
 				let record   = value[i];
 				let structId = spec[this.getType(record)];
@@ -1026,8 +1020,7 @@ Script.Query = new class {
 			if( f.test ) {
 				return this.testAny(process,f.test,{});
 			}
-			debugger;
-			return result;
+			throw new Error( 'Script.testOne: flag '+anyId+' has a shape the quest runtime never handled (being rewritten, NPC Minds.md d1)' );
 		}
 		let entity = this.process.cast(anyId);
 		if( entity ) {
@@ -1043,11 +1036,9 @@ Script.Query = new class {
 			if( param.hasState !== undefined ) {
 				result = result && this.hasState(entity,param.hasState);
 			}
-			debugger;
 			return result;
 		}
-		debugger;
-		return result;
+		throw new Error( 'Script.testOne: '+anyId+' is neither a flag nor in the cast (the quest runtime is being rewritten, NPC Minds.md d1)' );
 	}
 	testList(process,conList,param) {
 		let result = true;
@@ -1059,7 +1050,7 @@ Script.Query = new class {
 		return result;
 	}
 	testAny(process,anyId,param) {
-		if( typeof con == 'string' ) {	// must be a flag to check
+		if( typeof anyId == 'string' ) {	// must be a flag to check
 			return this.testOne(process,anyId,{});
 		}
 		if( Object.isObject(anyId) ) {
@@ -1069,7 +1060,7 @@ Script.Query = new class {
 		if( Array.isArray(anyId) ) {
 			return this.testList(process,anyId);
 		}
-		debugger;
+		throw new Error( 'Script.testAny: a case the quest runtime never handled (being rewritten, NPC Minds.md d1)' );
 	}
 	compare(lvalue,param) {
 		if( param.eq  ) return lvalue == param.eq;
@@ -1318,7 +1309,7 @@ Script.Process = class {
 			entity.destination = location.circle;
 		}
 		if( param.talkTo ) {
-			debugger;
+			throw new Error( 'Script.cmdChange: talkTo is not implemented (the quest runtime is being rewritten, NPC Minds.md d1)' );
 		}
 		return Script.Result.ADVANCE;	
 	}
@@ -1342,7 +1333,6 @@ Script.Process = class {
 		return Script.Result.END;
 	}
 	cmdRun(param) {
-		debugger;
 		let codeBlock = this.declareHash[param.run];
 		this.stackPush(codeBlock);
 	}
@@ -1361,7 +1351,7 @@ Script.Process = class {
 		while( this.ip < this.cmdList.length ) {
 			let result = this.execute();
 			if( !(result & Script.Result.ADVANCE) ) {
-				debugger;
+				throw new Error( 'Script.executeAll: a case the quest runtime never handled (being rewritten, NPC Minds.md d1)' );
 			}
 			this.ip += 1;
 		}
@@ -1372,7 +1362,6 @@ Script.Process = class {
 		do {
 			result = this.execute();
 			if( result & Script.Result.POP ) {
-				debugger;
 				this.stackPop();
 			}
 			if( result & Script.Result.ADVANCE ) {
@@ -1415,15 +1404,6 @@ Script.Process = class {
 			return false;
 		}
 		return this.executeUntilStop();
-	}
-}
-
-Script.State = class {
-	constructor(entry,stateId,labelId) {
-		this.stateId  = stateId;
-		this.labelId  = labelid;
-		this.onTalk   = {};
-		this.onTick   = {};
 	}
 }
 
@@ -1505,8 +1485,6 @@ Script.Entry = class {
 		this.flagAssign(genSpec.flag || {});
 	}
 	setState(newStateId) {
-		if( !this.cast ) {
-		}
 		if( this.stateId === newStateId ) {
 			return true;
 		}
@@ -1556,10 +1534,10 @@ Script.Definition = class {
 		this.__giverList = {};
 
 		for( let key in this.flag ) {
-			if( typeof flag === 'function' ) {
-				flag[key] = {
+			if( typeof this.flag[key] === 'function' ) {
+				this.flag[key] = {
 					readonly: true,
-					value: flag[key]
+					value: this.flag[key]
 				}
 			}
 		}
@@ -1615,8 +1593,7 @@ Script.Manager = class {
 		});
 	}
 	killProcess( entryId, stateId ) {
-		let n = this.processList.remove( process => process.entry.id==entryId && process.stateId==stateId );
-		debugger;
+		this.processList.remove( process => process.entry.id==entryId && process.stateId==stateId );
 	}
 	addProcess( process ) {
 		console.logScript( 'add process', process.name );
@@ -1631,7 +1608,6 @@ Script.Manager = class {
 			let entry = new Script.Entry( this, definition );
 			this.entryList.add( entry );
 
-			debugger;
 			entry.generate(genSpec);
 		});
 	}

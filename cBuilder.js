@@ -14,11 +14,13 @@ class CommunityBuilder {
 	}
 
 	makeDeadHusbandOf(person) {
+		// The dead had a trade, picked from the town's venues, but work at none of them now (code review, B11).
 		let venue   = this.community.venueList.pick( venue => !!venue.jobTypeHash );
 		let jobType = new Finder( venue.jobTypeHash ).pick();
-		let husband = new Person( person.culture, this.community, jobType, venue, {
+		let husband = new Person( person.culture, this.community, jobType, null, {
 			gender: 'M',
-			age: Math.randInt( Math.max(person.age-8,person.culture.marryingAge), person.age+8 ),
+			// Within the culture's own match: a husband 5 younger to 15 older than his wife (code review, B24).
+			age: Math.randInt( Math.max(person.age-5,person.culture.marryingAge), person.age+15+1 ),
 			dead: true	// Someday we might let this person live by exist elsewhere
 		});
 		this.combinedList.add( husband );
@@ -28,7 +30,7 @@ class CommunityBuilder {
 	makeDeadMotherOf(person) {
 		let venue   = this.community.venueList.pick( venue => !!venue.jobTypeHash );
 		let jobType = new Finder( venue.jobTypeHash ).pick();
-		let mother = new Person( person.culture, this.community, jobType, venue, {
+		let mother = new Person( person.culture, this.community, jobType, null, {
 			gender: 'F',
 			age: Math.randInt( person.age+person.culture.marryingAge, person.age+person.culture.menopauseAge ),
 			dead: true	// Someday we might let this person live by exist elsewhere
@@ -45,8 +47,6 @@ class CommunityBuilder {
 	}
 
 	createRelatedness() {
-		let hack = 0;
-
 		this.combinedList.shuffle();
 
 		// Find or make my mother, which auto-makes mother-based families
@@ -124,17 +124,21 @@ class CommunityBuilder {
 
 			if( !person.hasMinorChildren ) {
 				// Find any unmarried same-gender person my age.
+				// At most 3 friends share a home. The cap is on the home a host leads to, not on the host:
+				// guests can host too, and their guests land in the first host's home (code review, B6).
+				let homeCount = host => host.household ? host.household.memberCount : 1;
 				let host =  this.combinedList.find( host => 
-					(host._inMyHouse||0) < 3 &&
 					host.isAlive &&
+					homeCount(host) < 3 &&
 					host.respect > person.respect &&	// this is to make sure we avoid recursion, not a cultural statement
 					host.culture.hostMayAccomodate(host,person)
 				);
-				if( host && Math.random()*(host._inMyHouse||0) < 1 ) {
+				if( host && Math.rng()*(homeCount(host)-1) < 1 ) {
 					host._inMyHouse = (host._inMyHouse||0)+1;
 					person._inMyHouse = (person._inMyHouse||0)+1;
-					console.log( person.nameFirst+'/'+person._inMyHouse+' shacking up with '+host.nameFirst+'/'+host._inMyHouse );
-					return person.household = doHousehold( host );
+					let household = doHousehold( host );
+					console.logHousehold( person.nameFirst+' shares a home with '+host.nameFirst+', '+(household.memberCount+1)+' there now' );
+					return person.household = household;
 				}
 			}
 
@@ -159,10 +163,7 @@ class CommunityBuilder {
 	}
 
 	addPeopleFor(venue) {
-		if( !venue.jobTypeHash || Object.isEmpty(venue.jobTypeHash) ) {
-			debugger;
-			return;
-		}
+		console.assert( venue.jobTypeHash && !Object.isEmpty(venue.jobTypeHash), 'Venue '+venue.id+' has no jobs to staff it' );
 
 		let chanceForJobType = 1;
 		let jobPicker		= new Pick.Table().scanHash( venue.jobTypeHash, jobType => jobType.chance || chanceForJobType )
@@ -197,7 +198,7 @@ class CommunityBuilder {
 			}
 			person.siblingList.forEach( sibling => {
 				if( person !== sibling && person.age == sibling.age ) {
-					person.twin = sibling;
+					person.addTwin(sibling);
 				}
 			});
 		});
@@ -222,7 +223,7 @@ class CommunityBuilder {
 		let workforceRatio	= Math.min( 1.0, venueType.workforceRatio || sketch.workforceRatio );
 		console.assert( workforceRatio && Number.isFinite(workforceRatio) );
 		let workforceMax	= Math.clamp( Math.floor( workforceRatio*sketch.workersTotal ), 1, venueType.workforceMax || 999 );
-		let workerCapacity	= venueType.alwaysMaxWorkforce ? workforceMax : Math.randInt( 1, workforceMax );
+		let workerCapacity	= venueType.alwaysMaxWorkforce ? workforceMax : Math.randInt( 1, workforceMax+1 );	// randInt excludes its max
 		let venue = new Venue( venueType, workerCapacity );
 		//console.log('Picked '+venue.text.text);
 		return venue;
@@ -275,14 +276,7 @@ class CommunityBuilder {
 	}
 
 	layoutCity() {
-		class District extends Cluster {
-			constructor(districtId,flagId) {
-				super(districtId);
-				this[flagId] = true;
-				this.count = 0;
-			}
-		}
-
+		let District = CommunityBuilder.District;
 		let getDistrict = (districtId,flagId) => {
 			if( !districtHash[districtId] ) {
 				districtHash[districtId] = new District(districtId,flagId);
@@ -306,7 +300,6 @@ class CommunityBuilder {
 		}
 
 
-		let once = true;
 		let districtSeparate = (districtId) => {
 			let result = districtId;
 			if( districtGuide[districtId] ) {
@@ -389,7 +382,7 @@ class CommunityBuilder {
 		mega.sort( (a,b)=>{
 			let aDist = getDist(a.x-mega.x,a.y-mega.y);
 			let bDist = getDist(b.x-mega.x,b.y-mega.y);
-			return aDist<bDist ? -1 : bDist>aDist ? 1 : 0;
+			return aDist - bDist;
 		});
 
 		for( let i=0 ; i<3 ; ++i ) {
@@ -437,17 +430,7 @@ class CommunityBuilder {
 		this.community.districtHash = new HashManager();
 		this.community.districtHash.hash = districtHash;
 
-		this.community.venueList.traverse( venue => {
-			if( !venue.district ) return;
-//			console.log(venue.id,Math.floor(venue.circle.x*100),Math.floor(venue.circle.y*100),Math.floor(venue.circle.radius*100));
-		});
 	}
-
-//	determineQuests() {
-//		this.community.personList.traverse( person => {
-//
-//		});
-//	}
 
 	build(population) {
 
@@ -458,7 +441,8 @@ class CommunityBuilder {
 		);
 		while( waterCapacity > 0 ) {
 			let venueType = waterVenues.pick();
-			let workerCapacity = Math.randInt(1,venueType.workforceMax);
+			console.assert( venueType.workforceMax >= 1, 'Water venue '+venueType.id+' has no workforceMax' );
+			let workerCapacity = Math.randInt(1,venueType.workforceMax+1);	// randInt excludes its max
 			let directProduction = workerCapacity;
 			this.community.venueList.add( new Venue( venueType, workerCapacity, directProduction ) );
 			waterCapacity -= workerCapacity;
@@ -496,8 +480,6 @@ class CommunityBuilder {
 			this.community[person.isAlive?'personList':'ancestorList'].add( person );
 		});
 
-		//this.determineQuests();
-
 		this.community.initAspects();
 
 		this.community.assignMoraleSurrogates();
@@ -505,6 +487,15 @@ class CommunityBuilder {
 		this.community.isBuilt = true;
 	}
 }
+
+// A district of the town: a cluster of venues and homes. Exported (on CommunityBuilder) so saving knows it.
+CommunityBuilder.District = class District extends Cluster {
+	constructor(districtId,flagId) {
+		super(districtId);
+		this[flagId] = true;
+		this.count = 0;
+	}
+};
 
 return {
 	CommunityBuilder: CommunityBuilder

@@ -29,8 +29,10 @@ class Stats {
 		if( amount === true ) {
 			amount = 1.0;
 		}
-		console.assert( Number.isFinite(amount) );
+		console.assert( Number.isFinite(amount), 'dailyGain: '+statId+' needs a number' );
+		let before = stat.value;
 		stat.value = Math.clamp( stat.value + stat.increment*amount, 0, stat.max );
+		return stat.value - before;	// what was actually gained (code review, B18)
 	}
 	dailyLoss(statId) {
 		this.validate(statId);

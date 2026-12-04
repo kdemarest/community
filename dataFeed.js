@@ -168,14 +168,8 @@ DataFeed.Productivity = class extends DataFeed.Base {
 			skill+morale+wellbeing+gear+venue
 		];
 	}
-	get morale() {
-		console.assert(false);
-	}
 	get moraleIcon() {
 		return this.dataMorale.icon;
-	}
-	get wellbeing() {
-		console.assert(false);
 	}
 	get wellbeingIcon() {
 		return this.dataWellbeing.icon;

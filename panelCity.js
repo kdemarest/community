@@ -8,8 +8,6 @@ PanelCity.Layout = (function(root) {
 	let yTitle		= 0.05;			// the title's bottom
 	let yInfo		= 0.95;
 	let yInfoSpan	= 0.05;
-	let xClock		= 0.10;
-	let yClock		= 0.10;
 
 	let leastDim = ()=>Math.min(root.width,root.height);
 	let w = (pct) => root.width*pct;

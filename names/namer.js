@@ -1,4 +1,3 @@
-const fs 		= require('fs');
 const NameFirst = require('./nameUtilities').NameFirst;
 const NameLast  = require('./nameUtilities').NameLast;
 const NameFirstParser = require('./nameFirstParser').NameFirstParser;
@@ -77,7 +76,6 @@ class Maker {
 		return 'Name.'+this.id+'First = '+s;
 	}
 	get lastNamesJson() {
-		let nameLastList = this.nameLastList;
 		let s = '[\n'+this.nameLastList.map( name => "'"+name.value+"'" ).join(',\n')+'\n]\n';
 
 		return 'Name.'+this.id+'Last = '+s;

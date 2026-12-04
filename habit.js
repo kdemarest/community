@@ -66,7 +66,7 @@ Habit.LocationTypeHash = new class extends Habit.GlyphableHash {
 		this.add( 'shop',	new Habit.LocationType('s', {
 			getLocation: (habit) => {
 				let picker = habit.venuePicker( venue => 
-					venue.type.isShop ? habit.distanceFrom(venue) : 0
+					venue.type.isShop ? habit.nearnessToHome(venue) : 0
 				);
 				return (picker.pickAllowEmpty() || habit.household).circle;
 			}
@@ -84,7 +84,7 @@ Habit.LocationTypeHash = new class extends Habit.GlyphableHash {
 		this.add( 'entertainment',   new Habit.LocationType('w', {
 			getLocation: (habit) => {
 				let picker = habit.venuePicker( venue =>
-					venue.produces.id=='entertainment' ? habit.distanceFrom(venue) : 0
+					venue.produces.id=='entertainment' ? habit.nearnessToHome(venue) : 0
 				);
 				return (picker.pickAllowEmpty() || habit.household).circle;
 			}
@@ -92,7 +92,7 @@ Habit.LocationTypeHash = new class extends Habit.GlyphableHash {
 		this.add( 'liquor',   new Habit.LocationType('w', {
 			getLocation: (habit) => {
 				let picker = habit.venuePicker( venue =>
-					venue.type.servesLiquor ? habit.distanceFrom(venue) : 0
+					venue.type.servesLiquor ? habit.nearnessToHome(venue) : 0
 				);
 				return (picker.pickAllowEmpty() || habit.household).circle;
 			}
@@ -110,7 +110,7 @@ Habit.ActivityTypeHash = new class extends Habit.GlyphableHash {
 		this.add( 'eat',		new Habit.ActivityType( 'E', { home:1, eatery:1 }) );
 		this.add( 'work',		new Habit.ActivityType( 'w', { work:1 }) );
 		this.add( 'visit',		new Habit.ActivityType( 'v', { visit:1 }) );
-		this.add( 'drink',		new Habit.ActivityType( 'v', { liquor:1 }) );
+		this.add( 'drink',		new Habit.ActivityType( 'd', { liquor:1 }) );	// it shared visit's 'v' (code review, B5)
 	}
 }();
 /*
@@ -134,8 +134,12 @@ Habit.Manager = class {
 	get household() {
 		return this.person.household;
 	}
-	distanceFrom(venue) {
-		return Distance.get(venue.circle.x-this.person.circle.x,venue.circle.y-this.person.circle.y);
+	// How much a venue near home appeals: the nearer, the likelier it's picked. It was the distance
+	// from wherever the person stood, so the farthest venue was the likeliest (code review, B4).
+	nearnessToHome(venue) {
+		let home = this.household.circle;
+		let d = Distance.get(venue.circle.x-home.x,venue.circle.y-home.y) / this.unitDistance;
+		return 1/(1+d);
 	}
 	venuePicker(fn) {
 		return new Pick.Table().scanArray( this.person.community.venueList.list, fn );
@@ -156,7 +160,7 @@ Habit.Manager = class {
 	}
 
 	venueNearestToHome(venueTypeId) {
-		return this.venueNearestTo( this.household.circle, venue=>venue.type.id=='tavern' );
+		return this.venueNearestTo( this.household.circle, venue=>venue.type.id==venueTypeId );
 	}
 
 	get x() {
@@ -189,13 +193,16 @@ Habit.Manager = class {
 		this.moveTo( this.person.circle.x+dx, this.person.circle.y+dy );
 	}
 
-	moveToward(pos,rate) {
+	// Moves up to a distance toward pos, never past it (code review, B13).
+	moveToward(pos,distance) {
 		let dx = pos.x-this.x;
 		let dy = pos.y-this.y;
 		let len = Distance.get(dx,dy);
-		dx = (dx / len) * this.unitDistance * rate;
-		dy = (dy / len) * this.unitDistance * rate;
-		this.moveDelta(dx,dy);
+		if( len <= distance ) {
+			this.moveTo(pos.x,pos.y);
+			return;
+		}
+		this.moveDelta( dx/len*distance, dy/len*distance );
 	}
 
 	get clock() {
@@ -203,13 +210,11 @@ Habit.Manager = class {
 	}
 
 	locationAt(hour) {
-		let temp;
 		if( this.destinationMemory.hour !== hour ) {
 			let activityGlyph	= this.activity.substring(hour,hour+1);
-			temp = activityGlyph;
-			console.assert( activityGlyph && activityGlyph!==undefined);
+			console.assert( activityGlyph, 'Habit: no activity at hour '+hour+' for '+this.person.id );
 			let activityType	= Habit.ActivityTypeHash.getByGlyph(activityGlyph); 
-			console.assert( activityType );
+			console.assert( activityType, 'Habit: no activity has the glyph '+activityGlyph );
 			let locationType	= activityType.pickLocationType();
 			console.assert( locationType );
 
@@ -224,7 +229,7 @@ Habit.Manager = class {
 		if( this.person.destination ) {
 			return this.person.destination;
 		}
-		// give 10 minutes to get to your next location.
+		// give 15 minutes to get to your next location.
 		let hour = this.clock.aheadMinutes(15).hour;
 		return this.locationAt(hour);
 	}
@@ -247,8 +252,11 @@ Habit.Manager = class {
 			return;
 		}
 		if( !this.atDestination ) {
-			let movementRatePerSecond = 0.003;
-			this.moveToward(this.destination,dt*movementRatePerSecond);
+			// Walking pace is in game time, so a faster clock moves people faster (code review, B13):
+			// three home-widths a game minute.
+			let gameMinutes = dt * this.clock.rate / (60*1000);
+			let walkPerGameMinute = 3 * this.unitDistance;
+			this.moveToward( this.destination, gameMinutes * walkPerGameMinute );
 			return;
 		}
 	}

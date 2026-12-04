@@ -11,7 +11,6 @@ View.Household = class extends View.Showable {
 		super.message(...arguments);
 		if( msg == 'showHousehold' ) {
 			let household = payload;
-			let cap = String.capitalize;
 			let [anchor,finish] = new Markup( this.div, person=>[
 				{ on: 'click',		action: ()=>guiMessage('showPerson',person) },
 				{ on: 'mouseover',	action: ()=>guiMessage('hoverPerson',person.isAlive?person:null) },

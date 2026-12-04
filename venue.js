@@ -60,9 +60,6 @@ class Venue extends StructureHolder {
 	get structureSize() {
 		return Math.min( this.type.tilesMax || 9999, this.workerCapacity*(this.type.tilesPerWorker||1) );
 	}
-	get districtId() {
-		console.assert(false);
-	}
 //-------------------------
 
 	get isOperational() {
@@ -81,7 +78,7 @@ class Venue extends StructureHolder {
 		return this.workerCount / this.workerCapacity;
 	}
 	get adequatelyStaffed() {
-		return this.percentWorked >= 0.80;
+		return this.percentWorkerCapacity >= 0.80;
 	}
 	get householdCount() {
 		return this.householdList.length;

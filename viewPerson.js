@@ -22,7 +22,7 @@ View.Person = class extends View.Showable {
 			if( person.spouse ) {
 				s += cap(person.text.marriageRole)+' of '+anchor(person.spouse,person.spouse.text.nameFull)+'<br/>';
 			}
-			let childList = person.childList.sort( (a,b) => Math.sign( b.respect-a.respect ) );
+			let childList = person.childList.slice().sort( (a,b) => Math.sign( b.respect-a.respect ) );
 			childList.forEach( child => {
 				s += (child.isTwin?'Twin ':'')+anchor(child,child.text.nameFirst)+', '+child.text.titleChild+' age '+child.age+'<br/>';
 			});

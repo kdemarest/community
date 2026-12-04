@@ -1,0 +1,127 @@
+# Plan: community's minds, from here (3 Dec 2026)
+
+This is the order of work, from community today to minds that move into vox. NPC Minds.md is the design and the decisions; this file is the order. Every phase ends in something Ken can see: a printout from a Node tool, a page, or a test report. We are deliberately overbuilding the detail (Ken: "we're going all dwarf fortress"); a checkpoint after phase 9 trims it, once real token counts and test scores show what matters.
+
+**Done so far:** the review (REVIEW.md); errors are loud (`console.assert` throws); the model is split from the page (`world.js`, `Sim`); `tools/sim.js` runs it in Node; the review's bug list is fixed; community is in `jslint`. Quests are validated but not run, until phase 3.
+
+## 1. Foundations
+
+Everything later needs these: tests that repeat, notes that can be replayed, and `/undo`.
+
+1. **Seeded randomness.** *Done, 3 Dec 2026.* `Math.rng()` (sfc32, `Math.seedRandom(seed)` in `utilities.js`) replaces `Math.random` across the model, and ids are a count, not the time. `Sim` requires a seed. The page takes `?seed=N` and prints the seed of each new town; `tools/sim.js` takes `--seed N`. Two runs with seed 42 print the same 174 lines, word for word.
+2. **Save and load.** *Done, 3 Dec 2026.* `sim.save()` and `Sim.load(text)` (`save.js`) write the whole object graph as JSON. Each object is written once, and references between them come back exactly. Static data (job types, quest data, name lists) is saved as its path. Stored closures were replaced with data, so a saved sim holds no functions, and one that did would fail loudly, naming where. `tools/sim.js --check-save` and `tools/page.js` prove it: a loaded save writes back the same text, and a day later the loaded sim and the original match byte for byte. 30 people take about 160 KB, saved in 50 ms and loaded in 90 ms.
+3. **The verb registry.** One list of verbs (`give`, `say`, `goTo`, `knows`, `has`...), each with its arguments, its check and its effect. The sim, the quests, the minds and the tests all use the same list. It is written out as a typed file (`verbs.d.ts`) that the models read, plus `help(topic)`.
+
+*Ken sees:* `node tools/sim.js --seed 42` printing the same town twice; `tools/verbs.js` printing the typed file.
+
+**Testing, as vox does** (Ken, 3 Dec 2026: vox's notes on running tests efficiently): the model in Node (`tools/sim.js`); the whole page in Node with linkedom (`tools/page.js`), in seconds; Ocular only for real pixels, in a hidden page of community's own (`OCULAR_PAGE=community`).
+
+## 2. The model test suite (d3)
+
+**Held until there is something to judge answers against** (Ken, 3 Dec 2026). The suite grows in two stages:
+- **Author tests, after phase 3:** a quest a model writes can be checked by machine (it parses, it validates, the automatic playthrough finishes it). That needs the verbs and the quest runtime, nothing more.
+- **Actor tests, after phase 9:** an NPC's answer can only be judged against a whole mind and context. Before then, the scores would measure our thin scaffolding, not the model.
+
+From then on, each phase adds its own tests to the suite.
+
+1. **Scenes:** a fixed set of synthesized moments, written in the shape vox will send: an angry bear two meters from the player; the player naked; seven traps in three rooms and 40 blocks; a vast hall where undead can be heard groaning; plus town moments (a famine, a wedding, a stranger asking for the healer).
+2. **Briefs:** "write a quest where...", "answer the player as this person", "plan your day".
+3. **Runs:** each brief goes to Haiku, Sonnet and Opus, with the typed verbs and one example. We count the errors automatically (the validator), and Opus and Ken judge the quality.
+4. **Cost:** run through the subscription bridge (phase 10's plumbing, built small here), so no API charges, but each run counts against Ken's usage limits. On the API instead, a full run costs a few dollars (US).
+
+*Ken sees:* a report: each model's error rate and score, per brief, with the worst answers quoted.
+
+## 3. The quest runtime (d1)
+
+1. Quests are JS objects shaped like Skyrim's: aliases filled by conditions, stages that stick, objectives, and a jump to the highest stage whose condition holds.
+2. Existing quests (`Quest.Data`) are translated into the new form; the old small talk becomes data (earlier d2).
+3. The validator grows into an automatic playthrough: every quest is played to completion offline, in Node, or it fails.
+
+*Ken sees:* `node tools/quests.js` playing each quest through, stage by stage.
+
+## 4. Packages (d2)
+
+1. Routines become blocks: `{ from, to, do, at, unless }`, one set per job, with exceptions (sick, festival, night watch).
+2. The schedule strings and their glyph letters go.
+
+*Ken sees:* `tools/sim.js --follow <person>` printing a day: where they went and why.
+
+## 5. The mind's data (m1–m25)
+
+1. The mind's parts on Person, each tagged with who writes it: **sim** (facts), **vox** (the situation), **author** (canon and the starting mind), **actor** (subjective notes only: beliefs, thoughts, opinions, plans, memory). Facts belong to the sim; the actor can never change one.
+2. Saved and loaded with the sim (phase 1).
+
+*Ken sees:* `node tools/mind.js <person>`, which prints one whole mind, every part labeled with its writer.
+
+## 6. Generation: roll, then write
+
+Most of a mind comes from tables, the way community already makes families and jobs. Tables give the structure: cheap, seeded, repeatable. Then the author model writes the prose once per person (the backstory paragraph, sample lines of speech), constrained to the rolled facts, and it is saved.
+
+1. **Canon first (c3–c5):** world, region, culture and settlement, following Aripog's recipe chain (World → Region → Race → Culture → Customs → Settlement → Happening). The culture includes money words, units, oaths, taboos and forms of address.
+2. **A table for each part of a mind:**
+   - m2 body: build, marks, ailments, by age and job
+   - m3 backstory: life events by decade, job and culture, like a lifepath
+   - m5 traits: a RimWorld-style list with exclusions
+   - m6 values: two or three picked from a list
+   - m14 secrets, often about someone else
+   - m15 goals, from values, traits and role
+   - m19 quirks
+   - m20 speech: region and culture profiles written once; individual tics from a table
+   - m21 perception, from job and traits
+   - m23 limits, from values
+   - m24 possessions, from job and wealth
+3. **Relationships come from events.** A backstory event that involves two people (worked the mine together, courted, cheated at dice) creates the relationship and its reason (m10), as Dwarf Fortress does. Opinions (m11) are seeded from traits, values and events.
+4. **Checks:** every rolled mind passes loud checks (no traits that exclude each other, events in age order, every secret's subject alive or remembered as dead).
+
+*Ken sees:* `tools/mind.js --roll 5`: five people, all parts filled, before and after the author writes their prose.
+
+## 7. Perception and situation
+
+1. A percept format: what vox will send (a creature, an object, a sound, a smell; its distance, direction, sense and certainty). Community synthesizes these for its 2D town, and the test suite's scenes use the same format.
+2. Each person's perception (m21) filters percepts and derives impressions (c15): the rogue notices the pattern of traps; the farmer only feels unsafe.
+
+*Ken sees:* one scene printed as raw percepts, then as three different people perceive it.
+
+## 8. Knowledge
+
+1. Scopes: world, town, circle, holders, self. Each fact records who holds it and where they got it.
+2. `recall()` (answers only with what this person could know) and `establish()` (the author adds a fact).
+3. Gossip spreads over time through families, households and workmates, and fades.
+4. Queries in JS, run "as" a person: read-only, within that person's knowledge, time-limited.
+
+*Ken sees:* "I am the healer, 25 years here: every illness of everyone who would have seen me," run as a query, with what she does and doesn't know.
+
+## 9. The context builder
+
+1. c1–c22 for one person at one moment, ordered from stable to changing (so the early parts are cached), with token counts and an estimated cost in US dollars per call.
+2. Printed in Node, so Ken reads exactly what the mind sees.
+
+*Ken sees:* `node tools/context.js <person> [scene]`.
+
+**Checkpoint: trim.** With real token counts and phase 2's scores, we decide what to cut from c and m.
+
+## 10. Live conversation
+
+1. **The bridge:** a local server like `lens/bridge/server.js`, running `claude -p` with stream-json, on Ken's subscription.
+2. **The dialog:** up to three suggested replies, a Change topic button and a typing box. The actor's verbs are its tools.
+3. **What an answer does only counts once the player moves on.** The world changes the actor's verbs make (a gift, a flag, a promise) wait until the player answers or leaves, so `/undo` can drop them.
+4. **`/note [text]`:** saves a note, with the full context and a snapshot of the sim (by hash), in the local journal. The actor also leaves its own notes when the game can't do what it wanted.
+5. **`/undo [reason]` (Ken, 3 Dec 2026):** removes the actor's last answer and its pending effects, then asks again. It tells the actor that the answer was unacceptable, and why if Ken gave a reason. Each undo is also saved as a note: a labeled bad answer, for the test suite and for comparing models.
+6. **End of a conversation:** one cheap call compresses it into memory (m22) and updates beliefs (m13), opinions of people (m10) and plans (m16). It writes only subjective parts.
+
+*Ken sees:* a conversation in community's page, in Ocular for testing and then in his browser.
+
+## 11. Minds over time
+
+1. **Check-ins:** a person's plan sets events that wake their mind (a deadline, a meeting, bad news).
+2. **The dawn director:** one call a day for the town: happenings, and who reacts to them.
+3. **Comparing minds:** the same context sent to two or three models, with Opus and Ken judging (q5).
+
+## 12. Author tools
+
+1. New behaviors composed from verbs, and new verbs proposed by minds and reviewed by the author and Ken (later, live code).
+2. Session zero: a page where the player and Claude work out the player's origin, which feeds back into world facts.
+
+## 13. Into vox
+
+Port the sim parts vox needs, the mind, the context builder and the bridge. Vox's own situation replaces the synthesized percepts. The test suite comes along and keeps running.

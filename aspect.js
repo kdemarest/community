@@ -53,7 +53,7 @@ Bucket.Storage = class extends Bucket.Base {
 		this.onResourceProduced(taken);
 	}
 	onResourceProduced(amount) {
-		console.log( this.id+' stored '+amount );
+		console.logProduction( this.id+' stored '+amount );
 		let oldAmount = this.amount;
 		this.amount = Math.clamp( this.amount+amount, 0, this.capacity );
 		return this.amount - oldAmount;	// how much was actually kept.
@@ -71,7 +71,7 @@ Bucket.Daily = class extends Bucket.Base {
 		this.amount = 0;
 	}
 	onResourceProduced(amount) {
-		console.log( this.id+' readies '+amount );
+		console.logProduction( this.id+' readies '+amount );
 		this.amount = this.amount + amount;
 		return amount;	// how much was actually kept.
 	}
@@ -83,21 +83,29 @@ Bucket.Daily = class extends Bucket.Base {
 	}
 }
 
+// Buckets that release later hold no functions, so a saved sim holds none (Plan.md, phase 1: saving).
+// Each knows its aspect and a description, and releases through aspect.release(bucket).
+// period: a number of days, or [min,max) for a new random period each time.
 Bucket.PendingPeriodic = class extends Bucket.Base {
-	constructor(period,releaseFn) {
+	constructor(aspect,description,period) {
 		super();
-		this.periodFn = typeof period == 'function' ? period : ()=>period;
-		this.releaseFn = releaseFn;
-
-		this.period = this.periodFn();
+		console.assert( aspect && description, 'Bucket.PendingPeriodic needs an aspect and a description' );
+		console.assert( Number.isFinite(period) || (Array.isArray(period) && period.length==2), 'Bucket.PendingPeriodic: period is days, or [min,max]' );
+		this.aspect = aspect;
+		this.description = description;
+		this.periodSpec = period;
+		this.period = this.rollPeriod();
 		this.dayCount = 0;
+	}
+	rollPeriod() {
+		return Array.isArray(this.periodSpec) ? Math.randInt(this.periodSpec[0],this.periodSpec[1]) : this.periodSpec;
 	}
 	tickDayBegin() {
 		this.dayCount += 1;
 		if( this.amount > 0 && this.dayCount >= this.period ) {
-			this.releaseFn(this);
+			this.aspect.release(this);
 			this.amount = 0;
-			this.period = this.periodFn();
+			this.period = this.rollPeriod();
 			this.dayCount = 0;
 		}
 	}
@@ -108,15 +116,17 @@ Bucket.PendingPeriodic = class extends Bucket.Base {
 }
 
 Bucket.PendingChance = class extends Bucket.Base {
-	constructor(chance,variance,releaseFn) {
+	constructor(aspect,description,chance,variance) {
 		super();
+		console.assert( aspect && description, 'Bucket.PendingChance needs an aspect and a description' );
+		this.aspect = aspect;
+		this.description = description;
 		this.chance = chance;
 		this.variance = variance;
-		this.releaseFn = releaseFn;
 	}
 	tickDayEnd() {
-		if( this.amount > 0 && Math.random() < this.chance ) {
-			this.releaseFn(this);
+		if( this.amount > 0 && Math.rng() < this.chance ) {
+			this.aspect.release(this);
 			this.amount = 0;
 		}
 	}
@@ -212,25 +222,27 @@ Aspect.Food = class extends Aspect.Base {
 			garden	- daily
 			grocery	- daily, but really it doesn't produce food in just distributes it
 		*/
-		let caravanPeriod = () => Math.randInt(10,20);
 		let pop = this.community.population;
 		console.assert(pop);
 
 		this.silos		= new Bucket.Storage(14*pop,0.5);
-		this.farm		= new Bucket.PendingPeriodic( 30, b=>this.store(b.amount,'The harvest') );
-		this.pasture	= new Bucket.PendingPeriodic(  5, b=>this.store(b.amount,'Pastured animals') );
-		this.hunting	= new Bucket.PendingChance( 0.10, 0.0, b=>this.store(b.amount,'Hunters') );
-		this.fishing	= new Bucket.PendingChance( 0.70, 0.0, b=>this.store(b.amount,'Fishers') );
-		this.foodCaravan= new Bucket.PendingPeriodic( caravanPeriod, b=>this.store(b.amount,'A caravan') );
+		this.farm		= new Bucket.PendingPeriodic( this, 'The harvest', 30 );
+		this.pasture	= new Bucket.PendingPeriodic( this, 'Pastured animals', 5 );
+		this.hunting	= new Bucket.PendingChance( this, 'Hunters', 0.10, 0.0 );
+		this.fishing	= new Bucket.PendingChance( this, 'Fishers', 0.70, 0.0 );
+		this.foodCaravan= new Bucket.PendingPeriodic( this, 'A caravan', [10,20] );
 		this.garden		= new Bucket.Daily();
 		this.grocery	= new Bucket.Daily();
 	}
 	get storageDays() {
 		return this.toDays(this.silos.amount);
 	}
+	release(bucket) {
+		this.store( bucket.amount, bucket.description );
+	}
 	store(food,sourceDescription) {
-		let amountActuallyKept = this.silos.onResourceProduced( food );
-		guiMessage( 'situation', sourceDescription+' added '+this.toDays(food)+' food.' );
+		this.silos.onResourceProduced( food );
+		this.community.events.emit( 'situation', sourceDescription+' added '+this.toDays(food)+' food.' );
 	}
 	onResourceProduced(amount,person) {
 		let bucketId = person.venue.type.id;
@@ -313,21 +325,37 @@ Aspect.Venue = class extends Aspect.Base {
 	}
 }
 
+// Someday give 50% weight to the ruler, and only 50% to all other servitors.
 Aspect.Leadership = class extends Aspect.Base {
-	get production() {
-		// Someday give 50% weight to the ruler, and only 50% to all other servitors
-		debugger;
-		return super.production();
-	}
 }
 
 Aspect.Family = class extends Aspect.Base {
 }
 
-class Bonus {
-	constructor(name,bonusFn) {
-		this.name = name;
-		this.bonusFn = bonusFn;
+// Something happening to the community for a while: a famine, a festival. It runs its hooks
+// on its first day and every day after, until destroyed.
+Aspect.Situation = class {
+	constructor(data) {
+		Object.assign( this, data );
+		this.isFirstDay = true;
+	}
+	destroy() {
+		this.dead = true;
+		if( this.onDestroy ) {
+			this.onDestroy.call(this,this);
+		}
+	}
+	tickDay() {
+		if( this.isFirstDay ) {
+			if( this.onFirstDay ) {
+				this.onFirstDay.call(this,this);
+			}
+			this.isFirstDay = false
+			if( this.dead ) return;
+		}
+		if( this.onDaily ) {
+			this.onDaily.call(this,this);
+		}
 	}
 }
 
@@ -353,6 +381,8 @@ class AspectHash extends HashManager {
 		super();
 	}
 }
+
+Aspect.Bucket = Bucket;	// exported so saving knows its classes
 
 return {
 	Aspect: Aspect,

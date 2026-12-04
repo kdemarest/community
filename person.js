@@ -12,7 +12,6 @@ class Person {
 		this.jobFocus	= this.jobType;
 		this.id			= null;	// Assigned below...
 		this.venue		= venue;
-		if( venue ) { venue.workerAdd(this); }
 		this.age		= inject.age!==undefined ? inject.age : culture.generateAge(jobType.isChild);
 		delete inject.age;
 		this.gender		= inject.gender || culture.generateGender();
@@ -36,6 +35,8 @@ class Person {
 		this.wounded	= false;
 		this.diseased	= false;
 		Object.assign( this, inject );
+		// Only now is the id final (inject may set it): the venue files its workers by id (code review, B1).
+		if( venue ) { venue.workerAdd(this); }
 		this.text		= new Person.Text(this);
 		if( this.isFemale ) {
 			this._childList = this._childList || [];
@@ -63,9 +64,6 @@ class Person {
 	statGet(statId) {
 		return this.stats.getRatio(statId);
 	}
-	statDaily(id) {
-		this.stat[id]
-	}
 	get icon() {
 		console.assert( this.jobType.icon.img );
 		return 'icons/'+this.jobType.icon.img;
@@ -80,9 +78,6 @@ class Person {
 	}
 	get isIndigent() {
 		return this.jobType.isIndigent;
-	}
-	get family() {
-		console.assert(false);
 	}
 	get allowAnotherKid() {
 		console.assert( this.isFemale );
@@ -114,16 +109,19 @@ class Person {
 		this._spouse = person;
 		person._spouse = this;
 	}
+	// Twins, or triplets: every sibling born the same year, both ways (code review, B21).
 	get isTwin() {
-		return this._twin;
+		return !!this._twinList && this._twinList.length > 0;
 	}
-	get twin() {
-		return this._twin;
+	get twinList() {
+		return this._twinList || [];
 	}
-	set twin(person) {
-		console.assert(person);
-		this._twin = person;
-		person._twin = this;
+	addTwin(person) {
+		console.assert( person && person !== this, 'addTwin needs another person' );
+		this._twinList = this._twinList || [];
+		person._twinList = person._twinList || [];
+		if( !this._twinList.includes(person) ) this._twinList.push(person);
+		if( !person._twinList.includes(this) ) person._twinList.push(this);
 	}
 	get spouse() {
 		return this._spouse;
@@ -170,9 +168,6 @@ class Person {
 	}
 	get isMinor() {
 		return this.age < this.culture.ageOfMajority;
-	}
-	get isChild() {
-		console.assert( false );
 	}
 	get isCalledBoss() {
 		return this.isBoss && this.venue && this.venue.workerCount>1;
@@ -347,9 +342,10 @@ Person.Text = class {
 	get nameFull() {
 		return this.titleDead + this.nameFirst+(this.nameLast ? ' '+this.nameLast : '');
 	}
+	// A wife's maiden name is her father's surname; null for anyone else, or with no father known.
 	get nameMaiden() {
 		if( !this.person.isWife || !this.person.father ) {
-			return;
+			return null;
 		}
 		return this.person.father.surname;
 	}
@@ -375,6 +371,7 @@ Person.Text = class {
 		if( this.person.age < 19 ) {
 			return 'teen';
 		}
+		throw new Error( 'childJob: '+this.person.id+' is '+this.person.age+', no child' );
 	}
 	get marriageRole() {
 		if( this.person.isWidow ) {
@@ -457,13 +454,13 @@ Person.Text = class {
 		return '';
 	}
 	_summaryMake(andLast,andJob) {
-		let maidenName = this.person.nameMaiden;
+		let maidenName = this.nameMaiden;
 		let role = this.role;
 		return (role?role+' ':'')+
 			this.nameFirst+
 			(andLast ? ' '+this.nameLast+(maidenName ? ' (nee '+maidenName+')' : '') : '' )+
 			' '+this.gender+this.age+
-			(andJob ? ' '+this.textJobSummary : '')
+			(andJob ? ' '+this.jobSummary : '')
 		;
 	}
 	get boyGirl() {
@@ -473,7 +470,7 @@ Person.Text = class {
 		return this.gender=='M' ? 'man' : 'woman';
 	}
 	get informalGender() {
-		return this.isMinor ? this.boyGirl : this.manWoman;
+		return this.person.isMinor ? this.boyGirl : this.manWoman;
 	}
 	get skillLevel() {
 		let skillLevelName = ['unskilled','skilled','excellent','epic'];
@@ -483,7 +480,7 @@ Person.Text = class {
 		return 's'+this.person.skillAt(this.person.jobType.id)
 	}
 	get job() {
-		return this.isMinor ? this.childJob : this.person.jobType.name;
+		return this.person.isMinor ? this.childJob : this.person.jobType.name;
 	}
 	get jobSummary() {
 		return this.skillShort+' '+this.job;
@@ -497,38 +494,38 @@ Person.Text = class {
 	get summaryFull() {
 		return this._summaryMake(true);
 	}
-	get textProduction() {
-		return Math.fixed(this.productionBaselineForJob(this.jobType.id),2)+' '+this.jobType.produces.id;
+	get production() {
+		let person = this.person;
+		return Math.fixed(person.productionBaselineForJob(person.jobType.id),2)+' '+person.jobType.produces.id;
 	}
 	get text() {
-		if( this.isDead ) {
-			let s = 'Dead person: '+this.textSummaryFull;
-			if( this.isFemale ) {
-				s += ' '+this.titleParent+' of '+this.childCount;
+		let person = this.person;
+		if( person.isDead ) {
+			let s = 'Dead person: '+this.summaryFull;
+			if( person.isFemale ) {
+				s += ' '+this.titleParent+' of '+person.childCount;
 			}
-			else {
-				s += ' husband of '+this.spouse.textSummary;
+			else if( person.spouse ) {
+				s += ' husband of '+person.spouse.text.summary;
 			}
 			return s;
 		}
-		return 'Person: '+this.textSummaryFull+' the '+this.textJobSummary+
-			(this.isCalledBoss?' (boss)':'')+
-			', produces '+this.textProduction;
+		return 'Person: '+this.summaryFull+' the '+this.jobSummary+
+			(person.isCalledBoss?' (boss)':'')+
+			', produces '+this.production;
 	}
-	get textLineage() {
-		if( !this.father ) {
-			return this.textSummaryFull;
+	get lineage() {
+		let father = this.person.father;
+		if( !father ) {
+			return this.summaryFull;
 		}
-		return this.textSummaryFull+', '+this.titleChild+' of '+this.father.textLineage;
+		return this.summaryFull+', '+this.titleChild+' of '+father.text.lineage;
 	}
 }
 
 Person.Stats = Stats;
 
 class PersonList extends ListManager {
-	constructor(validatorFn) {
-		super(validatorFn);
-	}
 }
 
 return {

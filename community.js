@@ -1,14 +1,17 @@
 Module.add( 'community', ()=>{
 
 class Community {
-	constructor(culture) {
+	constructor(culture,events) {
+		console.assert( culture && culture.isCulture, 'Community needs a culture' );
+		console.assert( events && events.emit, 'Community needs an event sink' );
 		this.isCommunity = true;
+		this.events = events;
 		this.isBuilt = false;
 		this.id = Date.makeUid();
 		this.culture = culture;
-		this.personList		= new PersonList().setValidator( p=>p.isAlive );
-		this.ancestorList	= new PersonList().setValidator( p=>p.isDead );
-		this.venueList		= new VenueList().setValidator( v=>v.type.district );
+		this.personList		= new PersonList().setValidator( 'isAlive' );
+		this.ancestorList	= new PersonList().setValidator( 'isDead' );
+		this.venueList		= new VenueList();	// VenueList.add checks each venue has a district
 		this.householdList	= new HouseholdList;
 		this.situationList	= new ListManager;
 
@@ -48,37 +51,18 @@ class Community {
 		return this.unitCircle.radius*personSizeCompareToSinglePersonHouse;
 	}
 	productionForAspect(aspectId) {
-		let total = this.sum( person => person.productionForAspect(aspectId) );
+		let total = this.personList.sum( person => person.productionForAspect(aspectId) );
 		return total;
 	}
 	assignMoraleSurrogates() {
 		// It is entirely possible that we don't have any explicit leader, or security, and
 		// so on. That is especially true for small populations. In those cases, we must
 		// make somebody the surrogate.
-		if( !this.surrogateTable ) {
-			this.surrogateTable = {
-				family: {
-					pickFn: ()=>this.personList.best( person => Math.abs(person.age-6) ),
-					jobTypeId: 'child'
-				},
-				security: {
-					pickFn: ()=>this.personList.best( person => Math.abs(person.age-32) ),
-					jobTypeId: 'guard'
-				},
-				entertainment: {
-					pickFn: ()=>this.personList.best( person => Math.abs(person.age-24) ),
-					jobTypeId: 'bard'
-				},
-				leadership: {
-					pickFn: ()=>this.personList.best( person => Math.abs(person.age-60) ),
-					jobTypeId: 'ruler'
-				}
-			}
-		}
-		Object.each( this.surrogateTable, (row,aspectId) => {
+		// Who stands in for a missing role: the person nearest the age, given the job.
+		Object.each( Community.surrogateTable, (row,aspectId) => {
 			let total = this.personList.sum( person => person.moraleForAspect(aspectId) );
 			if( total == 0 ) {
-				let person = row.pickFn();
+				let person = this.personList.best( person => Math.abs(person.age-row.age) );
 				person.setSurrogate( JobTypeHash[row.jobTypeId] );
 			}
 		});
@@ -100,12 +84,12 @@ class Community {
 		};
 		let total = this.personList.sum( person => person.moraleForAspect(aspectId) );
 
-		if( total == 0 ) {
-			debugger;
-		}
+		// assignMoraleSurrogates makes sure somebody provides every kind of morale.
+		console.assert( total > 0, 'Nobody provides morale for '+aspectId );
+		console.assert( this.moraleContribution[aspectId] !== undefined, 'No morale contribution for '+aspectId );
 
 		//console.log(aspectId+' generates '+total+' of '+this.population+' morale.');
-		return ( total / this.population ) * (this.moraleContribution[aspectId]||0);
+		return ( total / this.population ) * this.moraleContribution[aspectId];
 	}
 	// ranges from -1.0/bad to 0.0/normal to 1.0/great
 	get morale() {
@@ -133,11 +117,6 @@ class Community {
 		return total / this.population;
 	}
 
-	getWeightedVenues() {
-		let total = this.personList.sum( person => person.statGet('gear') > 0 ? 1 : 0 );
-		return total / this.population;
-	}
-
 	getWeightedSkill() {
 		// eventually this will have to help show the gap between what they COULD be doing
 		// and what their actual jobFocus is.
@@ -145,7 +124,8 @@ class Community {
 		let total = 0;
 		let aspectCounter = {};
 		this.personList.traverse( person => {
-			if( person.jobType.neverProductive ) {
+			// neverProductive is on the aspect a job produces (indigent), not on the job (code review, B12).
+			if( person.jobType.produces.neverProductive ) {
 				return;
 			}
 			let aspectId = person.jobType.produces.id;
@@ -165,12 +145,14 @@ class Community {
 		// It won't always be certain who is getting worked on first. Someday make a prioritization system.
 		// Especially because with a pure shuffle, it repairs in the worst possible way, not finishing
 		// anything first.
-		list.shuffle();	
-		list.traverse( building => {
+		// Shuffle a copy: the community's own lists keep their order (code review, B9).
+		let shuffled = list.duplicate();
+		shuffled.shuffle();
+		shuffled.traverse( building => {
 			if( building.needsRepair ) {
-				let amountToRepair = household.peopleDaysToBuild / daysToFullyRepair;
-				let daysToApply = this.aspect.venue.onResourceConsume(amountToRepair);
-				building.repair( daysToApply );
+				let amountToRepair = building.structure.peopleDaysToBuild / daysToFullyRepair;
+				let daysToApply = this.aspect.venue.onResourceConsumed(amountToRepair);
+				building.structure.repair( daysToApply );
 			}
 		});
 	}
@@ -270,7 +252,7 @@ class Community {
 		// Remove all expired situations.
 		this.situationList.remove( situation => situation.dead );
 
-		guiMessage( 'dataDirty', true );
+		this.events.emit( 'dataDirty', true );
 
 		console.logProduction( "END DAY "+this.dayTime.day );
 	}
@@ -287,6 +269,14 @@ class Community {
 		return this.personList.length;
 	}
 }
+
+// Plain data, so a saved sim holds no functions (Plan.md, phase 1: saving).
+Community.surrogateTable = {
+	family:			{ age:  6, jobTypeId: 'child' },
+	security:		{ age: 32, jobTypeId: 'guard' },
+	entertainment:	{ age: 24, jobTypeId: 'bard' },
+	leadership:		{ age: 60, jobTypeId: 'ruler' }
+};
 
 return {
 	Community: Community

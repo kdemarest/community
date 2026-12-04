@@ -10,9 +10,10 @@ Node.prototype.on = function(...args) {
 		groupId = 'group_'+args[1];
 		this[groupId] = this[groupId] || [];
 	}
-	let handler = Node.prototype.addEventListener.call(this,args[0],fn);
+	// addEventListener returns nothing: the handler to remove later is fn itself (code review, D2).
+	Node.prototype.addEventListener.call(this,args[0],fn);
 	if( groupId ) {
-		this[groupId].push({ type:args[0], handler: handler });
+		this[groupId].push({ type:args[0], handler: fn });
 	}
 	return this;
 }
@@ -68,8 +69,10 @@ class Visual {
 		return this.parent || this;
 	}
 	get width() {
+		throw new Error( 'Visual: '+this.constructor.name+' has no width' );
 	}
 	get height() {
+		throw new Error( 'Visual: '+this.constructor.name+' has no height' );
 	}
 	add(visual) {
 		console.assert(false);
@@ -87,7 +90,7 @@ class Visual {
 		if( !this.element ) return;
 
 		this.footprintFn ? this.footprintFn(this) : this.defaultAdjustFootprint();
-		this.element.footprint.visible = this.visible!==false ? 'visible' : 'hidden';
+		this.element.footprint.visibility = this.visible!==false ? 'visible' : 'hidden';	// was .visible, which nothing reads (code review, D5)
 
 		ElementShadow.update( this.element );
 	}
@@ -194,7 +197,7 @@ Visual.Sprite = class extends Visual {
 	}
 	set image(url) {
 		if( url === null ) return;
-		if( !url ) { debugger; }
+		console.assert( url, 'Visual: an image with no url' );
 		if( !ImgCache[url] ) {
 			ImgCache[url] = new Image();
 			ImgCache[url].src = url;
@@ -414,16 +417,10 @@ Visual.Canvas = class {
 
 		this.sizeToDiv();
 	}
+	// The browser prefixes' backing-store ratios are gone from every browser: it is the device's ratio.
 	get pixelRatio() {
-		var ctx = document.createElement('canvas').getContext('2d');
-		let dpr = window.devicePixelRatio || 1;
-		let bsr = ctx.webkitBackingStorePixelRatio ||
-			ctx.mozBackingStorePixelRatio ||
-			ctx.msBackingStorePixelRatio ||
-			ctx.oBackingStorePixelRatio ||
-			ctx.backingStorePixelRatio ||
-			1;
-		return dpr / bsr;
+		console.assert( window.devicePixelRatio > 0, 'Visual.Canvas: window.devicePixelRatio is missing' );
+		return window.devicePixelRatio;
 	}
 	sizeToDiv() {
 		let [w, h] = [this.div.clientWidth, this.div.clientHeight];

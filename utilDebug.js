@@ -1,6 +1,17 @@
 (function() {
 
 	/**
+		console.assert(condition, ...message) throws when the condition is false.
+		The browser's own only logs, and the old override here only stopped in the debugger,
+		so every check in the code passed silently unless DevTools was open (code review, 3 Dec 2026).
+	*/
+	console.assert = (condition, ...message) => {
+		if( !condition ) {
+			throw new Error( 'Assertion failed'+(message.length ? ': '+message.join(' ') : '') );
+		}
+	}
+
+	/**
 		console.watch(entity,...)
 		- logs the message if entity.watch is true, prefixed with entity.logId or entity.id
 		- if the first arg after entity is '?uniqueOnceId' then it will only log the message once
@@ -49,8 +60,9 @@
 				if( !debugFlags[id] ) {
 					return;
 				}
-				if( typeof args[0]==='object' && args[0]!==null ) {
-					args[0] = args[0].logId || args[0].id;
+				// An object first gets its id as a prefix, when it has one; the object itself is kept.
+				if( typeof args[0]==='object' && args[0]!==null && (args[0].logId || args[0].id) ) {
+					args.unshift( args[0].logId || args[0].id );
 				}
 				console.log( ...args );
 			}
@@ -68,11 +80,6 @@
 		return debugFlags;
 	}
 
-	if( typeof module !== 'undefined' ) {
-		module.exports = DebugSetup;
-	}
-	else {
-		window.DebugSetup = DebugSetup;
-	}
+	window.DebugSetup = DebugSetup;
 
 })();

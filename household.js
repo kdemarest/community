@@ -8,7 +8,6 @@ let ResidenceType = {
 class Household extends StructureHolder {
 	constructor() {
 		super();
-		this.structure = new Structure();
 		this.isHousehold	= true;
 		this.memberList		= [];
 		this.uid = Date.makeUid();
@@ -19,7 +18,7 @@ class Household extends StructureHolder {
 
 //-------------------------
 	get id() {
-		return this.head.nameLast+'-'+this.uid;
+		return this.head.surname+'-'+this.uid;
 	}
 	get preferredDistrictId() {
 		return 'residential';
@@ -34,9 +33,6 @@ class Household extends StructureHolder {
 		this.structure = venue.structure;
 		this.isParasite = true;	// I don't own my structure
 		venue._addHousehold(this);
-	}
-	set bedCount(value) {
-		console.assert(false);
 	}
 	get isOperational() {
 		return !this.structure.needsRepair;
@@ -91,15 +87,16 @@ Household.Text = class {
 		return this.household.head.text.nameFirst+' '+this.surname;
 	}
 	get text() {
-		let s = '';
-		s = this.title+' home: '+Array.joinAnd( this.household.memberList.map( member => member.text.summary ) );
+		let s = this.title+' home: '+Array.joinAnd( this.household.memberList.map( member => member.text.summary ) );
 		if( this.household.memberCount == 1 ) {
 			let head = this.household.head;
 			if( !head.spouse ) {
 				s += ' unmarried';
 			}
-			if( head.mother.isAlive || head.father.isAlive ) {
-				s += ' ('+head.text.titleChild+' of '+head.father.text.summary+' and '+head.mother.text.summary+')';
+			// Parents are optional: the player, and the town's founders, may have none here.
+			let parentList = [head.father,head.mother].filter( parent => parent );
+			if( parentList.some( parent => parent.isAlive ) ) {
+				s += ' ('+head.text.titleChild+' of '+parentList.map( parent => parent.text.summary ).join(' and ')+')';
 			}
 		}
 		return s;

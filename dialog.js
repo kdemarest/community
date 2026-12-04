@@ -48,7 +48,7 @@ Dialog.Manager = class {
 		reply.quest.select(reply);
 		this.lastSay = reply.say || this.lastSay;
 		this.reset();
-		this.observer.world.scriptManager.eventTalk(speaker);
+		this.observer.world.scriptManager.eventTalk(this.speaker);
 	}
 };
 

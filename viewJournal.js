@@ -10,14 +10,14 @@ View.Journal = class extends View.Showable {
 	message( msg, payload ) {
 		super.message(...arguments);
 		if( msg == 'showJournal' ) {
-			let journal = observer.journal;
+			let journal = this.observer.journal;
 			let [anchor,finish] = new Markup( this.div, entry=>[
 				{ on: 'click', action: ()=>guiMessage('showMark',entry) }
 			]).convenient();
 		
 			let s = '<div><b>Journal</b></div>';
 			journal.traverse( entry => {
-				s += (entry.status||'open')+' '+anchor(entry.text)+'<br/>';
+				s += (entry.status||'open')+' '+anchor(entry,entry.text)+'<br/>';
 				Object.each( entry.stageHash, stage => {
 					s += (stage.done ? '# ' : '')+stage.text+'<br/>';
 				});

@@ -19,20 +19,60 @@ Module.add('utilities',function(){
 		return Math.range( n, min, max );
 	}
 
+	// The model's one source of randomness, seeded, so a seed gives the same town every time
+	// (Plan.md, phase 1). Math.random stays for the page's own use (jQuery); the model never calls it.
+	// sfc32, seeded through splitmix32: fast, and good enough for a game.
+	Math.seedRandom = function(seed) {
+		console.assert( Number.isInteger(seed) && seed >= 0, 'Math.seedRandom needs a whole number, not '+seed );
+		let s = seed >>> 0;
+		let split = () => {
+			s = (s + 0x9e3779b9) >>> 0;
+			let z = s;
+			z = Math.imul(z ^ (z >>> 16), 0x85ebca6b) >>> 0;
+			z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35) >>> 0;
+			return (z ^ (z >>> 16)) >>> 0;
+		};
+		let a = split(), b = split(), c = split(), d = split();
+		Math.rng = function() {
+			a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+			let t = (a + b) | 0;
+			a = b ^ (b >>> 9);
+			b = (c + (c << 3)) | 0;
+			c = (c << 21) | (c >>> 11);
+			d = (d + 1) | 0;
+			t = (t + d) | 0;
+			c = (c + t) | 0;
+			return (t >>> 0) / 4294967296;
+		};
+		// Where the sequence stands, for saving; and setting it back, for loading.
+		Math.rngState = () => [a>>>0, b>>>0, c>>>0, d>>>0];
+		Math.rngRestore = (state) => {
+			console.assert( Array.isArray(state) && state.length==4 && state.every(Number.isInteger), 'Math.rngRestore needs four whole numbers' );
+			[a,b,c,d] = state;
+		};
+		Math.rngSeed = seed;
+	}
+	// A fresh seed for a new town, when none was asked for. Not from Math.rng, which may not be seeded yet.
+	Math.freshSeed = function() {
+		return Math.floor( Math.random() * 1000000000 );
+	}
+	// Seeded once at load, so the modules' own setup is repeatable; Sim seeds it again for its town.
+	Math.seedRandom(0);
+
 	// Does not include max.
 	Math.randInt = function(min, max) {
-		return Math.floor(Math.random() * (max - min)) + min;
+		return Math.floor(Math.rng() * (max - min)) + min;
 	}
 	Math.randIntBell = function(min, max) {
 		let span = (max-min)/3;
-		return min + Math.floor( Math.random()*span + Math.random()*span + Math.random()*span );
+		return min + Math.floor( Math.rng()*span + Math.rng()*span + Math.rng()*span );
 	}
 	Math.rand = function(min, max) {
-		return Math.random()*(max-min)+min;
+		return Math.rng()*(max-min)+min;
 	}
 	Math.randBell = function(min, max) {
 		let span = (max-min)/3;
-		return min + Math.random()*span + Math.random()*span + Math.random()*span;
+		return min + Math.rng()*span + Math.rng()*span + Math.rng()*span;
 	}
 	Math.triangular = function(n) {
 		// 1, 3, 6, 10, 15, 21, 28 etc.
@@ -40,7 +80,7 @@ Module.add('utilities',function(){
 	}
 	Math.fChance = function(percent) {
 		console.assert( percent >= 0.0 && percent <= 1.0 );
-		return Math.random() < percent;
+		return Math.rng() < percent;
 	}
 	Math.chance = function(percent) {
 		return Math.rand(0,100) < percent;
@@ -152,6 +192,7 @@ Module.add('utilities',function(){
 					a[j] = a[i]; 
 					a[j+1] = a[i+1];
 				} 
+				j += 2;
 			}
 			i += 2;
 		}
@@ -169,14 +210,14 @@ Module.add('utilities',function(){
 	}
 	Array.shuffle = function(array) {
 		for (let i = array.length - 1; i > 0; i--) {
-			let j = Math.floor(Math.random() * (i + 1));
+			let j = Math.floor(Math.rng() * (i + 1));
 			[array[i], array[j]] = [array[j], array[i]];
 		}
 		return array;
 	}
 	Array.shufflePairs = function(array) {
 		for (let i = array.length/2 - 1; i > 0; i-=1) {
-			let j = Math.floor(Math.random() * (i + 1));
+			let j = Math.floor(Math.rng() * (i + 1));
 			[array[2*i+0],array[2*i+1], array[2*j+0],array[2*j+1]] = [array[2*j+0],array[2*j+1], array[2*i+0],array[2*i+1]];
 		}
 		return array;
@@ -236,7 +277,7 @@ Module.add('utilities',function(){
 
 	Object.isEmpty = function(obj) {
 		for(var key in obj) {
-			if(obj.hasOwnProperty(key))
+			if(Object.hasOwn(obj,key))
 				return false;
 		}
 		return true;
@@ -244,7 +285,7 @@ Module.add('utilities',function(){
 	Object.count = function(obj) {
 		let count = 0;
 		for(var key in obj) {
-			if(obj.hasOwnProperty(key))
+			if(Object.hasOwn(obj,key))
 				++count;
 		}
 		return count;
@@ -488,8 +529,8 @@ ARRAY FORM
 	}
 	String.arSub = function(str,remove) {
 		let temp = String.arSplit(str);
-		let index = temp.find(remove);
-		if( index !== undefined ) {
+		let index = temp.indexOf(remove);
+		if( index >= 0 ) {
 			temp.splice(index,1);
 		}
 		return temp.join(',');
@@ -526,12 +567,7 @@ ARRAY FORM
 	String.calcName = function(obj) {
 		// When calculating names for effects, they should have a name, but if not you can try to use their op.
 		obj.namePattern = obj.namePattern || obj.name || String.uncamelTypeId(obj.typeId || obj.op || '');
-		if( obj.namePattern == obj.op ) {
-			console.log('fallback to op');
-		}
-		if( !obj.namePattern ) {
-			debugger;
-		}
+		console.assert( obj.namePattern, 'String.calcName: no name, typeId or op' );
 		obj.name  = String.tokenReplace(obj.namePattern,obj);
 		obj.aboutPattern = obj.aboutPattern || obj.about || '';
 		obj.about = String.tokenReplace(obj.aboutPattern,obj);
@@ -566,13 +602,12 @@ ARRAY FORM
 			if( typeof obj[key] == 'object' ) {
 				if( obj[key] ) {
 					if( obj[key].name === false || obj[key].name === '' ) return '';
-					if( !obj[key].name && !obj[key].typeId ) debugger;
-					let name = obj[key].name || String.uncamelTypeId(obj[key].typeId || 'NOTYPE2');
+					console.assert( obj[key].name || obj[key].typeId, 'String.tokenReplace: '+key+' has no name or typeId' );
+					let name = obj[key].name || String.uncamelTypeId(obj[key].typeId);
 					return (useOf && name ? ' of ' : '')+(name || 'NONAME ['+key+']');
 				}
 			}
-			debugger;
-			return 'UNKNOWN '+key;
+			throw new Error( 'String.tokenReplace: no value for '+key );
 		});
 	}
 
@@ -580,9 +615,10 @@ ARRAY FORM
 		let codes = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 		let counter = 0;
 
-		return function() {
-			counter = (counter+1)%100000;	// assumes we won't make more than n items in the same millisecond
-			let n = Math.floor(Date.now()/1000)*100000 + counter;
+		// Ids are a count, not the time, so the same seed makes the same ids (Plan.md, phase 1).
+		let uidFn = function() {
+			counter += 1;
+			let n = counter;
 			let uid = '';
 			while( n > 0 ) {
 				let q = n - Math.floor(n/codes.length)*codes.length;
@@ -591,23 +627,15 @@ ARRAY FORM
 			}
 			return uid;
 		}
+		uidFn.reset = () => { counter = 0; };
+		uidFn.getCount = () => counter;
+		uidFn.setCount = (n) => {
+			console.assert( Number.isInteger(n) && n >= 0, 'Date.makeUid.setCount needs a whole number' );
+			counter = n;
+		};
+		return uidFn;
 	})();
 
-	Date.makeEntityId = (function() {
-		let humanNameList = null;
-		let shuffled = false;
-
-		return function(typeId,level) {
-			if( !shuffled && getHumanNameList ) {
-				humanNameList = Array.shuffle(getHumanNameList());
-				shuffled = true;
-			}
-
-			let id = (humanNameList?pick(humanNameList)+'.':'')+typeId+(level?'.'+level:'')+'.'+Date.makeUid();
-			return id;
-		}
-
-	})();
 
 });
 
@@ -696,7 +724,7 @@ Module.add('utilities2',function() {
 		cast:		(cx,cy,rads,radius) => [cx+Math.cos(rads)*radius,cy+Math.sin(rads)*radius],
 		clockPick:	(cx,cy,radius)		=> {
 			console.assert( Number.isFinite(cx) && Number.isFinite(cy) && Number.isFinite(radius) );
-			let rads = Math.random()*2*Math.PI;
+			let rads = Math.rng()*2*Math.PI;
 			let x = cx+Math.cos(rads)*(radius+0.00001);
 			let y = cy+Math.sin(rads)*(radius+0.00001);
 			console.assert( Distance.get(x-cx,y-cy) >= radius );
@@ -719,7 +747,7 @@ Module.add('utilities2',function() {
 		invCubed:	(pct) =>	1-(1-pct)*(1-pct)*(1-pct),
 		sine:		(pct) =>	Math.sin( pct * Math.PI / 2),
 		// Nice S centered on 0.5. Touches 0 and 1 within 0.01%
-		logistic:	(pct) =>	1.005 / ( 1+ Math.pow(Math.E,-12*(x-0.5)) ) - 0.0025,
+		logistic:	(pct) =>	1.005 / ( 1+ Math.pow(Math.E,-12*(pct-0.5)) ) - 0.0025,
 	};
 
 	let Hash = Object;
@@ -740,7 +768,7 @@ Module.add('utilities2',function() {
 			return this.result;
 		}
 		get count() {
-			return this.result.list;
+			return this.result.length;
 		}
 		find( fn ) {
 			return this.result.find( fn );
@@ -761,19 +789,23 @@ Module.add('utilities2',function() {
 	class ListManager {
 		constructor(list=[]) {
 			this.list = list;
-			this.validatorFn = null;
+			this.validatorKey = null;
 		}
-		setValidator(validatorFn) {
-			this.validatorFn = validatorFn;
+		// The name of a property every element must have truthy, such as 'isAlive'. A name, not a
+		// function, so a saved list holds no functions (Plan.md, phase 1: saving).
+		setValidator(validatorKey) {
+			console.assert( typeof validatorKey == 'string', 'ListManager.setValidator takes a property name' );
+			this.validatorKey = validatorKey;
 			return this;
 		}
 		get length() {
 			return this.list.length;
 		}
 		add( element ) {
-			console.assert( element );
-			if( this.validatorFn ) {
-				this.validatorFn(element);
+			console.assert( element, 'ListManager.add needs an element' );
+			// The validator says what may be in this list; it was called and ignored (code review, C1).
+			if( this.validatorKey && !element[this.validatorKey] ) {
+				throw new Error( 'ListManager.add: '+(element.id || element)+' is not '+this.validatorKey+', which this list requires' );
 			}
 			this.list.push( element );
 			return element;
@@ -782,7 +814,9 @@ Module.add('utilities2',function() {
 			return this.add(element);
 		}
 		duplicate() {
-			let m = new ListManager( this.list.slice(), this.validatorFn );
+			let m = new this.constructor();
+			m.list = this.list.slice();
+			m.validatorKey = this.validatorKey;
 			return m;
 		}
 		filter( fn ) {

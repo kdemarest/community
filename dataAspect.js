@@ -207,7 +207,7 @@ let AspectTypeHash = {
 					guard: {
 						useIfSingular: true,  icon: { img: 'person.png', holding: 'guard.png' },
 						wealth: 'low',
-						houseAtWorkplaceWhenSingle: true,
+						houseAtWorkplaceIfSingle: true,
 					},
 					medic: { 
 						chance: 0.10,	// About 10% of a battalion is medics.

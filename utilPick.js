@@ -28,12 +28,12 @@ Pick.Table = class {
 		console.assert( table && table.length );
 		this.makeBlank();
 		this.sourceArray = table;
-		this.reset = () => this.scanArray(table,fn);
+		this.reset = () => this.scanArray(table,chanceFn);
 		for( let i=0 ; i<table.length ; i++ ) {
-			if( !table[i] ) debugger;
+			console.assert( table[i], 'Pick.Table.scanArray: entry '+i+' is empty' );
 			let value = chanceFn(table[i]);
 			if( value !== undefined && value !== null && value !== false) {
-				if( typeof value != 'number' ) debugger;
+				console.assert( typeof value == 'number', 'Pick.Table.scanArray: the chance of entry '+i+' is not a number' );
 				this.table.push( table[i] );
 				this.chance.push( value );
 				this.total += Math.max(0,value);
@@ -47,10 +47,10 @@ Pick.Table = class {
 		this.sourceArray = pick.table;
 		this.reset = () => this.scanPickTable(pick,keepFn);
 		for( let i=0 ; i<pick.table.length ; i++ ) {
-			if( !pick.table[i] ) debugger;
+			console.assert( pick.table[i], 'Pick.Table.scanPickTable: entry '+i+' is empty' );
 			let value = keepFn(pick.table[i],pick.chance[i]);
 			if( value !== undefined && value !== null && value !== false) {
-				if( typeof value != 'number' ) debugger;
+				console.assert( typeof value == 'number', 'Pick.Table.scanPickTable: the chance of entry '+i+' is not a number' );
 				this.table.push( pick.table[i] );
 				this.chance.push( value );
 				this.total += Math.max(0,value);
@@ -106,7 +106,15 @@ Pick.Table = class {
 				return this.valuePicked;
 			}
 		}
-		debugger;
+		// Rounding can leave a sliver past the last entry: it belongs to the last one with a chance.
+		for( let i=this.table.length-1 ; i>=0 ; --i ) {
+			if( this.chance[i] > 0 ) {
+				this.indexPicked = i;
+				this.valuePicked = this.table[i];
+				return this.valuePicked;
+			}
+		}
+		throw new Error( 'Pick.Table.pick: no entry has a chance above 0' );
 	}
 	pickAllowEmpty() {
 		if( this.noChances() ) {
@@ -117,7 +125,7 @@ Pick.Table = class {
 
 	noChances() {
 		for( let i=0 ; i<this.chance.length ; ++i ) {
-			if( this.chance[i] != 0 ) return false;		// negative chances supported.
+			if( this.chance[i] > 0 ) return false;		// a negative chance counts as none (code review, C4)
 		}
 		return true;
 	}

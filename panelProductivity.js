@@ -134,7 +134,6 @@ PanelProductivity.Visuals = function (root) {
 PanelProductivity.Elements = (function(root) {
 	console.assert( root && root.visual && root.data );
 	let visual	= root.visual;
-	let data	= root.data;
 
 	visual.skill.link('iconButton')
 		.on('click',()=>{})

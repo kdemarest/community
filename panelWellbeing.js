@@ -26,7 +26,6 @@ PanelWellbeing.Layout = (function(root) {
 	let h = (pct) => root.height*pct;
 
 	let row			= rowIndex => h(yBodyTop + yBodySpan*(rowIndex+0.5));
-	let colBarrel	= rowIndex => w(xBarrel + xBarrelSpan*(rowIndex+0.5));
 	let colorFor	= (pct) => {
 		let c= pct==0 ? '2' : '6789ABCD'.charAt(Math.clamp(Math.floor(pct*8),0,7));
 		return '#'+c+c+c;
@@ -77,8 +76,10 @@ PanelWellbeing.Layout = (function(root) {
 	}
 
 	this.rowFootprint = (v) => {
+		// The default footprint, stretched to the info column (code review, D4).
+		v.defaultAdjustFootprint();
 		let rect = v.element.footprint;
-		rect.width = w(xInfo) - rect.styleLeft;
+		rect.styleWidth = w(xInfo) - rect.styleLeft;
 		return rect;
 	}
 
@@ -159,7 +160,6 @@ PanelWellbeing.Elements = function(root) {
 
 	data.traverse( wb => {
 		visual[wb.id].link('wellbeingPick',(v)=>root.layout.rowFootprint(v))
-			.on('click',()=>wb.value() -= 0.1)
 			.on('mouseover',()=>data.setInfo(wb,'hovering '+wb.id))
 			.on('mouseout',()=>data.setInfo(null))
 		;

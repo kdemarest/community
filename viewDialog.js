@@ -29,6 +29,7 @@ View.Dialog = class extends View.Showable {
 		});
 	}
 	dialogClose() {
+		Gui.keyHandler.remove( '.viewDialog' );	// or each conversation added one more (code review, D2)
 		this.setVisible(false);
 		this.observer.dialog = null;
 	}
