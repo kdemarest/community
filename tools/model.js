@@ -14,7 +14,7 @@ const MODEL = [
     "dataNames.js", "dataCulture.js", "dataAspect.js", "journal.js",
     "cLayout.js", "cBuilder.js",
     "stats.js", "person.js", "habit.js", "venue.js", "household.js", "aspect.js", "community.js",
-    "world.js", "verbs.js", "routine.js", "mind.js", "mindTables.js", "perception.js", "generate.js", "canon.js", "canonWorld.js", "canonData.js", "influence.js", "insight.js", "knowledge.js", "context.js", "quest.js", "questData.js", "dialog.js", "save.js"
+    "world.js", "verbs.js", "routine.js", "mind.js", "mindTables.js", "perception.js", "generate.js", "canon.js", "canonWorld.js", "canonData.js", "influence.js", "insight.js", "knowledge.js", "happenings.js", "context.js", "quest.js", "questData.js", "dialog.js", "save.js"
 ];
 
 // debug: DebugSetup's switches (which logs print); production defaults to off.

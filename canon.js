@@ -159,12 +159,13 @@ Canon.residentsCentre = 20;
 // chance a child's mother is dead though a living woman could have been; leaving, the chance a grown-up
 // means to leave (a goal). A dying town's few are its stubborn, so fewer mean to leave than in a failing one.
 Canon.fortunes = [
-	{ id: 'thriving',   w: 1,   derelict: 0,    makeshift: 0.05, mix: { empty: 1 },                       beggars: 0.3, children: 1.2, orphans: 0.03, leaving: 0.02, text: 'thriving: more come than it can take; few beggars, no empty houses, it turns people away' },
-	{ id: 'steady',     w: 3,   derelict: 0.08, makeshift: 0.1,  mix: { empty: 3, ruined: 1 },            beggars: 1,   children: 1,   orphans: 0.1,  leaving: 0.05, text: 'steady: it gets by; a few beggars, an orphan or two, a house or two empty' },
-	{ id: 'struggling', w: 3,   derelict: 0.25, makeshift: 0.2,  mix: { empty: 3, burned: 1, ruined: 1 }, beggars: 2,   children: 0.9, orphans: 0.2,  leaving: 0.15, text: 'struggling: something it lives by is failing; more beggars, orphans, houses left empty, quarrels over what is left' },
-	{ id: 'failing',    w: 1.5, derelict: 0.6,  makeshift: 0.25, mix: { empty: 2, burned: 1, ruined: 2 }, beggars: 3,   children: 0.6, orphans: 0.3,  leaving: 0.4,  text: 'failing: people are leaving; many houses empty or fallen in, the poor many and the rich few' },
-	{ id: 'dying',      w: 0.5, derelict: 1.4,  makeshift: 0.15, mix: { empty: 1, burned: 1, ruined: 3 }, beggars: 2,   children: 0.25, orphans: 0.4, leaving: 0.2,  text: 'dying: a handful hold on among ruins; more empty houses than lived in, and few children' }
+	{ id: 'thriving',   w: 1,   derelict: 0,    makeshift: 0.05, mix: { empty: 1 },                       beggars: 0.3, children: 1.2, orphans: 0.03, leaving: 0.02, trouble: 0.6, text: 'thriving: more come than it can take; few beggars, no empty houses, it turns people away' },
+	{ id: 'steady',     w: 3,   derelict: 0.08, makeshift: 0.1,  mix: { empty: 3, ruined: 1 },            beggars: 1,   children: 1,   orphans: 0.1,  leaving: 0.05, trouble: 1, text: 'steady: it gets by; a few beggars, an orphan or two, a house or two empty' },
+	{ id: 'struggling', w: 3,   derelict: 0.25, makeshift: 0.2,  mix: { empty: 3, burned: 1, ruined: 1 }, beggars: 2,   children: 0.9, orphans: 0.2,  leaving: 0.15, trouble: 1.4, text: 'struggling: something it lives by is failing; more beggars, orphans, houses left empty, quarrels over what is left' },
+	{ id: 'failing',    w: 1.5, derelict: 0.6,  makeshift: 0.25, mix: { empty: 2, burned: 1, ruined: 2 }, beggars: 3,   children: 0.6, orphans: 0.3,  leaving: 0.4,  trouble: 1.8, text: 'failing: people are leaving; many houses empty or fallen in, the poor many and the rich few' },
+	{ id: 'dying',      w: 0.5, derelict: 1.4,  makeshift: 0.15, mix: { empty: 1, burned: 1, ruined: 3 }, beggars: 2,   children: 0.25, orphans: 0.4, leaving: 0.2,  trouble: 2.2, text: 'dying: a handful hold on among ruins; more empty houses than lived in, and few children' }
 ];
+// trouble: how often hard things happen to the town and its people (happenings.js), against good ones.
 // The town's fortune, from the canon.
 Canon.fortune = function() {
 	let id = Canon.Data.settlement.fortune;

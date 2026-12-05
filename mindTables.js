@@ -239,6 +239,9 @@ MindTables.opinions = {
 };
 
 // ---- m15 Goals: from values, traits and role --------------------------------------------------------
+// A child's one goal ({motherJob}: their mother's trade; a beggar's child would rather never beg). generate.js.
+MindTables.childGoals = [ 'grow up to be a {motherJob}', 'keep hens of their own', 'be the fastest runner in town', 'see the Underlake' ];
+
 MindTables.goals = [
 	{ text: 'save {salt:200}', values: { wealth: 4 }, traits: { frugal: 2 } },
 	{ text: 'see their children settled well', values: { family: 4 }, hasChildren: true },

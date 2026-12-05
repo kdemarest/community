@@ -179,6 +179,7 @@ class Sim {
 		world.influence = Influence.fresh();	// what the player is after, and what they've been told (influence.js)
 		Generate.town(world,seed);	// everyone's mind, rolled from the tables (generate.js), not from the sim's random numbers
 		Knowledge.seed(world,seed);	// who knows what (knowledge.js): the canon, lives, ailments, secrets
+		world.happenings = Happen.fresh();	// what befalls the town, its places and people (happenings.js), rolled each day
 
 		Quest.setup(world,testCast);	// checks every quest, and readies a run for each (quest.js)
 	}
@@ -226,7 +227,8 @@ class Sim {
 		this.clock.tick(dt);
 		this.world.community.tick(dt);
 		Quest.update(this.world);
-		Knowledge.update(this.world,this.seed);	// a new day spreads what people know
+		Happen.update(this.world,this.seed);	// a new day's happenings, told by those who saw them
+		Knowledge.update(this.world,this.seed);	// and what people know spreads
 	}
 }
 // The smallest town the quest test cast fits in: below it, some of their jobs may never come up (measured,

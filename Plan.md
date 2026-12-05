@@ -2,7 +2,7 @@
 
 This is the order of work, from community today to minds that move into vox. NPC Minds.md is the design and the decisions; this file is the order. Every phase ends in something Ken can see: a printout from a Node tool, a page, or a test report. We are deliberately overbuilding the detail (Ken: "we're going all dwarf fortress"); a checkpoint after phase 9 trims it, once real token counts and test scores show what matters.
 
-**Standing constraints for every game** (Ken, 5 Dec 2026; now in vox's `Core Canon.md`, "Towns, and what peoples know", with their reasons; `Generation.md` rules 11 to 15 apply them, and "People, and what they cost"): a town has 1 to 99 residents, most about 20; humans knew nothing of the deep before the Spearing, save a rare few groups who live apart; peoples know little of each other, traders more; empty, burned and makeshift buildings are part of a town; towns range in fortune far more than Skyrim's. Minds are rolled free; a model writes about someone only when the game needs them, in batches.
+**Standing constraints for every game** (Ken, 5 Dec 2026; now in vox's `Core Canon.md`, "Towns, and what peoples know", with their reasons; `Generation.md` rules 11 to 15 apply them, and "People, and what they cost"): a town has 1 to 99 residents, most about 20; humans knew nothing of the deep before the Spearing, save a rare few groups who live apart; peoples know little of each other, traders more; empty, burned and makeshift buildings are part of a town; towns range in fortune far more than Skyrim's. Minds are rolled free; a model writes about someone only when the game needs them, in batches. **Companions:** the player travels with at most three companions at once (Ken, 5 Dec 2026).
 
 **Done so far:** the review (REVIEW.md); errors are loud (`console.assert` throws); the model is split from the page (`world.js`, `Sim`); `tools/sim.js` runs it in Node; the review's bug list is fixed; community is in `jslint`. Quests are validated but not run, until phase 3.
 
@@ -202,7 +202,19 @@ Planned as:
 
 *Ken sees:* `node tools/context.js <person> [scene]`.
 
-**Checkpoint: trim.** With real token counts and phase 2's scores, we decide what to cut from c and m.
+**Checkpoint: trim.** With real token counts and phase 2's scores, we decide what to cut from c and m. *Decided, 5 Dec 2026:* nothing yet (Ken: no trim seems worth it). The town's 30,600 shared tokens cost $0.077 to write into the cache and $0.003 to read back on Sonnet 5.5; revisit once phase 10 shows real answers.
+
+## 9b. Happenings and leads (Ken, 5 Dec 2026)
+
+What the player does that is fun drives what happens, and so what the player is asked to do. Quests are fed from many sources; happenings are one.
+
+*Done, 5 Dec 2026* (`happenings.js`, `node tools/happen.js [--leads] [--need <need>] [--all-kinds] [--check]`):
+- **Activities, the player's fun** (`Happen.activities`), each with the verbs that carry it out today: explore, find, fight, sneak, solve, persuade, trade, carry, protect, heal, make, gather, learn, standing (win favor, a place, an office) and choose (take a side, decide a fate). Nine have no verb yet in community; vox's game will add them.
+- **Sources of quests** (`Happen.sources`), each giving **leads**: happenings; secrets; conflicts (quarrels, debts); people's goals; the canon's troubles and rumors; the world's places and lost peoples' ruins to explore; and **needs, the reverse driver**: the player needs lodging, salt, gear, healing, a teacher, a guide, passage or lore, and getting it is the quest (who in town can give it, what moves them, what they'd want in return).
+- **A lead** says who would ask the player (only someone who knows of it), the activities it calls for, and **ways** it might be solved, the adventurous among them: a farmer's sprained knee is mended, or a working automaton is found in an old ruin to do his work.
+- **Happenings** (`Happen.kinds`, 29): to a person (sprain, fever, missing, a debt called in, theft, a lost heirloom, a brawl, accused, courting, strange lights, wants a helper and would teach the trade, means to take the road), to a place (fire, collapse, vermin, an old passage broken into, haunted, squatters in an empty house, spoiled stores) and to the town (a trader, a visitor of rank, a feast day, a shortage, the supply train overdue, a beast at the gate, raiders, a sickness, the sun guttering, the council split). Each fits only where it can (a fire in a building, a collapse where they dig), at a rate the town's fortune scales (`trouble`: a struggling town has more hard ones, fewer good ones), and isn't rolled again while one of its kind is live.
+- **Told, not broadcast:** a happening is an event fact (phase 8) held first by those who saw it, at its kind's urgency. Seed 42, 30 days: 37 happenings; alarms reach all 36 people by nightfall, news only 2 or 3. What everyone knows goes into c6 for everyone; the rest into each person's c9.
+- **Still to do:** quest templates that turn a lead into a quest (aliases, stages, verbs; NPC Minds.md, 6); happenings that change the sim (a fire burns the house; phase 11's director); verbs for the nine activities without one.
 
 ## 10. Live conversation
 
@@ -212,6 +224,7 @@ Planned as:
 4. **`/note [text]`:** saves a note, with the full context and a snapshot of the sim (by hash), in the local journal. The actor also leaves its own notes when the game can't do what it wanted.
 5. **`/undo [reason]` (Ken, 3 Dec 2026):** removes the actor's last answer and its pending effects, then asks again. It tells the actor that the answer was unacceptable, and why if Ken gave a reason. Each undo is also saved as a note: a labeled bad answer, for the test suite and for comparing models.
 6. **End of a conversation:** one cheap call compresses it into memory (m22) and updates beliefs (m13), opinions of people (m10) and plans (m16). It writes only subjective parts.
+7. **Companions (Ken, 5 Dec 2026):** up to three people may travel with the player. They speak now and then, unasked: on entering a spectacular place ("Well, isn't that something!", as Skyrim's companions do), on a happening they see, at danger, at a place tied to their past or their knowledge, or after a long silence. Each trigger is an event that may wake their mind for one line; lines written ahead (NPC Minds.md, 4) cover the common ones. Places need a spectacle rating for it (vox). A companion's talks are sparse, so their cache often expires: a 1-hour cache (written at twice the input price) may pay there.
 
 *Ken sees:* a conversation in community's page, in Ocular for testing and then in his browser.
 

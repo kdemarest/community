@@ -321,7 +321,10 @@ function rollSecond(ctx) {
 		(!g.debt || owes) &&
 		(!g.from || person.age >= g.from) && !person.isMinor );
 	let goals = pickSome( rng, goalFits, rng.int(1,2), g => g.debt ? 3 : weightOf( g, ctx ) ).map( g => fill(g.text,ctx,null) );
-	if( person.isMinor ) goals = [ rng.one(['grow up to be a '+(person.mother ? person.mother.text.job : 'trader'), 'keep hens of their own', 'be the fastest runner in town', 'see the Underlake']) ];
+	if( person.isMinor ) {
+		let motherJob = !person.mother ? 'trader' : MindTables.jobGroups.poor.includes(person.mother.jobType.id) ? null : person.mother.text.job;	// optional: a foundling has no mother to follow
+		goals = [ rng.one(MindTables.childGoals).replace( 'grow up to be a {motherJob}', motherJob ? 'grow up to be a '+motherJob : 'never have to beg' ) ];
+	}
 	// A hard town's people mean to leave it (Canon.fortunes, leaving).
 	if( !person.isMinor && rng.chance( ctx.fortune.leaving ) ) goals.push( 'leave '+Canon.Data.settlement.name+' for somewhere still worth living' );
 	mind.write( 'goals', goals, 'author' );

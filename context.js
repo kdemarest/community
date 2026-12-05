@@ -96,11 +96,18 @@ function settlementText(world) {
 	return Context.lines( Object.assign( s, { newcomers: Canon.Data.newcomers }, sim ) );
 }
 
-// c6: what everyone in town has heard lately (town-wide happenings of the last week).
+// The happenings of the last week that everyone in town knows of: the same for everyone, so c6 (cached
+// for the whole town) carries them, and c9 leaves them out.
+Context.commonNews = function(world) {
+	let today = world.verbs.time().day;
+	let people = world.community.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
+	return Object.values(world.knowledge.facts).filter( f => f.kind === 'event' && today - f.day < Context.newsDays && (f.scope === 'town' || people.every( p => Knowledge.holding(world,p.id,f) )) );
+};
+// c6: what everyone in town has heard lately.
 function newsText(world) {
 	let today = world.verbs.time().day;
-	let news = Object.values(world.knowledge.facts).filter( f => f.scope === 'town' && f.kind === 'event' && today - f.day < Context.newsDays );
-	return news.length ? news.map( f => '- '+f.text+(f.day === today ? ' (today)' : ' ('+(today-f.day)+' days ago)') ).join('\n') : 'Nothing out of the ordinary has happened in town this week.';
+	let news = Context.commonNews(world);
+	return news.length ? news.map( f => '- '+f.text+(f.day === today ? ' (today)' : f.day === today-1 ? ' (yesterday)' : ' ('+(today-f.day)+' days ago)') ).join('\n') : 'Nothing out of the ordinary has happened in town this week.';
 }
 
 // c7: who they are, from the mind (Mind.sheet), in words.
@@ -129,7 +136,8 @@ function socialText(person) {
 function gossipText(world,person) {
 	// Their own life, ailments and secrets are c7's; so is a secret they share with its keeper (an affair).
 	let own = x => (x.f.about[0] === person.id && ['life','illness','secret'].includes(x.f.kind)) || (x.f.kind === 'secret' && x.f.about.includes(person.id) && x.h.from === 'was there');
-	let known = Knowledge.known(world,person.id).filter( x => x.f.scope !== 'town' && x.f.scope !== 'world' && !own(x) );
+	let common = new Set( Context.commonNews(world).map( f => f.id ) );
+	let known = Knowledge.known(world,person.id).filter( x => x.f.scope !== 'town' && x.f.scope !== 'world' && !own(x) && !common.has(x.f.id) );
 	if( !known.length ) return 'You know nothing about anyone beyond what the whole town knows.';
 	let byKind = {};
 	known.forEach( x => (byKind[x.f.kind] = byKind[x.f.kind] || []).push( Context.factLine(world,x) ) );
