@@ -239,21 +239,32 @@ function textOf(world,run,where,v,speaker) {
 	return text;
 }
 
-Quest.setup = function(world) {
+// A quest that names fixed people (an alias given as an id) needs the test cast (world.js).
+Quest.needsCast = data => Object.values(data.aliases || {}).some( a => typeof a === 'string' );
+
+// cast: whether the test cast is in town. Without it, the quests that need it aren't run (a town too
+// small for them, or a game's own town); world.questsWithoutCast names them.
+Quest.setup = function(world,cast) {
+	console.assert( typeof cast === 'boolean', 'Quest.setup: say whether the test cast is in town' );
+	let ids = Object.keys(Quest.Data).filter( id => cast || !Quest.needsCast(Quest.Data[id]) );
+	world.questsWithoutCast = Object.keys(Quest.Data).filter( id => !ids.includes(id) );
 	let errors = [];
-	Object.entries(Quest.Data).forEach( ([id,data]) => errors.push( ...Quest.validate(id,data,world) ) );
+	ids.forEach( id => errors.push( ...Quest.validate(id,Quest.Data[id],world) ) );
 	if( errors.length ) throw new Error( 'The quests have errors:\n  '+errors.join('\n  ') );
-	world.questList = Object.keys(Quest.Data).map( id => new QuestRun(id) );
+	world.questList = ids.map( id => new QuestRun(id) );
 	world.questMinute = null;
 	world.talk = null;
 };
 
-// A loaded save: every quest must still be valid, and a quest added since the save starts fresh.
+// A loaded save: every quest it runs must still be valid, and a quest added since the save starts fresh.
+// Quests left out for want of the test cast (world.questsWithoutCast) stay out.
 Quest.afterLoad = function(world) {
+	console.assert( Array.isArray(world.questsWithoutCast), 'Quest.afterLoad: a save from before questsWithoutCast (5 Dec 2026); make the town again' );
+	let ids = Object.keys(Quest.Data).filter( id => !world.questsWithoutCast.includes(id) );
 	let errors = [];
-	Object.entries(Quest.Data).forEach( ([id,data]) => errors.push( ...Quest.validate(id,data,world) ) );
+	ids.forEach( id => errors.push( ...Quest.validate(id,Quest.Data[id],world) ) );
 	if( errors.length ) throw new Error( 'The quests have errors:\n  '+errors.join('\n  ') );
-	Object.keys(Quest.Data).forEach( id => {
+	ids.forEach( id => {
 		if( !world.questList.find( run => run.id === id ) ) world.questList.push( new QuestRun(id) );
 	});
 };

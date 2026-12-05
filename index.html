@@ -83,7 +83,7 @@ function main() {
 	let seed = seedParam === null ? Math.freshSeed() : Number(seedParam);
 	console.assert( Number.isInteger(seed), '?seed= needs a whole number, not '+seedParam );
 	console.log( 'Town seed '+seed+': add ?seed='+seed+' to the address to build it again.' );
-	let sim = new Sim({ population: 30, clockRate: 1.0, seed: seed });
+	let sim = new Sim({ population: Sim.populationFor(Canon.Data.settlement.residents), clockRate: 1.0, seed: seed });
 	window.sim = sim;	// for the console, Ocular and tests: the one place to reach the model from outside
 	let community = sim.world.community;
 

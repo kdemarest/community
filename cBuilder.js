@@ -14,9 +14,7 @@ class CommunityBuilder {
 	}
 
 	makeDeadHusbandOf(person) {
-		// The dead had a trade, picked from the town's venues, but work at none of them now (code review, B11).
-		let venue   = this.community.venueList.pick( venue => !!venue.jobTypeHash );
-		let jobType = new Finder( venue.jobTypeHash ).pick();
+		let jobType = this.deadTradeFor(person);
 		let husband = new Person( person.culture, this.community, jobType, null, {
 			gender: 'M',
 			// Within the culture's own match: a husband 5 younger to 15 older than his wife (code review, B24).
@@ -27,9 +25,19 @@ class CommunityBuilder {
 		return husband;
 	}
 
-	makeDeadMotherOf(person) {
-		let venue   = this.community.venueList.pick( venue => !!venue.jobTypeHash );
-		let jobType = new Finder( venue.jobTypeHash ).pick();
+	// The trade of a dead kinsman of person's: picked from the town's venues, though they work at none
+	// of them now (code review, B11). A town of one house may have no venue with trades (only its
+	// water): then they had person's own trade, the only one the town knows.
+	deadTradeFor(person) {
+		let venue = this.community.venueList.pick( venue => !!venue.jobTypeHash );
+		console.assert( venue || person.jobType, 'deadTradeFor: no trade in town for the kin of '+person.id+', and they have none' );
+		return venue ? new Finder( venue.jobTypeHash ).pick() : person.jobType;
+	}
+
+	// orphaned: the father died too (a hard town's orphans, createRelatedness). Optional: most dead
+	// mothers leave a husband who may live.
+	makeDeadMotherOf(person,orphaned=false) {
+		let jobType = this.deadTradeFor(person);
 		let mother = new Person( person.culture, this.community, jobType, null, {
 			gender: 'F',
 			age: Math.randInt( person.age+person.culture.marryingAge, person.age+person.culture.menopauseAge ),
@@ -38,7 +46,7 @@ class CommunityBuilder {
 		this.combinedList.add( mother );
 
 		// And since every living person needs to have a mother and father...
-		let husband = this.combinedList.find( husband => husband.canBeHusbandOf(mother) );
+		let husband = orphaned ? null : this.combinedList.find( husband => husband.canBeHusbandOf(mother) );
 		husband = husband || this.makeDeadHusbandOf(mother);
 		mother.spouse = husband;
 		console.assert( husband.spouse );
@@ -51,8 +59,10 @@ class CommunityBuilder {
 
 		// Find or make my mother, which auto-makes mother-based families
 		this.combinedList.traverse( person => {
-			let mother = this.combinedList.find( mom => mom.canBeMotherOf(person) );
-			mother = mother || this.makeDeadMotherOf( person );
+			// A child of a hard town is more often motherless, though a living woman could have been their mother.
+			let orphaned = person.isMinor && Math.rng() < this.fortune.orphans;
+			let mother = orphaned ? null : this.combinedList.find( mom => mom.canBeMotherOf(person) );
+			mother = mother || this.makeDeadMotherOf( person, orphaned );
 			person.mother = mother;
 		});
 
@@ -98,8 +108,12 @@ class CommunityBuilder {
 
 		this.combinedList.traverse( person => {
 			if( person.isOrphan ) {
-				person.guardian = this.combinedList.finder.filter( guardian => guardian.isAlive && !guardian.isMinor ).pick();
-				console.assert( person.guardian );
+				// A grown-up takes them in. With none in town, the oldest child of ten or more looks after the
+				// rest, and themself: a child surviving alone is plausible (Ken, 5 Dec 2026: Newt in Aliens; the
+				// four children who lived 40 days in the Amazon in 2023, led by a girl of 13). Younger and alone is not.
+				person.guardian = this.combinedList.finder.filter( guardian => guardian.isAlive && !guardian.isMinor ).pick()
+					|| this.combinedList.list.filter( g => g.isAlive && g.age >= CommunityBuilder.aloneAge ).sort( (a,b) => b.age-a.age )[0];
+				console.assert( person.guardian, 'createRelatedness: '+person.id+', an orphan aged '+person.age+', has no one in town of '+CommunityBuilder.aloneAge+' or more to look after them ('+this.combinedList.list.filter( p => p.isAlive ).map( p => p.id+' '+p.age ).join(', ')+')' );
 			}
 		});
 
@@ -112,8 +126,13 @@ class CommunityBuilder {
 			if( person.household ) {
 				return person.household;
 			}
-			if( person.isOrphan ) {
+			if( person.isOrphan && person.guardian !== person ) {
 				return person.household = doHousehold( person.guardian );
+			}
+			if( person.isOrphan ) {	// they look after themself (createRelatedness): a home of their own
+				person.household = new Household();
+				this.householdList.add( person.household );
+				return person.household;
 			}
 			if( person.isMinor ) {
 				return person.household = doHousehold( person.father.isAlive ? person.father : person.mother );
@@ -229,7 +248,7 @@ class CommunityBuilder {
 		return venue;
 	}
 
-	createSketchVenues(population) {
+	createSketchVenues(population,fortune) {
 		// Generate venues that roughly meet the population's needs
 		let chanceOfEachVenueType = 1;
 		let sketchHash	= Object.map( AspectTypeHash, (aspectType,aspectTypeId) => ({
@@ -246,7 +265,10 @@ class CommunityBuilder {
 		new Pick.Stocker()
 			.scanHash(
 				AspectTypeHash,
-				aspectType => aspectType.percentOfPopulation||0,
+				// A town of fewer than four (a single house, Generation.md rule 11) is made of grown-ups: the
+				// family aspect makes children of any age, and a child under ten alone could not have survived.
+				// The town's fortune scales its beggars and its children (Canon.fortunes); every other share stands.
+				aspectType => aspectType.id === 'family' && population < 4 ? 0 : (aspectType.percentOfPopulation||0) * (aspectType.id === 'indigent' ? fortune.beggars : aspectType.id === 'family' ? fortune.children : 1),
 				aspectType => {
 					let numPeople = 1;
 					sketchHash[aspectType.id].workersPending += numPeople;
@@ -432,7 +454,26 @@ class CommunityBuilder {
 
 	}
 
-	build(population) {
+	// The town's fortune (Canon.fortunes) in its buildings: some homes are makeshift shelters, the
+	// poorest first; and some buildings stand empty, burned or fallen in. Their number is a share of
+	// the lived-in homes, so a dying town may have more empty houses than lived-in ones.
+	createDerelicts(fortune) {
+		console.assert( fortune && Number.isFinite(fortune.derelict) && Number.isFinite(fortune.makeshift) && fortune.mix, 'createDerelicts: a fortune of Canon.fortunes' );
+		let homes = this.householdList.list.filter( h => !h.isParasite );
+		let purse = h => h.memberList.reduce( (n,p) => n+p.salt, 0 );
+		homes.slice().sort( (a,b) => purse(a)-purse(b) ).slice( 0, Math.round(homes.length*fortune.makeshift) ).forEach( h => h.structure.state = 'makeshift' );
+		let states = Object.keys(fortune.mix);
+		let total = states.reduce( (n,s) => n+fortune.mix[s], 0 );
+		let count = Math.round( this.householdList.length*fortune.derelict );	// of every home, those housed at their work too
+		for( let i=0 ; i<count ; ++i ) {
+			let r = Math.rng()*total;
+			let state = states.find( s => (r -= fortune.mix[s]) < 0 ) || states[states.length-1];	// the last when r lands on the total exactly
+			let why = Household.buildingStates[state].why;
+			this.community.derelictList.add( new Derelict( state, why[Math.randInt(0,why.length)], Math.randInt(1,4) ) );
+		}
+	}
+
+	build(population,fortune) {
 
 		let waterCapacity = population;
 		let waterVenues = new Pick.Table().scanHash(
@@ -449,7 +490,8 @@ class CommunityBuilder {
 		}
 
 		// Create all the venues that serve this population
-		let sketchVenueList = this.createSketchVenues(population);
+		this.fortune = fortune;	// createRelatedness's orphans, createDerelicts' buildings
+		let sketchVenueList = this.createSketchVenues(population,fortune);
 
 		// Put eligible venues into the community
 		sketchVenueList.traverse( venue => {
@@ -471,6 +513,7 @@ class CommunityBuilder {
 
 		// Give a place to live
 		this.createHouseholds();
+		this.createDerelicts(fortune);
 
 		// Put everything into the city
 		this.layoutCity();
@@ -487,6 +530,9 @@ class CommunityBuilder {
 		this.community.isBuilt = true;
 	}
 }
+
+// The youngest who can survive alone, and look after younger ones (createRelatedness).
+CommunityBuilder.aloneAge = 10;
 
 // A district of the town: a cluster of venues and homes. Exported (on CommunityBuilder) so saving knows it.
 CommunityBuilder.District = class District extends Cluster {

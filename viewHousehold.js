@@ -18,6 +18,8 @@ View.Household = class extends View.Showable {
 			]).convenient();
 		
 			let s = '<div><b>The '+household.text.title+' Home</b></div>';
+			let looks = Household.buildingStates[household.structure.state].words;	// null for a kept home: nothing to say
+			if( looks ) s += '<div>'+looks+'</div>';
 			let m = household.memberList.slice();
 			m.sort( (a,b) => Math.sign( b.respect-a.respect ) );
 			let headSurname = household.head.text.nameLast;

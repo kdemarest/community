@@ -13,6 +13,7 @@ class Community {
 		this.ancestorList	= new PersonList().setValidator( 'isDead' );
 		this.venueList		= new VenueList();	// VenueList.add checks each venue has a district
 		this.householdList	= new HouseholdList;
+		this.derelictList	= new ListManager;	// buildings no one lives in (Derelict, household.js)
 		this.situationList	= new ListManager;
 
 		this.moraleDirty = true;
@@ -34,12 +35,13 @@ class Community {
 	}
 
 	get structureList() {
-		return new ListManager( this.venueList.list.concat( this.householdList.list ) );
+		return new ListManager( this.venueList.list.concat( this.householdList.list, this.derelictList.list ) );
 	}
 
 	structureTraverse(fn) {
 		this.venueList.traverse(fn);
 		this.householdList.traverse(fn);
+		this.derelictList.traverse(fn);
 	}
 
 	get aspect() {

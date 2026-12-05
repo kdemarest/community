@@ -140,8 +140,12 @@ function placeQuestTestCast(world) {
 // One running simulation: the clock, the world, its community, the player, and the quests.
 class Sim {
 	// seed: the same seed makes the same town and the same days (Plan.md, phase 1).
-	constructor({ population, clockRate, seed }) {
-		console.assert( population > 0, 'Sim needs a population' );
+	// population: how many the builder aims at (Sim.populationFor gives it for the canon's residents).
+	// testCast: whether to place the quest test cast (Jagna, Jarosz...; placeQuestTestCast), which needs a
+	// town of 15 or more. Optional: the tests and the page want it, so it is on unless turned off.
+	constructor({ population, clockRate, seed, testCast = true }) {
+		console.assert( Number.isInteger(population) && population > 0 && population <= Canon.maxResidents, 'Sim needs a population from 1 to '+Canon.maxResidents+' (Generation.md, rule 11)' );
+		if( testCast && population < Sim.castNeeds ) throw new Error( 'Sim: the quest test cast needs a town of '+Sim.castNeeds+' or more, not '+population+'; pass testCast: false for a smaller one' );
 		console.assert( clockRate > 0, 'Sim needs a clockRate' );
 		console.assert( Number.isInteger(seed), 'Sim needs a seed: a whole number (Math.freshSeed() for a new town)' );
 		this.seed = seed;	// the town's seed, kept for reports; a loaded sim continues from where its save stood
@@ -161,11 +165,11 @@ class Sim {
 		community.world = world;
 		world.community = community;
 
-		community.communityBuilder.build(population);
-		let residents = community.personList.list.filter( p => p.isAlive ).length;
-		if( residents > Canon.maxResidents ) throw new Error('Sim: '+residents+' people live in town, more than a town may hold ('+Canon.maxResidents+', Generation.md rule 11); ask for a smaller population than '+population);
+		community.communityBuilder.build(population,Canon.fortune());
+		// The builder fills out families, so a few more may live in town than it aimed at (Ken, 5 Dec 2026:
+		// that is fine, and must cause no trouble); Sim.populationFor allows for it.
 
-		placeQuestTestCast(world);
+		if( testCast ) placeQuestTestCast(world);
 
 		this.player = this.makePlayer();
 		world.player = this.player;
@@ -173,7 +177,15 @@ class Sim {
 		world.influence = Influence.fresh();	// what the player is after, and what they've been told (influence.js)
 		Generate.town(world,seed);	// everyone's mind, rolled from the tables (generate.js), not from the sim's random numbers
 
-		Quest.setup(world);	// checks every quest, and readies a run for each (quest.js)
+		Quest.setup(world,testCast);	// checks every quest, and readies a run for each (quest.js)
+	}
+
+	// What to ask the builder for, for a town of this many residents (the canon's settlement.residents).
+	// The builder overshoots as it fills out families: by measure (seeds 1, 2, 3, 42), asking 20 makes
+	// 17 to 20, 40 makes 45 or 46, 60 makes 62 to 73, 75 makes 82 to 93. So above 20 it is asked for less.
+	static populationFor(residents) {
+		console.assert( Number.isInteger(residents) && residents >= 1 && residents <= Canon.maxResidents, 'Sim.populationFor: residents from 1 to '+Canon.maxResidents );
+		return residents <= 20 ? residents : Math.round( 20 + (residents-20)/1.25 );
 	}
 
 	// The whole sim as JSON text, and back (save.js). Watchers listen again after a load.
@@ -213,6 +225,9 @@ class Sim {
 		Quest.update(this.world);
 	}
 }
+// The smallest town the quest test cast fits in: below it, some of their jobs may never come up (measured,
+// seeds 1, 2, 3 and 42: every town of 20 fits them, and one of 15 lacked one).
+Sim.castNeeds = 20;
 
 return {
 	EventSink: EventSink,

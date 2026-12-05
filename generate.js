@@ -215,7 +215,8 @@ function rollFirst(ctx) {
 	let events = [];
 	let fact = (age,text,withId) => events.push({ age, text, with: withId || null, by: 'sim' });
 	if( person.mother || person.father ) fact( 0, 'born to '+[person.mother,person.father].filter(Boolean).map( p => nameOf(ctx.world,p.id) ).join(' and ') );
-	[person.mother, person.father].filter( p => p && p.isDead ).forEach( p => fact( rng.int(1,Math.max(1,person.age-1)), 'lost their '+(p.isFemale ? 'mother' : 'father')+', '+nameOf(ctx.world,p.id), p.id ) );
+	// A baby who lost a parent lost them at birth (the roll stays, so every other mind rolls as before).
+	[person.mother, person.father].filter( p => p && p.isDead ).forEach( p => fact( Math.min( person.age, rng.int(1,Math.max(1,person.age-1)) ), 'lost their '+(p.isFemale ? 'mother' : 'father')+', '+nameOf(ctx.world,p.id), p.id ) );
 	let children = person.childList.slice().sort( (a,b) => b.age-a.age );
 	if( person.spouse ) {
 		let eldest = children.length ? children[0].age : 0;
@@ -320,7 +321,9 @@ function rollSecond(ctx) {
 		(!g.debt || owes) &&
 		(!g.from || person.age >= g.from) && !person.isMinor );
 	let goals = pickSome( rng, goalFits, rng.int(1,2), g => g.debt ? 3 : weightOf( g, ctx ) ).map( g => fill(g.text,ctx,null) );
-	if( person.isMinor ) goals = [ rng.one(['grow up to be a '+(person.mother ? person.mother.text.job : 'trader'), 'have a dog', 'be the fastest runner in town', 'see the sea']) ];
+	if( person.isMinor ) goals = [ rng.one(['grow up to be a '+(person.mother ? person.mother.text.job : 'trader'), 'keep hens of their own', 'be the fastest runner in town', 'see the Underlake']) ];
+	// A hard town's people mean to leave it (Canon.fortunes, leaving).
+	if( !person.isMinor && rng.chance( ctx.fortune.leaving ) ) goals.push( 'leave '+Canon.Data.settlement.name+' for somewhere still worth living' );
 	mind.write( 'goals', goals, 'author' );
 
 	// m19 quirks: one or two
@@ -438,8 +441,9 @@ if( tableErrors.length ) throw new Error( 'The mind tables have errors:\n  '+tab
 Generate.town = function(world,seed) {
 	console.assert( Number.isInteger(seed), 'Generate.town needs the town\'s seed' );
 	let people = world.personList.list.filter( p => p.isAlive && !p.noHabits );
+	let fortune = Canon.fortune();
 	let ctxs = people.map( person => ({
-		world, person, rng: generatorFor( seed+':'+person.id ), groups: groupsOf(person),
+		world, person, fortune, rng: generatorFor( seed+':'+person.id ), groups: groupsOf(person),
 		traits: [], values: [], fear: null, eventSecrets: [], owing: null, byId: null, usedEvents: [], exceptions: []
 	}));
 	let owing = new Set();

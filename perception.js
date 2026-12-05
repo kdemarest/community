@@ -293,6 +293,12 @@ Perception.sceneOf = function(world,personId) {
 		let n = near(item.id,item.circle);
 		if( n.inSight ) percepts.push( { id: item.id, what: 'thing', text: 'a '+item.id.replace(/([A-Z])/g,' $1').toLowerCase(), sense: 'sight', metres: n.metres, direction: n.direction, certainty: 0.8, cues: [ { tag: 'new', text: 'it wasn\'t here before', weight: 1 } ], gist: {} } );
 	});
+	// Buildings no one lives in, seen from outdoors or the same venue: why they stand empty is the
+	// town's knowledge (phase 8), not something seen.
+	world.community.derelictList.list.forEach( d => {
+		let n = near(d.id,d.circle);
+		if( n.inSight ) percepts.push( { id: d.id, what: 'place', text: d.text.title, sense: 'sight', metres: n.metres, direction: n.direction, certainty: 1, cues: [], gist: d.structure.state === 'empty' ? {} : { misery: 1 } } );
+	});
 	let hour = v.time().hour;
 	if( hour >= 21 || hour < 6 ) percepts.push( { what: 'sound', text: 'the Squall, moaning down the old shaft', sense: 'hearing', metres: 30, direction: 'above', certainty: 1, cues: [ { tag: 'wind', text: 'it is stronger than last night; the lamps will gutter', weight: 1 } ], gist: {} } );
 	else if( hour >= 6 && hour < 7 ) percepts.push( { what: 'air', text: 'the dawn wind, cold on the face', sense: 'touch', metres: 0, direction: 'around', certainty: 1, cues: [ { tag: 'wind', text: 'the winch will be hoisting the sun soon', weight: 1 } ], gist: {} } );
@@ -305,7 +311,7 @@ Perception.placeWords = function(world,id) {
 	let venue = world.venueList.find( x => x.id === id );
 	if( venue ) return venue.text.name+', '+Canon.place(venue.type.id);
 	let home = world.householdList.find( x => x.id === id );
-	if( home ) return home.text.title;
+	if( home ) return home.text.title+' home'+(home.structure.state === 'kept' ? '' : ', '+Household.buildingStates[home.structure.state].words);
 	if( world.siteList.find( x => x.id === id ) ) return 'the room '+id;
 	throw new Error( 'Perception.placeWords: no venue, home or site "'+id+'"' );
 };

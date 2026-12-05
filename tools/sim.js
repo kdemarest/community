@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Runs community's model in Node, with no page: the same modules index.html loads, minus the GUI.
-//   node tools/sim.js [--days N] [--population N] [--seed N] [--quiet] [--check-save] [--follow <person>]
+//   node tools/sim.js [--days N] [--population N] [--seed N] [--no-cast] [--quiet] [--check-save] [--follow <person>]
+// --no-cast: no quest test cast (a town under 20 needs it off, Sim.castNeeds), and so no quests that need them.
 // Builds a town (world.js's Sim), runs it N game days (default 5), and prints the town and each
 // day's figures. The same --seed gives the same town and days; without one, a new town, whose seed
 // it prints. Any error stops it, with the stack.
@@ -28,6 +29,7 @@ if (FOLLOW_AT >= 0 && (!FOLLOW || FOLLOW.startsWith("--"))) throw new Error("sim
 const CHECK_ROUTINES = process.argv.includes("--check-routines");
 const DAYS = arg("--days", FOLLOW ? 1 : CHECK_ROUTINES ? 7 : 5);
 const POPULATION = arg("--population", 30);
+const CAST = !process.argv.includes("--no-cast");
 const QUIET = process.argv.includes("--quiet") || FOLLOW !== null || CHECK_ROUTINES;
 const CHECK_SAVE = process.argv.includes("--check-save");
 const SEED_GIVEN = arg("--seed", null); // optional: without it, a new town
@@ -35,7 +37,7 @@ const SEED_GIVEN = arg("--seed", null); // optional: without it, a new town
 const context = model.load({ production: !QUIET });
 const { Sim } = context;
 const seed = SEED_GIVEN === null ? context.Math.freshSeed() : SEED_GIVEN;
-const sim = new Sim({ population: POPULATION, clockRate: 1.0, seed });
+const sim = new Sim({ population: POPULATION, clockRate: 1.0, seed, testCast: CAST });
 console.log(`Seed ${seed}`);
 const community = sim.world.community;
 const eventCounts = {};

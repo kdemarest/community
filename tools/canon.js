@@ -58,7 +58,7 @@ const rules = generation.match(/<!-- tools\/world\.js gives the writer[^>]*-->\s
 if (!rules) throw new Error("canon: Generation.md has no rules for the writer between its two markers");
 
 const writes = Object.fromEntries(Object.entries(Canon.shape).filter(([k]) => k !== "town"));
-const describe = ([type, a, b, c]) => type === "number" ? `a whole number from ${b} to ${c}` : type === "list" ? "a list of strings" : type === "map" ? "an object whose keys are exactly the sim's ids listed below, each a string"
+const describe = ([type, a, b, c]) => type === "fortune" ? `one of: ${Canon.fortunes.map(f => f.id).join(", ")}` : type === "number" ? `a whole number from ${b} to ${c}` : type === "list" ? "a list of strings" : type === "map" ? "an object whose keys are exactly the sim's ids listed below, each a string"
     : type === "words" ? `a list of ${a} or more strings` : type === "pairs" ? `a list of ${a} or more two-string lists` : "a string";
 const docOf = f => f[0] === "words" || f[0] === "pairs" ? f[2] : f[1];
 const shape = Object.entries(writes).map(([part, fields]) => Array.isArray(fields) ? `${part} (${describe(fields)}): ${docOf(fields)}`
@@ -74,7 +74,7 @@ const system = [
 const world = Object.assign({}, Canon.World, { cultures: Canon.World.cultures.map(c => `${c.name} (${c.people}, ${c.id}): ${c.home}`) });
 const user = [
     `Write the town of ${town.place}, of ${culture.name}, with ${newcomers.name} living among them as its newest arrivals.`,
-    `${RESIDENTS} people live there (settlement.residents is ${RESIDENTS}): every one will be a person in the game. Build everything to that size (rule 11): its houses, its offices and their holders, its newcomers (a household or two), its guilds and seers.`,
+    `${RESIDENTS} people live there (settlement.residents is ${RESIDENTS}, settlement.fortune is ${FORTUNE.id}): every one will be a person in the game. Build everything to that size (rule 11): its houses, its offices and their holders, its newcomers (a household or two), its guilds and seers.`,
     `Its fortune (rule 15): ${FORTUNE.text}. Build it to that: its beggars and orphans, its empty, burned and makeshift buildings (rule 14), its troubles and rumors.`,
     "", "This game's world:", JSON.stringify(world, null, 1),
     "", `The place, as the world has it:`, JSON.stringify(place, null, 1),
@@ -106,6 +106,7 @@ const user = [
         data = Object.assign({ town }, data);
         errors = Canon.validate(data);
         if (!errors.length && data.settlement.residents !== RESIDENTS) errors = [`settlement.residents: ${RESIDENTS}, as asked, not ${data.settlement.residents}`];
+        if (!errors.length && data.settlement.fortune !== FORTUNE.id) errors = [`settlement.fortune: ${FORTUNE.id}, as asked, not ${data.settlement.fortune}`];
         if (!errors.length) break;
     }
     if (errors.length) throw new Error("canon: the answer doesn't fit canon.js's shape; nothing written:\n  " + errors.join("\n  "));

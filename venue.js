@@ -4,6 +4,7 @@ class Structure {
 	constructor() {
 		this.peopleDaysToBuild = 100;
 		this.integrity = 1.0;	// always 0.0 - 1.0
+		this.state = 'kept';	// Household.buildingStates: kept, makeshift, empty, burned, ruined
 		this.tileRadius = null;
 		this.district = null;
 		this.circle = null;

@@ -113,7 +113,9 @@ Habit.Manager = class {
 
 	get atDestination() {
 		let d = this.destination;
-		return Distance.within( d.x-this.x, d.y-this.y, (d.radius+this.radius) * 0.4 );
+		// Close enough, and inside it: a place smaller than a person (a hidden room) counted them there
+		// while they stood outside it, so whereIs said they hadn't come.
+		return Distance.within( d.x-this.x, d.y-this.y, Math.min( (d.radius+this.radius) * 0.4, d.radius * 0.9 ) );
 	}
 
 	tick(dt) {

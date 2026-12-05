@@ -103,6 +103,57 @@ Household.Text = class {
 	}
 }
 
+// A building's state (Ken, 5 Dec 2026; Generation.md, rule 14). Most are kept; the poorest live in
+// makeshift shelters; and some stand empty, burned or fallen in, as the town's fortune has it
+// (Canon.fortunes). lived: someone lives in it. integrity: the structure's, which nobody repairs.
+Household.buildingStates = {
+	kept:		{ lived: true,  words: null },
+	makeshift:	{ lived: true,  words: 'a makeshift shelter of stalk and hide' },
+	empty:		{ lived: false, words: 'an empty house', integrity: 0.7, why: ['the family died of a fever', 'they left for another town', 'the last of them died old', 'the family went topside to scavenge and never came back', 'taken for debt; no one will buy it'] },
+	burned:		{ lived: false, words: 'a burned-out house', integrity: 0.1, why: ['a lamp knocked over in the night', 'burned in a quarrel no one will speak of', 'a stove-fire, and the stalk went up'] },
+	ruined:		{ lived: false, words: 'a fallen-in house', integrity: 0.3, why: ['the roof fell in', 'the stalk rafters rotted through', 'a rockfall from the cavern roof', 'stripped for its timber'] }
+};
+
+// A building no one lives in: empty, burned or fallen in. It is placed and drawn like a home, faint.
+let DerelictType = { isDerelictType: true, id: 'derelict', iconAlpha: 0.35 };
+class Derelict extends StructureHolder {
+	constructor(state,why,size) {
+		super();
+		let s = Household.buildingStates[state];
+		console.assert( s && !s.lived, 'Derelict: a state no one lives in, not '+state );
+		console.assert( s.why.includes(why), 'Derelict: why is one of the state\'s reasons' );
+		this.isDerelict = true;
+		this.id = 'derelict.'+Date.makeUid();
+		this.icon = 'household.png';
+		this.type = DerelictType;
+		this.size = size;
+		this.why = why;
+		this.structure.state = state;
+		this.structure.integrity = s.integrity;
+		this.text = new Derelict.Text(this);
+	}
+	get preferredDistrictId() {
+		return 'residential';
+	}
+	get structureSize() {
+		return this.size;
+	}
+}
+Derelict.Text = class {
+	constructor(derelict) {
+		this.derelict = derelict;
+	}
+	get title() {
+		return Household.buildingStates[this.derelict.structure.state].words;
+	}
+	get summary() {
+		return this.title+': '+this.derelict.why;
+	}
+	get text() {
+		return this.summary;
+	}
+};
+
 class HouseholdList extends ListManager {
 	constructor() {
 		super();
@@ -114,7 +165,8 @@ class HouseholdList extends ListManager {
 
 return {
 	Household: Household,
-	HouseholdList: HouseholdList
+	HouseholdList: HouseholdList,
+	Derelict: Derelict
 }
 
 });

@@ -193,6 +193,10 @@ PanelCity.Elements = function(root) {
 		}
 		visual[structure.id].link('structureButton')
 			.on('click',()=>{
+				if( structure.isDerelict ) {
+					data.setInfo(structure.text.summary);	// no one lives there: nothing to show but what it is
+					return;
+				}
 				let household;
 				if( structure.isHousehold ) {
 					household = structure;
