@@ -21,6 +21,7 @@ const vm = require("vm");
 const { spawn } = require("child_process");
 const model = require("./model.js");
 const { typecheck } = require("./typecheck.js");
+const { ask, pool } = require("./claude.js");
 
 const argv = process.argv.slice(2);
 const listOption = (name, all) => {
@@ -98,41 +99,6 @@ function systemPrompt(town) {
 }
 
 // ---- Calling a model, through Claude Code on the subscription ---------------------------------------
-
-function ask(modelName, system, user) {
-    return new Promise((resolve, reject) => {
-        const args = ["-p", "--model", modelName, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
-            "--no-session-persistence", "--disable-slash-commands", "--system-prompt", system, "--output-format", "json"];
-        const started = Date.now();
-        const proc = spawn("claude", args, { stdio: ["pipe", "pipe", "pipe"] });
-        let out = "", err = "";
-        proc.stdout.on("data", d => out += d);
-        proc.stderr.on("data", d => err += d);
-        proc.on("error", reject);
-        proc.on("close", code => {
-            let j;
-            try { j = JSON.parse(out); } catch (e) {
-                return reject(new Error(`claude -p --model ${modelName} exited ${code} without JSON: ${(err || out).slice(0, 500)}`));
-            }
-            if (j.is_error || j.subtype && j.subtype !== "success") return reject(new Error(`claude -p --model ${modelName}: ${j.result || j.subtype}`));
-            resolve({ text: j.result, cost: j.total_cost_usd, usage: j.usage, seconds: (Date.now() - started) / 1000 });
-        });
-        proc.stdin.end(user);
-    });
-}
-
-async function pool(jobs, n) {
-    const results = new Array(jobs.length);
-    let next = 0;
-    const worker = async () => {
-        while (next < jobs.length) {
-            const i = next++;
-            results[i] = await jobs[i]();
-        }
-    };
-    await Promise.all(Array.from({ length: Math.min(n, jobs.length) }, worker));
-    return results;
-}
 
 // ---- The checks -------------------------------------------------------------------------------------
 

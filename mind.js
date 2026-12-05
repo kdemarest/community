@@ -18,31 +18,32 @@ Module.add('mind',function() {
 let Mind = {};
 
 // The parts, in the m-list's order. writers: who may write it (derived parts: none; the sim keeps
-// them in its own data). phase: which phase of Plan.md fills a part that is empty today.
+// them in its own data). phase: which phase of Plan.md fills a part that is empty today; the rest are
+// rolled when the town is built (generate.js), so empty there means none.
 Mind.partList = [
 	{ id: 'm1',  key: 'identity',      title: 'Identity',      writers: [],                 derived: true },
-	{ id: 'm2',  key: 'body',          title: 'Body',          writers: ['sim','author'],   phase: 6 },
-	{ id: 'm3',  key: 'backstory',     title: 'Backstory',     writers: ['author'],         phase: 6 },
+	{ id: 'm2',  key: 'body',          title: 'Body',          writers: ['sim','author'] },
+	{ id: 'm3',  key: 'backstory',     title: 'Backstory',     writers: ['author'] },
 	{ id: 'm4',  key: 'role',          title: 'Role',          writers: [],                 derived: true },
-	{ id: 'm5',  key: 'traits',        title: 'Traits',        writers: ['author'],         phase: 6 },
-	{ id: 'm6',  key: 'values',        title: 'Values',        writers: ['author'],         phase: 6 },
+	{ id: 'm5',  key: 'traits',        title: 'Traits',        writers: ['author'] },
+	{ id: 'm6',  key: 'values',        title: 'Values',        writers: ['author'] },
 	{ id: 'm7',  key: 'needs',         title: 'Needs',         writers: ['sim'] },
 	{ id: 'm8',  key: 'mood',          title: 'Mood',          writers: [],                 derived: true },
 	{ id: 'm9',  key: 'thoughts',      title: 'Thoughts',      writers: ['sim','actor'] },
-	{ id: 'm10', key: 'relationships', title: 'Relationships', writers: ['sim','author'],   phase: 6 },
-	{ id: 'm11', key: 'opinions',      title: 'Opinions',      writers: ['actor'],          phase: 10 },
+	{ id: 'm10', key: 'relationships', title: 'Relationships', writers: ['sim','author'] },
+	{ id: 'm11', key: 'opinions',      title: 'Opinions',      writers: ['author','actor'] },
 	{ id: 'm12', key: 'knowledge',     title: 'Knowledge',     writers: ['sim'],            phase: 8 },
 	{ id: 'm13', key: 'beliefs',       title: 'Beliefs',       writers: ['actor'],          phase: 10 },
-	{ id: 'm14', key: 'secrets',       title: 'Secrets',       writers: ['author'],         phase: 6 },
-	{ id: 'm15', key: 'goals',         title: 'Goals',         writers: ['author'],         phase: 6 },
+	{ id: 'm14', key: 'secrets',       title: 'Secrets',       writers: ['author'] },
+	{ id: 'm15', key: 'goals',         title: 'Goals',         writers: ['author'] },
 	{ id: 'm16', key: 'plans',         title: 'Plans',         writers: ['actor'],          phase: 11 },
 	{ id: 'm17', key: 'habits',        title: 'Habits',        writers: [],                 derived: true },
 	{ id: 'm18', key: 'behaviors',     title: 'Behaviors',     writers: ['author'],         phase: 12 },
-	{ id: 'm19', key: 'quirks',        title: 'Quirks',        writers: ['author'],         phase: 6 },
-	{ id: 'm20', key: 'speech',        title: 'Speech',        writers: ['author'],         phase: 6 },
+	{ id: 'm19', key: 'quirks',        title: 'Quirks',        writers: ['author'] },
+	{ id: 'm20', key: 'speech',        title: 'Speech',        writers: ['author'] },
 	{ id: 'm21', key: 'perception',    title: 'Perception',    writers: ['author'],         phase: 7 },
 	{ id: 'm22', key: 'memory',        title: 'Memory',        writers: ['actor'],          phase: 10 },
-	{ id: 'm23', key: 'limits',        title: 'Limits',        writers: ['author'],         phase: 6 },
+	{ id: 'm23', key: 'limits',        title: 'Limits',        writers: ['author'] },
 	{ id: 'm24', key: 'possessions',   title: 'Possessions',   writers: [],                 derived: true },
 	{ id: 'm25', key: 'home',          title: 'Home',          writers: [],                 derived: true }
 ];
@@ -102,6 +103,7 @@ class MindData {
 		this.perception = { notices: [], misses: [] };
 		this.memory = [];
 		this.limits = [];
+		this.belongings = [];		// m24, besides what they carry: what they own at home (rolled; not world things yet)
 		this.hourDone = null;		// the last whole game hour the needs were reckoned (tick)
 	}
 
@@ -191,7 +193,7 @@ Mind.read = function(person) {
 		} : null,
 		mood: () => ({ mood: m.mood, word: m.moodWord }),
 		habits: () => alive && !person.noHabits ? { routine: Routine.idFor(person), doing: v.doing(id) } : null,
-		possessions: () => ({ gold: person.gold, things: person.inventory.list.map( t => t.id ) }),
+		possessions: () => ({ gold: person.gold, carries: person.inventory.list.map( t => t.id ), atHome: m.belongings.slice() }),
 		home: () => person.household ? {
 			id: person.household.id,
 			with: person.household.memberList.filter( o => o !== person && o.isAlive ).map( o => ({ id: o.id, relation: v.relation(id,o.id) }) )

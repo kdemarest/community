@@ -361,10 +361,10 @@ These are mechanisms and vocabulary only. vox's content stays its own (d3).
 | Habits | the daily schedule: which activity, where, when | Skyrim-style packages with time windows, by job (`routine.js`, phase 4); goTo overrides them |
 | Behaviors | named sequences of verbs (section 14) | quest commands, partly |
 | Knowledge | facts with scopes (section 12) | none |
-| Relationships | family, household, work, friends | family and household (`createRelatedness`, `household.js`) |
-| Opinions | of each person known, with reasons | none |
-| Quirks | traits that bend choices and rolls | none (`Aspect.Wisdom` is an unfinished stub) |
-| Speech | how they talk, in three layers (below) | none |
+| Relationships | family, household, work, friends | family and household (`createRelatedness`, `household.js`); rolled life events with others make the rest, with reasons, on both sides (`generate.js`, phase 6) |
+| Opinions | of each person known, with reasons | of people: the relationships (m10); of topics (the faith, taxes, strangers): stances seeded from traits and values (phase 6) |
+| Quirks | traits that bend choices and rolls | traits (36) and quirks rolled from `mindTables.js` (phase 6); they don't bend rolls yet |
+| Speech | how they talk, in three layers (below) | region and culture in the canon (`canonData.js`); individual tics rolled; three sample lines each, written once (`tools/prose.js`) |
 
 **Speech has three layers:**
 1. **Region:** an accent or drawl, such as a Southern drawl, written as spelling and rhythm.

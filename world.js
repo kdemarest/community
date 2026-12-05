@@ -166,6 +166,8 @@ class Sim {
 		this.player = this.makePlayer();
 		world.player = this.player;
 
+		Generate.town(world,seed);	// everyone's mind, rolled from the tables (generate.js), not from the sim's random numbers
+
 		Quest.setup(world);	// checks every quest, and readies a run for each (quest.js)
 	}
 

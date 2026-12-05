@@ -102,6 +102,17 @@ Planned as:
 
 ## 6. Generation: roll, then write
 
+*Done, 4 Dec 2026.*
+- **The canon** (`canon.js`, its shape and checks; `canonData.js`, the canon itself): world, region, culture and settlement. Opus wrote it through `node tools/canon.js` (3 minutes, about $0.30 at API prices): the town is **Kettlewater**, on a lake called the Kettle, in the Brannock, a hill country of iron and sheep in the kingdom of Ostreval, in a world called the Brede. The faith is the Lantern Way (the Patient Lamp; priests are Tenders); coins are nails, harts and sovereigns; the rest day is Lampday. `node tools/canon.js --print` shows it all; edit it by hand or write it again with `--brief`.
+- **The tables** (`mindTables.js`) and **the roll** (`generate.js`): every living person's traits (36, in excluding pairs), values (13), body, life events, relationships, opinions, secrets, goals, quirks, speech tics, perception, limits and belongings at home, weighted by job, traits and values. Each person rolls from a generator of their own (the town's seed and their id), so the town and its days are exactly what they were before minds were rolled: seed 42's two days print the same, word for word. About 0.2 s for 60 people.
+- **The life** is the sim's facts (born to, lost a parent, married, children born, widowed), plus one rolled event for childhood, one for youth and about one a decade after. An event with someone in town makes the relationship on both sides, each in their own words ("bullied me as a child" / "we never got on, since we were children"), and a secret on both sides where it should (an affair). Events never pull against earlier ones between the same two: a bully is never also the oldest friend.
+- **Opinions (m11) are seeded** from traits and values: two to four stances on topics in general words (the faith, the ruler, taxes, strangers, magic, the old ways...), which the actor will say in the canon's. The author may now write m11 as well as the actor.
+- **Checks** when a town is built (loud): no excluding traits, events in age order and no older than the person, everyone an event, secret or relationship names exists (alive or among the ancestors), relationships within -100 to 100. The tables are checked when they load.
+- **The prose** (`tools/prose.js`): Sonnet writes each person's backstory paragraph and three sample lines once, from the rolled mind and the canon, held to the facts. It is kept in `.cache/prose/` (not tracked), keyed by what it was written from, so a mind rolled differently is written again and the same one never. About $0.014 a person at API prices (on the subscription), 4 at a time. The page has no model to call, so its minds go without prose until the bridge (phase 10).
+- **Saves grow** from 152 KB to about 230 KB.
+
+Planned as:
+
 Most of a mind comes from tables, the way community already makes families and jobs. Tables give the structure: cheap, seeded, repeatable. Then the author model writes the prose once per person (the backstory paragraph, sample lines of speech), constrained to the rolled facts, and it is saved.
 
 1. **Canon first (c3–c5):** world, region, culture and settlement, following Aripog's recipe chain (World → Region → Race → Culture → Customs → Settlement → Happening). The culture includes money words, units, oaths, taboos and forms of address.
