@@ -1,10 +1,10 @@
 // community's verbs, for the author. Generated from verbs.js by node tools/verbs.js: don't edit.
 // Every way to read or change the world is one of these. Queries read and change nothing; actions
 // change the world, and each is recorded.
-// Call them on the world handle w: w.give('maren', 'player', 'foundersLamp'). A refused call throws
+// Call them on the world handle w: w.give('jagna', 'player', 'foundersLamp'). A refused call throws
 // VerbRefused with the reason, and changes nothing.
 
-/** A person's id, such as "maren", "player" or "Dawson.child.Q". The dead keep theirs. */
+/** A person's id, such as "jagna", "player" or "Dawson.child.Q". The dead keep theirs. */
 type PersonId = string;
 /** A thing's id, such as "foundersLamp": anything that can be carried, given or dropped. */
 type ThingId = string;
@@ -31,90 +31,90 @@ interface World {
     has(who: PersonId, thing: ThingId): boolean;
 
     /**
-     * How many coins a person carries (one coin; the canon names it).
-     * @example w.gold('player') >= 10
+     * How much salt a person carries, in whole measures (salt is money; the town names its measure: measure).
+     * @example w.salt('player') >= 10
      */
-    gold(who: PersonId): number;
+    salt(who: PersonId): number;
 
     /**
      * Whether a person or thing is in a place (a carried thing is where its holder is).
-     * @example w.isAt('maren', 'innBedroom')
+     * @example w.isAt('jagna', 'innBedroom')
      */
     isAt(who: PersonId | ThingId, place: PlaceId): boolean;
 
     /**
      * The place a person or thing is in: the smallest one around them, or null when outdoors.
-     * @example w.whereIs('corwin')
+     * @example w.whereIs('jarosz')
      */
     whereIs(who: PersonId | ThingId): PlaceId | null;
 
     /**
      * Whether two are close enough to hand something over, open it, or talk: in one place no bigger than a building, or a step apart. Giving, paying, taking, opening, closing, persuading and talking all need it.
-     * @example w.inReach('player', 'maren')
+     * @example w.inReach('player', 'jagna')
      */
     inReach(who: PersonId | ThingId, other: PersonId | ThingId): boolean;
 
     /**
      * Whether a person is alive.
-     * @example w.isAlive('aldous')
+     * @example w.isAlive('lutobor')
      */
     isAlive(who: PersonId): boolean;
 
     /**
      * What a person is doing now, and where: by their daily routine (until is the hour it ends), or an errand they were sent on with goTo (until is null: until resume()). On an errand, someone breaks off to eat or sleep when a need runs low (activity eat or sleep, until null), then goes back. at is a place's id, or the person or thing they walk to; null when not yet known.
      * Refused when: who is dead.
-     * @example w.doing('corwin')
+     * @example w.doing('jarosz')
      */
     doing(who: PersonId): Doing;
 
     /**
      * How a person feels: their mood (0 to 100, 50 is even) in a word, and their needs (each 0, empty, to 100, full). Thoughts move the mood; low needs bring bad ones.
      * Refused when: who is dead.
-     * @example w.mood('corwin').word === 'miserable'
+     * @example w.mood('jarosz').word === 'miserable'
      */
     mood(who: PersonId): Mood;
 
     /**
      * A person's job, in words: "farmer", "farm hand", "priest"; a child's is "baby", "toddler" or "child".
-     * @example w.job('maren') === 'farm hand'
+     * @example w.job('jagna') === 'farm hand'
      */
     job(who: PersonId): string;
 
     /**
-     * An amount said in the town's one coin, as people say it: "1 tallet", "10 tallets". Use it in any line that names a price.
-     * @example w.coins(10)
+     * An amount of salt said in the town's measure, as people say it: "1 brzana", "10 brzany". Use it in any line that names a price.
+     * @example w.measure(10)
      */
-    coins(amount: number): string;
+    measure(amount: number): string;
 
     /**
-     * A person's full name, as people say it: "Maren Waller".
-     * @example w.name('maren')
+     * A person's full name, as people say it: "Jagna Waller".
+     * @example w.name('jagna')
      */
     name(who: PersonId): string;
 
     /**
      * A person's age in years.
-     * @example w.age('maren') >= 18
+     * @example w.age('jagna') >= 18
      */
     age(who: PersonId): number;
 
     /**
      * A person's gender.
-     * @example w.gender('maren') === 'female'
+     * @example w.gender('jagna') === 'female'
      */
     gender(who: PersonId): Gender;
 
     /**
      * How good a person is at their job.
      * Refused when: who is a child, or has no trade.
-     * @example w.skill('osric') === 'excellent'
+     * @example w.skill('dobromir') === 'excellent'
      */
     skill(who: PersonId): Skill;
 
     /**
      * Whether a door, chest or the like is open.
      * Refused when: the thing doesn't open.
-     * @example w.isOpen('marensRoomDoor')
+     * @example w.isOpen('jagnasRoomDoor')
      */
     isOpen(thing: ThingId): boolean;
 
@@ -126,7 +126,7 @@ interface World {
 
     /**
      * What `other` is to `who`: "mother" means other is who's mother. Family first, then the home and the workplace they share; null for none.
-     * @example w.relation('player', 'maren')
+     * @example w.relation('player', 'jagna')
      */
     relation(who: PersonId, other: PersonId): Relation | null;
 
@@ -148,21 +148,21 @@ interface World {
     /**
      * Hand a thing you carry to someone.
      * Refused when: either is dead; from and to are the same person; from doesn't carry the thing; to is out of from's reach (inReach).
-     * @example w.give('maren', 'player', 'foundersLamp')
+     * @example w.give('jagna', 'player', 'foundersLamp')
      */
     give(from: PersonId, to: PersonId, thing: ThingId): void;
 
     /**
-     * Give someone coins.
-     * Refused when: either is dead; from and to are the same person; from has fewer coins than the amount; to is out of from's reach (inReach).
-     * @example w.pay('player', 'maren', 10)
+     * Give someone salt (money).
+     * Refused when: either is dead; from and to are the same person; from carries less salt than the amount; to is out of from's reach (inReach).
+     * @example w.pay('player', 'jagna', 10)
      */
     pay(from: PersonId, to: PersonId, amount: number): void;
 
     /**
      * Pick up a thing no one carries.
      * Refused when: who is dead; someone carries the thing (to get it from them, they give it); the thing is out of reach (inReach).
-     * @example w.take('player', 'osricRing')
+     * @example w.take('player', 'dobromirRing')
      */
     take(who: PersonId, thing: ThingId): void;
 
@@ -176,42 +176,42 @@ interface World {
     /**
      * Walk to a place, a person or a thing, and stay there, instead of the daily routine, until resume(). A person is followed as they walk; so is a carried thing's holder.
      * Refused when: who is dead; who is the player, and the caller isn't (the player moves themselves); to is who; to is dead.
-     * @example w.goTo('maren', 'innBedroom')
+     * @example w.goTo('jagna', 'innBedroom')
      */
     goTo(who: PersonId, to: PlaceId | PersonId | ThingId): void;
 
     /**
      * Go back to the daily routine after goTo().
      * Refused when: who is dead; who is already following their routine.
-     * @example w.resume('maren')
+     * @example w.resume('jagna')
      */
     resume(who: PersonId): void;
 
     /**
      * Open a door, chest or the like.
      * Refused when: who is dead; the thing doesn't open; it is open already; the thing is out of reach (inReach).
-     * @example w.open('player', 'marensRoomDoor')
+     * @example w.open('player', 'jagnasRoomDoor')
      */
     open(who: PersonId, thing: ThingId): void;
 
     /**
      * Close a door, chest or the like.
      * Refused when: who is dead; the thing doesn't close; it is closed already; the thing is out of reach (inReach).
-     * @example w.close('player', 'marensRoomDoor')
+     * @example w.close('player', 'jagnasRoomDoor')
      */
     close(who: PersonId, thing: ThingId): void;
 
     /**
      * Try to talk someone round: the sim rolls, and returns whether it worked. It works (100 - difficulty + standing) times in 100, where standing is how the target stands toward the player (influence.js: their feeling, and a word from those they trust); others persuade at (100 - difficulty). A player who fails is after the target from then on (an aim).
      * Refused when: either is dead; who and target are the same person; target is out of who's reach (inReach).
-     * @example w.persuade('player', 'corwin', 50)
+     * @example w.persuade('player', 'jarosz', 50)
      */
     persuade(who: PersonId, target: PersonId, difficulty: number): boolean;
 
     /**
      * Make a new thing, carried by someone: what a quest needs that the world doesn't have.
      * Refused when: something already has the id; the holder is dead; a quest makes a thing its makes doesn't list.
-     * @example w.make('cinnamon', 'Dawson.child.Q')
+     * @example w.make('smokedEel', 'Dawson.child.Q')
      */
     make(thing: ThingId, holder: PersonId): void;
 
@@ -225,7 +225,7 @@ interface World {
     /**
      * Say something aloud, to someone or to whoever hears.
      * Refused when: who or to is dead; to is who.
-     * @example w.say('maren', 'Welcome to the Drowned Bell.', 'player')
+     * @example w.say('jagna', 'Welcome to the Pod Stropnikiem.', 'player')
      */
     say(who: PersonId, text: string, to?: PersonId): void;
 }

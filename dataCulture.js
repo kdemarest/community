@@ -71,8 +71,12 @@ class NameRepoGendered {
 }
 
 class CultureBase {
-	constructor(nameFirstHash,nameLastList) {
+	// surnamePairs: [man's form, woman's form] for each family name, for cultures whose family names
+	// change with the bearer (the Ostrel's Trzcielski and Trzcielska). Left out, a family name is the same
+	// for everyone (genuinely optional: many cultures' names don't change). Static data, saved by path.
+	constructor(nameFirstHash,nameLastList,surnamePairs = null) {
 		this.isCulture = true;
+		this.surnamePairs = surnamePairs;
 
 		this.nameRepo = new NameRepoGendered(nameFirstHash.male,nameFirstHash.female);
 		this.surnameRepo = new NameRepo(nameLastList);
@@ -178,6 +182,13 @@ class CultureBase {
 	generateName(genderLetter) {
 		console.assert( String.validGender(genderLetter) );
 		return this.nameRepo.pickUnique(genderLetter);
+	}
+	// A family name (kept in the man's form) as its bearer says it.
+	surnameFor(surname,genderLetter) {
+		if( !this.surnamePairs || genderLetter === 'M' ) return surname;
+		let pair = this.surnamePairs.find( p => p[0] === surname );
+		console.assert( pair, 'CultureBase.surnameFor: "'+surname+'" is not one of the culture\'s family names' );
+		return pair[1];
 	}
 	generateSurname(firstName) {
 		let surname = this.surnameRepo.pickUnique;

@@ -4,7 +4,7 @@ Module.add('mindTables',function() {
 // the author model then writes the prose once, held to what was rolled. Overbuilt on purpose (Ken,
 // "going all Dwarf Fortress"): we trim after phase 9, with real token counts.
 //
-// Amounts are written {coins:N}, said in the canon's coin ("200 tallets").
+// Amounts are written {salt:N}, said in the town's measure of salt ("200 brzany").
 //
 // Weights: a table entry's w is its weight; job, trait and value weights multiply it (jobs: { miner: 3 }
 // triples it for miners). Job ids are dataAspect.js's; a group name (below) stands for its jobs.
@@ -13,7 +13,7 @@ let MindTables = {};
 
 // Groups of jobs, so a table can say "laborers" instead of listing fifteen jobs.
 MindTables.jobGroups = {
-	laborers:	['farmer','farmHand','shepherd','cowboy','hunter','fisher','mason','carpenter','mineForeman','miner','smelterForeman','smelter','blacksmith','smithApprentice'],
+	laborers:	['farmer','farmHand','shepherd','hunter','fisher','mason','carpenter','mineForeman','miner','smelterForeman','smelter','blacksmith','smithApprentice'],
 	makers:		['brewer','clothier','tailor','haberdasher','cobbler','armorer','gaunter','bowyer','fletcher','jeweler','lapidary','glassBlower','artist','scribe'],
 	sellers:	['foodTrader','grocer','trader','peddler','botanist','beeKeeper'],
 	soldiers:	['captain','guard'],
@@ -94,7 +94,7 @@ MindTables.builds = {
 };
 // Marks the job leaves.
 MindTables.jobMarks = {
-	laborers:	['calloused hands', 'weathered skin', 'a sun-browned neck'],
+	laborers:	['calloused hands', 'cracked skin', 'lamp-black under the nails'],
 	miner:		['coal dust in the creases of the hands', 'a cough that never quite clears'],
 	blacksmith:	['burn scars on the forearms'], smithApprentice: ['a fresh burn on one hand'],
 	glassBlower:['burn scars on the fingers'],
@@ -127,12 +127,12 @@ MindTables.ailments = [
 // {job} and {place}.
 MindTables.events = [
 	// childhood, 5 to 12
-	{ id: 'foundLost', from: 5,  to: 12, w: 2, text: 'got lost in the woods for a night and was found by {with}', with: 'adult', delta: 25, reason: 'found me in the woods when I was small', otherReason: 'I found them lost in the woods when they were small' },
-	{ from: 5,  to: 12, w: 2, text: 'broke an arm falling from a roof', ailment: 'an arm that aches before rain' },
+	{ id: 'foundLost', from: 5,  to: 12, w: 2, text: 'got lost for a night and was found by {with}', with: 'adult', delta: 25, reason: 'found me when I was lost, small', otherReason: 'I found them lost when they were small' },
+	{ from: 5,  to: 12, w: 2, text: 'broke an arm falling from a roof', ailment: 'an arm that aches when the Squall blows' },
 	{ id: 'bestFriends', from: 6,  to: 12, w: 2, text: 'was best friends with {with}', with: 'peer', delta: 30, reason: 'my oldest friend', otherReason: 'my oldest friend' },
 	{ id: 'bully', from: 6,  to: 12, w: 1.5, text: 'was beaten by {with}, a bully', with: 'peer', delta: -30, reason: 'bullied me as a child', otherReason: 'we never got on, since we were children' },
-	{ from: 6,  to: 12, w: 1, text: 'nearly drowned in the lake', fear: 'deep water' },
-	{ from: 5,  to: 12, w: 1, text: 'was sick with fever for a whole winter', ailment: 'never quite strong since the fever' },
+	{ from: 6,  to: 12, w: 1, text: 'nearly drowned', fear: 'deep water' },
+	{ from: 5,  to: 12, w: 1, text: 'was sick with fever for months', ailment: 'never quite strong since the fever' },
 	// youth, 13 to 19
 	{ from: 13, to: 19, w: 3, text: 'was apprenticed as a {job}', job: true },
 	{ id: 'courted', from: 13, to: 19, w: 2, text: 'courted {with}, who turned them down', with: 'peer', delta: -10, reason: 'turned me down when we were young', otherReason: 'courted me once, and I turned them down' },
@@ -220,11 +220,11 @@ MindTables.secrets = [
 	{ w: 1, text: 'can\'t read, and hides it', jobs: { laborers: 2, poor: 2 }, learned: false },
 	{ w: 1, text: 'takes a little from their workplace now and then', traits: { greedy: 3, liar: 2, honest: 0 } }
 ];
-MindTables.fears = [ 'deep water', 'the dark', 'fire', 'heights', 'the mine', 'wolves', 'sickness', 'dying alone', 'the dead' ];
+MindTables.fears = [ 'deep water', 'the dark', 'fire', 'heights', 'the mine', 'the Squall', 'sickness', 'dying alone', 'the dead' ];
 
 // ---- m11 Opinions: where they stand on what the town talks about --------------------------------
-// Topics in general words; the actor says them in the canon's (the faith is the Lantern Way in
-// Kettlewater). A stance is held by those with one of its traits or values (by: either kind of id).
+// Topics in general words; the actor says them in the canon's (the faith is the Ostrel's Sołar and
+// the Twelve in Lanternfall). A stance is held by those with one of its traits or values (by: either kind of id).
 MindTables.opinions = {
 	'the faith':		[ { by: ['pious','faith'], text: 'the faith holds the town together' }, { by: ['skeptic'], text: 'goes for appearances; doubts most of it' }, { by: ['tradition'], text: 'the rites matter more than what anyone believes' } ],
 	'the ruler':		[ { by: ['loyal','tradition'], text: 'sound, and owed obedience' }, { by: ['ambitious','power'], text: 'could be doing far better, and someone should' }, { by: ['justice','hotTempered'], text: 'favors the rich over the rest' }, { by: ['cynical'], text: 'no worse than any other' } ],
@@ -240,7 +240,7 @@ MindTables.opinions = {
 
 // ---- m15 Goals: from values, traits and role --------------------------------------------------------
 MindTables.goals = [
-	{ text: 'save {coins:200}', values: { wealth: 4 }, traits: { frugal: 2 } },
+	{ text: 'save {salt:200}', values: { wealth: 4 }, traits: { frugal: 2 } },
 	{ text: 'see their children settled well', values: { family: 4 }, hasChildren: true },
 	{ text: 'marry', values: { love: 4, family: 2 }, single: true },
 	{ text: 'become the best {job} in town', values: { craft: 4 }, traits: { proud: 2, ambitious: 2 } },
@@ -257,7 +257,7 @@ MindTables.goals = [
 
 // ---- m19 Quirks ---------------------------------------------------------------------------------------
 MindTables.quirks = [
-	'hums while working', 'counts things under their breath', 'always sits facing the door', 'flips a coin across their knuckles',
+	'hums while working', 'counts things under their breath', 'always sits facing the door', 'rolls a salt tablet across their knuckles',
 	'never finishes a meal', 'collects smooth stones', 'whistles badly', 'talks to animals', 'cracks their knuckles', 'repeats the last word said to them',
 	'can\'t stand silence', 'keeps a lucky charm', 'tells the same three stories', 'is always early', 'is always late', 'chews on a stalk of grass',
 	'touches the doorframe when leaving a room', 'names their tools', 'rises before the birds', 'keeps a diary'
@@ -282,7 +282,7 @@ MindTables.speechTics = [
 // ---- m21 Perception: what they notice, by job and trait -------------------------------------------------
 MindTables.notices = {
 	soldiers: ['weapons', 'who is armed', 'nervous hands'], hunter: ['tracks', 'animals', 'the wind'],
-	laborers: ['the weather', 'the soil and the season'], miner: ['loose rock', 'bad air'],
+	laborers: ['the winds', 'the soil and the sun\'s hours'], miner: ['loose rock', 'bad air'],
 	sellers: ['purses', 'what things are worth', 'who is buying'], makers: ['workmanship', 'materials'],
 	healers: ['illness', 'wounds', 'how someone is breathing'], clergy: ['grief', 'guilt'],
 	learned: ['writing', 'what doesn\'t add up'], gentry: ['rank', 'manners', 'fine clothes'],
@@ -308,14 +308,14 @@ MindTables.limits = [
 
 // ---- m24 Belongings: what they own at home, by job and wealth --------------------------------------------
 MindTables.belongings = {
-	laborers:	['a good pair of boots', 'a well-worn tool of their trade', 'a winter coat'],
+	laborers:	['a good pair of boots', 'a well-worn tool of their trade', 'a thick coat'],
 	makers:		['a set of fine tools', 'a pattern book', 'their best piece, kept back'],
 	sellers:	['a strongbox', 'a ledger', 'a set of scales'],
 	soldiers:	['a sword', 'a helm', 'a whetstone'],
 	healers:	['a bag of herbs and needles', 'a book of remedies'],
 	clergy:		['a holy book', 'a candle box'],
 	learned:	['books', 'pens and ink'],
-	gentry:		['jewelry', 'a horse', 'fine clothes', 'a family portrait'],
+	gentry:		['jewelry', 'a glass lens', 'fine clothes', 'a family portrait'],
 	tavern:		['an instrument', 'a costume', 'a good knife'],
 	poor:		['a blanket', 'a bowl'],
 	adventurer:	['a sword', 'a pack', 'a map'],

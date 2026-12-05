@@ -1,199 +1,648 @@
 Module.add('canonData',function() {
 
-// The canon, written by opus through node tools/canon.js on 2026-12-04; one coin, the tallet, by hand (Ken, 5 Dec 2026).
-// Change it by hand, or write it again with the tool. canon.js says what each field is, and checks it here.
+// The town, written by opus through node tools/canon.js on 2026-12-05.
+// Of this game's world (canonWorld.js), inside vox's Core Canon. canon.js says what each field is, and checks it here.
 Canon.Data = {
-	"world": {
-		"name": "the Brede",
-		"summary": "The Brede is an old, worked-over world of river valleys, iron hills, salt coasts and slow kingdoms. Most people never travel more than three days from where they were born. Roads are mud for half the year. Lords rise and fall, but the plough, the forge and the loom stay the same. There are no dragons and no armies of the dead. There are wolves, hard winters, fevers, debts and the occasional thing nobody can explain. People believe the world was woven, the name meaning a braid, and that every life is a thread in it. They say a thread pulled hard enough frays the whole cloth. So they are careful with each other, and quick to notice who isn't.",
-		"history": [
-			"The Kindling: the faithful say the Patient Lamp lit the first fire in the dark, and people gathered around it and learned to speak.",
-			"The Age of Hill Kings: a hundred petty chiefs built stone barrows and ring-forts across the hills, and their worn burial mounds still dot every valley.",
-			"The Ashen Winter: a mountain in the far west burst, and for three years summer never came; half the people of the Brede starved, and the Lantern Way spread among the survivors.",
-			"The Binding of Ostreval: the kings of Aubrenne united the river valleys through marriages and road-building, then raised the crown of Ostreval over them, nearly four hundred years ago.",
-			"The Brothers' War: some sixty years ago two royal brothers split the kingdom for eleven years of burning, until the elder died of fever and the younger was crowned at a price no one has forgotten.",
-			"The Quiet: forty-odd years of uneasy peace under the present line of Ostrevan kings, with taxes high, roads mended, and old grudges kept on low heat."
-		],
-		"magic": "Magic is real but rare enough that most people never knowingly see it. A few people are born with what is called 'the knack', perhaps one in several thousand. It is a small, stubborn gift: they find water or lost things, ease a fever with their hands, know when someone is lying, or make a fire take in the wet. It is never a fireball or a curse that kills. The knack runs unpredictably in families and fades with age or grief. People regard it warily. It is useful, but it is not quite proper. The Lantern Way teaches that the knack is a 'stray spark' of the Lamp and must not be sold, so knacky folk who take coin for it are called sparkmongers and distrusted. There are also old relics, charms and barrow-goods. Most are fakes, a few are not, and nobody is sure which.",
-		"faith": "Most folk keep the Lantern Way, the worship of the Patient Lamp. The Lamp is a single, quiet god who lit the world and waits for people to keep its light. Beneath the Lamp are the Wicks, holy men and women of the past who 'burned for others', each with a day and a trade. Saint Hobb of the Furnace is honored by smiths and smelters. Saint Ysolde of the Nets keeps fisherfolk, and Saint Corra of the Stray keeps drovers and travelers. The priests are called Tenders. They wear grey with a brass lamp on a cord, keep the lamphouses, tend the sick and record births and deaths. The Way asks five things: keep a light for the stranger, rest on Lampday, give a tenth at harvest, speak truth under the lamp, and forgive small debts at year's end. Sins are spoken of as 'letting your wick gutter'."
-	},
-	"region": {
-		"name": "the Brannock",
-		"land": "The Brannock is a high country of rounded green hills, heather moor and dark pine woods at the northern edge of Ostreval. Rust-red streams run through it, colored by the iron in the ground, and scattered among the hills lie deep cold lakes left in the hollows. Bog iron is cut from the fens, and hill iron is mined from the ridges. Spring comes late and wet, with snowmelt floods in Thawmonth. Summer is short, bright and windy, good for hay and sheep. Autumn is long and golden, and the rains come by Russet. Winter is hard: snow on the passes from Frostfall to Lambing, the lakes frozen thick enough to walk, and wolves coming down from the high woods. Mist lies in the valleys most mornings of the year.",
-		"neighbors": [
-			"The Crown of Ostreval to the south, with its capital Aubrenne twelve days' ride away. It is distant, collects taxes, sends a royal assessor each autumn, and is respected more than loved.",
-			"The river town of Varrowford, three days downstream, where Brannock iron and wool are sold. Its merchants drive hard bargains, and Kettlers call them 'eel-hands'.",
-			"The Hollin clans of the high moors are herders who keep their own law and their own tongue. They trade wool, hides and cheese at the autumn fairs. Relations are civil but touchy, and cattle-theft cuts both ways.",
-			"The Greywold, the great pine forest to the west, is home to charcoal-burners and trappers called Wold-folk. They are reclusive, and their charcoal feeds every furnace in the valley.",
-			"The Dunmark lies across the northern ridge. It is a rival duchy that fought on the wrong side of the Brothers' War. Trade has resumed, but old men still spit when it is named.",
-			"The Saltmere merchants of the eastern coast send the food caravans along the Salt Road with salt, grain, dried fish and news, and take iron and glass back."
-		],
-		"dangers": [
-			"Wolves, especially in hard winters, and a grey pack on the high pasture that has grown bold.",
-			"Ditch-men: brigands who rob carts on the Salt Road where it runs through the Narrows gorge.",
-			"The fens, where bog-holes swallow cattle and the careless, and marsh fever rises in late summer.",
-			"Bad air, flooding and rockfalls in the mines.",
-			"Thin ice on the lakes in Thawmonth and early Frostfall.",
-			"Sudden snow on the passes that traps travelers for days.",
-			"Wild boar in the Greywold, and the occasional bear.",
-			"Sparkmongers, false relic-sellers and cheats working the fairs."
-		]
-	},
-	"culture": {
-		"people": "The townsfolk call themselves Kettlers, after the lake. Outsiders in the wider valley call all of them Brannockers, or 'rust-necks' when being rude, because of the red dust from the mine and bloomery.",
-		"coin": [
-			"tallet",
-			"tallets"
-		],
-		"money": "One coin is used everywhere, as Ken decided (5 Dec 2026): the tallet, a thick bronze disc stamped with a lamp, named for Tallyday, when wages are paid. There is no smaller or larger coin; a rich man counts his tallets by the bag. Prices: a farm hand or laborer earns about 3 tallets a day, a skilled craftsman 5 to 8. A loaf of black bread costs 1 tallet, a mug of brown ale 1, a bowl of kettle stew at the Drowned Bell 2, and a full hot meal with bread and ale 4. A bed at the inn is 10 a night. A good knife costs 20 tallets, a pair of boots 40, a fat sheep 30, a milk cow 200 and a riding horse 800. A month's rent on a small cottage is about 60.",
-		"units": "Distance: a span is a hand's width with the fingers spread, a foot is a foot, and a rod is about five long paces. A furrow is the length of a ploughed field, about two hundred paces, and a league is about three miles, roughly an hour's walk. People also say 'a morning's walk' or 'a day's ride'. Weight: an ounce, a pound, a stone (fourteen pounds) and a sack (eight stone, a man's carrying load). Iron is weighed in bars and blooms. Time: the lamphouse rings the bells. Dawn Bell, Mid-Morning Bell, Noon Bell, Low Bell (mid-afternoon), Dusk Bell and Night Bell divide the day. A candle is about one hour, the time a common tallow candle burns a thumb's width. Weeks are counted Sowday to Lampday, and years are counted from the crowning of the present king or 'since the Brothers' War'.",
-		"calendar": "The days of the week are Sowday, Mendday, Haulday, Spinday, Forgeday, Tallyday (market and wage day) and Lampday (the rest day). The year has twelve months of thirty days, followed by the five Lamp Nights that belong to no month: Thawmonth, Seedmonth, Greening, Highsun, Haysel, Reaping, Russet, Smoke, Frostfall, Deepdark, Candlemonth and Lambing. Spring runs from Thawmonth to Greening, summer from Highsun to Reaping, autumn from Russet to Frostfall, and winter from Deepdark to Lambing. The feast days are: Kettlebreak, the day the lake ice first cracks, called by the oldest fisher and celebrated with a bonfire on the shore; First Furrow, on the 1st of Seedmonth, when the Tender blesses the ploughs; Saint Hobb's Day, on the 10th of Highsun, when the forges are cold for one day and smiths hold contests of skill; Haysel Fair, the last week of Haysel, a market with Hollin traders, horse sales and players at the Lantern Stage; Last Sheaf, the harvest home at the end of Reaping; Smoke Night, on the 1st of Smoke, a remembrance of the dead, when lamps are set on the water; and the Lamp Nights, five nights at year's end when every window keeps a light, small debts are forgiven and gifts are given on the last night.",
-		"address": [
-			"To a stranger: 'friend', 'wayfarer', or 'goodman' and 'goodwife'.",
-			"To an elder: 'Uncle' or 'Auntie', even when unrelated, or 'Old Father' and 'Old Mother' for the very old.",
-			"To a noble: 'my lord' or 'my lady', and 'your honor' to a lesser landholder. The ruler of the town is 'Warden' to their face, or 'Your Wardenship' at formal times.",
-			"To a priest: 'Tender', or 'Tender Mother' and 'Tender Father' for the senior priest of a lamphouse.",
-			"To kin: 'coz' for any cousin or close friend, 'brother' and 'sister', 'mam' and 'da'.",
-			"To a child: 'sprout', 'duckling' or 'little wick'.",
-			"To a guard or soldier: 'watchman', or 'Captain' for an officer.",
-			"To a craftsman, by trade with respect: 'Master Smith', 'Mistress Brewer'."
-		],
-		"greetings": [
-			"'Light on your road.' The answer is 'And oil in your lamp.'",
-			"'Morning's kindled.' This is a common morning greeting. The answer is 'Kindled bright.'",
-			"'Warm hearth to you.' This is used when entering someone's house.",
-			"'How's your iron?' This means 'How are you?' The answers are 'Holding' or 'Sound', and 'Bit rusty' if not so well.",
-			"'Keep your wick trimmed.' This is a farewell.",
-			"'Go dry.' This is a farewell, especially to anyone going on or near the lake.",
-			"'Till Tallyday.' This is a casual farewell between workmates.",
-			"'Lamp keep you.' This is a solemn farewell, said to someone leaving on a long journey or to the dying."
-		],
-		"oaths": [
-			"'By the Lamp!' is the common oath.",
-			"'Lamp's mercy' expresses dismay or pity.",
-			"'Under the lamp, I swear it' is a serious oath. Lying after it is a real sin.",
-			"'On my hearth' is a solemn personal promise.",
-			"'Drowned bell!' is mild surprise or annoyance and is very local.",
-			"'Soot and slag!' is a curse, used by smiths and miners.",
-			"'Rot your wick' is an insult.",
-			"'Cold hearth on you' is a grave curse, wishing someone to die without kin. It is never said lightly.",
-			"'Saint Hobb's hammer!' expresses astonishment."
-		],
-		"sayings": [
-			"'Iron remembers the hammer.' Harm done is not forgotten.",
-			"'Slow ore makes good iron.' Patience pays.",
-			"'The Kettle keeps what it takes.' Some losses are for good.",
-			"'Don't count fish still in the lake.'",
-			"'Every lamp was dark once.' Don't scorn beginners or the fallen.",
-			"'Mud washes, words don't.'",
-			"'Pay on Tallyday, sleep on Lampday.' Settle your debts and rest easy.",
-			"'Wolves don't read the Warden's law.' Some dangers ignore authority.",
-			"'A short candle burns as bright.' This is said of children who die, or of a small person doing great work.",
-			"'Ask the drover, not the cow.' Go to whoever is actually in charge.",
-			"'Full kettle never boils quiet.' Busy households and towns are noisy, and that is fine.",
-			"'Glass and promises: easy to make, easy to break.'",
-			"'Smoke goes where the wind says.' You can't control everything.",
-			"'A guest's cup is never empty, and a guest's eyes are never in the drawers.'"
-		],
-		"taboos": [
-			"Never blow out another person's lamp or candle. Pinch it or let it burn. Blowing out a light is like wishing death.",
-			"Don't swim or row on the Kettle after Dusk Bell, and never on Smoke Night.",
-			"Never whistle underground. It is said to call the rock down.",
-			"Don't speak the name of someone the lake has drowned while standing on the shore.",
-			"Don't refuse water or a place by the fire to a stranger in bad weather.",
-			"Don't light a forge, fire a bloomery or haul ore on Lampday, except in true need.",
-			"Don't sell a knife or blade as a gift. The receiver pays one tallet back, so the friendship is not cut.",
-			"Don't take coin for the knack, and don't ask a knacky person to use it for profit.",
-			"Don't sit in the Warden's chair at the Drowned Bell, the one by the hearth with the iron stag. It belonged to a dead Warden and stays empty.",
-			"Don't step on the threshold stone of the lamphouse. Step over it."
-		],
-		"customs": [
-			"Birth: a candle is lit when a child is born and must burn through the first night. On the seventh day the child is named at the lamphouse, and the Tender writes the name in the Lampbook. Neighbors bring a tallet each for the cradle-purse.",
-			"Marriage: weddings are held at the lamphouse. Each partner carries a lamp, and together they light a third from both, which the couple keep for life. They exchange iron rings forged at the smithy, and the feast follows at the bride's or groom's family hall, with dancing until the third candle. Marriages in Haysel and after Last Sheaf are thought luckiest.",
-			"Death: the body is washed and laid out with a tallet in its right hand, to 'pay what's owed'. A lamp burns in the window for seven nights. The dead are buried in the lamphouse yard or on Mourners' Rise above the lake. On Smoke Night their names are spoken and small lamps on bark boats are set on the Kettle.",
-			"Hospitality: a guest is offered bread and salt and the seat nearest the fire. The first cup is always free. Refusing a host's bread without reason is an insult. A traveler who has eaten under your roof may not be harmed by your household for three days.",
-			"Rest day: on Lampday most work stops. People go to the morning service at Dawn Bell or Mid-Morning Bell, then walk the lakeshore, visit family and play pins (a skittles game) in the Tally Cross. The Drowned Bell and the barracks keep working, as do domestics in the great houses, at a lighter pace. Animals are fed and milked, since 'the cow doesn't know what day it is'.",
-			"Tallyday: wages are paid at Noon Bell, the market fills the Tally Cross, and quarrels are brought before the Warden's steward at the Palace gate.",
-			"Lamp Nights: every window keeps a light all five nights. Debts under ten tallets are forgiven on the last night, and anyone who demands one is shamed.",
-			"Contracts and promises are sealed with a handclasp over a lit flame, or by both parties pressing their thumbs into a lump of warm wax."
-		],
-		"food": [
-			"Kettle stew: lake perch or pike with barley, leeks and turnips. It is the everyday meal.",
-			"Smoked pike and eel, hung in the smokehouses along the shore.",
-			"Black rye bread and oatcakes cooked on the griddle.",
-			"Mutton, lamb at Lambing, and blood sausage after the autumn slaughter.",
-			"Kettle Blue, a sharp blue-veined sheep's cheese, and soft Hollin goat cheese.",
-			"Turnips, cabbages, leeks, beans, onions and apples from the gardens and farms.",
-			"Hedge-berries, sloes, bilberries and hazelnuts in season.",
-			"Slagcake, a dark, heavy treacle-and-oat cake eaten on Saint Hobb's Day and by miners.",
-			"Honey cakes and spiced apples at the Lamp Nights.",
-			"Brown ale from the town brewery, the ordinary drink at 1 tallet a mug.",
-			"Pale Haysel beer, a lighter summer brew.",
-			"Sloe cordial, a strong sweet spirit sipped at weddings and wakes.",
-			"Small beer for children and work crews.",
-			"Salt, white flour and dried sea-fish, which arrive with the food caravan and are pricey."
-		],
-		"speech": "Kettlers talk short and plain, with long pauses. They distrust smooth talkers and fancy words. Sentences are clipped, and questions often end in 'then?', as in 'You're off, then?' People say 'aye' and 'nay', 'reckon' for think, 'middling' for so-so and 'proper' for good or true. Iron, fire and water color their speech. A good thing is 'bright' or 'sound', and a bad or false thing is 'slag' or 'cold'. A drunk or angry person is 'kettled' or 'boiling over'. To be safe is to be 'dry', and to be in trouble is to be 'in the fen'. Friends are 'coz'. People are slow to praise and quick to tease, and teasing is affection. They swear by the Lamp, and miners and smiths swear by slag and soot. Elders love a proverb, and the young roll their eyes at them. Nobles and palace folk speak in longer, more southern Aubrenne sentences, which commoners mimic behind their backs."
+	"town": {
+		"culture": "ostrel",
+		"newcomers": "vesari",
+		"place": "Lanternfall"
 	},
 	"settlement": {
-		"name": "Kettlewater",
-		"summary": "Kettlewater is a hill town of some eight hundred souls on the eastern shore of the Kettle, a deep, round, cold lake in a bowl of green hills in the Brannock. It lives by iron, wool and water. Ore comes from the Deep Mouth mine on Redridge and is smelted in the bloomery, whose red stack smokes day and night. Smiths, armorers and bowyers work the iron and the yew from the Greywold. Glassblowers use the fine white sand of the lake's north beach. Drovers and shepherds keep cattle and sheep on the high pastures, fishers work the lake, and farms and gardens fill the lower slopes. The town is grander than its size because of the Old Palace, a royal summer lodge built two centuries ago and now the seat of the Warden of Kettlewater, House Vesk. Royal patronage left behind a playhouse, a scriptorium and library, a school and an artists' studio. Houses are grey stone with dark slate roofs, many stained rust-red at the base. Lanes run steep and cobbled down to the water, and every house keeps a lamp niche by the door.",
+		"name": "Lanternfall",
+		"residents": 40,
+		"summary": "Lanternfall, Świetlin in Downs-speech, is the largest free town in the Ostrel March: some forty souls in a high, long cavern under the frozen Downs. At its heart the Jaśnica, a crystal of solar mana the size of a goose, hangs from an iron chain anchored in the roof, and everything is laid out by its light. The barley terraces, the Sun Stair, climb the best-lit slope in walls of carried soil. Below them the Sun Hall stands under the chain, and around it the old steading-families' houses crowd as close as their sun-hours allow: low walls of dressed stone or rammed earth, steep stalk-rafter roofs pitched for snow that never falls, a soil bed and a hen-coop on every roof that catches light. Further out the houses grow poorer and darker, until they reach the lampward streets at the cavern's dim edge, where hands, Vesari and new refugees live in stalk houses they are told are temporary. At the far end the Świstnia, an old shaft that once reached the Downs, gapes in the roof, and the Squall comes down it every night. By day Lanternfall sounds of treadmills creaking at the Cup and the quern-house, hens, crank looms, Kvarteli hammers and the clank of the great winch at the Zephyr. At festivals it is fiddles, reed-pipes, the goose-bone drum and the Down-song passed from mouth to mouth. It smells of wet soil, barley beer, lamp-oil, smoked eel from the Eel Steps and, at a Zephyr burning, the kiln. It lives by what grows under the sun (barley, beans, turnips, onions, cabbage, flax, herbs), by eggs, glass-grinding and looms, and it buys everything else: salt from the Brine Stair, eels every week from Eelmere, iron from the Kvarteli, glass from Szalvar.",
+		"light": "The Jaśnica is hoisted on its chain at the first breath of the Zephyr by the Sunwarden, Wojsław Trzcielski, and his chain-crew, and hooded at dusk in its cowl of oiled wool and lead. Its light falls first on the Sun Stair, then on the Sun Hall, then on the streets the Sunwarden assigns. Each household's sun-hours are written in the Plot-reeve's book, and they are the true measure of its wealth. A house near the chain may get six of the day's twelve beams, a lampward house none. Sun-hours can be leased between households for a season, at roughly 20 brzany a beam, but never sold outright, and no one may block or steal a neighbour's. Off the sun, Lanternfall burns oil. Oil itself is cheap, a flask that fills a hand-lamp for three nights costing 1 brzana, but the glass chimney every indoor lamp must wear costs 15, and a lamp without one may not burn after the Squall's first breath. Gas is unknown here, and the Ostrel will not have steam-light in their homes. Only Glaziers' Row is allowed a single Szalvari steam-lamp over its furnace door, and the elders cross the street rather than walk under it. Glowcap and other glowing fungus is forbidden indoors as grave-light. Hands in the lampward streets keep it in pots on their doorsteps anyway and hide it when a Bdzień passes. The dark places are the Świstnia's mouth, the lampward edge, the old quarry gallery and the brine pool beneath the terraces. To lose your sun-hours is to 'go into the lamp', and the lampward streets are proof of what that means.",
+		"water": "Lanternfall has one spring, the Cup (Czasza), a cold, sweet seep in a stone basin at the foot of the Sun Stair. The Cupkeeper and her hands hold it. Two hired cave-beasts and a relay of hands on a treadmill lift its water into the Hall cistern, and from there it goes out by tally. Every Ostrel household draws its ration free, so many jugs a day by the number of mouths on the virtue-rolls. Hands and Vesari draw a smaller ration through the household or officer they work for. A stranger buys: 1 brzana for two jugs, and a full waterskin for the road costs 2. The terraces get the Cup's runoff, led down the Strużka, a stone channel that zigzags between the plots, and every rod's share is opened and closed by the Plot-reeve's hands. Drip from the cavern roof is caught in the weeping-troughs along the Hall walls and given to the hens and the roof-beds. Below the terraces, where the cavern floor dips, lies the Gorzka, a pool of bitter brine. It is good for nothing but scrubbing, pickling turnips and washing a doorframe a Rueborn has touched. In a dry season the Council halves the rations and the lampward streets go thirsty first.",
+		"units": "With no sky, Lanternfall keeps time by the sun's hoisting. The day runs from the Zephyr, when the Jaśnica goes up, to the hooding, and the Bdzienie divide the hoisted day into twelve beams. A beam is one turn of the great sandglass in the Sun Hall, and each turn is rung on the Hall's hand-bell and named for one of the Twelve, from Wisdom's beam at the hoist to Hope's beam at the hooding. 'Meet me at Greed's beam' is a midday appointment. Night is counted in wicks, a wick being how long a chimneyed hand-lamp burns on one filling, about a quarter of the night. 'Two wicks after the Squall' is the dead middle of the night. Years are Darks (ciemnie), counted from the Hooding, and seasons are kept by the old Downs calendar on the Bdzienie's roll. For length the Ostrel use the span (a hand's breadth) and the rod, the side of a standard sun-plot, about five paces. For distance on the roads they use the lamp, how far a walker goes on one filling, about half a day's walk on the Moonroad. Eelmere is two lamps away and Szalvar three. Weight is reckoned in brzany for small things, a brzana tablet being the standard weight. Grain is counted by the measure, a lidded stalk tub a strong man can carry, and wool by the skein.",
+		"calendar": "The week has seven days: Orzeń (plough-day), Wodzień (water-day, when the Cupkeeper reckons the tallies), Przędzień (spinning-day), Gęśnik (goose-day, when hens are sold and eggs counted), Targień (market-day, when the eel-train comes up from Eelmere), Kłośnik (ear-day, for threshing and the quern), and Sołardzień, the rest day. The Ostrel insist Sołardzień is the first day of the week, since the week begins at its rest, but traders count it last, and both mean the same day. On Sołardzień the crystal goes up with a hymn and no treadmill turns except the Cup's. Families walk the terraces in their best wool and fill the Sun Hall for the morning reading of the week's deeds. Only the gate watch, the Cup's treadmill crew and the hearth-houses work. Days are counted within the Dark from Czarnień, the fast that opens each new one. This is the thirty-first Dark. The feasts kept are Rzodnia (the Sowing, in the old spring), Snopnica (the Sheaf-feast, the great feast of the year, with the year's virtue tally), Gęsiopad (Goosefall, a roast hen per household, as the cold turns), Przesilnik (the Long Night, the one day the crystal stays hooded), Czarnień (the Black Day fast on the Hooding's anniversary) and Telling Day (once a year before the Hearth Council). The Vesari of the Eel Steps keep Itkuvel on the same day as Czarnień, and the Night of Empty Boots and Coming-Down Day besides, and most go home to Eelmere for First Run.",
 		"history": [
-			"About three hundred years ago, fisherfolk and bog-iron smelters settled the east shore of the Kettle. A Tender named Ammon Greaves built the first lamphouse of turf and timber.",
-			"The Redridge iron was found by a shepherd named Dobb Harl whose sheep's hooves wore through to red rock. The Deep Mouth mine was opened, and the town grew rich on iron.",
-			"Some two hundred years ago, King Corwen the Second of Ostreval chose the Kettle for his summer palace. He brought masons, glassblowers, players and scholars, and founded the Lantern Stage and the Hall of Leaves library.",
-			"In the Great Slip, a wet spring brought down the lakeside cliff, and the old stone chapel and its bronze bell slid into the Kettle with the bell-ringer inside. The present lamphouse was built higher up the hill.",
-			"When later kings stopped coming north, the crown granted the Palace and the town to House Vesk to keep as Wardens.",
-			"During the Brothers' War, Dunmark troops besieged Kettlewater for a winter. Warden Edric Vesk held the town, but the old armory burned and a war chest of crown silver went missing in the chaos. It has never been found.",
-			"About thirty years ago, miners broke into the Red Seam, the richest iron the Deep Mouth has ever given, and the town enjoyed a long good stretch.",
-			"Three winters ago came the Hungry Winter: the passes closed for two months, the food caravan could not get through, and the old and the weak died. The Mercy House was enlarged afterwards.",
-			"Last Russet, the old Warden, Aldous Vesk, died after a long illness. His heir, a young Warden recently returned from Aubrenne, now rules, and the town is still taking their measure."
+			"Darks 1–4: The First Wave comes down the Coldstair behind dwarven guides. Grand-dam Rodzieja gives her metal and her husband's sword so the children will not be counted in the Grey Choir's tithe, but nearly half the Ostrel are taken anyway.",
+			"Dark 3: The Seven of Trzciel carry two hundred measures of seed-barley down from a frozen steading barn and lose four of their number on the upper turns. That seed is still the mother of every Lanternfall plot.",
+			"Dark 6: Mszczuj Bielawski and Kvarteli ropemen climb the dying font in Bellhollow and haul out the Jaśnica, and Mszczuj loses three fingers to the cold. They hang it from the roof of this high cavern, the First Wave moves in beneath it, and green barley comes up that first year.",
+			"Dark 7: The first Sun Stair terraces are built of soil carried from fungus caverns in back-baskets. The great chain-winch, cast by Kvarteli smiths, replaces the rope.",
+			"Dark 8: The Sun Hall is raised under the chain with its twelve niches and council hearth. The Hearth Council first sits there and hears its first Tellings.",
+			"Dark 10: Vesari eel-sellers begin walking up from Eelmere every week. The first Vesari hands are taken on at the Cup treadmill.",
+			"Dark 11: Bogna Wierzbięta begins painting the Sun Hall's ceiling sky from memory.",
+			"Dark 12: Mszczuj Bielawski dies and is the first Sunwarden burned in the Hall kiln. The Council chooses Wojsław Trzcielski, who has not missed a dawn since.",
+			"Dark 14: Szalvari glaziers are granted the street now called Glaziers' Row, and the Council argues for a full season over their steam-lamp.",
+			"Dark 16: Grey Choir tithe-callers come to Lanternfall's gate for the first time. They name the terraces 'digging' and take a third of the town's iron. They have come every season since.",
+			"Dark 19: The Rueborn come up from the south, scarred and confessing, and Gatewarden Sędziwój Krzemieński refuses them at the gate on the Council's vote. They go to the Coldstair.",
+			"Dark 22: Dobiesz Lampward, a hand, is exiled for stealing a vial of crystal-light for his dying daughter.",
+			"Dark 23: The first 'lent eye' is claimed. The dying seer Gościwit Kulikowski names his son to his seat, the Council challenges the claim, and the son sits for three Darks before the seat is voided.",
+			"Dark 25: Radzim the Thirteenth's Telling is found false. He described a sunrise over a hill that never existed, and he has never said whose memory he borrowed.",
+			"Dark 26: The last Telling the Council has accepted: Świętka Lnicka, who was four at the Hooding.",
+			"Dark 27: The Choir's Great Tithe strips Eelmere of a third of its young. Vesari widows and orphans crowd the lampward streets, and the Eel Steps double in a season.",
+			"Dark 28: The second lent eye is claimed, by Mściwój Sowiński's granddaughter, and challenged. It is still undecided.",
+			"Darks 28–30: The barley's yield falls three years running. The oldest seers say the Jaśnica is dimming.",
+			"Dark 30: A party of Hesperin's vault-keepers comes down the Coldstair with three chests of seed and books. The Gatewarden admits them on the strength of the seed, and the chests are kept sealed in the Sun Hall.",
+			"Dark 31: The Council forbids any measurement of the Jaśnica's light. Four seers have died since Snopnica, and seven remain."
 		],
 		"landmarks": [
-			"The Kettle: the deep round lake, said to have no bottom in the middle. It is cold even in Highsun and full of perch, pike and eels.",
-			"The Drowned Bell: the town's tavern and inn on the waterfront, with low beams, a great hearth and the empty Warden's chair. It is named for the chapel bell under the lake.",
-			"The Old Palace: the Warden's seat on the southern bluff, with pale stone, tall glass windows from the town's own glassblowers, a walled garden and a long gallery of royal portraits gone dusty.",
-			"The Lamphouse: the temple on the hillside, its brass lamp burning day and night in the tower window and visible from across the lake. Its stepped yard holds the graves of the town's families.",
-			"Tally Cross: the cobbled market square with the old stone cross where wages are paid and pins are played on Lampday. The grocery and the peddlers' pitches face onto it.",
-			"The Red Stack: the bloomery chimney at the north end of town, always smoking, with red dust on everything downwind.",
-			"The Deep Mouth: the mine entrance on Redridge, with the shut and boarded Old Shaft beside it.",
-			"The Watch House: the barracks of the Warden's Watch, near the Weir Bridge. It is squat and grey, with the stag banner over the gate.",
-			"The Lantern Stage: the old royal playhouse, a timber-and-stone round with a leaking roof and a proud company of players.",
-			"The Hall of Leaves: the library and scriptorium in a former monastery wing behind the Palace, where scribes copy deeds, letters and books for half the Brannock.",
-			"The Mercy House: the town's hospital, run by Tenders and the town doctor, with a herb garden behind it.",
-			"Glass Row: the lane of glassblowers' furnaces down by the north beach, where children collect broken colored glass called 'kettle-gems'.",
-			"The Weir Bridge: an old stone bridge over the Rusty Beck where it leaves the lake. Fishers mend nets on its parapets.",
-			"The Drovers' Stone: a standing stone on the high pasture where cattle are counted and herders meet, older than the town.",
-			"Mourners' Rise: the grassy slope above the lake where lamps are launched on Smoke Night.",
-			"Stillhouse: the estate of the noble House Marrow, a manor and farms on the western shore, rival in pride if not in rank to the Palace."
+			"The Jaśnica: the crystal sun, hung on its chain from the cavern roof and hoisted at every Zephyr. Looking straight at it is rude, and the young do it on dares.",
+			"The Winch-loft: a stone ledge high on the cavern wall where the great chain-winch stands, greased with Eelmere eel-oil. Only the chain-crew may climb its stair.",
+			"The Sun Hall (Dom Sołara): the temple and council house beneath the chain, with twelve niches for the Dwunni, the council hearth at its centre and Bogna Wierzbięta's painted blue sky overhead, unfinished at the north-east corner.",
+			"The Hall Kiln: the burning-kiln behind the Sun Hall, fired at the Zephyr whenever someone has died.",
+			"The Ash Gallery: a long, cool gallery behind the Hall lined with sealed clay jars, each marked with a steading-name, waiting to go home.",
+			"The Old Jabłonka: the single apple tree in the Sun Hall courtyard, true timber and living, which bears perhaps thirty apples a year. Each apple is promised Darks ahead.",
+			"The Sun Stair: the terraced barley plots climbing the best-lit slope, each rod walled and numbered and watered by the Strużka.",
+			"The Cup (Czasza): the town's one spring, in a stone basin at the foot of the Sun Stair, with its creaking treadmill and the Cupkeeper's tally-post.",
+			"The Hearth Gate: the town's gate on the Moonroad side, a double stone gate with a lamp-closet between the leaves. Refugees are judged here, and the Rueborn were refused here.",
+			"The Świstnia: the old shaft gaping in the cavern roof at the lampward end. The Squall comes down it each night, and it is said to whistle a different note before a death.",
+			"The Pod Stropnikiem: the 'Under the Roof-tree', Lanternfall's main hearth-house and tavern, with a blackened true-timber beam over its hearth. A stranger's full night of bed, supper, lamp, morning cake and the gate's guest-share costs about 10 brzany.",
+			"The Targ: the market square below the Hall, busiest on Targień, with barley stalls, egg-sellers, wool-traders and the salt-weighers' bench.",
+			"The Eel Steps: a stair of stalls at the lampward end of the Targ where the Vesari sell eels, crayfish and rope. Its smokehouse is the reason the elders hold their noses.",
+			"The Granary (Spichrz): stone storehouse and salt-stamping room, where the Granary-wife presses brzany with the barley-ear stamp and keeps the debt tallies.",
+			"Glaziers' Row: the Szalvari street of furnaces and lens-grinders, under the town's only steam-lamp.",
+			"The Anvil-house: the Kvarteli forge, where iron is mended forever. A small bell by the door answers bell-signals from Gharveli runners.",
+			"The Lampward Streets: the dim stalk-house quarter at the cavern's edge, home to hands, Vesari and new arrivals. The Vesari call their corner of it Little Weir.",
+			"The Gorzka: the bitter brine pool where the cavern floor dips below the terraces.",
+			"The Quern-house: where hired cave-beasts and bonded hands turn the barley millstone."
+		],
+		"offices": [
+			"Sunwarden (Strzeżyc): hoists and hoods the Jaśnica, sets every plot's and street's sun-hours, commands the chain-crew and casts the Council's deciding vote; chosen by the Hearth Council from its own seers, for life or until his hands shake on the chain, and a negligent missed hoist ends his term; held by Wojsław Trzcielski, 74, who has not missed a dawn in nineteen Darks.",
+			"Hearth Council (Paleniec) seat: one voice at the hearth in the Sun Hall; held for life by every sun-seer accepted on a Telling, the only other road being a disputed lent eye or a reform carried through the Council; seven seats now, the youngest held by Świętka Lnicka, 35.",
+			"Cupkeeper: keeps the Cup and its treadmill, sets the water tallies, sells strangers their jugs and halves the rations in a dry season; a seer appointed by the Council; held by Dobrosława Źródlicka, 71, whose steading had the best well on the Downs.",
+			"Gatewarden: admits or refuses refugees and strangers, commands the Gatewarden's men and keeps the Squall-doors; a seer appointed by the Council; held by Sędziwój Krzemieński, 66, who refused the Rueborn in Dark 19 and would do it again.",
+			"Granary-wife: keeps the granary and the seed-barley, stamps brzany, keeps the debt tallies and reads defaulters' names at festivals; a woman seer appointed by the Council; held by Jarogniewa Stodolska, 63.",
+			"Plot-reeve: parcels out the sun-plots by lease, keeps the sun-hours book and the waiting list, judges sun-theft and opens the Strużka's sluices; a seer appointed by the Council; held by Ziemowit Owsiański, 37, one of the youngest seers and suspected of favouring barley-right.",
+			"Eldest Watcher (first of the Bdzienie): keeps the virtue-rolls and the twelve niches, reads the year's tally at Snopnica, and alone with the Sunwarden may handle solar mana; the Bdzienie are widowed sun-seers, and they choose their eldest by seniority of their Tellings; held by Wierzchosława Kredowska, 81.",
+			"Kiln-watcher: a Bdzień who fires the Hall Kiln, burns the dead at the Zephyr and seals the ash-jars; chosen by the Bdzienie; held by Bogumił Snopowski, 77.",
+			"Chain-foreman: leads the chain-crew that works the winch and greases the chain; a hand's post, given by the Sunwarden; held by Przemko Gęsiłęcki, 29, Unsunned and openly for barley-right.",
+			"Captain of the Gate: leads the Gatewarden's men on watch and on the Coldstair road; a hand's post, given by the Gatewarden; held by Mieszko Brzozowiecki, 41, a non-seer who was born the year of the Hooding and has resented it ever since.",
+			"Tally-hand: keeps the Granary's knotted tallies and the gate's arrival roll; a hand's post, given by the Granary-wife; held by Wita Lnicka, 24, Świętka's niece."
 		],
 		"troubles": [
-			"The Red Seam is thinning and water is seeping into the lower galleries of the Deep Mouth. Miners fear layoffs, and the whole iron trade depends on the mine.",
-			"A bold grey wolf pack has taken calves and sheep from the high pasture. The drovers want the Warden to pay a bounty, and the hunters want a better price for pelts.",
-			"Ditch-men have robbed two carts in the Narrows. The last food caravan arrived late and short, so the price of flour and salt at the grocery has gone up a third.",
-			"The new Warden has raised the bridge and market tolls to repair the Palace roof. Merchants grumble, and House Marrow of Stillhouse openly calls it a southern habit.",
-			"The bloomery and the glassblowers are quarreling over charcoal from the Greywold, which grows dearer every season, and the Wold-folk are asking more.",
-			"The perch catch has been poor two seasons running, and fishers blame the bloomery's red runoff into the lake.",
-			"A cough fever has filled half the beds at the Mercy House, and the doctor and the Tenders disagree about its cause.",
-			"The Lantern Stage's roof leaks badly, and without the Warden's patronage the players may have to go touring or disband."
+			"The Jaśnica may be fading. The barley has fallen three years running, the oldest seers swear it is dimmer, and the Council has forbidden anyone to measure it. Rumour says Bellhollow's font, the only place more crystal might be found, is cracking dark.",
+			"Succession. Wojsław Trzcielski is seventy-four and his left hand trembles on cold mornings. The Gatewarden Sędziwój Krzemieński, who keeps every surface way, and the Plot-reeve Ziemowit Owsiański, who may favour reform, are both counting seats, and every seer's death changes the count.",
+			"The seers are dying out. Seven remain, most past sixty, and no Telling has been accepted since Dark 26. In fifteen Darks there may be no Council at all, and three reforms (barley-right for the Unsunned, weir-share voting for the Vesari, the right to a Telling for the Rueborn) are pressed at every hearth.",
+			"The Grey Choir's tithe-callers are due at Gęsiopad, and last season they named the great chain itself as metal owed to the earth, since the town cut its terraces and quarries its stone. No one knows how to answer them.",
+			"Hunger. With the yield down, the Granary-wife has opened the seed-reserve twice and the lampward streets are eating warzuch already. Eel prices have risen since the Great Tithe left Eelmere short of hands.",
+			"The Rueborn still come to the gate with the frozen dead they carry, and the young increasingly ask why people carrying their dead home should be refused bread. A household that shelters one loses its sun-hours for a season.",
+			"Whispers in the lampward streets. Someone has been telling new arrivals that the sun deserved it and that there is warmth to be had without oil, and the Gatewarden suspects the Embered have a friend inside.",
+			"The Hesperin chests. The vault-keepers want their books read and their seed sown, the Council calls both Ostrel inheritance and keeps them sealed in the Sun Hall, and the Unsunned want them opened now."
 		],
 		"rumors": [
-			"On still nights some people swear they hear the drowned bell ring under the Kettle, and that it rings before someone dies.",
-			"A light has been seen moving inside the boarded Old Shaft beside the Deep Mouth, where no one is supposed to go.",
-			"Edric Vesk's lost war chest of crown silver from the Brothers' War is still hidden somewhere in town. A stranger at the Drowned Bell has been asking old folk where the old armory stood.",
-			"The new Warden has hardly been seen outside the Palace, and some say they are sicker than the old one was, or deep in debt to Aubrenne moneylenders.",
-			"There is a locked book in the Hall of Leaves that only the head librarian may open, and it lists every knacky person born in the Brannock.",
-			"One of the peddlers sells charms that actually work, and is said to have the knack and be selling it, which would be a sin.",
-			"Someone is poisoning cattle on the high pasture, and it is not all the wolves' doing. Some blame the Hollin, and others blame House Marrow's herdsmen.",
-			"Hunters found a paw print in the Greywold mud bigger than any wolf's, and a gutted boar hung up in a tree.",
-			"The handsome lead player at the Lantern Stage is the unacknowledged child of House Marrow, and that is why Stillhouse wants the theater to fail.",
-			"The doctor at the Mercy House cures some patients too quickly, and an old Tender is watching closely."
+			"The first Sunwarden's ledger, which the Bdzienie never show, says the crystal was already cut free and wrapped in Ezkarran silver cloth when Mszczuj reached it, as if left there on purpose.",
+			"Someone on Glaziers' Row has measured the Jaśnica with a Szalvari light-gauge, and the number is worse than the seers say.",
+			"The chain sang by itself at a hoist last month, and a seer will die before the new moon. Four have died since Snopnica.",
+			"Radzim the Thirteenth borrowed his sunrise from a living seer on the Council, who coached him for salt. Some say it was the Gatewarden.",
+			"One of the Hesperin chests holds a book on capturing sun in glass, and the Council sealed it because a made sun would end the seers' rule.",
+			"Dobiesz Lampward is alive, and his daughter too. They keep a lamp-town of exiles somewhere off the Moonroad, lit by stolen crystal-light.",
+			"A dying seer in the lampward edge of the Kopicki steading is quietly selling his lent eye to whoever brings 2,000 brzany.",
+			"The Old Jabłonka put out a thirty-first apple this Dark and the Bdzienie hid it, because one apple more than the Darks is an omen no one wants to read.",
+			"Wojsław Trzcielski's grandson is courting a Vesari net-mender from the Eel Steps and means to tie cords with her, Eelmere fashion."
+		]
+	},
+	"newcomers": {
+		"who": "Two Vesari households live in Lanternfall, nine souls in all. The first came in Dark 10 as weekly eel-sellers and treadmill hands. The second came after the Great Tithe of Dark 27, a widow and her orphaned kin from Eelmere, who came for the gate and the stone walls, since Lanternfall had never been tithed of its children, and for steady wages. They live in Little Weir, a corner of the lampward streets below the Eel Steps, in stalk houses on short stilts out of habit, each with an eel-oil lamp burning in a horn hood all night in place of the blue wick they left at home. They sell eels, crayfish and lake-reed rope on the Eel Steps and run the weekly eel-train of pack-beasts up from Eelmere. They tread the Cup and quern treadmills, grease the chain, mend nets and baskets, and work the fungus beds no Ostrel wants. More and more hire on as day-hands on the sun-plots. Their spokesman, a factor named by Eelmere's Weirmoot, is Tapio Hirvola, who buys barley for Eelmere and settles Vesari quarrels before they reach the Gatewarden.",
+		"standing": "They are hands, not Ostrel. The Gatewarden admitted them for their skill and their eels, and they may live and trade in town, draw a hand's water ration through their employers and attend the Sun Hall's readings. They may not hold a Council seat or speak at the hearth unless a seer yields the floor. They may lease a sun-plot only if a seer stands surety, and few do, so most wait on the list behind every Ostrel household. Their pinnas are taken at the Granary at three pinnas to two brzany, which they call robbery to its face. They must keep the Squall-doors and the hooded-lamp rule like anyone. Lanternfall needs them more than it admits: without their weekly eels the town would eat warzuch by midwinter, and without their eel-oil the winch would seize. Older Ostrel call them 'fish-folk' and 'lampward', and the young copy their slang and reed-cloth to annoy their grandparents. A Vesari who takes an Ostrel steading-name in marriage or adoption becomes Ostrel in the town's eyes and loses face in Eelmere's.",
+		"quarrels": [
+			"The dead: Ostrel law burns every corpse in the Hall Kiln, while a Vesari must be sung into the brine or walk up the weirs. The Council lets Vesari carry their dead out the gate before the next Zephyr, but when a Vesari treadmill-hand died of fever this Dark the Kiln-watcher demanded the body for the fire, and her cord-kin have hidden it somewhere in Little Weir.",
+			"The Black Day and Itkuvel fall on the same day. Ostrel fast with no fire before dusk while the Vesari wail on the Eel Steps over smoky black lamps until the Squall snuffs them. Every year the Gatewarden's men are sent to put the lamps out early, and every year there is a scuffle.",
+			"Fungus: Vesari fry stilt-cap and ferment knob-cap openly, and Ostrel children are caught eating it at their doors. A Plot-reeve's grandson was found drunk on Vesari knob-cap brew on the chain-crew's stair, and his family blames Little Weir.",
+			"Orphans: childless Ostrel seers adopt Vesari orphans of the Great Tithe and give them steading-names, as is their custom. An Eelmere aunt has come up the Moonroad to reclaim a boy now called Jaromir Kopicki, saying a child belongs to the house that raised him first.",
+			"Voting: the Vesari press for weir-share voting on the sun-plots, a seat at the hearth for anyone who holds a leased rod, and Tapio Hirvola is quietly buying the support of seers who owe Eelmere for eels.",
+			"The Rueborn: a Vesari house in Little Weir has fed a Rueborn bearer at its door, which by Vesari law is simply owed. The Gatewarden wants the house's sun-hours forfeited, but it has none to lose, so he has threatened its water ration instead.",
+			"Marriage: an Ostrel bride of the Sitnicki steading has tied net-cords with a Vesari rope-maker without a goose-price or her grandparents' consent. Her family wants the goose-price twice over, as for a broken betrothal, and the Vesari say a cord tied is a marriage and nothing is owed.",
+			"Debt: an Ostrel hand owes a Vesari widow 40 pinnas for eels. Vesari law says his whole house must pay, Ostrel law says it is his alone, and the widow, who by her custom alone can forgive it, will not.",
+			"Speech: Vesari say 'the dead sun' under the Jaśnica's own light. A Bdzień has asked the Gatewarden to fine it as blasphemy, and the young Ostrel have taken to saying it too.",
+			"Women on the chain: Vesari women hire onto the chain-crew as freely as men. The Sunwarden has warned one once, as custom allows, and Chain-foreman Przemko Gęsiłęcki has kept her on."
+		]
+	},
+	"trades": {
+		"farmer": "Ostrel steading-family working a leased sun-plot on the Sun Stair: barley, beans, turnips, onions, cabbage, flax",
+		"farmHand": "hired or debt-bonded hand on someone else's rod, or a Vesari on the fungus beds, for 4 brzany and a meal",
+		"shepherd": "keeps the roof-coops of hens, or the pair of hired cave-beasts that turn the treadmills",
+		"hunter": "snares cave game in the side galleries and clears rats and crickets from the Granary",
+		"fisher": "Vesari hand who works Eelmere's weirs by the season for a Lanternfall buyer, or sets crayfish-pots in the Strużka's tail",
+		"foodTrader": "eel-train master bringing eels up from Eelmere every Targień, or Ostrel barley-sellers going out by pack-beast",
+		"botanist": "herb-wife tending roof-bed dill, parsley and thyme, or the Bdzienie's seed-trialer sowing Hesperin seed in lensed trays",
+		"beeKeeper": "keeps the white lamp-moths that pollinate the beans and the Old Jabłonka, and hand-brushes the apple blossom with a goose feather",
+		"grocer": "stall on the Targ selling barley, beans, onions, eggs and smoked eel by the brzana",
+		"mason": "dresses stone and rams earth for steading walls and terrace walls",
+		"carpenter": "works stalk for rafters and stalls, and hoarded true timber for roof-trees, ploughs and the coffins of rich seers",
+		"captain": "Captain of the Gate, or the leader of a salvage party up the Coldstair",
+		"guard": "Gatewarden's man with a crossbow, keeping the gate, the Squall-doors and the plot-watch against sun-thieves",
+		"medic": "bonesetter and herb-healer of the lampward streets",
+		"artist": "sky-shawl embroiderer in gold thread, carver of goose-shapes and sun-wheels, or one of Bogna Wierzbięta's apprentice painters",
+		"bartender": "keeps the barley-beer casks at the Pod Stropnikiem or a lesser hearth-house",
+		"bard": "Down-song relay-singer, fiddler, reed-piper or goose-bone drummer",
+		"server": "carries beer, jęczmyk and bean pottage at a hearth-house",
+		"director": "song-leader who orders the Down-song relays and festival processions up the Sun Stair",
+		"actor": "festival player acting out the Seven of Trzciel or the raising of the Jaśnica at Snopnica",
+		"ruler": "the Sunwarden, Wojsław Trzcielski",
+		"planner": "Plot-reeve's surveyor laying out terraces, rods and sun-hours",
+		"functionary": "council hand: tally-keeper, gate scribe or sluice-opener for a seer officer",
+		"servant": "debt-bonded hand working off what he owes in a seer's household",
+		"noble": "seer head of a steading rich in sun-hours, with a seat at the hearth",
+		"trader": "salt, wool and seed dealer on the Moonroad to the Brine Stair, Szalvar and Eelmere",
+		"peddler": "lampward hawker of lamp-oil, wicks, eel-skin and second-hand chimneys",
+		"smelterForeman": "Kvarteli forge-master who remelts scrap iron and bronze, since Lanternfall has no ore",
+		"smelter": "hand at the Anvil-house's scrap furnace, working bellows and crucibles",
+		"brewer": "barley-beer brewer of a steading or a hearth-house",
+		"clothier": "wool-dealer and fuller who hoards and sells skeins at 25 brzany",
+		"tailor": "sews belted tunics, skirts, aprons and barley-embroidered shawls on crank looms",
+		"haberdasher": "felts brimmed surface hats and knots the dniowid cords of seers",
+		"cobbler": "makes boots of eel-skin and mends hoarded surface leather",
+		"armorer": "Kvarteli smith beating iron caps and mending old surface mail for the gate watch",
+		"gaunter": "makes felt and eel-skin gloves for the chain-crew and treadmill hands",
+		"bowyer": "makes crossbows with stalk-laminated stocks and Kvarteli steel prods for the gate",
+		"fletcher": "makes crossbow bolts of dense stalk with hen-feather fletching and iron tips",
+		"jeweler": "works gold thread and surface rings, and sets goose-feather lockets",
+		"lapidary": "Ostrel glass-grinder shaping lenses to throw sun on the seed-trays, 40 brzany a hand-sized lens",
+		"glassBlower": "Szalvari glazier on Glaziers' Row blowing lamp-chimneys and panes",
+		"mineForeman": "soil-master leading crews who carry fungus-loam to the terraces and cut stone in the quarry gallery",
+		"miner": "soil-hauler or stone-cutter in the quarry gallery, the work the Choir calls digging",
+		"blacksmith": "Kvarteli smith at the Anvil-house mending iron forever",
+		"smithApprentice": "Ostrel youth apprenticed to a Kvarteli smith, much disapproved of by grandparents",
+		"librarian": "Hesperin vault-keeper, or the Bdzień who guards the sealed chests and the virtue-rolls",
+		"principle": "the grand-dam who heads the Down-song school and hears coming-of-age recitations",
+		"teacher": "grandmother teaching children the Down-song, bird-calls, letters and tallies",
+		"priest": "Bdzień, a widowed seer keeping the twelve niches and the virtue-rolls",
+		"acolyte": "Hall-sweeper, glass-turner and bell-ringer serving the Bdzienie",
+		"scribe": "writes the virtue-rolls, Granary tallies and Council judgments",
+		"doctor": "a healer seer of the Sun Hall, who lays the sick under the Jaśnica's first beam",
+		"nurse": "midwife or sickbed tender in the steadings",
+		"domestic": "hearth-servant in a steading house, often a Vesari woman or a refugee",
+		"bum": "one gone into the lamp: an idle, drunk or broken refugee in the lampward streets"
+	},
+	"places": {
+		"well": "the Cup spring and its treadmill, plus the weeping-troughs that catch roof drip",
+		"river": "the Strużka, the Cup's runoff channel zigzagging down the terraces",
+		"lake": "the Hall cistern for fresh water, and the Gorzka brine pool below the terraces",
+		"farm": "a walled sun-plot on the Sun Stair, or a fungus cavern off the lampward edge",
+		"pasture": "the roof-coops of hens, and the pen of the hired treadmill beasts",
+		"hunting": "the side galleries off the quarry, snared for cave game",
+		"fishing": "crayfish-pots in the Strużka's tail, or Eelmere's weirs for hired Vesari",
+		"foodCaravan": "the weekly eel-train of pack-beasts up the Moonroad from Eelmere",
+		"garden": "roof-beds and window-boxes of herbs, and the Sun Hall courtyard with the Old Jabłonka",
+		"grocery": "a barley-and-bean stall on the Targ, or a stall on the Eel Steps",
+		"builder": "a mason's yard of dressed stone and stalk rafters by the quarry gallery",
+		"barracks": "the Gatewarden's men's hall beside the Hearth Gate",
+		"studio": "an embroidery or carving room, or the scaffold under the unfinished corner of the Hall ceiling",
+		"tavern": "the Pod Stropnikiem or a lesser hearth-house",
+		"theater": "the Targ cleared for festival plays and the Down-song relays",
+		"palace": "the Sun Hall with its council hearth",
+		"estate": "an old steading house near the chain, rich in sun-hours, with a true-timber roof-tree",
+		"caravan": "a pack-beast train setting out on the Moonroad for the Brine Stair or Szalvar",
+		"peddlerWagon": "a lampward hawker's back-frame or pack-beast, since there are no wheels",
+		"bloomery": "the Kvarteli scrap furnace behind the Anvil-house",
+		"brewery": "a steading's malt-floor and beer-casks",
+		"clothier": "a wool-store with crank looms",
+		"armorer": "the Kvarteli armour bench at the Anvil-house",
+		"bowyery": "a crossbow workshop by the barracks",
+		"jeweler": "a gold-thread and ring bench near the Targ",
+		"glassBlower": "a Szalvari furnace on Glaziers' Row",
+		"mine": "the quarry gallery and the soil-diggings in the fungus caverns",
+		"smithy": "the Anvil-house, the Kvarteli forge",
+		"library": "the sealed Hesperin chests and the roll-room of the Sun Hall",
+		"school": "the Down-song school, held in a grand-dam's hearth room",
+		"temple": "the Sun Hall with its twelve niches",
+		"scriptorium": "the Bdzienie's roll-room behind the niches",
+		"doctor": "a healer's room off the Sun Hall courtyard, under the first beam",
+		"hospital": "the sick-loft over the Granary, tended by midwives and Bdzienie"
+	},
+	"names": {
+		"men": [
+			"Wojsław",
+			"Radzim",
+			"Bogumił",
+			"Mszczuj",
+			"Dobiesz",
+			"Sędziwój",
+			"Przemko",
+			"Ziemowit",
+			"Bolesz",
+			"Bronisław",
+			"Budzisław",
+			"Chwalibóg",
+			"Ciechosz",
+			"Dalebor",
+			"Dobromir",
+			"Domasław",
+			"Drogomił",
+			"Gniewomir",
+			"Godzisz",
+			"Gościwit",
+			"Jaromir",
+			"Jarosz",
+			"Lubomir",
+			"Lutobor",
+			"Mieszko",
+			"Miłosz",
+			"Mirosław",
+			"Mojmir",
+			"Nawój",
+			"Niemir",
+			"Ostasz",
+			"Pakosław",
+			"Przybysław",
+			"Racibor",
+			"Radosz",
+			"Sambor",
+			"Sobiesław",
+			"Stanisz",
+			"Strzeżysław",
+			"Sulisław",
+			"Świętopełk",
+			"Świętosz",
+			"Tomisław",
+			"Trzebiesz",
+			"Unisław",
+			"Warcisław",
+			"Wiesław",
+			"Więcesław",
+			"Witosz",
+			"Władysz",
+			"Włodzimir",
+			"Wszebor",
+			"Zbysław",
+			"Zdzisz",
+			"Żelisław",
+			"Żyrosław",
+			"Bogdal",
+			"Bogusz",
+			"Borzym",
+			"Bratumił",
+			"Cieszymir",
+			"Czesław",
+			"Dobrogost",
+			"Gosław",
+			"Jaksa",
+			"Krzesław",
+			"Lubosz",
+			"Mściwój",
+			"Niegosz",
+			"Pomścibor",
+			"Radogost",
+			"Rościsław",
+			"Sędzisz",
+			"Sławoj",
+			"Stojgniew",
+			"Sulimir",
+			"Świebor",
+			"Tęgomir",
+			"Wielisław",
+			"Wszemir",
+			"Zawisz",
+			"Ziemisław",
+			"Gniewosz",
+			"Dzierżek",
+			"Bożydar",
+			"Chocimir",
+			"Dobek",
+			"Jarogniew"
+		],
+		"women": [
+			"Bogna",
+			"Dobrosława",
+			"Wierzchosława",
+			"Jarogniewa",
+			"Świętka",
+			"Rodzieja",
+			"Gniewka",
+			"Wita",
+			"Bogumiła",
+			"Bronisława",
+			"Budzisława",
+			"Ciechosława",
+			"Dobromiła",
+			"Dobrochna",
+			"Drogosława",
+			"Gościsława",
+			"Jarosława",
+			"Lubomira",
+			"Ludmiła",
+			"Mirosława",
+			"Mściwoja",
+			"Niegosława",
+			"Pakosława",
+			"Przybysława",
+			"Radomiła",
+			"Radosława",
+			"Sambora",
+			"Sędzisława",
+			"Sobiesława",
+			"Stanisława",
+			"Sulisława",
+			"Świętosława",
+			"Tomisława",
+			"Unisława",
+			"Wiesława",
+			"Więcesława",
+			"Witosława",
+			"Włodzisława",
+			"Zbysława",
+			"Zdzisława",
+			"Żelisława",
+			"Bożena",
+			"Bożysława",
+			"Cieszysława",
+			"Czesława",
+			"Dąbrówka",
+			"Dobrawa",
+			"Gniewomira",
+			"Gosława",
+			"Jaromira",
+			"Krzesława",
+			"Ludka",
+			"Milada",
+			"Miłosława",
+			"Nawoja",
+			"Rościsława",
+			"Sławomira",
+			"Stojsława",
+			"Strzeżysława",
+			"Świebora",
+			"Wielisława",
+			"Wszebora",
+			"Ziemisława",
+			"Żyrosława",
+			"Kalina",
+			"Jagna",
+			"Wiecha",
+			"Bolka",
+			"Dziwisława",
+			"Godzisława",
+			"Lutomira",
+			"Radka",
+			"Dobka",
+			"Wojsława",
+			"Wiera",
+			"Zbyszka",
+			"Warcisława",
+			"Chwalisława",
+			"Domasława",
+			"Ludomiła",
+			"Brzezka",
+			"Grzymisława",
+			"Racisława",
+			"Lubosza"
+		],
+		"families": [
+			[
+				"Trzcielski",
+				"Trzcielska"
+			],
+			[
+				"Gęsiłęcki",
+				"Gęsiłęcka"
+			],
+			[
+				"Bielawski",
+				"Bielawska"
+			],
+			[
+				"Kredowski",
+				"Kredowska"
+			],
+			[
+				"Gąsiorowski",
+				"Gąsiorowska"
+			],
+			[
+				"Jęczmieński",
+				"Jęczmieńska"
+			],
+			[
+				"Brzozowiecki",
+				"Brzozowiecka"
+			],
+			[
+				"Wrzosiński",
+				"Wrzosińska"
+			],
+			[
+				"Kamieńbrodzki",
+				"Kamieńbrodzka"
+			],
+			[
+				"Głogowiecki",
+				"Głogowiecka"
+			],
+			[
+				"Wilczogórski",
+				"Wilczogórska"
+			],
+			[
+				"Sowiński",
+				"Sowińska"
+			],
+			[
+				"Dzwoniecki",
+				"Dzwoniecka"
+			],
+			[
+				"Studzieński",
+				"Studzieńska"
+			],
+			[
+				"Żurawiecki",
+				"Żurawiecka"
+			],
+			[
+				"Łęczyński",
+				"Łęczyńska"
+			],
+			[
+				"Pagórski",
+				"Pagórska"
+			],
+			[
+				"Wysoczański",
+				"Wysoczańska"
+			],
+			[
+				"Skowroński",
+				"Skowrońska"
+			],
+			[
+				"Kurhański",
+				"Kurhańska"
+			],
+			[
+				"Dąbrowiecki",
+				"Dąbrowiecka"
+			],
+			[
+				"Lipiński",
+				"Lipińska"
+			],
+			[
+				"Jarzębski",
+				"Jarzębska"
+			],
+			[
+				"Kalinowiecki",
+				"Kalinowiecka"
+			],
+			[
+				"Sitnicki",
+				"Sitnicka"
+			],
+			[
+				"Zagrodzki",
+				"Zagrodzka"
+			],
+			[
+				"Przełęcki",
+				"Przełęcka"
+			],
+			[
+				"Wiatrowski",
+				"Wiatrowska"
+			],
+			[
+				"Owsiański",
+				"Owsiańska"
+			],
+			[
+				"Lnicki",
+				"Lnicka"
+			],
+			[
+				"Stodolski",
+				"Stodolska"
+			],
+			[
+				"Kopicki",
+				"Kopicka"
+			],
+			[
+				"Snopowski",
+				"Snopowska"
+			],
+			[
+				"Gajewiecki",
+				"Gajewiecka"
+			],
+			[
+				"Krzemieński",
+				"Krzemieńska"
+			],
+			[
+				"Cisowski",
+				"Cisowska"
+			],
+			[
+				"Bukowiecki",
+				"Bukowiecka"
+			],
+			[
+				"Wąwoziński",
+				"Wąwozińska"
+			],
+			[
+				"Bystrzycki",
+				"Bystrzycka"
+			],
+			[
+				"Źródlicki",
+				"Źródlicka"
+			],
+			[
+				"Czajecki",
+				"Czajecka"
+			],
+			[
+				"Kulikowski",
+				"Kulikowska"
+			],
+			[
+				"Przepiórski",
+				"Przepiórska"
+			],
+			[
+				"Gołębiecki",
+				"Gołębiecka"
+			],
+			[
+				"Białogórski",
+				"Białogórska"
+			],
+			[
+				"Szeroczański",
+				"Szeroczańska"
+			],
+			[
+				"Długołęcki",
+				"Długołęcka"
+			],
+			[
+				"Wilkowiecki",
+				"Wilkowiecka"
+			],
+			[
+				"Dworzecki",
+				"Dworzecka"
+			],
+			[
+				"Strumieński",
+				"Strumieńska"
+			],
+			[
+				"Kamionecki",
+				"Kamionecka"
+			],
+			[
+				"Mielnicki",
+				"Mielnicka"
+			],
+			[
+				"Olszyński",
+				"Olszyńska"
+			],
+			[
+				"Jesionowski",
+				"Jesionowska"
+			],
+			[
+				"Grabowiecki",
+				"Grabowiecka"
+			],
+			[
+				"Ługowski",
+				"Ługowska"
+			],
+			[
+				"Pastwiński",
+				"Pastwińska"
+			],
+			[
+				"Chmielecki",
+				"Chmielecka"
+			],
+			[
+				"Brodnicki",
+				"Brodnicka"
+			],
+			[
+				"Rzepiński",
+				"Rzepińska"
+			],
+			[
+				"Słomiński",
+				"Słomińska"
+			],
+			[
+				"Kłosowiecki",
+				"Kłosowiecka"
+			],
+			[
+				"Wierzbięcki",
+				"Wierzbięcka"
+			],
+			[
+				"Kosogórski",
+				"Kosogórska"
+			]
 		]
 	}
 };
 
 let errors = Canon.validate(Canon.Data);
-if( errors.length ) throw new Error( 'The canon (canonData.js) has errors:\n  '+errors.join('\n  ') );
+if( errors.length ) throw new Error( 'The town (canonData.js) has errors:\n  '+errors.join('\n  ') );
 
 return {};
 

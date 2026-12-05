@@ -28,17 +28,19 @@ function sheetFor(context, person) {
 
 function systemPrompt(context) {
     const { Canon } = context;
-    const c = Canon.Data.culture;
+    const c = Canon.townCulture();
     return [
-        `You write the people of ${Canon.Data.settlement.name}, a town in ${Canon.Data.region.name}, for a simulation in which AI plays each of them. For one person at a time you are given everything rolled for them: their body, life events, traits, values, relationships with reasons, secrets, goals, quirks, speech tics, what they notice, their limits and belongings. Write from it:`,
-        "1. backstory: one paragraph, 90 to 140 words, in the third person, past and present: who they are, how they came to be so, what drives them now. It is their own mind's knowledge, so it may name their secrets. Use only the people and events given; add color and detail, never a new person, a new event of consequence, or anything that contradicts a fact.",
+        `You write the people of ${Canon.Data.settlement.name}, a town of ${c.name}, for a simulation in which AI plays each of them. For one person at a time you are given everything rolled for them: their body, life events, traits, values, relationships with reasons, secrets, goals, quirks, speech tics, what they notice, their limits and belongings. Write from it:`,
+        "1. backstory: one paragraph, 90 to 140 words, in the third person, past and present: who they are, how they came to be so, what drives them now. It is their own mind's knowledge, so it may name their secrets. Use only the people and events given; add color and detail, never a new person, a new event of consequence, or anything that contradicts a fact. When: " + Canon.World.summary.split(". ")[0] + ". Anyone older than that many years was born under the sun, on the surface, and came down after the Spearing.",
         "2. samples: three lines they might say, each a sentence or two, in their own voice: their speech tics, their traits, the town's way of talking. One to a stranger, one about their work or day, one about someone in their life. Lines never give away a secret.",
         "", "The town's way of talking: " + c.speech,
         "Forms of address: " + c.address.join(" "),
         "Some sayings: " + c.sayings.slice(0, 8).join(" "),
         "Money: " + c.money.split(". ").slice(0, 3).join(". ") + ".",
         "The town: " + Canon.Data.settlement.summary,
-        "Faith: " + Canon.Data.world.faith.split(". ").slice(0, 3).join(". ") + ".",
+        "Its light: " + Canon.Data.settlement.light,
+        "Faith: " + c.gods.split(". ").slice(0, 3).join(". ") + ".",
+        "Their work, in this town: the sheet's job is the sim's word; say it as the town does: " + Object.entries(Canon.Data.trades).map(([k, v]) => k + ": " + v).join("; "),
         "", "Answer with one ```json block: {\"backstory\": \"...\", \"samples\": [\"...\", \"...\", \"...\"]}, and nothing else."
     ].join("\n");
 }

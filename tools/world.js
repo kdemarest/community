@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes the world of this game (Generation.md; canon.js, Canon.worldShape) with the author model, into
-// canonWorld.js: Delkus as this game has it, inside vox's fixed bedrock (../vox/guidance/World.md).
+// canonWorld.js: Delkus as this game has it, inside vox's Core Canon, the fixed layer true in every game (../vox/guidance/Core Canon.md).
 //   node tools/world.js [--model opus] [--brief "<more>"] [--again]   writes canonWorld.js
 //   node tools/world.js --print                                       prints the world as it is
 // Two steps: the sketch (everything, the cultures only sketched), then each culture whole, four at a
@@ -29,13 +29,13 @@ if (argv.includes("--print")) {
 
 const { Canon } = model.load({}, { through: "canon.js" });
 
-// What the writer is given: World.md, Generation.md's rules, the Flogue material as examples.
+// What the writer is given: Core Canon.md, Generation.md's rules, the Flogue material as examples.
 const GUIDANCE = path.join(model.ROOT, "..", "vox", "guidance");
 const read = (file, why) => {
     if (!fs.existsSync(file)) throw new Error(`world: no ${file} (${why})`);
     return fs.readFileSync(file, "utf8");
 };
-const worldMd = read(path.join(GUIDANCE, "World.md"), "vox's world guidance: clone vox beside community");
+const coreCanon = read(path.join(GUIDANCE, "Core Canon.md"), "vox's world guidance: clone vox beside community");
 const sources = read(path.join(GUIDANCE, "Sources.md"), "vox's digest of the Flogue documents");
 const generation = read(path.join(model.ROOT, "Generation.md"), "community's generation rules");
 const rules = generation.match(/<!-- tools\/world\.js gives the writer[^>]*-->\s*([\s\S]*?)<!-- end of the rules for the writer -->/);
@@ -46,11 +46,11 @@ const describe = (shape, indent = "  ") => Object.entries(shape).map(([k, [type,
     `${indent}${k} (${type === "list" ? "a list of strings" : type === "pair" ? "a list of two words" : "a string"}): ${doc}`).join("\n");
 
 const system = [
-    "You write the world of one game: the generated layer of a fantasy world whose bedrock is fixed by World.md, below. AI-played townsfolk will speak from what you write, and quests will be written against it, so it must be concrete, consistent and usable in conversation: names, beliefs, norms, prices, sayings, things a person would mention.",
-    "World.md holds in everything you write: never contradict it, and don't restate it; build on it. The rules after it say what to generate and how.",
-    "", "--- World.md ---", worldMd,
+    "You write the world of one game: the generated layer of a fantasy world whose bedrock is fixed by Core Canon.md, below. AI-played townsfolk will speak from what you write, and quests will be written against it, so it must be concrete, consistent and usable in conversation: names, beliefs, norms, prices, sayings, things a person would mention.",
+    "Core Canon.md holds in everything you write: never contradict it, and don't restate it; build on it. The rules after it say what to generate and how.",
+    "", "--- Core Canon.md ---", coreCanon,
     "", "--- The rules for the writer (Generation.md) ---", rules[1].trim(),
-    "", "--- The Flogue material (Sources.md): earlier documents' ideas, to draw on as examples, never as the only answer; where they disagree with World.md, World.md wins ---", sources
+    "", "--- The Flogue material (Sources.md): earlier documents' ideas, to draw on as examples, never as the only answer; where they disagree with Core Canon.md, Core Canon.md wins ---", sources
 ].join("\n");
 
 const fixed = `The fixed ages, for history: ${Canon.ages.join("; ")}. The peoples a culture may belong to: ${Canon.peoples.join(", ")}.`;
@@ -140,7 +140,7 @@ async function write(what, name, user, check) {
         "Module.add('canonWorld',function() {",
         "",
         `// The world of this game, written by ${MODEL} through node tools/world.js on ${new Date().toISOString().slice(0, 10)}${MORE ? ", with the brief: " + JSON.stringify(MORE) : ""}.`,
-        "// Inside vox's World.md (fixed); Generation.md says how. canon.js says what each field is, and checks it here.",
+        "// Inside vox's Core Canon.md (fixed); Generation.md says how. canon.js says what each field is, and checks it here.",
         "Canon.World = " + JSON.stringify(world, null, "\t") + ";",
         "",
         "let errors = Canon.validateWorld(Canon.World);",

@@ -4,7 +4,7 @@ Module.add( 'verbs', ()=>{
 // change the world from outside the sim's own tick is a verb here: its arguments, who may call it,
 // its check and its effect. Everything else is made from this one table, so a verb can't exist in
 // one place and not another (how the old quest.js broke):
-//   - JS callers (quests, the sim, tests) use a handle: world.verbs.give('maren','player','horn').
+//   - JS callers (quests, the sim, tests) use a handle: world.verbs.give('jagna','player','horn').
 //     A refusal throws VerbRefused with the reason.
 //   - An actor (an NPC's live mind) calls them as tools: Verbs.call(world,'give',{to,thing},caller),
 //     and a refusal comes back as { ok:false, refused } for the mind to read, in the same turn.
@@ -112,7 +112,7 @@ let no = refused => ({ refused: refused });
 Verbs.typeHash = {
 	person: {
 		ts: 'PersonId',
-		doc: 'A person\'s id, such as "maren", "player" or "Dawson.child.Q". The dead keep theirs.',
+		doc: 'A person\'s id, such as "jagna", "player" or "Dawson.child.Q". The dead keep theirs.',
 		schema: { type: 'string' },
 		resolve: (world,v) => {
 			if( typeof v !== 'string' ) return no( 'a person is named by their id (a string), not '+JSON.stringify(v) );
@@ -164,9 +164,9 @@ Verbs.typeHash = {
 	},
 	amount: {
 		ts: 'number',
-		doc: 'A whole number of coins, 1 or more. There is one coin; the canon names it (Canon.coins: "10 tallets").',
+		doc: 'A whole number of measures of salt, 1 or more. Salt is money; the town\'s culture names its measure (Canon.salt: "10 brzany").',
 		schema: { type: 'integer', minimum: 1 },
-		resolve: (world,v) => Number.isInteger(v) && v >= 1 ? ok(v) : no( 'an amount is a whole number of coins, 1 or more, not '+JSON.stringify(v) )
+		resolve: (world,v) => Number.isInteger(v) && v >= 1 ? ok(v) : no( 'an amount is a whole number of measures of salt, 1 or more, not '+JSON.stringify(v) )
 	},
 	text: {
 		ts: 'string',
@@ -261,14 +261,14 @@ Verbs.hash = {
 		example: 'w.has(\'player\', \'foundersLamp\')',
 		run: (world,a) => !a.thing.notYetMade && a.thing.holder === a.who
 	},
-	gold: {
+	salt: {
 		kind: 'query',
-		summary: 'How many coins a person carries (one coin; the canon names it).',
+		summary: 'How much salt a person carries, in whole measures (salt is money; the town names its measure: measure).',
 		args: [ { id: 'who', type: 'person' } ],
 		returns: { ts: 'number' },
 		callers: ['sim','author','actor'],
-		example: 'w.gold(\'player\') >= 10',
-		run: (world,a) => a.who.gold
+		example: 'w.salt(\'player\') >= 10',
+		run: (world,a) => a.who.salt
 	},
 	isAt: {
 		kind: 'query',
@@ -276,7 +276,7 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'located' }, { id: 'place', type: 'place' } ],
 		returns: { ts: 'boolean' },
 		callers: ['sim','author','actor'],
-		example: 'w.isAt(\'maren\', \'innBedroom\')',
+		example: 'w.isAt(\'jagna\', \'innBedroom\')',
 		run: (world,a) => isWithin(a.who,a.place)
 	},
 	whereIs: {
@@ -285,7 +285,7 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'located' } ],
 		returns: { ts: 'PlaceId | null' },
 		callers: ['sim','author','actor'],
-		example: 'w.whereIs(\'corwin\')',
+		example: 'w.whereIs(\'jarosz\')',
 		run: (world,a) => {
 			let place = placeOf(world,a.who);
 			return place ? place.id : null;
@@ -297,7 +297,7 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'located' }, { id: 'other', type: 'located' } ],
 		returns: { ts: 'boolean' },
 		callers: ['sim','author','actor'],
-		example: 'w.inReach(\'player\', \'maren\')',
+		example: 'w.inReach(\'player\', \'jagna\')',
 		run: (world,a) => inReach(world,a.who,a.other)
 	},
 	isAlive: {
@@ -306,7 +306,7 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'person' } ],
 		returns: { ts: 'boolean' },
 		callers: ['sim','author','actor'],
-		example: 'w.isAlive(\'aldous\')',
+		example: 'w.isAlive(\'lutobor\')',
 		run: (world,a) => a.who.isAlive
 	},
 	doing: {
@@ -316,7 +316,7 @@ Verbs.hash = {
 		returns: { ts: 'Doing' },
 		callers: ['sim','author','actor'],
 		refuses: [ 'who is dead' ],
-		example: 'w.doing(\'corwin\')',
+		example: 'w.doing(\'jarosz\')',
 		check: (world,a) => alive(a.who,'do anything'),
 		run: (world,a) => {
 			let p = a.who;
@@ -342,7 +342,7 @@ Verbs.hash = {
 		returns: { ts: 'Mood' },
 		callers: ['sim','author','actor'],
 		refuses: [ 'who is dead' ],
-		example: 'w.mood(\'corwin\').word === \'miserable\'',
+		example: 'w.mood(\'jarosz\').word === \'miserable\'',
 		check: (world,a) => alive(a.who,'feel anything'),
 		run: (world,a) => ({ mood: a.who.mind.mood, word: a.who.mind.moodWord, needs: Object.assign( {}, a.who.mind.needs ) })
 	},
@@ -352,25 +352,25 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'person' } ],
 		returns: { ts: 'string' },
 		callers: ['sim','author','actor'],
-		example: 'w.job(\'maren\') === \'farm hand\'',
+		example: 'w.job(\'jagna\') === \'farm hand\'',
 		run: (world,a) => a.who.text.job
 	},
-	coins: {
+	measure: {
 		kind: 'query',
-		summary: 'An amount said in the town\'s one coin, as people say it: "1 tallet", "10 tallets". Use it in any line that names a price.',
+		summary: 'An amount of salt said in the town\'s measure, as people say it: "1 brzana", "10 brzany". Use it in any line that names a price.',
 		args: [ { id: 'amount', type: 'amount' } ],
 		returns: { ts: 'string' },
 		callers: ['sim','author','actor'],
-		example: 'w.coins(10)',
-		run: (world,a) => Canon.coins(a.amount)
+		example: 'w.measure(10)',
+		run: (world,a) => Canon.salt(a.amount)
 	},
 	name: {
 		kind: 'query',
-		summary: 'A person\'s full name, as people say it: "Maren Waller".',
+		summary: 'A person\'s full name, as people say it: "Jagna Waller".',
 		args: [ { id: 'who', type: 'person' } ],
 		returns: { ts: 'string' },
 		callers: ['sim','author','actor'],
-		example: 'w.name(\'maren\')',
+		example: 'w.name(\'jagna\')',
 		run: (world,a) => String.capitalize(a.who.text.nameFull)
 	},
 	age: {
@@ -379,7 +379,7 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'person' } ],
 		returns: { ts: 'number' },
 		callers: ['sim','author','actor'],
-		example: 'w.age(\'maren\') >= 18',
+		example: 'w.age(\'jagna\') >= 18',
 		run: (world,a) => a.who.age
 	},
 	gender: {
@@ -388,7 +388,7 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'person' } ],
 		returns: { ts: 'Gender' },
 		callers: ['sim','author','actor'],
-		example: 'w.gender(\'maren\') === \'female\'',
+		example: 'w.gender(\'jagna\') === \'female\'',
 		run: (world,a) => a.who.text.gender
 	},
 	skill: {
@@ -398,7 +398,7 @@ Verbs.hash = {
 		returns: { ts: 'Skill' },
 		callers: ['sim','author','actor'],
 		refuses: [ 'who is a child, or has no trade' ],
-		example: 'w.skill(\'osric\') === \'excellent\'',
+		example: 'w.skill(\'dobromir\') === \'excellent\'',
 		check: (world,a) => a.who.isMinor || !a.who.jobType || a.who.jobType.isChild ? a.who.id+' has no trade' : null,
 		run: (world,a) => a.who.text.skillLevel
 	},
@@ -409,7 +409,7 @@ Verbs.hash = {
 		returns: { ts: 'boolean' },
 		callers: ['sim','author','actor'],
 		refuses: [ 'the thing doesn\'t open' ],
-		example: 'w.isOpen(\'marensRoomDoor\')',
+		example: 'w.isOpen(\'jagnasRoomDoor\')',
 		check: (world,a) => a.thing.isOpen === null ? a.thing.id+' doesn\'t open or close' : null,
 		run: (world,a) => a.thing.isOpen
 	},
@@ -428,7 +428,7 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'person' }, { id: 'other', type: 'person' } ],
 		returns: { ts: 'Relation | null' },
 		callers: ['sim','author','actor'],
-		example: 'w.relation(\'player\', \'maren\')',
+		example: 'w.relation(\'player\', \'jagna\')',
 		run: (world,a) => {
 			let p = a.who;
 			let o = a.other;
@@ -477,7 +477,7 @@ Verbs.hash = {
 		callers: ['sim','author','actor'],
 		actorAs: 'from',
 		refuses: [ 'either is dead', 'from and to are the same person', 'from doesn\'t carry the thing', 'to is out of from\'s reach (inReach)' ],
-		example: 'w.give(\'maren\', \'player\', \'foundersLamp\')',
+		example: 'w.give(\'jagna\', \'player\', \'foundersLamp\')',
 		check: (world,a) => alive(a.from,'give') || alive(a.to,'take anything') ||
 			(a.from === a.to ? a.from.id+' already has it' : null) ||
 			(a.thing.holder !== a.from ? a.from.id+' doesn\'t carry '+a.thing.id+(a.thing.holder ? ' ('+a.thing.holder.id+' does)' : '') : null) ||
@@ -491,20 +491,20 @@ Verbs.hash = {
 	},
 	pay: {
 		kind: 'action',
-		summary: 'Give someone coins.',
+		summary: 'Give someone salt (money).',
 		args: [ { id: 'from', type: 'person' }, { id: 'to', type: 'person' }, { id: 'amount', type: 'amount' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'from',
-		refuses: [ 'either is dead', 'from and to are the same person', 'from has fewer coins than the amount', 'to is out of from\'s reach (inReach)' ],
-		example: 'w.pay(\'player\', \'maren\', 10)',
+		refuses: [ 'either is dead', 'from and to are the same person', 'from carries less salt than the amount', 'to is out of from\'s reach (inReach)' ],
+		example: 'w.pay(\'player\', \'jagna\', 10)',
 		check: (world,a) => alive(a.from,'pay') || alive(a.to,'be paid') ||
 			(a.from === a.to ? 'paying oneself does nothing' : null) ||
-			(a.from.gold < a.amount ? a.from.id+' has '+a.from.gold+' coins, not '+a.amount : null) ||
+			(a.from.salt < a.amount ? a.from.id+' carries '+Canon.salt(a.from.salt)+', not '+Canon.salt(a.amount) : null) ||
 			reach(world,a.from,a.to),
 		run: (world,a,caller) => {
-			a.from.gold -= a.amount;
-			a.to.gold += a.amount;
-			if( a.from === world.player && !caller.quest ) Influence.gift(world,a.to.id,Canon.coins(a.amount));	// outside a quest's trade, a gift (influence.js)
+			a.from.salt -= a.amount;
+			a.to.salt += a.amount;
+			if( a.from === world.player && !caller.quest ) Influence.gift(world,a.to.id,Canon.salt(a.amount));	// outside a quest's trade, a gift (influence.js)
 		}
 	},
 	take: {
@@ -514,7 +514,7 @@ Verbs.hash = {
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
 		refuses: [ 'who is dead', 'someone carries the thing (to get it from them, they give it)', 'the thing is out of reach (inReach)' ],
-		example: 'w.take(\'player\', \'osricRing\')',
+		example: 'w.take(\'player\', \'dobromirRing\')',
 		check: (world,a) => alive(a.who,'take anything') ||
 			(a.thing.holder ? a.thing.holder.id+' carries '+a.thing.id+': only they can give it' : null) ||
 			reach(world,a.who,a.thing),
@@ -547,7 +547,7 @@ Verbs.hash = {
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
 		refuses: [ 'who is dead', 'who is the player, and the caller isn\'t (the player moves themselves)', 'to is who', 'to is dead' ],
-		example: 'w.goTo(\'maren\', \'innBedroom\')',
+		example: 'w.goTo(\'jagna\', \'innBedroom\')',
 		check: (world,a,caller) => alive(a.who,'walk') ||
 			(a.who === world.player && !(caller.role === 'actor' && caller.person === world.player.id) ? 'the player moves themselves' : null) ||
 			(a.to === a.who ? a.who.id+' is already with themselves' : null) ||
@@ -564,7 +564,7 @@ Verbs.hash = {
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
 		refuses: [ 'who is dead', 'who is already following their routine' ],
-		example: 'w.resume(\'maren\')',
+		example: 'w.resume(\'jagna\')',
 		check: (world,a) => alive(a.who) || (a.who.destination ? null : a.who.id+' is already following their routine'),
 		run: (world,a) => {
 			a.who.destination = null;
@@ -577,7 +577,7 @@ Verbs.hash = {
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
 		refuses: [ 'who is dead', 'the thing doesn\'t open', 'it is open already', 'the thing is out of reach (inReach)' ],
-		example: 'w.open(\'player\', \'marensRoomDoor\')',
+		example: 'w.open(\'player\', \'jagnasRoomDoor\')',
 		check: (world,a) => alive(a.who,'open anything') ||
 			(a.thing.isOpen === null ? a.thing.id+' doesn\'t open or close' : a.thing.isOpen ? a.thing.id+' is open already' : null) ||
 			reach(world,a.who,a.thing),
@@ -592,7 +592,7 @@ Verbs.hash = {
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
 		refuses: [ 'who is dead', 'the thing doesn\'t close', 'it is closed already', 'the thing is out of reach (inReach)' ],
-		example: 'w.close(\'player\', \'marensRoomDoor\')',
+		example: 'w.close(\'player\', \'jagnasRoomDoor\')',
 		check: (world,a) => alive(a.who,'close anything') ||
 			(a.thing.isOpen === null ? a.thing.id+' doesn\'t open or close' : !a.thing.isOpen ? a.thing.id+' is closed already' : null) ||
 			reach(world,a.who,a.thing),
@@ -609,7 +609,7 @@ Verbs.hash = {
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
 		refuses: [ 'either is dead', 'who and target are the same person', 'target is out of who\'s reach (inReach)' ],
-		example: 'w.persuade(\'player\', \'corwin\', 50)',
+		example: 'w.persuade(\'player\', \'jarosz\', 50)',
 		check: (world,a) => alive(a.who,'persuade anyone') || alive(a.target,'be persuaded') ||
 			(a.who === a.target ? 'persuading oneself does nothing' : null) ||
 			reach(world,a.who,a.target),
@@ -627,7 +627,7 @@ Verbs.hash = {
 		args: [ { id: 'thing', type: 'newThing' }, { id: 'holder', type: 'person' } ],
 		callers: ['sim','author'],
 		refuses: [ 'something already has the id', 'the holder is dead', 'a quest makes a thing its makes doesn\'t list' ],
-		example: 'w.make(\'cinnamon\', \'Dawson.child.Q\')',
+		example: 'w.make(\'smokedEel\', \'Dawson.child.Q\')',
 		check: (world,a,caller) => alive(a.holder,'carry it') ||
 			(caller.quest && !(Quest.Data[caller.quest].makes || []).includes(a.thing) ? 'quest '+caller.quest+' makes "'+a.thing+'" without listing it: add makes: [\''+a.thing+'\'] to the quest' : null),
 		run: (world,a) => {
@@ -658,7 +658,7 @@ Verbs.hash = {
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
 		refuses: [ 'who or to is dead', 'to is who' ],
-		example: 'w.say(\'maren\', \'Welcome to the Drowned Bell.\', \'player\')',
+		example: 'w.say(\'jagna\', \'Welcome to the Pod Stropnikiem.\', \'player\')',
 		check: (world,a) => alive(a.who,'speak') || (a.to && alive(a.to,'hear')) || (a.to === a.who ? 'talking to oneself: leave out to' : null),
 		run: (world,a) => {
 			world.community.events.emit( 'said', { who: a.who.id, to: a.to ? a.to.id : null, text: a.text } );
@@ -831,7 +831,7 @@ Verbs.declarations = function(role) {
 		'// change the world, and each is recorded.',
 		role === 'actor'
 			? '// You call them as tools, as yourself: you never name yourself. A refused call returns the reason,\n// and changes nothing.'
-			: '// Call them on the world handle w: w.give(\'maren\', \'player\', \'foundersLamp\'). A refused call throws\n// VerbRefused with the reason, and changes nothing.',
+			: '// Call them on the world handle w: w.give(\'jagna\', \'player\', \'foundersLamp\'). A refused call throws\n// VerbRefused with the reason, and changes nothing.',
 		''
 	);
 	idTypes().forEach( t => push( '/** '+t.doc+' */', 'type '+t.ts+' = string;' ) );
@@ -875,7 +875,7 @@ Verbs.topicHash = {
 	topics: role => 'Help topics: verbs, ids, refusals, or any verb\'s name ('+verbsFor(role).map( verb => verb.id ).join(', ')+').',
 	verbs: role => verbsFor(role).map( verb => signature(verb,role)+'\n    '+verb.summary ).join('\n'),
 	ids: () => Object.values(Verbs.typeHash).filter( t => /Id/.test(t.ts) && !t.ts.includes('|') ).map( t => t.ts+': '+t.doc ).join('\n'),
-	refusals: role => 'A verb the world can\'t allow is refused, with the reason, and changes nothing: "give: maren doesn\'t carry foundersLamp". '+
+	refusals: role => 'A verb the world can\'t allow is refused, with the reason, and changes nothing: "give: jagna doesn\'t carry foundersLamp". '+
 		(role === 'actor' ? 'The reason comes back to you as the call\'s result; act on it.' : 'From JS it throws VerbRefused (its reason in .reason).')+
 		' Every action and every refusal is recorded.'
 };

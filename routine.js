@@ -209,7 +209,7 @@ Routine.Data = {
 
 // Each job's routine; a job not listed keeps the town's ordinary day (trade).
 Routine.forJob = {
-	farmer: 'early', farmHand: 'early', shepherd: 'early', cowboy: 'early', hunter: 'early', fisher: 'early',
+	farmer: 'early', farmHand: 'early', shepherd: 'early', hunter: 'early', fisher: 'early',
 	botanist: 'early', beeKeeper: 'early', mason: 'early', carpenter: 'early',
 	mineForeman: 'early', miner: 'early', smelterForeman: 'early', smelter: 'early',
 	bartender: 'evening', bard: 'evening', server: 'evening', director: 'evening', actor: 'evening',

@@ -82,11 +82,7 @@ let AspectTypeHash = {
 				district: 'outlier',
 				tilesPerWorker: 6,
 				jobInitHash: {
-					shepherd: {
-						icon: { img: 'person.png', holding: 'shepherd.png' },
-						wealth: 'low', houseAtWorkplaceIfSingle: true
-					},
-					cowboy: {
+					shepherd: {	// no cowboy: Delkus has no cows or sheep (Ken, 5 Dec 2026); the town names what a shepherd keeps (canonData.js, trades)
 						icon: { img: 'person.png', holding: 'shepherd.png' },
 						wealth: 'low', houseAtWorkplaceIfSingle: true
 					}

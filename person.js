@@ -31,7 +31,7 @@ class Person {
 		this.mind		= new MindData(this);	// the m-list (mind.js)
 
 		this.inventory  = new ListManager([]);
-		this.gold		= culture.purseFor(jobType);	// coins carried (the verbs pay and gold)
+		this.salt		= culture.purseFor(jobType);	// salt carried, in whole measures: money (the verbs pay and salt)
 		this.destination = null;	// a place's circle while goTo() overrides the routine
 
 		this.wounded	= false;
@@ -340,7 +340,7 @@ Person.Text = class {
 		return this.person.surname;
 	}
 	get nameLast() {
-		return this.person.surname;
+		return this.person.surname ? this.person.culture.surnameFor(this.person.surname,this.person.gender) : this.person.surname;
 	}
 	get nameFull() {
 		return this.titleDead + this.nameFirst+(this.nameLast ? ' '+this.nameLast : '');
@@ -350,7 +350,7 @@ Person.Text = class {
 		if( !this.person.isWife || !this.person.father ) {
 			return null;
 		}
-		return this.person.father.surname;
+		return this.person.culture.surnameFor(this.person.father.surname,'F');
 	}
 	get titleDead() {
 		return this.person.isDead ? 'the late ' : '';

@@ -15,7 +15,7 @@ To get something from someone, you often have to go through someone else: help t
 `persuade` (verbs.js) now succeeds (100 − difficulty + standing) times in 100 when the player persuades. Insight shows the Author the standing, part by part.
 
 **Aims** (`Influence.aims(world)`): what the player is after, remembered:
-- each running quest's current marker, when it's a person ("Find Aldous");
+- each running quest's current marker, when it's a person ("Find Lutobor");
 - anyone the player tried and failed to talk round (a failed `persuade` records it).
 
 **Levers** (`Influence.levers(world, person)`): what would move someone, read from their mind: whom they trust; what they want (goals); what they value (each value has a sentence: devout people trust those they see at the temple; the frugal respect a fair price); who owes them money; whom they can't stand. The kinds are taken in turn, so hints vary.
@@ -29,10 +29,10 @@ To get something from someone, you often have to go through someone else: help t
 ## Not built yet: the open questions
 
 1. **How the player earns liking.** *Built, 5 Dec 2026 (Ken, d2), a first form* (`Influence.earn`, `Influence.earnFor`):
-   - finishing a quest for someone: +25 to each alias in the quest's `grateful` list (*The Keeper's Secret*: Maren and Aldous; *A Ring in the Wrong Pocket*: Corwin; *Cinnamon for the pantry*: the giver);
+   - finishing a quest for someone: +25 to each alias in the quest's `grateful` list (*The Keeper's Secret*: Jagna and Lutobor; *A Ring in the Wrong Pocket*: Jarosz; *Smoked eel for the pantry*: the giver);
    - a gift, a thing or coins given outside any quest (a quest's trade, as paying for a room, isn't one): +10, once a day each;
    - a talk: +2 once a day each, up to +10 in all.
-   - Each gives its reason ("helped me (The Keeper's Secret)", "gave me 5 tallets", "we talk now and then"), which standing shows and Insight reads. Still to come: helping with a goal, keeping or breaking a promise, and the live conversations (phase 10), within bounds.
+   - Each gives its reason ("helped me (The Keeper's Secret)", "gave me 5 brzany", "we talk now and then"), which standing shows and Insight reads. Still to come: helping with a goal, keeping or breaking a promise, and the live conversations (phase 10), within bounds.
 2. **Helping with a goal, as an event.** A lever says "help with that"; nothing yet notices when the player has. Goals may need conditions the sim can check (like quest stages), or the Author judges it.
 3. **Chains.** To reach a noble you win her steward; to win the steward you settle his debt with the smith. The levers already chain (each hint can point at someone you must win first); a quest could be generated from a chain.
 4. **Dark levers.** Secrets as leverage (blackmail), grudges (turn an enemy's enemy), bribes. Standing could go negative and the target's mind remembers coercion.

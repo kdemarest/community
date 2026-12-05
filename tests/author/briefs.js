@@ -3,15 +3,15 @@
 // then checks what comes back by machine: it loads, its types hold, it validates, and the automatic
 // player finishes it (tools/quests.js). Opus then judges the quests that pass, side by side.
 //
-// The briefs use seed 42's people as the sim made them. Corwin, Maren, Osric and Dunstan are
+// The briefs use seed 42's people as the sim made them. Jarosz, Jagna, Dobromir and Sambor are
 // siblings there, which the quests in questData.js don't know.
 //
 // id: the quest id the model must use. text: the brief, as a person would give it.
 module.exports = [
     {
         id: "brothersDebt",
-        text: "Dunstan says his brother Corwin has owed him 40 coins for four years, and asks the player to get it back. " +
-            "Corwin has only 10 coins. Let the player settle it more than one way: talk Corwin round, pay it themselves, " +
+        text: "Sambor says his brother Jarosz has owed him 40 measures of salt for four years, and asks the player to get it back. " +
+            "Jarosz has only 10. Let the player settle it more than one way: talk Jarosz round, pay it themselves, " +
             "or another way that fits the people involved."
     },
     {

@@ -60,9 +60,9 @@ function townSheet() {
             .filter(([, r]) => r && !["self", "household", "coworker"].includes(r))
             .map(([o, r]) => `${r} ${o.id}${o.isAlive ? "" : " (dead)"}`);
         const work = p.venue ? `, works at ${p.venue.id}` : "";
-        lines.push(`- ${p.id}: ${v.name(p.id)}, ${v.age(p.id)}, ${v.gender(p.id)}, ${v.job(p.id)}${work}; ${v.gold(p.id)} gold; home ${p.household ? p.household.id : "none"}${fam.length ? "; " + fam.join(", ") : ""}`);
+        lines.push(`- ${p.id}: ${v.name(p.id)}, ${v.age(p.id)}, ${v.gender(p.id)}, ${v.job(p.id)}${work}; ${v.measure(v.salt(p.id))} of salt; home ${p.household ? p.household.id : "none"}${fam.length ? "; " + fam.join(", ") : ""}`);
     }
-    lines.push(`- player: the player, a traveler; ${v.gold("player")} gold; stands at ${v.whereIs("player") || "the edge of town (outdoors)"}`, "");
+    lines.push(`- player: the player, a traveler; ${v.measure(v.salt("player"))} of salt; stands at ${v.whereIs("player") || "the edge of town (outdoors)"}`, "");
     lines.push("Places (id: what it is):");
     w.venueList.list.forEach(x => lines.push(`- ${x.id}: ${x.text.text}`));
     w.householdList.list.forEach(x => lines.push(`- ${x.id}: the home of ${people.filter(p => p.household === x).map(p => p.id).join(", ") || "no one living"}`));
@@ -75,12 +75,12 @@ function townSheet() {
     return lines.join("\n");
 }
 
-// The example: the cinnamon fetch, as questData.js has it.
+// The example: the smoked-eel fetch (once cinnamon), as questData.js has it.
 function exampleQuest() {
     const text = fs.readFileSync(path.join(ROOT, "questData.js"), "utf8");
     const start = text.indexOf("let foodJobList");
     const end = text.indexOf("// Small talk anyone makes");
-    if (start < 0 || end < 0) throw new Error("author: the example quest (fetchCinnamon) isn't where it was in questData.js");
+    if (start < 0 || end < 0) throw new Error("author: the example quest (fetchEel) isn't where it was in questData.js");
     return text.slice(start, end).trim();
 }
 

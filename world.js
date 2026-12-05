@@ -114,27 +114,27 @@ function placeQuestTestCast(world) {
 		return item;
 	}
 
-	assignPerson( 'corwin',  'purple', person=>person.isMale && person.age>=18 );
-	let osric    = assignPerson( 'osric',    null,	person=>person.isMale && person.age>=18 );
-	let dunstan = assignPerson( 'dunstan', null,	person=>person.isMale && person.age>=18 );
-	assignPerson( 'aldous',    null,	person=>person.isMale && person.age>=18 );
-	let maren  = assignPerson( 'maren',  'cyan',	person=>person.isFemale && person.age>=18 );
+	assignPerson( 'jarosz',  'purple', person=>person.isMale && person.age>=18 );
+	let dobromir    = assignPerson( 'dobromir',    null,	person=>person.isMale && person.age>=18 );
+	let sambor = assignPerson( 'sambor', null,	person=>person.isMale && person.age>=18 );
+	assignPerson( 'lutobor',    null,	person=>person.isMale && person.age>=18 );
+	let jagna  = assignPerson( 'jagna',  'cyan',	person=>person.isFemale && person.age>=18 );
 
-	let marensRoom = makeSite( 'marensRoom', maren.venue );
-	makeSite( 'innBedroom', maren.venue );
-	// Maren got to the lamp first (The Keeper's Secret): it starts in her hands. Made where it lay,
-	// at Dunstan's, so the random numbers, and the town, stay as they were.
-	let lamp = makeItem( 'foundersLamp', dunstan.venue );
-	maren.inventory.add( lamp );
-	lamp.holder = maren;
-	makeItem( 'marensRoomDoor', marensRoom ).isOpen = true;
-	makeItem( 'marensWardrobe', marensRoom ).isOpen = false;
-	makeSite( 'hiddenRoom', marensRoom );
+	let jagnasRoom = makeSite( 'jagnasRoom', jagna.venue );
+	makeSite( 'innBedroom', jagna.venue );
+	// Jagna got to the lamp first (The Keeper's Secret): it starts in her hands. Made where it lay,
+	// at Sambor's, so the random numbers, and the town, stay as they were.
+	let lamp = makeItem( 'foundersLamp', sambor.venue );
+	jagna.inventory.add( lamp );
+	lamp.holder = jagna;
+	makeItem( 'jagnasRoomDoor', jagnasRoom ).isOpen = true;
+	makeItem( 'jagnasWardrobe', jagnasRoom ).isOpen = false;
+	makeSite( 'hiddenRoom', jagnasRoom );
 
-	makeSite( 'corwinStall', osric.venue );
-	makeSite( 'osricStall', osric.venue );
-	let mStall = makeSite( 'mStall', osric.venue );
-	makeItem( 'osricRing', mStall );
+	makeSite( 'jaroszStall', dobromir.venue );
+	makeSite( 'dobromirStall', dobromir.venue );
+	let mStall = makeSite( 'mStall', dobromir.venue );
+	makeItem( 'dobromirRing', mStall );
 }
 
 // One running simulation: the clock, the world, its community, the player, and the quests.
@@ -154,12 +154,16 @@ class Sim {
 		let world = new World();
 		this.world = world;
 
-		let community = new Community( new CultureBase(Name.humanFirst,Name.humanLast), this.events );
+		// The town's people are named by its culture (canonData.js, names; Ken, 5 Dec 2026).
+		let names = Canon.Data.names;
+		let community = new Community( new CultureBase({ male: names.men, female: names.women }, names.families.map( f => f[0] ), names.families), this.events );
 		community.clock = this.clock;
 		community.world = world;
 		world.community = community;
 
 		community.communityBuilder.build(population);
+		let residents = community.personList.list.filter( p => p.isAlive ).length;
+		if( residents > Canon.maxResidents ) throw new Error('Sim: '+residents+' people live in town, more than a town may hold ('+Canon.maxResidents+', Generation.md rule 11); ask for a smaller population than '+population);
 
 		placeQuestTestCast(world);
 
@@ -197,7 +201,7 @@ class Sim {
 		let lodging = new Household();
 		lodging.add(player);
 		lodging.isLodging = true;
-		player.gold = 50;	// a traveler's purse, until session zero says otherwise
+		player.salt = 50;	// a traveler's purse, until session zero says otherwise
 		community.personList.add( player );
 		return player;
 	}

@@ -55,7 +55,7 @@ function print(person) {
         let lines;
         if (p.key === "identity") lines = [`${val.name}, ${val.age}, ${val.gender}${val.alive ? "" : ", dead"}`];
         else if (p.key === "body") lines = [`${val.build}; ${[...val.marks, ...val.ailments].join("; ") || "nothing to remark"}`];
-        else if (p.key === "role") lines = val ? [`${val.job}${val.skill ? ", " + val.skill : ""}${person.venue ? ", at the " + person.venue.text.name + " (" + val.workplace + ")" : ""}; ${context.Canon.coins(val.gold)}${val.coworkers.length ? "; works with " + val.coworkers.map(name).join(", ") : ""}`] : ["none"];
+        else if (p.key === "role") lines = val ? [`${val.job}${val.skill ? ", " + val.skill : ""}${person.venue ? ", at the " + person.venue.text.name + " (" + val.workplace + ")" : ""}; ${context.Canon.salt(val.salt)}${val.coworkers.length ? "; works with " + val.coworkers.map(name).join(", ") : ""}`] : ["none"];
         else if (p.key === "backstory") {
             lines = [`family (sim): ${val.lineage.map(r => `${r.relation} ${name(r.id)}${r.alive ? "" : " (dead)"}`).join(", ") || "none"}`];
             val.events.forEach(e => lines.push(`age ${String(e.age).padStart(2)}: ${e.text}  (${e.by})`));
@@ -71,7 +71,7 @@ function print(person) {
         else if (p.key === "perception") lines = [`notices ${val.notices.join(", ") || "nothing in particular"}; misses ${val.misses.join(", ") || "little"}`];
         else if (p.key === "habits") lines = val ? [`routine ${val.routine}; now ${val.doing.activity}${val.doing.at ? " at " + val.doing.at : ""}${val.doing.until === null ? "" : " until " + val.doing.until + ":00"}`] : ["none"];
         else if (p.key === "limits") lines = [...(val.length ? val : ["none"]), ...person.mind.exceptions.map(x => `exception (${x.id}): ${x.how}${x.by ? ", " + name(x.by) : ""}`)];
-        else if (p.key === "possessions") lines = [`${context.Canon.coins(val.gold)}; carries ${val.carries.join(", ") || "nothing"}; at home ${val.atHome.join(", ") || "nothing much"}`];
+        else if (p.key === "possessions") lines = [`${context.Canon.salt(val.salt)}; carries ${val.carries.join(", ") || "nothing"}; at home ${val.atHome.join(", ") || "nothing much"}`];
         else if (p.key === "home") lines = val ? [`${val.id}, with ${val.with.map(w => `${w.relation} ${name(w.id)}`).join(", ") || "no one"}`] : ["none"];
         else if (isEmpty(val)) lines = [p.phase ? `empty: phase ${p.phase} fills it` : "none"];
         else lines = Array.isArray(val) ? val.map(String) : [JSON.stringify(val)];

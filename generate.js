@@ -90,7 +90,7 @@ let nameOf = (world,id) => world.verbs.name(id).replace( /^the late /i, '' );
 let fill = (text,ctx,withId) => text
 	.replace( /\{with\}/g, withId ? nameOf(ctx.world,withId) : '' )
 	.replace( /\{job\}/g, ctx.person.text.job )
-	.replace( /\{coins:(\d+)\}/g, (m,n) => Canon.coins(Number(n)) )
+	.replace( /\{salt:(\d+)\}/g, (m,n) => Canon.salt(Number(n)) )
 	.replace( /\{fear\}/g, ctx.fear || 'the dark' );
 
 // ---- Who an event can involve ------------------------------------------------------------------------
