@@ -457,6 +457,8 @@ Generate.town = function(world,seed) {
 	if( errors.length ) throw new Error( 'The rolled minds have errors:\n  '+errors.join('\n  ') );
 };
 
+Generate.generatorFor = generatorFor;	// a seeded generator of its own, for other rolls that mustn't move the sim's (knowledge.js)
+
 return {
 	Generate: Generate
 }

@@ -18,7 +18,8 @@ Module.add( 'verbs', ()=>{
 // Callers (NPC Minds.md, the writer tags): 'sim' (the sim's own code and tests), 'author' (quests
 // and the author model, offline) and 'actor' (an NPC's mind, in the moment). An actor acts only as
 // its own person: the argument a verb names in actorAs is filled with the actor, and can't be anyone
-// else. Until knowledge (Plan.md, phase 8), an actor's queries see the whole world.
+// else. Knowledge (knowledge.js, phase 8) holds who knows what; until the context builder (phase 9)
+// gives the actor recall in their place, an actor's queries here see the whole world.
 //
 // Not checked yet: whether people are together (give, pay, take). The player doesn't move in the
 // 2D town, so a rule about distance would refuse every trade with them; vox's positions will allow it.

@@ -185,7 +185,7 @@ Perception.perceive = function(person,scene) {
 		if( !p.hidden && clarity < 0.2 ) { unnoticed++; return; }
 		let name = p.what === 'person' && knows(person,lens,p.id) ? person.community.world.verbs.name(p.id) : null;
 		let text = clarity < 0.5 ? (p.vague || 'something') : name ? name+' ('+p.text+')' : p.text;	// vague is optional: most percepts are never glimpsed
-		seen.push({ text, details: clarity < 0.5 ? looked.filter( c => c.weight >= 2 ).map( c => c.text ) : looked.map( c => c.text ), metres: p.metres, direction: p.direction, sense: p.sense });
+		seen.push({ id: p.id || null, text, details: clarity < 0.5 ? looked.filter( c => c.weight >= 2 ).map( c => c.text ) : looked.map( c => c.text ), metres: p.metres, direction: p.direction, sense: p.sense });
 		looked.forEach( c => counts[c.tag] = (counts[c.tag] || 0) + 1 );
 		if( felt.length ) Object.entries(p.gist || {}).forEach( ([g,n]) => gist[g] = (gist[g] || 0) + n );
 	});
@@ -274,10 +274,11 @@ Perception.sceneOf = function(world,personId) {
 	let far = Perception.reachFor( Perception.senses(me), { sense: 'sight', metres: Infinity }, light );
 	let mine = around(world,at);
 	// In sight: within sight's reach, and in the same room, the same venue or home, or both outdoors.
-	let near = (other,c) => {
+	// place: a building, which no verb places (whereIs knows people and things), so only where it stands counts.
+	let near = (other,c,place = false) => {
 		let metres = Math.hypot(c.x-at.x, c.y-at.y) / unit * Perception.metresPerUnit;
 		let theirs = around(world,c);
-		let together = (here && v.whereIs(other) === here) || mine === theirs;
+		let together = (here && !place && v.whereIs(other) === here) || mine === theirs;
 		return { metres, direction: metres < 0.5 ? 'right here' : Perception.compass(c.x-at.x, c.y-at.y), inSight: together && metres <= far };
 	};
 	world.community.personList.list.concat( world.player && world.player !== me ? [world.player] : [] ).forEach( p => {
@@ -296,7 +297,7 @@ Perception.sceneOf = function(world,personId) {
 	// Buildings no one lives in, seen from outdoors or the same venue: why they stand empty is the
 	// town's knowledge (phase 8), not something seen.
 	world.community.derelictList.list.forEach( d => {
-		let n = near(d.id,d.circle);
+		let n = near(d.id,d.circle,true);
 		if( n.inSight ) percepts.push( { id: d.id, what: 'place', text: d.text.title, sense: 'sight', metres: n.metres, direction: n.direction, certainty: 1, cues: [], gist: d.structure.state === 'empty' ? {} : { misery: 1 } } );
 	});
 	let hour = v.time().hour;
@@ -306,13 +307,14 @@ Perception.sceneOf = function(world,personId) {
 };
 
 // A place in words: a venue by its name and what it is in this town (canonData.js), a home by its
-// household's title, a quest's room (a site) by its id.
+// household's title, a quest's room (a site) by its words.
 Perception.placeWords = function(world,id) {
 	let venue = world.venueList.find( x => x.id === id );
 	if( venue ) return venue.text.name+', '+Canon.place(venue.type.id);
 	let home = world.householdList.find( x => x.id === id );
 	if( home ) return home.text.title+' home'+(home.structure.state === 'kept' ? '' : ', '+Household.buildingStates[home.structure.state].words);
-	if( world.siteList.find( x => x.id === id ) ) return 'the room '+id;
+	let site = world.siteList.find( x => x.id === id );
+	if( site ) return site.words;
 	throw new Error( 'Perception.placeWords: no venue, home or site "'+id+'"' );
 };
 

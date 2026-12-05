@@ -64,9 +64,11 @@ class World {
 }
 
 class Site {
-	constructor(id,circle) {
+	constructor(id,circle,words) {
+		console.assert( typeof words === 'string' && words, 'Site '+id+': needs words, what the place is (the context builder says them, never the id)' );
 		this.id = id;
 		this.circle = circle;
+		this.words = words;
 	}
 }
 
@@ -102,8 +104,8 @@ function placeQuestTestCast(world) {
 		return new Circle( id, pos.x, pos.y, d.radius*0.3 )
 	}
 
-	function makeSite(id,venue) {
-		let site = new Site( id, within(id,venue) );
+	function makeSite(id,venue,words) {
+		let site = new Site( id, within(id,venue), words );
 		world.siteList.push( site );
 		return site;
 	}
@@ -120,8 +122,8 @@ function placeQuestTestCast(world) {
 	assignPerson( 'lutobor',    null,	person=>person.isMale && person.age>=18 );
 	let jagna  = assignPerson( 'jagna',  'cyan',	person=>person.isFemale && person.age>=18 );
 
-	let jagnasRoom = makeSite( 'jagnasRoom', jagna.venue );
-	makeSite( 'innBedroom', jagna.venue );
+	let jagnasRoom = makeSite( 'jagnasRoom', jagna.venue, 'Jagna\'s own room, at the back of the Pod Stropnikiem' );
+	makeSite( 'innBedroom', jagna.venue, 'the room under the roof-tree, the Pod Stropnikiem\'s room to let' );
 	// Jagna got to the lamp first (The Keeper's Secret): it starts in her hands. Made where it lay,
 	// at Sambor's, so the random numbers, and the town, stay as they were.
 	let lamp = makeItem( 'foundersLamp', sambor.venue );
@@ -129,11 +131,11 @@ function placeQuestTestCast(world) {
 	lamp.holder = jagna;
 	makeItem( 'jagnasRoomDoor', jagnasRoom ).isOpen = true;
 	makeItem( 'jagnasWardrobe', jagnasRoom ).isOpen = false;
-	makeSite( 'hiddenRoom', jagnasRoom );
+	makeSite( 'hiddenRoom', jagnasRoom, 'a hidden room behind the wardrobe in Jagna\'s room' );
 
-	makeSite( 'jaroszStall', dobromir.venue );
-	makeSite( 'dobromirStall', dobromir.venue );
-	let mStall = makeSite( 'mStall', dobromir.venue );
+	makeSite( 'jaroszStall', dobromir.venue, 'Jarosz\'s stall, in Dobromir\'s caravan' );
+	makeSite( 'dobromirStall', dobromir.venue, 'Dobromir\'s own stall, in his caravan' );
+	let mStall = makeSite( 'mStall', dobromir.venue, 'the back of Dobromir\'s stall, where he keeps his stock' );
 	makeItem( 'dobromirRing', mStall );
 }
 
@@ -176,6 +178,7 @@ class Sim {
 
 		world.influence = Influence.fresh();	// what the player is after, and what they've been told (influence.js)
 		Generate.town(world,seed);	// everyone's mind, rolled from the tables (generate.js), not from the sim's random numbers
+		Knowledge.seed(world,seed);	// who knows what (knowledge.js): the canon, lives, ailments, secrets
 
 		Quest.setup(world,testCast);	// checks every quest, and readies a run for each (quest.js)
 	}
@@ -223,6 +226,7 @@ class Sim {
 		this.clock.tick(dt);
 		this.world.community.tick(dt);
 		Quest.update(this.world);
+		Knowledge.update(this.world,this.seed);	// a new day spreads what people know
 	}
 }
 // The smallest town the quest test cast fits in: below it, some of their jobs may never come up (measured,

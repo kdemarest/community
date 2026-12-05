@@ -164,6 +164,19 @@ Planned as:
 
 ## 8. Knowledge
 
+*Done, 5 Dec 2026* (`knowledge.js`, `node tools/know.js`):
+- **Facts with scopes:** world, town, circle (a household, kin, workmates or friends), holders, self. Each records who holds it beyond its scope, how (`from`: "was there", "treated them", "their own", or who told them, and on what day) and how sure. Plain data on `world.knowledge`, so saves keep it (seed 42's save grows from 281 to 440 KB).
+- **What the built town knows** (`Knowledge.seed`): the canon's offices, landmarks and troubles (town); its rumors, heard by a third of the town, half sure; each person's births, marriages and deaths (town); their rolled life events (their household, and whoever was in it); their ailments (their household, and the healers they'd have gone to); their secrets (themself, and the other in it when that one was there, as in an affair); why each empty house stands empty (town).
+- **The healer:** `Knowledge.toldHealer` says who would have come and why not: distrust, can't pay (a beggar, unless the healer is kind or generous), too proud, or an ailment few bother a healer with. Seed 42's medic, Sulisława, knows 34 of the town's 41 ailments; the other 7 are bad teeth, poor sleep and a bad knee no one brought her.
+- **recall(person, about)** answers only from what they know (every resident knows every other's name, trade and home, in a town under 99), says plainly when they know nothing, and logs a topic the whole world knows nothing of as a gap for Ken. **establish** (author or actor; an actor's fact is held by the one it plays) and **correct** (a fact that supersedes another; recall shows the newest a person holds).
+- **Gossip, once a game day:** a fact passes from its holders to those they share a circle with, by its juice, the teller's tongue (a gossip twice as readily, the discreet a third), how they feel about the listener, and how fresh it is to them (half as readily for each week since they heard it). Secrets go slowly, never from someone who keeps promises or is discreet. Told rumors fade and are forgotten. So what the town knew when built stays roughly put, and new news travels: a juicy happening seen by one gossip reached 24 of 36 in ten days. It rolls on a generator of its own, so the sim's days are unchanged.
+- **Urgency** (Ken, 5 Dec 2026: "the mill burned down" is everywhere in minutes): each fact travels as `news` (a round a day; old news goes stale in a week), `stir` (a round an hour; seed 42: half the town in 6 hours, all of it in 18) or `alarm` (a round every 5 game minutes: half the town in 15 minutes, all of it in 30). A new kind, `event`, is for happenings.
+- **Queries as a person** (`Knowledge.query`): a JS function of a read-only view (`k.me`, `k.people()`, `k.facts({kind, about})`, `k.recall(about)`); every answer is a copy, and a query past its time (200 ms by default) fails loudly.
+- `node tools/know.js <person|job> [--about x] [--query '<js>'] [--days N]`; `--check` (15 checks).
+- **Still to do:** a running town makes few new facts yet (quests, Insight and the actor will); the verbs an actor calls still see the whole world (`verbs.js`), until the context builder (phase 9) gives it recall instead; the player's knowledge of others; the Vesari and other cultures' beliefs about each other (Core Canon, "Towns", 2) aren't facts yet.
+
+Planned as:
+
 1. Scopes: world, town, circle, holders, self. Each fact records who holds it and where they got it.
 2. `recall()` (answers only with what this person could know) and `establish()` (the author adds a fact).
 3. Gossip spreads over time through families, households and workmates, and fades.
@@ -172,6 +185,17 @@ Planned as:
 *Ken sees:* "I am the healer, 25 years here: every illness of everyone who would have seen me," run as a query, with what she does and doesn't know.
 
 ## 9. The context builder
+
+*Done, 5 Dec 2026* (`context.js`, `node tools/context.js <person> [--say ...] [--talk] [--sizes] [--count]`; `--check` builds all 36 people's):
+- **The 22 parts, real,** from the sim, the canon, the mind, knowledge and perception, in the order they're sent: cached for everyone (c1 to c6, and c22), cached for the person (c7 to c11), fresh (c12 to c21). Nothing that names the person comes before their own parts, so c1 is written for anyone (the sample's "You are Jarosz" would have broken the town's cache). The check proves it for everyone.
+- **c9 is phase 8's knowledge:** what they heard and from whom, their household's and trade's knowledge, secrets they're in on. **c3 holds only what their own people tell:** no other culture but how theirs regards it (Core Canon, "Towns", 2).
+- **Counted, not guessed** (`--count`, Sonnet 5.5, seed 42, Jarosz at 11:00): **33,000 tokens**, of which 30,600 are the same for the whole town, 1,900 are Jarosz's and 600 are fresh. Polish names and the verbs' JSON make it 2.6 characters a token, not English's 4.
+  - The biggest parts: c4 culture 11,600, c5 settlement 9,700, c2 verbs 4,500, c3 world 4,200. The person's own parts are small.
+  - **Cost on Sonnet 5.5:** the town's first call $0.084 (writing the cache); a new person's first turn $0.011; each later turn $0.006; a 10-turn talk about $0.06. **On Haiku 5.5** about a tenth of that. Through Ken's subscription it is usage, not money.
+- **Fixed along the way:** quest rooms (sites) have words now, not ids ("Jarosz's stall, in Dobromir's caravan"); a building seen from inside a venue threw (perception); an affair rolled as a life event leaked to the household though it was a secret; "(at 48)" on someone else's event read as the listener's age.
+- **Not filled yet:** c10 and c11 are the actor's (phase 10); quests have no per-role "must get across" or "must not reveal" yet (only `summary`); the Vesari households aren't Vesari in the sim (everyone is Ostrel); things have only ids ("a dobromir ring").
+
+Planned as:
 
 1. c1–c22 for one person at one moment, ordered from stable to changing (so the early parts are cached), with token counts and an estimated cost in US dollars per call.
 2. Printed in Node, so Ken reads exactly what the mind sees.

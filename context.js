@@ -1,0 +1,255 @@
+Module.add( 'context', ()=>{
+
+// The context builder (Plan.md, phase 9; NPC Minds.md, 3; "Sample mind and context.md", part 2):
+// everything a model playing one person is sent for one turn, built fresh from the sim, from that
+// person's point of view. Context.build(world, personId, opts) returns its parts, c1 to c22, in the
+// order they are sent: what is the same for everyone first (cached for the whole town), then what is
+// the same for every turn with this person (cached for them), then what is fresh each turn. Prompt
+// caching reuses the longest unchanged beginning, so nothing that names the person may come before
+// their own parts: c1 is written for anyone, and c22, the same for everyone, is sent with c1 to c6.
+//
+// A part: { id, title, writer (sim, vox, author, actor), cache ('everyone', 'person', 'fresh'), text }.
+// A part with nothing in it says so in words the person would think ("You have never met them."),
+// because to the model an empty part means the same as a missing one: those words are the truth of
+// the sim, not stand-ins. A part the sim can't fill yet (phase 10's memories) says which.
+
+let Context = {};
+
+Context.caches = ['everyone','person','fresh'];
+Context.newsDays = 7;		// c6 carries the town's happenings of the last week
+Context.talkLines = 30;		// c20 carries at most the last 30 lines of today's talk
+
+// c1: the rules of play, for anyone (so it caches for the whole town).
+Context.rules = `You play one person who lives in a town, talking with the player, a traveller. Who you are follows under Self; speak as that person would, in their voice, about what they know, wanting what they want. Keep replies short, the way people talk: one to four sentences.
+
+You never change a fact by saying it. Anything you do to the world (give, pay, go somewhere, set a quest stage) is a tool call. The world checks it and either carries it out or refuses with the reason. Read a refusal and carry on in character.
+
+Say only what your person knows. Before stating a fact you weren't given, call recall(). If they don't know, they don't know; they may guess, saying it is a guess. Nobody in town knows everything: what you were given about the world is what your people tell each other, and other peoples are mostly strangers to you.
+
+You may write notes to the builders with note(), which is never refused. Use it when you wanted to do something the game couldn't let you, or when the world had no answer.
+
+Answer with: what you say, any tool calls, three short replies the player might pick next, and, if anything changed in you, a thought or a change of opinion with its reason.`;
+
+// c22: how to ask for more (cached with c1 to c6). recall() is the actor's tool from phase 10's bridge
+// on; until then, Knowledge.recall (knowledge.js) is what it will call.
+Context.asking = `recall(about) returns what you know of a person, place, thing or topic: what you saw, what you were told and by whom, and how sure you are. Use it before stating anything you weren't given. When it says you know nothing, you know nothing: say so, or guess and say it's a guess.
+
+note(text, kind) leaves a note for the builders: kind is idea, missing (the world had no answer) or refused (you wanted to do something the game couldn't let you).`;
+
+// A value as indented lines: strings and numbers as they are, lists as dashes, objects as key: value.
+// Empty lists, nulls and empty strings are left out (a part says in words when all of it is empty).
+Context.lines = function(value,indent = '') {
+	let empty = v => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length) || (v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).some( k => !empty(v[k]) ));
+	if( empty(value) ) return '';
+	if( typeof value !== 'object' ) return indent+value;
+	if( Array.isArray(value) ) return value.filter( v => !empty(v) ).map( v => typeof v === 'object' ? indent+'-\n'+Context.lines(v,indent+'  ') : indent+'- '+v ).join('\n');
+	return Object.entries(value).filter( ([,v]) => !empty(v) ).map( ([k,v]) => typeof v === 'object' ? indent+k+':\n'+Context.lines(v,indent+'  ') : indent+k+': '+v ).join('\n');
+};
+
+// What a fact looks like in a context: its text, how they came to know it, how sure they are.
+Context.factLine = function(world,x) {
+	let v = world.verbs;
+	let from = world.find(x.h.from) ? 'told by '+v.name(x.h.from) : x.h.from.replace(/^their /,'your ');	// 'their household' (knowledge.js) is the person's own: 'your household'
+	return x.f.text+' ('+from+(x.h.sure < 1 ? ', '+Math.round(x.h.sure*100)+'% sure' : '')+')';
+};
+
+// ---- The parts -------------------------------------------------------------------------------------
+
+let part = (id,title,writer,cache,text) => {
+	console.assert( Context.caches.includes(cache), 'Context: '+id+' has no cache "'+cache+'"' );
+	console.assert( typeof text === 'string' && text.trim(), 'Context: '+id+' ('+title+') came out empty; a part says in words when it has nothing' );
+	return { id, title, writer, cache, text };
+};
+
+// The world as this town's people tell it (c3): no other people's culture, only how theirs regards them.
+function worldText() {
+	let W = Canon.World;
+	return Context.lines({
+		'the world': W.summary,
+		'the ceiling': W.ceiling,
+		history: W.history,
+		'lost peoples': W.lost,
+		powers: W.powers,
+		places: W.places.map( p => p.name+' ('+p.layer+'): '+p.summary )
+	});
+}
+// The town's culture (c4), without its stock of names (the town's people are already named).
+function cultureText() {
+	let c = Object.assign( {}, Canon.townCulture() );
+	delete c.names;
+	delete c.id;
+	return Context.lines(c);
+}
+// The settlement (c5): the canon's words, and the sim's counts, workplaces and empty houses.
+function settlementText(world) {
+	let s = Object.assign( {}, Canon.Data.settlement );
+	let people = world.community.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
+	let fortune = Canon.fortune();
+	let sim = {
+		'living here now': people.length+' people in '+world.householdList.list.length+' homes',
+		fortune: fortune.id+': '+fortune.text,
+		workplaces: world.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).map( x => x.text.name+' ('+Canon.place(x.type.id)+')' ),
+		'empty and fallen houses': world.community.derelictList.list.map( d => d.text.title+': '+d.why )
+	};
+	delete s.fortune;
+	delete s.residents;
+	return Context.lines( Object.assign( s, { newcomers: Canon.Data.newcomers }, sim ) );
+}
+
+// c6: what everyone in town has heard lately (town-wide happenings of the last week).
+function newsText(world) {
+	let today = world.verbs.time().day;
+	let news = Object.values(world.knowledge.facts).filter( f => f.scope === 'town' && f.kind === 'event' && today - f.day < Context.newsDays );
+	return news.length ? news.map( f => '- '+f.text+(f.day === today ? ' (today)' : ' ('+(today-f.day)+' days ago)') ).join('\n') : 'Nothing out of the ordinary has happened in town this week.';
+}
+
+// c7: who they are, from the mind (Mind.sheet), in words.
+function selfText(person) {
+	let sheet = Mind.sheet( person, ['identity','body','backstory','role','traits','values','opinions','secrets','goals','quirks','speech','perception','limits','possessions'] );
+	sheet.identity = Object.assign( {}, sheet.identity, { id: undefined, alive: undefined } );
+	sheet.backstory = Object.assign( {}, sheet.backstory, { lineage: undefined } );	// family is c8's
+	if( sheet.secrets ) sheet.secrets = sheet.secrets.map( s => s.text );
+	return 'You are '+person.text.nameFull+'.\n'+Context.lines(sheet);
+}
+
+// c8: their household, family, workmates and feelings about people, by name.
+function socialText(person) {
+	let v = person.world.verbs;
+	let sheet = Mind.sheet( person, ['backstory','home','role','relationships'] );
+	return Context.lines({
+		household: sheet.home && sheet.home.length ? sheet.home : 'you live alone',
+		family: sheet.backstory.lineage.filter( r => !(sheet.home || []).includes(r) ),	// beyond the household
+		workmates: sheet.role ? sheet.role.coworkers : null,
+		'how you feel about people': sheet.relationships.filter( r => !r.startsWith(v.name('player')+' ') )
+	});
+}
+
+// c9: what they know beyond what the whole town knows: gossip heard, what their household and trade
+// tell them, secrets they're in on; leaving out their own life, ailments and secrets, which are c7's.
+function gossipText(world,person) {
+	// Their own life, ailments and secrets are c7's; so is a secret they share with its keeper (an affair).
+	let own = x => (x.f.about[0] === person.id && ['life','illness','secret'].includes(x.f.kind)) || (x.f.kind === 'secret' && x.f.about.includes(person.id) && x.h.from === 'was there');
+	let known = Knowledge.known(world,person.id).filter( x => x.f.scope !== 'town' && x.f.scope !== 'world' && !own(x) );
+	if( !known.length ) return 'You know nothing about anyone beyond what the whole town knows.';
+	let byKind = {};
+	known.forEach( x => (byKind[x.f.kind] = byKind[x.f.kind] || []).push( Context.factLine(world,x) ) );
+	return Context.lines(byKind);
+}
+
+// c10: the player, as this person knows them (their feeling, and anything they've heard).
+function playerText(world,person) {
+	let r = person.mind.relationships.player;
+	let heard = Knowledge.known(world,person.id).filter( x => x.f.about.includes('player') ).map( x => Context.factLine(world,x) );
+	if( !r && !heard.length ) return 'You have never met them, and have heard nothing of them: to you they are a stranger passing through.';
+	return Context.lines({
+		'how you feel about them': r ? (r.value > 0 ? '+' : '')+r.value+(r.reasons.length ? ', '+r.reasons.join('; ') : '') : 'no feeling yet',
+		'what you have heard': heard
+	});
+}
+
+// c11: what they remember of earlier talks with the player (m22, memory: written after each talk, from
+// phase 10 on).
+function historyText(person) {
+	let m = person.mind.memory.filter( x => x.with === 'player' );
+	return m.length ? m.map( x => '- '+x.text ).join('\n') : 'You remember no earlier talk with them.';
+}
+
+// c12 to c17: where they are and what their senses bring them (Perception, phase 7).
+function placeText(world,person) {
+	let v = world.verbs;
+	let here = v.whereIs(person.id);
+	let t = v.time();
+	let light = Perception.lightAt(world,person.id);
+	return (here ? Perception.placeWords(world,here) : 'outdoors, in the streets of '+Canon.Data.settlement.name)+'.\nThe hour: '+t.hour+':'+String(t.minute).padStart(2,'0')+', day '+t.day+'. The light: '+light+'.';
+}
+function seenLine(s) {
+	return '- '+s.text+', '+s.direction+', '+Math.round(s.metres)+' m'+(s.details.length ? ': '+s.details.join('; ') : '');
+}
+
+// c18: each quest they have a part in: their role, where it stands, what they may do.
+function questText(world,person) {
+	let runs = world.questList.filter( r => r.status === 'running' && r.alias && Object.values(r.alias).includes(person.id) && !r.data.endless );
+	if( !runs.length ) return 'You have no part in anything the player is caught up in.';
+	return runs.map( run => {
+		let roles = Object.entries(run.alias).filter( ([,id]) => id === person.id ).map( ([name]) => name );
+		let s = run.stageData(run.stage);
+		let mayset = run.stageList.filter( n => n > run.stage && (run.data.stages[n].setBy || []).some( a => roles.includes(a) ) );
+		return Context.lines({
+			[run.data.title]: {
+				'what it is about': run.data.summary,
+				'you are': roles.join(' and '),
+				'where it stands': 'stage '+run.stage+(s.objective ? ': the player\'s task is "'+world.player.journal.objectiveText(run.id)+'"' : ''),
+				'stages you may set, when the player has done what they ask': mayset.map( n => n+(run.data.stages[n].objective ? ': '+run.data.stages[n].objective : '') )
+			}
+		});
+	}).join('\n');
+}
+
+// c19: what they're doing.
+function activityText(world,person) {
+	let d = world.verbs.doing(person.id);
+	let words = Perception.looksLike[d.activity];
+	let at = !d.at ? '' : world.find(d.at) && world.find(d.at).mind ? ', going to '+world.verbs.name(d.at) : world.itemList.find( x => x.id === d.at ) ? ', going to '+d.at : ', at '+Perception.placeWords(world,d.at);	// a person or thing they walk to, or a place
+	return (words || d.activity)+at+(d.until !== null ? ', until '+d.until+':00' : d.activity === 'errand' ? ' (sent on it; until it is done)' : '')+'.';
+}
+
+// c20: today's talk between them and the player, as said (the verbs' log).
+function talkText(world,person) {
+	let v = world.verbs;
+	let day = v.time().day;
+	let dayOf = time => Math.floor( time / (24*60*60*1000) );
+	let lines = world.verbLog.filter( e => e.verb === 'say' && !e.refused && dayOf(e.time) === day && ((e.args.who === person.id && e.args.to === 'player') || (e.args.who === 'player' && e.args.to === person.id)) );
+	if( !lines.length ) return 'You haven\'t spoken with them today.';
+	return lines.slice(-Context.talkLines).map( e => '- '+(e.args.who === 'player' ? 'The player' : 'You')+': "'+e.args.text+'"' ).join('\n');
+}
+
+// opts (all optional): say, the player's words this turn (left out: they have just walked up).
+Context.build = function(world,personId,opts = {}) {
+	let person = world.find(personId);
+	if( !person || !person.mind || person === world.player ) throw new Error( 'Context.build: no person "'+personId+'" with a mind' );
+	if( !person.isAlive ) throw new Error( 'Context.build: '+personId+' is dead; the dead have no context' );
+	let view = Perception.perceive( person, Perception.sceneOf(world,personId) );
+	let sights = view.seen.filter( s => s.sense === 'sight' && s.id !== 'player' );
+	let sounds = view.seen.filter( s => s.sense !== 'sight' );
+	let thePlayer = view.seen.find( s => s.id === 'player' );
+	let m = person.mind;
+	let state = {
+		mood: m.mood+' ('+m.moodWord+')',
+		needs: Object.entries(m.needs).map( ([need,n]) => need+' '+n+' of 100' ).join(', '),
+		thoughts: m.thoughtsNow.map( t => t.text+' ('+(t.mood > 0 ? '+' : '')+t.mood+')' ),
+		ailments: m.body.ailments
+	};
+	return [
+		part('c1','Rules of play','author','everyone',Context.rules),
+		part('c2','Verbs','author','everyone',JSON.stringify( Verbs.toolSchemas('actor') )),
+		part('c3','The world','author','everyone',worldText()),
+		part('c4','Culture: '+Canon.townCulture().name,'author','everyone',cultureText()),
+		part('c5','Settlement: '+Canon.Data.settlement.name,'author','everyone',settlementText(world)),
+		part('c6','Common news','sim','everyone',newsText(world)),
+		part('c22','Asking for more','author','everyone',Context.asking),
+		part('c7','Self','author','person',selfText(person)),
+		part('c8','Social circle','sim','person',socialText(person)),
+		part('c9','What you know beyond the common talk','sim','person',gossipText(world,person)),
+		part('c10','The player, as you know them','actor','person',playerText(world,person)),
+		part('c11','Shared history','actor','person',historyText(person)),
+		part('c12','Place','vox','fresh',placeText(world,person)),
+		part('c13','Surroundings','vox','fresh',sights.length ? sights.map(seenLine).join('\n') : 'No one and nothing else in sight.'),
+		part('c14','Senses','vox','fresh',sounds.length ? sounds.map( s => seenLine(s)+' ('+s.sense+')' ).join('\n') : 'Nothing heard or smelled beyond the ordinary.'),
+		part('c15','Impressions','sim','fresh',view.impressions.length ? view.impressions.join('; ')+'.' : 'Nothing about this place strikes you.'),
+		part('c16','Own state','sim','fresh',Context.lines(state)),
+		part('c17','The player\'s state','vox','fresh',thePlayer ? 'The player: '+seenLine(thePlayer).slice(2) : 'The player is beyond your senses.'),
+		part('c18','Quests','author','fresh',questText(world,person)),
+		part('c19','Current activity','sim','fresh',activityText(world,person)),
+		part('c20','The conversation so far','sim','fresh',talkText(world,person)),
+		part('c21','The moment','sim','fresh',opts.say ? 'The player says: "'+opts.say+'"' : 'The player has just walked up to you.')
+	];
+};
+
+// The parts as one text, each under its heading, as a model receives them.
+Context.text = function(parts) {
+	return parts.map( p => '## '+p.id+' '+p.title+'\n\n'+p.text ).join('\n\n');
+};
+
+return { Context };
+
+});

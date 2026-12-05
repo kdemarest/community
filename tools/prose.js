@@ -7,7 +7,7 @@
 // As a module, for the tools that show minds:
 //   const { writeProse, applyProse } = require("./prose.js");
 //   await writeProse(context, world, seed, people, model) -> [{ id, cached, cost }]
-//   applyProse(world, seed) puts what is kept into the minds (backstory.prose, speech.samples)
+//   applyProse(context, world, seed) puts what is kept into the minds (backstory.prose, speech.samples)
 // The page has no model to call: its minds go without prose until the bridge (phase 10).
 const fs = require("fs");
 const path = require("path");
