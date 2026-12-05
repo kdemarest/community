@@ -90,6 +90,7 @@ let nameOf = (world,id) => world.verbs.name(id).replace( /^the late /i, '' );
 let fill = (text,ctx,withId) => text
 	.replace( /\{with\}/g, withId ? nameOf(ctx.world,withId) : '' )
 	.replace( /\{job\}/g, ctx.person.text.job )
+	.replace( /\{coins:(\d+)\}/g, (m,n) => Canon.coins(Number(n)) )
 	.replace( /\{fear\}/g, ctx.fear || 'the dark' );
 
 // ---- Who an event can involve ------------------------------------------------------------------------
@@ -110,7 +111,7 @@ function candidates(ctx,kind,atAge) {
 		coworker:	o => person.venue && o.venue === person.venue && thenAge(o) >= 14,
 		neighbor:	o => thenAge(o) >= 18 && o.household !== person.household,
 		learned:	o => thenAge(o) >= 20 && (MindTables.jobGroups.learned.includes(o.jobType.id) || MindTables.jobGroups.clergy.includes(o.jobType.id)),
-		married:	o => thenAge(o) >= 18 && o.spouse && o.spouse.isAlive && o.gender !== person.gender,
+		married:	o => thenAge(o) >= 18 && o.spouse && o.spouse.isAlive,	// either gender (Ken, 5 Dec 2026, d4); the culture's norms will say how it's seen
 		young:		o => person.age - o.age >= 12 && thenAge(o) >= 8
 	};
 	console.assert( tests[kind], 'Generate: no kind of person "'+kind+'" for an event (they are '+Object.keys(tests).join(', ')+')' );
@@ -119,8 +120,9 @@ function candidates(ctx,kind,atAge) {
 
 // ---- The first pass: traits, values, body, life ---------------------------------------------------------
 
-// An event between two can't pull against what earlier events made of them: a bully isn't also the
-// oldest friend. Either side's rolled reasons count; a delta of 0 (a secret wrong) fits anything.
+// An event between two can't pull against what earlier events made of them by accident: a bully is
+// the oldest friend only through a knot (knotFor). Either side's rolled reasons count; a delta of 0 (a
+// secret wrong) fits anything.
 function agrees(person,other,delta) {
 	let sign = r => r && r.reasons.length ? Math.sign(r.value) : 0;
 	let mine = sign( person.mind.relationships[other.id] ), theirs = sign( other.mind.relationships[person.id] );
@@ -128,10 +130,51 @@ function agrees(person,other,delta) {
 	return d === 0 || ((mine === 0 || mine === d) && (theirs === 0 || theirs === d));
 }
 
-function relate(mind,otherId,delta,reason) {
+// event: { id, subject, delta } when a rolled event made it (subject: this side did the event, the
+// other was its {with}), so a knot can tell the sides apart, and the checks can find contradictions.
+function relate(mind,otherId,delta,reason,event) {
 	let r = mind.relationships[otherId] || (mind.relationships[otherId] = { value: 0, reasons: [] });
 	r.value = Math.max( -100, Math.min( 100, r.value + delta ) );
 	if( reason ) r.reasons.push(reason);
+	if( event ) (r.events || (r.events = [])).push(event);
+}
+
+// The knot that lets event e join the one earlier event between person and other, or null. Only a pair
+// with one rolled event between them, the same on both sides, can be knotted.
+function knotFor(person,other,e) {
+	let mine = person.mind.relationships[other.id], theirs = other.mind.relationships[person.id];
+	if( !mine || !mine.events || mine.events.length !== 1 || mine.knot ) return null;
+	if( theirs && theirs.events && theirs.events.length > 1 ) return null;
+	let was = mine.events[0].id;
+	return MindTables.knots.find( k => (k.events[0] === was && k.events[1] === e.id) || (k.events[0] === e.id && k.events[1] === was) ) || null;
+}
+
+// One rolled event in a person's life, with someone (withId) or not: the relationships it makes on both
+// sides, its debts and secrets, and its mark on the body.
+function happen(ctx,events,e,age,withId) {
+	let { person } = ctx;
+	if( withId ) {
+		let other = ctx.world.find(withId);
+		if( e.reason || e.delta ) relate( person.mind, withId, e.delta, e.reason || null, { id: e.id, subject: true, delta: e.delta } );
+		if( e.otherReason ) relate( other.mind, person.id, e.delta, e.otherReason, { id: e.id, subject: false, delta: e.delta } );	// null: they never knew
+		if( e.debt ) ctx.owing.add(withId);
+		if( e.otherSecret ) ctx.byId[withId].eventSecrets.push({ text: e.otherSecret.replace( /\{self\}/g, nameOf(ctx.world,person.id) ), about: person.id });
+	}
+	ctx.usedEvents.push({ e, with: withId });
+	events.push({ age, text: fill(e.text,ctx,withId), with: withId, by: 'author' });
+	if( e.ailment && !person.mind.body.ailments.includes(e.ailment) ) person.mind.body.ailments.push( e.ailment );
+	if( e.fear ) ctx.fear = e.fear;
+	if( e.secret ) ctx.eventSecrets.push({ text: fill(e.secret,ctx,withId), about: withId });
+}
+
+// Ties the knot on both sides, each with its own sentence.
+function tie(person,other,e,knot) {
+	let mine = person.mind.relationships[other.id];
+	// Is person the subject of the knot's first event? For the new event, yes (they rolled it).
+	let personFirst = knot.events[0] === e.id ? true : mine.events[0].subject;
+	mine.knot = { id: knot.id, text: personFirst ? knot.subject : knot.other };
+	let theirs = other.mind.relationships[person.id] || (other.mind.relationships[person.id] = { value: 0, reasons: [] });
+	theirs.knot = { id: knot.id, text: personFirst ? knot.other : knot.subject };
 }
 
 function rollFirst(ctx) {
@@ -191,21 +234,37 @@ function rollFirst(ctx) {
 		if( !e ) return;
 		let age = rng.int( Math.max(from,e.from), Math.min(to,e.to,person.age) );
 		let withId = null;
+		let knots = {};
 		if( e.with ) {
-			let list = candidates( ctx, e.with, age ).filter( o => agrees( person, o, e.delta ) && !ctx.usedEvents.some( u => u.e === e && u.with === o.id ) );
+			let list = candidates( ctx, e.with, age ).filter( o => !ctx.usedEvents.some( u => u.e === e && u.with === o.id ) ).filter( o => {
+				if( agrees( person, o, e.delta ) ) return true;
+				let k = knotFor( person, o, e );
+				if( k && rng.chance(MindTables.knotChance) ) { knots[o.id] = k; return true; }
+				return false;
+			});
 			if( !list.length ) return;	// no one in this town fits (no coworker, no scholar): the event didn't happen
 			withId = rng.one(list).id;
-			if( e.reason || e.delta ) relate( person.mind, withId, e.delta, e.reason || null );
-			if( e.otherReason ) relate( ctx.world.find(withId).mind, person.id, e.delta, e.otherReason );	// null: they never knew
-			if( e.debt ) ctx.owing.add(withId);
-			if( e.otherSecret ) ctx.byId[withId].eventSecrets.push({ text: e.otherSecret.replace( /\{self\}/g, nameOf(ctx.world,person.id) ), about: person.id });
 		}
-		ctx.usedEvents.push({ e, with: withId });
-		events.push({ age, text: fill(e.text,ctx,withId), with: withId, by: 'author' });
-		if( e.ailment && !mind.body.ailments.includes(e.ailment) ) mind.body.ailments.push( e.ailment );
-		if( e.fear ) ctx.fear = e.fear;
-		if( e.secret ) ctx.eventSecrets.push({ text: fill(e.secret,ctx,withId), about: withId });
+		happen( ctx, events, e, age, withId );
+		if( withId && knots[withId] ) tie( person, ctx.world.find(withId), e, knots[withId] );
 	});
+
+	// A knot on purpose, now and then (MindTables.knotRate): two events with one person, the second
+	// pulling against the first, and the sentence on each side that explains it.
+	if( !person.isMinor && person.age >= 20 && rng.chance(MindTables.knotRate) ) {
+		let knot = rng.one(MindTables.knots);
+		let [e1,e2] = knot.events.map( id => MindTables.events.find( e => e.id === id ) );
+		let age1 = rng.int( e1.from, Math.min( e1.to, person.age - 1 ) );
+		let age2 = rng.int( Math.max( age1 + 1, e2.from ), Math.max( age1 + 1, Math.min( e2.to, person.age ) ) );
+		let list = age2 > person.age || age2 > e2.to ? [] : candidates( ctx, e1.with, age1 ).filter( o =>
+			candidates( ctx, e2.with, age2 ).includes(o) && !person.mind.relationships[o.id]?.events && !o.mind.relationships[person.id]?.events );
+		if( list.length ) {	// no one fits both (no coworker for a boundary-and-work knot): none this time
+			let other = rng.one(list);
+			happen( ctx, events, e1, age1, other.id );
+			happen( ctx, events, e2, age2, other.id );
+			tie( person, other, e2, knot );
+		}
+	}
 	events.sort( (a,b) => a.age-b.age );
 	mind.write( 'backstory', { events, prose: null }, 'author' );
 
@@ -285,6 +344,13 @@ function rollSecond(ctx) {
 	let limits = MindTables.limits.filter( l =>
 		(l.values && values.some( v => l.values[v] )) || (l.traits && traits.some( t => l.traits[t] )) )
 		.filter( l => !(l.notJobs && l.notJobs.some( g => ctx.groups.includes(g) )) )
+		.filter( l => {
+			let x = l.exception && MindTables.exceptions[l.exception];
+			if( !x || !x.jobs.some( g => ctx.groups.includes(g) ) ) return true;
+			if( !rng.chance(x.chance) ) return false;	// the job wins: they never held it
+			ctx.exceptions.push(l.exception);			// the limit stays; rollExceptions says how it's lived with
+			return true;
+		})
 		.map( l => l.text );
 	if( ctx.fear ) limits.push( 'won\'t go near '+ctx.fear+' if they can help it' );
 	mind.write( 'limits', limits.slice(0,4), 'author' );
@@ -294,6 +360,31 @@ function rollSecond(ctx) {
 	ctx.groups.forEach( g => (MindTables.belongings[g] || []).forEach( b => own.push(b) ) );
 	let belongings = pickSome( rng, own, Math.min(2,own.length), () => 1 ).concat( pickSome( rng, MindTables.belongings.any, rng.int(0,2), () => 1 ) );
 	mind.belongings = belongings;
+}
+
+// ---- The third pass: exceptions, which write into others' minds ------------------------------------
+
+function rollExceptions(ctx) {
+	let { person, rng } = ctx;
+	ctx.exceptions.forEach( xid => {
+		let x = MindTables.exceptions[xid];
+		let coworkers = person.venue ? person.venue.workerArray.filter( w => w !== person && w.isAlive && !w.noHabits ) : [];
+		let way = pick( rng, x.ways.filter( w => !w.by || coworkers.length ), w => w.w );
+		let entry = { id: xid, how: way.how, by: null };
+		if( way.by ) {
+			let by = rng.one(coworkers);
+			entry.by = by.id;
+			let say = text => text.replace( /\{by\}/g, nameOf(ctx.world,by.id) ).replace( /\{self\}/g, nameOf(ctx.world,person.id) );
+			if( way.mine ) relate( person.mind, by.id, way.delta, say(way.mine) );
+			if( way.theirs ) relate( by.mind, person.id, Math.round(way.delta/3), say(way.theirs) );
+			if( way.secret ) {
+				person.mind.write( 'secrets', [ ...person.mind.secrets, { text: say(way.secret), about: by.id } ], 'author' );
+				by.mind.write( 'secrets', [ ...by.mind.secrets, { text: say(way.otherSecret), about: person.id } ], 'author' );
+				relate( person.mind, by.id, way.delta, null );
+			}
+		}
+		person.mind.exceptions.push(entry);
+	});
 }
 
 // ---- The checks ---------------------------------------------------------------------------------------
@@ -319,9 +410,17 @@ Generate.check = function(world) {
 		m.secrets.forEach( s => { if( s.about && !exists(s.about) ) errors.push( where+'a secret about '+s.about+', who doesn\'t exist' ); } );
 		Object.entries(m.relationships).forEach( ([id,r]) => {
 			if( !exists(id) ) errors.push( where+'a relationship with '+id+', who doesn\'t exist' );
+			// Contradictions only when explained (Ken, 5 Dec 2026, d3): events that pull both ways need a knot.
+			let signs = (r.events || []).map( e => Math.sign(e.delta) );
+			if( signs.includes(1) && signs.includes(-1) && !r.knot ) errors.push( where+'events with '+id+' pull both ways ('+r.events.map( e => e.id ).join(', ')+') with no knot to explain it' );
 			if( !(r.value >= -100 && r.value <= 100) ) errors.push( where+'relationship with '+id+' is '+r.value );
 		});
 		if( !m.traits.length || !m.values.length || !m.body.build ) errors.push( where+'missing traits, values or build' );
+		m.exceptions.forEach( x => {
+			if( !MindTables.exceptions[x.id] ) errors.push( where+'no exception "'+x.id+'"' );
+			else if( !m.limits.includes( MindTables.exceptions[x.id].limit ) ) errors.push( where+'an exception to "'+MindTables.exceptions[x.id].limit+'", a limit they don\'t hold' );
+			if( x.by && !exists(x.by) ) errors.push( where+'an exception covered by '+x.by+', who doesn\'t exist' );
+		});
 	});
 	return errors;
 };
@@ -329,6 +428,10 @@ Generate.check = function(world) {
 // The tables, checked once when the module loads.
 let tableErrors = [];
 MindTables.events.forEach( (e,i) => { if( e.with && !('otherReason' in e) ) tableErrors.push('events['+i+'] ("'+e.text+'") has with but no otherReason (null if they never knew)'); } );
+MindTables.events.forEach( (e,i) => { if( e.with && !e.id ) tableErrors.push('events['+i+'] ("'+e.text+'") has with but no id (knots name events by id)'); } );
+MindTables.knots.forEach( k => k.events.forEach( id => { if( !MindTables.events.some( e => e.id === id ) ) tableErrors.push('knot '+k.id+' names the event "'+id+'", which no event has'); } ) );
+MindTables.limits.forEach( l => { if( l.exception && !MindTables.exceptions[l.exception] ) tableErrors.push('the limit "'+l.text+'" names the exception "'+l.exception+'", which doesn\'t exist'); } );
+Object.entries(MindTables.exceptions).forEach( ([id,x]) => { if( !MindTables.limits.some( l => l.exception === id && l.text === x.limit ) ) tableErrors.push('exception '+id+'\'s limit "'+x.limit+'" is no limit\'s text'); } );
 if( tableErrors.length ) throw new Error( 'The mind tables have errors:\n  '+tableErrors.join('\n  ') );
 
 // Every living person's mind, the player's aside (the player is the player).
@@ -337,7 +440,7 @@ Generate.town = function(world,seed) {
 	let people = world.personList.list.filter( p => p.isAlive && !p.noHabits );
 	let ctxs = people.map( person => ({
 		world, person, rng: generatorFor( seed+':'+person.id ), groups: groupsOf(person),
-		traits: [], values: [], fear: null, eventSecrets: [], owing: null, byId: null, usedEvents: []
+		traits: [], values: [], fear: null, eventSecrets: [], owing: null, byId: null, usedEvents: [], exceptions: []
 	}));
 	let owing = new Set();
 	let byId = {};
@@ -345,6 +448,7 @@ Generate.town = function(world,seed) {
 	ctxs.forEach( ctx => { ctx.owing = owing; ctx.byId = byId; } );
 	ctxs.forEach( rollFirst );
 	ctxs.forEach( rollSecond );
+	ctxs.forEach( rollExceptions );
 	let errors = Generate.check(world);
 	if( errors.length ) throw new Error( 'The rolled minds have errors:\n  '+errors.join('\n  ') );
 };

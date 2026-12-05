@@ -28,7 +28,7 @@ It lives in community for now, beside the code it builds on, and moves to vox wi
     - `Mark`/`Journal` = objectives.
   - Proposed: keep the screenplay syntax where it reads well, and compile it into Skyrim's pieces.
 - **Ken's observation, and why sticky stages matter:** "one can satisfy a quest condition right in the middle of what a casual observer might consider a pure sequence, so it could be quite important to jump ahead statelessly."
-  - A stage is a fact about the world ("the player has the horn"), not a position in a script. So anything can complete it at any time: the sim, the player, or a live conversation.
+  - A stage is a fact about the world ("the player has the lamp"), not a position in a script. So anything can complete it at any time: the sim, the player, or a live conversation.
   - This matters even more once a person's talk is live (below), because a conversation can go anywhere.
 
 ## The idea (Ken, 3 Dec 2026)
@@ -148,7 +148,7 @@ In conversation the mind is live. Each turn it gets the layers plus the conversa
   - `follow`/`lead`, `endTalk`;
 - **three suggested replies for the player,** as Skyrim's menu, because typing on a phone is slow. Free typing is always there too.
 
-A refused action goes back to the mind, with the reason, in the same turn: "give: you don't have the horn".
+A refused action goes back to the mind, with the reason, in the same turn: "give: you don't have the lamp".
 
 **After a conversation,** the mind writes one or two sentences of memory and any thoughts. Old memories are summarized now and then, as Generative Agents' "reflection" does. That keeps L4 small for good.
 

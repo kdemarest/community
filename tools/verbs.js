@@ -81,55 +81,55 @@ function test() {
     };
 
     // Reach: handing over, taking, opening and talking need it
-    w.make("mug", "delphine");
-    const farFrom = community.personList.list.find(o => o.isAlive && o !== world.player && !w.inReach("player", o.id) && !w.inReach("delphine", o.id));
+    w.make("mug", "maren");
+    const farFrom = community.personList.list.find(o => o.isAlive && o !== world.player && !w.inReach("player", o.id) && !w.inReach("maren", o.id));
     standBy(farFrom.id);
-    check(`inReach: the player, beside ${farFrom.id}, can't reach Delphine`, w.inReach("player", farFrom.id) && !w.inReach("player", "delphine"));
-    refuses("give out of reach", () => w.give("delphine", "player", "mug"), "is out of delphine's reach");
-    check(`talking needs reach too: "${Quest.canTalk(world, "delphine")}"`, /out of earshot/.test(Quest.canTalk(world, "delphine")));
-    standBy("delphine");
-    check("beside Delphine, she is within reach, and can be talked with", w.inReach("player", "delphine") && Quest.canTalk(world, "delphine") === null);
+    check(`inReach: the player, beside ${farFrom.id}, can't reach Maren`, w.inReach("player", farFrom.id) && !w.inReach("player", "maren"));
+    refuses("give out of reach", () => w.give("maren", "player", "mug"), "is out of maren's reach");
+    check(`talking needs reach too: "${Quest.canTalk(world, "maren")}"`, /out of earshot/.test(Quest.canTalk(world, "maren")));
+    standBy("maren");
+    check("beside Maren, she is within reach, and can be talked with", w.inReach("player", "maren") && Quest.canTalk(world, "maren") === null);
 
-    // Things: a mug made for the test, since the quests run and the horn is theirs (questData.js)
-    check("make: Delphine carries the new mug", w.has("delphine", "mug"));
+    // Things: a mug made for the test, since the quests run and the lamp is theirs (questData.js)
+    check("make: Maren carries the new mug", w.has("maren", "mug"));
     refuses("make what exists", () => w.make("mug", "player"), "something already has the id \"mug\"");
     refuses("has: an id no thing has and no quest makes", () => w.has("player", "excaliburr"), "no quest makes it");
-    const questMake = new context.VerbHandle(world, { role: "author", quest: "aBladeInTheDark" });
-    refuses("a quest makes only what its makes lists", () => questMake.make("trinket", "delphine"), "add makes: ['trinket']");
-    Quest.Data.aBladeInTheDark.makes = ["trinket"]; // for these checks only: removed below
+    const questMake = new context.VerbHandle(world, { role: "author", quest: "theKeepersSecret" });
+    refuses("a quest makes only what its makes lists", () => questMake.make("trinket", "maren"), "add makes: ['trinket']");
+    Quest.Data.theKeepersSecret.makes = ["trinket"]; // for these checks only: removed below
     check("has: a thing a quest makes, not made yet, is carried by no one", w.has("player", "trinket") === false);
-    questMake.make("trinket", "delphine");
-    check("make: listed in makes, the quest makes it", w.has("delphine", "trinket"));
-    delete Quest.Data.aBladeInTheDark.makes;
-    w.drop("delphine", "mug");
+    questMake.make("trinket", "maren");
+    check("make: listed in makes, the quest makes it", w.has("maren", "trinket"));
+    delete Quest.Data.theKeepersSecret.makes;
+    w.drop("maren", "mug");
     check("the player starts without the mug", w.has("player", "mug") === false);
     w.take("player", "mug");
     check("take: the player carries the mug", w.has("player", "mug") && world.player.inventory.length === 1);
     check("a carried thing is where its holder is", w.whereIs("mug") === w.whereIs("player"));
-    w.give("player", "delphine", "mug");
-    check("give: Delphine has it, the player doesn't", w.has("delphine", "mug") && !w.has("player", "mug") && world.player.inventory.length === 0);
-    refuses("give what you don't carry", () => w.give("player", "delphine", "mug"), "player doesn't carry mug (delphine does)");
-    refuses("take what someone carries", () => w.take("player", "mug"), "delphine carries mug");
-    refuses("give to yourself", () => w.give("delphine", "delphine", "mug"), "already has it");
+    w.give("player", "maren", "mug");
+    check("give: Maren has it, the player doesn't", w.has("maren", "mug") && !w.has("player", "mug") && world.player.inventory.length === 0);
+    refuses("give what you don't carry", () => w.give("player", "maren", "mug"), "player doesn't carry mug (maren does)");
+    refuses("take what someone carries", () => w.take("player", "mug"), "maren carries mug");
+    refuses("give to yourself", () => w.give("maren", "maren", "mug"), "already has it");
     refuses("a thing that doesn't exist", () => w.has("player", "excalibur"), "no thing has the id \"excalibur\"");
-    w.drop("delphine", "mug");
-    check("drop: no one carries it, and it lies where Delphine stands", !w.has("delphine", "mug") && w.whereIs("mug") === w.whereIs("delphine"));
+    w.drop("maren", "mug");
+    check("drop: no one carries it, and it lies where Maren stands", !w.has("maren", "mug") && w.whereIs("mug") === w.whereIs("maren"));
 
     // Gold
-    const delphineGold = w.gold("delphine");
+    const marenGold = w.gold("maren");
     check("the player starts with 50 gold", w.gold("player") === 50);
-    w.pay("player", "delphine", 10);
-    check("pay: 10 gold moves", w.gold("player") === 40 && w.gold("delphine") === delphineGold + 10);
-    refuses("pay more than you have", () => w.pay("player", "delphine", 1000), "player has 40 gold, not 1000");
-    refuses("pay nothing", () => w.pay("player", "delphine", 0), "an amount is a whole number of coins");
-    refuses("pay part of a coin", () => w.pay("player", "delphine", 2.5), "an amount is a whole number of coins");
+    w.pay("player", "maren", 10);
+    check("pay: 10 gold moves", w.gold("player") === 40 && w.gold("maren") === marenGold + 10);
+    refuses("pay more than you have", () => w.pay("player", "maren", 1000), "player has 40 coins, not 1000");
+    refuses("pay nothing", () => w.pay("player", "maren", 0), "an amount is a whole number of coins");
+    refuses("pay part of a coin", () => w.pay("player", "maren", 2.5), "an amount is a whole number of coins");
 
-    // An actor: Delphine's mind
-    const actor = { role: "actor", person: "delphine" };
+    // An actor: Maren's mind
+    const actor = { role: "actor", person: "maren" };
     const d = world.verbsFor(actor);
     d.take("mug");
-    check("an actor acts as itself, without naming itself: take(thing)", w.has("delphine", "mug"));
-    const asOther = Verbs.call(world, "give", { from: "player", to: "delphine", thing: "mug" }, actor);
+    check("an actor acts as itself, without naming itself: take(thing)", w.has("maren", "mug"));
+    const asOther = Verbs.call(world, "give", { from: "player", to: "maren", thing: "mug" }, actor);
     check(`an actor can't act as someone else: "${asOther.refused}"`, !asOther.ok && asOther.refused === "you can only give as yourself");
     const tooMany = Verbs.call(world, "pay", { to: "player", amount: 5, tip: 1 }, actor);
     check(`an argument the verb doesn't take is refused: "${tooMany.refused}"`, !tooMany.ok && tooMany.refused.includes("pay takes to, amount; not \"tip\""));
@@ -137,34 +137,34 @@ function test() {
     check(`a missing argument is refused: "${missing.refused}"`, !missing.ok && missing.refused === "pay needs amount (number)");
     const noVerb = Verbs.call(world, "fly", {}, actor);
     check(`a verb that doesn't exist is refused: "${noVerb.refused}"`, !noVerb.ok && noVerb.refused.includes("help('verbs')"));
-    check("Verbs.can says yes without doing it", Verbs.can(world, "give", { to: "player", thing: "mug" }, actor) === null && w.has("delphine", "mug"));
+    check("Verbs.can says yes without doing it", Verbs.can(world, "give", { to: "player", thing: "mug" }, actor) === null && w.has("maren", "mug"));
     check("as a tool call, a refusal is data, not a throw", Verbs.call(world, "pay", { to: "player", amount: 100000 }, actor).ok === false);
 
     // Moving
-    refuses("the player can't be sent", () => w.goTo("player", "bedroomSleepingGiantInn"), "the player moves themselves");
+    refuses("the player can't be sent", () => w.goTo("player", "innBedroom"), "the player moves themselves");
     const p = world.verbsFor({ role: "actor", person: "player" });
-    p.goTo("bedroomSleepingGiantInn");
+    p.goTo("innBedroom");
     let walked = 0;
-    while (!w.isAt("player", "bedroomSleepingGiantInn") && walked < 6 * 60) { sim.step(1000); walked++; }
-    check(`the player sends themselves: walked to the bedroom in ${walked} game minutes`, w.isAt("player", "bedroomSleepingGiantInn"));
+    while (!w.isAt("player", "innBedroom") && walked < 6 * 60) { sim.step(1000); walked++; }
+    check(`the player sends themselves: walked to the bedroom in ${walked} game minutes`, w.isAt("player", "innBedroom"));
     p.resume();
-    refuses("resume with no goTo", () => w.resume("delphine"), "already following their routine");
-    w.goTo("delphine", "bedroomSleepingGiantInn");
+    refuses("resume with no goTo", () => w.resume("maren"), "already following their routine");
+    w.goTo("maren", "innBedroom");
     let minutes = 0;
-    while (!w.isAt("delphine", "bedroomSleepingGiantInn") && minutes < 6 * 60) { sim.step(1000); minutes++; }
-    check(`goTo: Delphine walked to the bedroom in ${minutes} game minutes, and stays`, w.isAt("delphine", "bedroomSleepingGiantInn"));
+    while (!w.isAt("maren", "innBedroom") && minutes < 6 * 60) { sim.step(1000); minutes++; }
+    check(`goTo: Maren walked to the bedroom in ${minutes} game minutes, and stays`, w.isAt("maren", "innBedroom"));
     for (let i = 0; i < 60; i++) sim.step(1000);
-    check("an hour later she is still there", w.isAt("delphine", "bedroomSleepingGiantInn"));
-    check(`doing: sent by goTo, she is on an errand: ${JSON.stringify(w.doing("delphine"))}`, w.doing("delphine").activity === "errand" && w.doing("delphine").at === "bedroomSleepingGiantInn");
-    w.resume("delphine");
-    check("resume: back to her routine", world.find("delphine").destination === null);
+    check("an hour later she is still there", w.isAt("maren", "innBedroom"));
+    check(`doing: sent by goTo, she is on an errand: ${JSON.stringify(w.doing("maren"))}`, w.doing("maren").activity === "errand" && w.doing("maren").at === "innBedroom");
+    w.resume("maren");
+    check("resume: back to her routine", world.find("maren").destination === null);
     sim.step(1000);
-    const routineDoing = w.doing("delphine");
+    const routineDoing = w.doing("maren");
     check(`doing: by her routine, ${JSON.stringify(routineDoing)}`, routineDoing.activity !== "errand" && typeof routineDoing.until === "number" && typeof routineDoing.at === "string");
     check(`doing: the player, standing, is idle: ${JSON.stringify(w.doing("player"))}`, w.doing("player").activity === "idle");
-    const mood = w.mood("delphine");
+    const mood = w.mood("maren");
     check(`mood: ${JSON.stringify(mood)}`, mood.mood >= 0 && mood.mood <= 100 && typeof mood.word === "string" && mood.needs.food >= 0);
-    const mind = world.find("delphine").mind;
+    const mind = world.find("maren").mind;
     let factErr = null;
     try { mind.write("role", {}, "actor"); } catch (e) { factErr = e; }
     check("the mind: a fact (her role) can't be written there", factErr && /read from the sim/.test(factErr.message));
@@ -172,13 +172,13 @@ function test() {
     try { mind.write("traits", ["brave"], "actor"); } catch (e) { actorErr = e; }
     check("the mind: an actor can't write the author's parts (traits)", actorErr && /can't write Traits/.test(actorErr.message));
     mind.think("test", "a test thought", 10, 1, "actor");
-    check("the mind: an actor's thought moves the mood", w.mood("delphine").mood === Math.min(100, mood.mood + 10));
+    check("the mind: an actor's thought moves the mood", w.mood("maren").mood === Math.min(100, mood.mood + 10));
 
     // Speech
-    w.say("delphine", "Welcome to the Sleeping Giant.", "player");
-    check("say: the sim tells whoever listens", said.length === 1 && said[0].who === "delphine" && said[0].to === "player");
-    refuses("say to yourself", () => w.say("delphine", "Hm.", "delphine"), "talking to oneself");
-    refuses("say nothing", () => w.say("delphine", "  "), "text is a string of 1 to 1000 characters");
+    w.say("maren", "Welcome to the Drowned Bell.", "player");
+    check("say: the sim tells whoever listens", said.length === 1 && said[0].who === "maren" && said[0].to === "player");
+    refuses("say to yourself", () => w.say("maren", "Hm.", "maren"), "talking to oneself");
+    refuses("say nothing", () => w.say("maren", "  "), "text is a string of 1 to 1000 characters");
 
     // People
     const parent = community.personList.list.find(p => p.isAlive && p.childList.length && p.childList.some(c => c.isAlive));
@@ -189,41 +189,41 @@ function test() {
     const dead = community.ancestorList.list[0];
     check(`the dead keep their ids: ${dead.id} is not alive`, w.isAlive(dead.id) === false);
     refuses("the dead can't act", () => w.say(dead.id, "Boo."), "is dead");
-    check(`job: Delphine is a ${w.job("delphine")}`, typeof w.job("delphine") === "string");
+    check(`job: Maren is a ${w.job("maren")}`, typeof w.job("maren") === "string");
     const t = w.time();
     check(`time: day ${t.day}, ${t.hour}:${String(t.minute).padStart(2, "0")}`, t.day === sim.clock.day && t.hour === sim.clock.hour);
-    check(`name, age, gender: ${w.name("delphine")}, ${w.age("delphine")}, ${w.gender("delphine")}`, w.name("delphine").startsWith("Delphine") && w.age("delphine") >= 18 && w.gender("delphine") === "female");
-    check(`skill: Madesi is ${w.skill("madesi")}`, ["unskilled", "skilled", "excellent", "epic"].includes(w.skill("madesi")));
+    check(`name, age, gender: ${w.name("maren")}, ${w.age("maren")}, ${w.gender("maren")}`, w.name("maren").startsWith("Maren") && w.age("maren") >= 18 && w.gender("maren") === "female");
+    check(`skill: Osric is ${w.skill("osric")}`, ["unskilled", "skilled", "excellent", "epic"].includes(w.skill("osric")));
     refuses("a child has no skill to ask about", () => w.skill(child.isMinor ? child.id : community.personList.list.find(x => x.isMinor && x.isAlive).id), "has no trade");
 
     // Doors
-    check("the door to Delphine's room starts open", w.isOpen("delphinesRoomDoor") === true);
-    w.close("player", "delphinesRoomDoor");
-    check("close: now it is shut", w.isOpen("delphinesRoomDoor") === false);
-    refuses("close what is shut", () => w.close("player", "delphinesRoomDoor"), "closed already");
-    w.open("player", "delphinesRoomDoor");
+    check("the door to Maren's room starts open", w.isOpen("marensRoomDoor") === true);
+    w.close("player", "marensRoomDoor");
+    check("close: now it is shut", w.isOpen("marensRoomDoor") === false);
+    refuses("close what is shut", () => w.close("player", "marensRoomDoor"), "closed already");
+    w.open("player", "marensRoomDoor");
     refuses("a mug doesn't open", () => w.open("player", "mug"), "doesn't open or close");
 
     // Rolls
-    standBy("brynjolf");
-    const rolled = w.persuade("player", "brynjolf", 50);
+    standBy("corwin");
+    const rolled = w.persuade("player", "corwin", 50);
     const rollEntry = world.verbLog[world.verbLog.length - 1];
     check(`persuade: rolled ${rolled}, and the roll is recorded`, typeof rolled === "boolean" && rollEntry.verb === "persuade" && rollEntry.result === rolled);
-    check("difficulty 0 always works, 100 never", w.persuade("player", "brynjolf", 0) === true && w.persuade("player", "brynjolf", 100) === false);
+    check("difficulty 0 always works, 100 never", w.persuade("player", "corwin", 0) === true && w.persuade("player", "corwin", 100) === false);
 
     // Quests: where they stand, and setStage's rules
-    check("quest: the Blade quest is running at stage 0", JSON.stringify(w.quest("aBladeInTheDark")) === JSON.stringify({ stage: 0, status: "running" }));
-    refuses("a stage the quest doesn't have", () => w.setStage("aBladeInTheDark", 15), "has no stage 15");
-    refuses("a stage whose when doesn't hold", () => w.setStage("aBladeInTheDark", 20), "when doesn't hold");
-    const asDelphine = Verbs.call(world, "setStage", { quest: "aBladeInTheDark", stage: 10 }, actor);
-    check(`an actor sets only the stages that name it in setBy: "${asDelphine.refused}"`, !asDelphine.ok && asDelphine.refused.includes("may set"));
-    w.setStage("aBladeInTheDark", 10);
-    // The player and Delphine may both be in the bedroom from the walks above: then stage 20 holds at once.
-    check(`setStage: the Blade quest moved on to ${w.quest("aBladeInTheDark").stage}`, w.quest("aBladeInTheDark").stage >= 10);
-    refuses("stages stick", () => w.setStage("aBladeInTheDark", 10), "stages stick");
-    const ask = new context.VerbHandle(world, { role: "author", quest: "aBladeInTheDark" }, true);
+    check("quest: the Keeper's quest is running at stage 0", JSON.stringify(w.quest("theKeepersSecret")) === JSON.stringify({ stage: 0, status: "running" }));
+    refuses("a stage the quest doesn't have", () => w.setStage("theKeepersSecret", 15), "has no stage 15");
+    refuses("a stage whose when doesn't hold", () => w.setStage("theKeepersSecret", 20), "when doesn't hold");
+    const asMaren = Verbs.call(world, "setStage", { quest: "theKeepersSecret", stage: 10 }, actor);
+    check(`an actor sets only the stages that name it in setBy: "${asMaren.refused}"`, !asMaren.ok && asMaren.refused.includes("may set"));
+    w.setStage("theKeepersSecret", 10);
+    // The player and Maren may both be in the bedroom from the walks above: then stage 20 holds at once.
+    check(`setStage: the Keeper's quest moved on to ${w.quest("theKeepersSecret").stage}`, w.quest("theKeepersSecret").stage >= 10);
+    refuses("stages stick", () => w.setStage("theKeepersSecret", 10), "stages stick");
+    const ask = new context.VerbHandle(world, { role: "author", quest: "theKeepersSecret" }, true);
     let askErr = null;
-    try { ask.pay("player", "delphine", 1); } catch (e) { askErr = e; }
+    try { ask.pay("player", "maren", 1); } catch (e) { askErr = e; }
     check("a condition's handle may only ask: an action there throws", askErr && /only asks/.test(askErr.message));
 
     // The manual and the typed files
@@ -238,10 +238,10 @@ function test() {
 
     // The record, and save and load
     const log = world.verbLog;
-    check(`every action and refusal is recorded (${log.length} entries)`, log.some(e => e.verb === "give" && !e.refused) && log.some(e => e.by === "delphine" && e.refused === "you can only give as yourself"));
+    check(`every action and refusal is recorded (${log.length} entries)`, log.some(e => e.verb === "give" && !e.refused) && log.some(e => e.by === "maren" && e.refused === "you can only give as yourself"));
     const text = sim.save();
     const loaded = Sim.load(text);
-    check("save and load keep who carries what, the gold and the record", loaded.world.verbs.has("delphine", "mug") && loaded.world.verbs.gold("player") === 40 && loaded.world.verbLog.length === log.length && loaded.save() === text);
+    check("save and load keep who carries what, the gold and the record", loaded.world.verbs.has("maren", "mug") && loaded.world.verbs.gold("player") === 40 && loaded.world.verbLog.length === log.length && loaded.save() === text);
 
     console.log(`Verb test passed: ${checks} checks on ${Object.keys(Verbs.hash).length} verbs.`);
 }

@@ -103,6 +103,7 @@ class MindData {
 		this.perception = { notices: [], misses: [] };
 		this.memory = [];
 		this.limits = [];
+		this.exceptions = [];		// limits that clash with their job, and how it's lived with (generate.js): { id, how, by }
 		this.belongings = [];		// m24, besides what they carry: what they own at home (rolled; not world things yet)
 		this.hourDone = null;		// the last whole game hour the needs were reckoned (tick)
 	}
@@ -165,6 +166,11 @@ class MindData {
 			});
 			let thought = doing ? Mind.activityThoughtHash[doing] : null;
 			if( thought ) this.think( thought.id, thought.text, thought.mood, thought.hours, 'sim' );
+			// A limit they work against (a suffered exception, generate.js) weighs on them while they do.
+			this.exceptions.filter( x => x.how === 'suffered' && doing === 'work' && Routine.conditionHash[x.id](this.person,Math.floor(this.hourDone/24)) ).forEach( x => {
+				let t = MindTables.exceptions[x.id].ways.find( w => w.how === 'suffered' ).thought;
+				this.think( t.id, t.text, t.mood, t.hours, 'sim' );
+			});
 			let now = this.hourDone*HOUR;
 			this.thoughts = this.thoughts.filter( t => t.until > now );
 		}
@@ -211,6 +217,30 @@ Mind.read = function(person) {
 		if( part.key === 'backstory' ) value = Object.assign( { lineage: family() }, m.backstory );
 		return Object.assign( {}, part, { value } );
 	});
+};
+
+// A mind as a sheet for a model to read (the prose writer, Insight): names instead of ids, words instead
+// of numbers where a model reads words better. keep: the parts to give; the default leaves out what
+// changes by the hour (needs, mood, thoughts, habits), which the prose must not depend on.
+Mind.sheetParts = ['identity','body','backstory','role','traits','values','relationships','opinions','secrets','goals','quirks','speech','perception','limits','possessions','home'];
+Mind.sheet = function(person,keep = Mind.sheetParts) {
+	let v = person.world.verbs;
+	let out = {};
+	Mind.read(person).filter( p => keep.includes(p.key) ).forEach( p => {
+		let value = p.value;
+		if( p.key === 'backstory' ) value = { lineage: value.lineage.map( r => r.relation+': '+v.name(r.id)+(r.alive ? '' : ' (dead)') ), events: value.events.map( e => 'age '+e.age+': '+e.text ), prose: value.prose || undefined };
+		if( p.key === 'relationships' ) value = Object.entries(value).map( ([id,r]) => v.name(id)+' ('+(id === 'player' ? 'the player' : v.isAlive(id) ? v.job(id) : 'dead')+'): '+(r.value > 0 ? '+' : '')+r.value+(r.reasons.length ? ', '+r.reasons.join('; ') : '')+(r.knot ? '. A knot: '+r.knot.text : '') );
+		if( p.key === 'speech' ) value = { tics: value.style, samples: value.samples.length ? value.samples : undefined };
+		if( p.key === 'role' && value ) value = Object.assign( {}, value, { gold: undefined, coins: Canon.coins(value.gold), workplace: person.venue ? person.venue.text.name : null, coworkers: value.coworkers.map( id => v.name(id) ) } );
+		if( p.key === 'possessions' ) value = Object.assign( {}, value, { gold: undefined, coins: Canon.coins(value.gold) } );
+		if( p.key === 'limits' ) value = [ ...value, ...person.mind.exceptions.map( x => 'an exception: '+x.how+(x.by ? ', with '+v.name(x.by) : '')+' (they hold the limit, though their job asks otherwise)' ) ];
+		if( p.key === 'home' ) value = value ? value.with.map( w => w.relation+': '+v.name(w.id) ) : null;
+		if( p.key === 'mood' ) value = value.mood+', '+value.word;
+		if( p.key === 'thoughts' ) value = value.map( t => t.text+' ('+(t.mood > 0 ? '+' : '')+t.mood+')' );
+		if( p.key === 'habits' ) value = value ? value.doing.activity+(value.doing.at ? ' at '+value.doing.at : '') : null;
+		out[p.title.toLowerCase()] = value;
+	});
+	return out;
 };
 
 return {

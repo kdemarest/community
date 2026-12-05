@@ -56,6 +56,8 @@ View.Dialog = class extends View.Showable {
 		}).join('');
 		if( !person.isAlive ) said = '<p>(dead)</p>';
 		if( dialog.far ) said = '<p>('+esc(dialog.far)+'.)</p>'+(dialog.walkingTo ? '<p>(You set off toward '+esc(world.verbs.name(dialog.walkingTo))+'.)</p>' : '');
+		if( dialog.insight ) said += '<p class="insight"><i>'+(dialog.insight === 'asking' ? 'You look closer...' : 'Insight: '+esc(dialog.insight))+'</i></p>';
+		dialog.onChange = () => this.draw();
 
 		let s = '';
 		s += '<table>';
@@ -69,7 +71,8 @@ View.Dialog = class extends View.Showable {
 		s += '<ul>';
 		this.replyCount = 0;
 		dialog.choices.forEach( choice => {
-			s += '<li>'+anchor(choice,esc(choice.text))+'</li>';
+			let foot = choice.influence || choice.insight;	// the player's own two, set apart from the talk
+			s += '<li'+(foot ? ' class="foot"' : '')+'>'+anchor(choice,esc(choice.text))+'</li>';
 			this.replyCount++;
 		});
 		s += '</ul>';

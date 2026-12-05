@@ -287,7 +287,17 @@ function play(targetId) {
         current = null;
         const run = runOf(targetId);
         const step = { a, heard, at: time() };
-        if (run.status === "complete") { result = { ok: true, path: [...node.path, step] }; break search; }
+        if (run.status === "complete") {
+            // Those it was for like the player better (influence.js): each grateful alias says why.
+            const ungrateful = (run.data.grateful || []).filter(alias => {
+                const p = world().find(run.alias[alias]);
+                const r = p && p.isAlive && p.mind.relationships.player;
+                return p && p.isAlive && !(r && r.reasons.some(x => x.includes(run.data.title)));
+            });
+            result = ungrateful.length ? { ok: false, why: `it completed, but ${ungrateful.join(", ")} didn't come to like the player for it (grateful, influence.js)`, path: [...node.path, step] }
+                : { ok: true, path: [...node.path, step] };
+            break search;
+        }
         if (run.status === "failed") continue;
         const key = stateKey(targetId);
         if (visited.has(key)) continue;

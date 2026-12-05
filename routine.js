@@ -77,6 +77,8 @@ Routine.placeHash = {
 Routine.conditionHash = {
 	// Every seventh day the town rests: no work for most.
 	restDay:	(person,day) => day % 7 === 6,
+	// A rest day they keep though their job works it, tolerated or hidden (an exception, generate.js).
+	restDayOff:	(person,day) => day % 7 === 6 && person.mind.exceptions.some( x => x.id === 'restDay' && x.how !== 'suffered' ),
 	// Half of each barracks' guards keep the night watch: the second, fourth... by id, so it is the
 	// same each day and needs no roll.
 	nightWatch:	(person) => {
@@ -91,6 +93,9 @@ const restDay = [
 	{ if: 'restDay', from: 12, to: 14, do: 'eat', at: { home: 1, kin: 1 } },
 	{ if: 'restDay', from: 14, to: 20, do: 'rest', at: { home: 2, kin: 2, entertainment: 1, tavern: 1 } }
 ];
+
+// The rest day, for those whose job works it but who keep it anyway (restDayOff, above).
+const restDayOff = restDay.map( p => Object.assign( {}, p, { if: 'restDayOff' } ) );
 
 Routine.Data = {
 	// Shopkeepers and craftsfolk: the town's ordinary day.
@@ -121,6 +126,7 @@ Routine.Data = {
 	],
 	// The tavern's and the theater's people work the evening, and every day.
 	evening: [
+		...restDayOff,
 		{ from: 3, to: 11, do: 'sleep' },
 		{ from: 11, to: 12, do: 'rise' },
 		{ from: 12, to: 13, do: 'eat', at: 'home' },
@@ -129,6 +135,7 @@ Routine.Data = {
 	],
 	// Guards stand a day watch, or, half of them, the night watch; the watch has no rest day.
 	guard: [
+		...restDayOff,
 		{ if: 'nightWatch', from: 8, to: 16, do: 'sleep' },
 		{ if: 'nightWatch', from: 16, to: 17, do: 'eat', at: 'home' },
 		{ if: 'nightWatch', from: 17, to: 18, do: 'rest' },

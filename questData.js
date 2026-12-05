@@ -2,343 +2,345 @@ Module.add( 'questData', ()=>{
 
 // community's quests, in the runtime's shape (quest.js; the shape in verbs.d.ts). These are Ken's 2020
 // quests (the old Quest.Data, and the July 2020 Fetch), translated (Plan.md, phase 3). The people and
-// places with Skyrim's names are placeQuestTestCast's (world.js); vox's own quests will be original
-// (NPC Minds.md, d3). tools/quests.js plays each one through.
+// places were once Skyrim's; Ken had them renamed and rewritten as Kettlewater's own (5 Dec 2026). The
+// test cast is placeQuestTestCast's (world.js). vox's own quests will be original (NPC Minds.md, d3). tools/quests.js plays each one through.
 //
 // The order matters only for greetings: of the quests under way, the first one's greeting is said.
 
-// Brynjolf's scam runs by day (8 in the morning to 8 at night).
+// Corwin's scam runs by day (8 in the morning to 8 at night).
 /** @param {World} w */
 let daytime = w => w.time().hour >= 8 && w.time().hour < 20;
 
-// The inn has no rooms to rent once Delphine has turned to the Blades' business.
+// The inn has no rooms to rent once Maren has turned to the Lampwardens' business.
 /** @param {World} w */
 let innClosed = w => {
-	let stage = w.quest('aBladeInTheDark').stage;	// null until the quest starts
+	let stage = w.quest('theKeepersSecret').stage;	// null until the quest starts
 	return stage !== null && stage >= 10;
 };
 
-Quest.Data.aBladeInTheDark = {
-	title: 'A Blade in the Dark',
-	summary: 'Someone took the Horn of Jurgen Windcaller before the player could. It was Delphine, who keeps the inn: she gives it back, tells the player she is of the Blades, and sends them to find Esbern, who hides in Riften.',
+Quest.Data.theKeepersSecret = {
+	title: 'The Keeper\'s Secret',
+	grateful: ['maren','aldous'],	// whom it helps: they like the player better when it completes (influence.js)
+	summary: 'Someone took the Founder\'s Lamp from the barrow before the player could. It was Maren, who keeps the Drowned Bell: she gives it back, tells the player she is a Lampwarden, of an old order sworn to keep the founders\' lights, and sends them to find Aldous, the last of the old wardens, who hides somewhere in town.',
 	aliases: {
-		delphine:	'delphine',
-		brynjolf:	'brynjolf',
-		esbern:		'esbern',
-		bedroom:	'bedroomSleepingGiantInn',
-		delroom:	'delphinesRoom',
-		door:		'delphinesRoomDoor',
-		horn:		'hornOfJurgen',
-		wardrobe:	'delphineWardrobe',
-		bladeRoom:	'bladesHiddenRoom'
+		maren:	'maren',
+		corwin:	'corwin',
+		aldous:		'aldous',
+		bedroom:	'innBedroom',
+		delroom:	'marensRoom',
+		door:		'marensRoomDoor',
+		lamp:		'foundersLamp',
+		wardrobe:	'marensWardrobe',
+		bladeRoom:	'hiddenRoom'
 	},
 	stages: {
 		0: {
-			log: 'Somebody got to the Horn of Jurgen Windcaller before me. I need to meet them in Riverwood.',
-			objective: 'Rent the attic room at the Sleeping Giant Inn',
-			marker: 'delphine'	// she got to the horn first: it starts in her hands (world.js)
+			log: 'Somebody got to the Founder\'s Lamp before me. Whoever it was left word: ask at the Drowned Bell for the room above the bell.',
+			objective: 'Ask for the room above the bell at the Drowned Bell',
+			marker: 'maren'	// she got to the lamp first: it starts in her hands (world.js)
 		},
 		10: {
 			objective: 'Enter the room',
 			marker: 'bedroom',
-			do: (w,q) => w.goTo(q.delphine,q.bedroom)
+			do: (w,q) => w.goTo(q.maren,q.bedroom)
 		},
 		20: {
-			when: (w,q) => q.stage >= 10 && w.isAt(q.delphine,q.bedroom) && w.isAt('player',q.bedroom),
-			objective: 'Follow Delphine',
+			when: (w,q) => q.stage >= 10 && w.isAt(q.maren,q.bedroom) && w.isAt('player',q.bedroom),
+			objective: 'Follow Maren',
 			marker: 'delroom',
 			do: (w,q) => {
-				w.say(q.delphine,'So you\'re the Dragonborn I\'ve been hearing so much about.','player');
-				w.say(q.delphine,'I think you\'re looking for this.','player');
-				w.give(q.delphine,'player',q.horn);
-				w.say(q.delphine,'We need to talk. Follow me.','player');
-				w.goTo(q.delphine,q.delroom);
+				w.say(q.maren,'So you\'re the one who went down into the barrow. I\'ve heard a good deal about you.','player');
+				w.say(q.maren,'I think you\'re looking for this.','player');
+				w.give(q.maren,'player',q.lamp);
+				w.say(q.maren,'We need to talk. Follow me.','player');
+				w.goTo(q.maren,q.delroom);
 			}
 		},
 		30: {
-			when: (w,q) => q.stage >= 20 && w.isAt(q.delphine,q.delroom) && w.isAt('player',q.delroom),
+			when: (w,q) => q.stage >= 20 && w.isAt(q.maren,q.delroom) && w.isAt('player',q.delroom),
 			objective: 'Close the door',
 			marker: 'door',
 			do: (w,q) => {
-				if( w.isOpen(q.door) ) w.say(q.delphine,'Close the door.','player');
+				if( w.isOpen(q.door) ) w.say(q.maren,'Close the door.','player');
 			}
 		},
 		40: {
 			when: (w,q) => q.stage >= 30 && !w.isOpen(q.door),
-			objective: 'Follow Delphine',
+			objective: 'Follow Maren',
 			marker: 'bladeRoom',
 			do: (w,q) => {
-				w.say(q.delphine,'Now we can talk.','player');
-				w.open(q.delphine,q.wardrobe);	// the hidden room is behind it
-				w.goTo(q.delphine,q.bladeRoom);
+				w.say(q.maren,'Now we can talk.','player');
+				w.open(q.maren,q.wardrobe);	// the hidden room is behind it
+				w.goTo(q.maren,q.bladeRoom);
 			}
 		},
 		50: {
-			when: (w,q) => q.stage >= 40 && w.isAt(q.delphine,q.bladeRoom) && w.isAt('player',q.bladeRoom),
-			log: 'Delphine is one of the Blades. She wants me to find Esbern, an old Blade hiding in Riften.',
-			objective: 'Find Esbern in Riften',
-			marker: 'esbern',
+			when: (w,q) => q.stage >= 40 && w.isAt(q.maren,q.bladeRoom) && w.isAt('player',q.bladeRoom),
+			log: 'Maren is a Lampwarden, of an order sworn to keep the founders\' lights. She wants me to find Aldous, the last of the old wardens, who hides somewhere in Kettlewater.',
+			objective: 'Find Aldous',
+			marker: 'aldous',
 			do: (w,q) => {
-				w.say(q.delphine,'The Greybeards seem to think you\'re the Dragonborn. I hope they\'re right.','player');
-				w.say('player','So what now?',q.delphine);
-				w.say(q.delphine,'Go find Esbern.','player');
-				w.resume(q.delphine);
+				w.say(q.maren,'The Tenders say the old lights are failing, one by one. If they\'re right, we need Aldous.','player');
+				w.say('player','So what now?',q.maren);
+				w.say(q.maren,'Go find Aldous.','player');
+				w.resume(q.maren);
 			}
 		},
 		60: {
-			log: 'Brynjolf told me where Esbern hides: the Ratway Warrens.',
-			objective: 'Find Esbern in the Ratway Warrens',
-			marker: 'esbern'
+			log: 'Corwin told me where Aldous hides: the Sumps, under the old smelter.',
+			objective: 'Find Aldous in the Sumps',
+			marker: 'aldous'
 		},
 		100: {
-			log: 'I found Esbern.',
+			log: 'I found Aldous.',
 			complete: true
 		}
 	},
 	topics: {
-		attic: {
-			who: 'delphine', at: 0,
-			player: 'I\'d like to rent the attic room. (10 gold)',
+		bellRoom: {
+			who: 'maren', at: 0,
+			player: (w) => 'I\'d like the room above the bell. ('+w.coins(10)+')',
 			if: (w) => w.gold('player') >= 10,
-			say: 'Attic room, eh? Well... we don\'t have an attic room, but you can have the one on the left. Make yourself at home.',
-			do: (w,q) => w.pay('player',q.delphine,10),
+			say: 'The room above the bell? No one\'s asked for that in years. Take the one at the end of the hall, then. Make yourself at home.',
+			do: (w,q) => w.pay('player',q.maren,10),
 			stage: 10
 		},
 		getToIt: {
-			who: 'delphine', at: [50,60], greet: true,
-			say: 'Have you found Esbern yet? Get to it!'
+			who: 'maren', at: [50,60], greet: true,
+			say: 'Have you found Aldous yet? Get to it!'
 		},
 		destiny: {
-			who: 'delphine', at: [50,60], goodbye: true,
-			say: 'You\'ll be back. If you\'re really Dragonborn this is your destiny.'
+			who: 'maren', at: [50,60], goodbye: true,
+			say: 'You\'ll be back. Once you\'ve held that lamp, it doesn\'t let go of you.'
 		},
 		foundMe: {
-			who: 'esbern', at: [50,60], greet: true,
+			who: 'aldous', at: [50,60], greet: true,
 			say: 'You found me!',
 			stage: 100
 		},
 		wellDone: {
-			who: 'delphine', at: 100, greet: true,
-			say: 'Well done. I\'m glad you found Esbern.'
+			who: 'maren', at: 100, greet: true,
+			say: 'Well done. I\'m glad you found Aldous.'
 		},
-		askBrynjolf: {
-			who: 'brynjolf', at: 50,
-			player: 'I\'m looking for this old guy hiding out in Riften.',
-			then: (w) => w.quest('aChanceArrangement').status === 'complete' ? 'reveal' : 'business'
+		askCorwin: {
+			who: 'corwin', at: 50,
+			player: 'I\'m looking for an old man who doesn\'t want to be found.',
+			then: (w) => w.quest('aRingInTheWrongPocket').status === 'complete' ? 'reveal' : 'business'
 		},
 		business: {
-			who: 'brynjolf',
+			who: 'corwin',
 			say: [
-				'Expecting free information, eh? Help me deal with business first.',
-				'Besides, you look like your pockets are a little light on coin, am I right?'
+				'Free answers, is it? Help me with my business first.',
+				'Besides, your purse looks thin from here.'
 			],
 			next: ['persuade','justInfo']
 		},
 		persuade: {
-			who: 'brynjolf', once: true,
-			player: 'Let me find him first. Dragons are bad for business. (Persuade)',
-			then: (w,q) => w.persuade('player',q.brynjolf,50) ? 'persuaded' : 'notPersuaded'
+			who: 'corwin', once: true,
+			player: 'If the old lights fail, there\'s no business for anyone. (Persuade)',
+			then: (w,q) => w.persuade('player',q.corwin,50) ? 'persuaded' : 'notPersuaded'
 		},
 		persuaded: {
-			who: 'brynjolf',
-			say: 'Aye, you\'ve got a point there.',
+			who: 'corwin',
+			say: 'Hm. Dark lanes are bad for my trade too.',
 			then: 'reveal'
 		},
 		notPersuaded: {
-			who: 'brynjolf',
-			say: 'Passing on a golden opportunity is worse.',
+			who: 'corwin',
+			say: 'Nice try. My business comes first.',
 			do: (w) => {
-				let chance = w.quest('aChanceArrangement');
-				if( chance.status === 'running' && chance.stage !== null && chance.stage < 10 ) w.setStage('aChanceArrangement',10);
+				let chance = w.quest('aRingInTheWrongPocket');
+				if( chance.status === 'running' && chance.stage !== null && chance.stage < 10 ) w.setStage('aRingInTheWrongPocket',10);
 			}
 		},
 		justInfo: {
-			who: 'brynjolf',
+			who: 'corwin',
 			player: 'Hold on - I just wanted some information.',
-			say: 'And I\'m busy. You help me out, and I\'ll help you out. That\'s just how it is.',
+			say: 'And I\'m busy. One hand washes the other; that\'s how it goes here.',
 			next: ['persuade','justInfo']
 		},
 		reveal: {
-			who: 'brynjolf',
-			say: 'Yeah. I bet I know your guy. He\'s hiding out in the Ratway Warrens. Paying us good coin for nobody to know about it.',
+			who: 'corwin',
+			say: 'I know your man. He\'s down in the Sumps, under the old smelter, paying us well so nobody knows it.',
 			stage: 60
 		}
 	}
 };
 
-Quest.Data.aChanceArrangement = {
-	title: 'A Chance Arrangement',
-	summary: 'Brynjolf, of the thieves, recruits the player in the market: steal Madesi\'s ring from his stall while Brynjolf draws a crowd, and plant it on Brand-Shei, whom a client wants put out of business.',
+Quest.Data.aRingInTheWrongPocket = {
+	title: 'A Ring in the Wrong Pocket',
+	grateful: ['corwin'],
+	summary: 'Corwin, of the Quiet Hands, a ring of thieves, recruits the player in the market: steal Osric\'s ring from his stall while Corwin draws a crowd, and plant it on Dunstan, whom a client wants put out of business.',
 	aliases: {
-		brynjolf:	'brynjolf',
-		bStall:		'brynjolfStall',
-		madesi:		'madesi',
+		corwin:	'corwin',
+		bStall:		'corwinStall',
+		osric:		'osric',
 		mStall:		'mStall',
-		brandShei:	'brandShei',
-		ring:		'madesiRing'
+		dunstan:	'dunstan',
+		ring:		'osricRing'
 	},
 	stages: {
 		0: {
 			// He keeps his stall in the market. Until packages (Plan.md, phase 4) give him hours, he
 			// stays there day and night.
-			do: (w,q) => w.goTo(q.brynjolf,q.bStall)
+			do: (w,q) => w.goTo(q.corwin,q.bStall)
 		},
 		10: {
-			objective: 'Listen to Brynjolf\'s scheme',
-			marker: 'brynjolf'
+			objective: 'Listen to Corwin\'s scheme',
+			marker: 'corwin'
 		},
 		20: {
-			objective: 'Meet Brynjolf in the market during the day',
+			objective: 'Meet Corwin in the market during the day',
 			marker: 'bStall'
 		},
 		30: {
-			objective: 'Steal Madesi\'s ring',
+			objective: 'Steal Osric\'s ring',
 			marker: 'ring',
 			do: (w,q) => {
-				w.say(q.brynjolf,'Gather round, everyone!');
-				w.say(q.brynjolf,'Some of you will doubt what I have here, but one taste of Falmer Blood Elixir and you\'ll be a believer.');
-				w.say(q.madesi,'Is this another scam like last time?');
+				w.say(q.corwin,'Gather round, everyone!');
+				w.say(q.corwin,'Some of you won\'t believe what I have here, but one sip of Fenwater Tonic and you\'ll swear by it.');
+				w.say(q.osric,'Is this another swindle like last spring?');
 			}
 		},
 		40: {
 			when: (w,q) => q.stage >= 30 && w.has('player',q.ring),
-			objective: 'Plant Madesi\'s ring on Brand-Shei',
-			marker: 'brandShei'
+			objective: 'Plant Osric\'s ring on Dunstan',
+			marker: 'dunstan'
 		},
 		50: {
-			when: (w,q) => q.stage >= 30 && w.has(q.brandShei,q.ring),
-			objective: 'Speak to Brynjolf',
-			marker: 'brynjolf'
+			when: (w,q) => q.stage >= 30 && w.has(q.dunstan,q.ring),
+			objective: 'Speak to Corwin',
+			marker: 'corwin'
 		},
 		100: {
-			log: 'I helped Brynjolf frame Brand-Shei. He says there\'s more work if I want it.',
+			log: 'I helped Corwin frame Dunstan. He says there\'s more work if I want it.',
 			complete: true
 		}
 	},
 	topics: {
 		heavyPurse: {
-			who: 'brynjolf', at: 0, greet: true,
+			who: 'corwin', at: 0, greet: true,
 			if: (w,q) => daytime(w) && w.isAt('player',q.bStall) && w.gold('player') >= 500,
-			say: 'Never done an honest day\'s work in your life for all that coin you carry, eh?',
+			say: 'That\'s a heavy purse for someone with such soft hands.',
 			stage: 10,
 			next: ['sorryWhat','howKnow','noneOfYours']
 		},
 		lightPurse: {
-			who: 'brynjolf', at: 0, greet: true,
+			who: 'corwin', at: 0, greet: true,
 			if: (w,q) => daytime(w) && w.isAt('player',q.bStall) && w.gold('player') < 500,
-			say: 'Running a little light in the pockets, lad?',
+			say: 'Your purse is looking thin, friend.',
 			stage: 10,
 			next: ['sorryWhat','howKnow','noneOfYours']
 		},
 		takeAHint: {
-			who: 'brynjolf', at: 10, goodbye: true,
-			say: 'I can take a hint. You want to make some coin, come find me.'
+			who: 'corwin', at: 10, goodbye: true,
+			say: 'Suit yourself. If you want to earn, you know where my stall is.'
 		},
 		sorryWhat: {
-			who: 'brynjolf', once: true,
+			who: 'corwin', once: true,
 			player: 'I\'m sorry, what?',
-			say: 'I\'m saying you\'ve got the coin, but you didn\'t earn a Septim of it honestly. I can tell.',
+			say: 'I\'m saying you\'ve got coin, and you didn\'t come by a piece of it honestly. I can always tell.',
 			next: ['howKnow','noneOfYours']
 		},
 		howKnow: {
-			who: 'brynjolf',
+			who: 'corwin',
 			player: 'How could you possibly know that?',
 			say: [
-				'Look how you sniffed out my little scheme at the North Gate. You knew it was a shakedown and you called him on it. That\'s what I\'m talking about.',
-				{ who: 'player', text: 'So the guard at the North Gate was your man?' },
-				'Aye, that he was. I admire how you handled that.',
-				{ who: 'player', text: 'You seem to be well acquainted with wealth.' },
-				'Wealth is my business. Help me out and I can add to yours. Would you like a taste?'
+				'The way you saw through that toll at the lake gate. You knew it was a shakedown and you said so. That\'s what I mean.',
+				{ who: 'player', text: 'So the man at the lake gate was yours?' },
+				'He was. And I liked how you handled him.',
+				{ who: 'player', text: 'You seem to know a lot about money.' },
+				'Money is my trade. Help me out and I can add to yours. Interested?'
 			],
 			then: 'errand'
 		},
 		noneOfYours: {
-			who: 'brynjolf',
+			who: 'corwin',
 			player: 'My wealth is none of your business.',
-			say: 'Oh, but that\'s where you\'re wrong, lad. Wealth is my business. Maybe you\'d like a taste?',
+			say: 'Oh, but it is, friend. Money is my trade. Want to earn some?',
 			then: 'errand'
 		},
 		errand: {
-			who: 'brynjolf',
+			who: 'corwin',
 			say: [
 				{ who: 'player', text: 'What do you have in mind?' },
-				'A bit of an errand. Need extra hands.'
+				'A small job. I need another pair of hands.'
 			],
 			next: ['whatToDo','nevermind']
 		},
 		cameRound: {
-			who: 'brynjolf', at: 10, greet: true,
-			say: 'Glad to see you came to your senses.',
+			who: 'corwin', at: 10, greet: true,
+			say: 'Back again? Good. I hoped you would be.',
 			next: ['whatToDo','nevermind']
 		},
 		whatToDo: {
-			who: 'brynjolf',
+			who: 'corwin',
 			player: 'What do I have to do?',
-			say: 'Simple. I\'m going to cause a distraction. While I have everyone\'s attention, you steal Madesi\'s ring from his stall, and plant it in Brand-Shei\'s pocket.',
-			next: ['whyBrandShei','breakTheLaw']
+			say: 'Simple. I\'ll draw a crowd. While every eye is on me, you lift Osric\'s ring from his stall and slip it into Dunstan\'s pocket.',
+			next: ['whyDunstan','breakTheLaw']
 		},
 		nevermind: {
-			who: 'brynjolf',
+			who: 'corwin',
 			player: 'No, never mind.',
-			say: 'You\'re trying my patience.',
+			say: 'Don\'t waste my time.',
 			end: true
 		},
-		whyBrandShei: {
-			who: 'brynjolf',
-			player: 'Why plant the ring on Brand-Shei?',
+		whyDunstan: {
+			who: 'corwin',
+			player: 'Why plant the ring on Dunstan?',
 			say: (w) => [
-				'There\'s someone that wants to see him put out of business permanently. That\'s all you need to know.',
-				daytime(w) ? 'Now, you tell me when you\'re ready and we\'ll get started.' : 'I\'ll be out in the market all day. Meet me then if you\'ve still got the stomach for it.'
+				'Someone wants Dunstan out of the market for good. That\'s all you need to know.',
+				daytime(w) ? 'Tell me when you\'re ready and we\'ll begin.' : 'I\'m at my stall by day. Find me then, if you still want it.'
 			],
 			stage: 20
 		},
 		breakTheLaw: {
-			who: 'brynjolf',
-			player: 'Break the law? Are you kidding?',
-			say: 'Sorry... I usually have a nose for this kind of thing. Never mind then, lad. If you change your mind, come find me.',
+			who: 'corwin',
+			player: 'Frame an honest man? No.',
+			say: 'My mistake, then. I don\'t often misjudge a face. Come find me if you change your mind.',
 			end: true
 		},
 		readyWhenYouAre: {
-			who: 'brynjolf', at: 20, greet: true,
+			who: 'corwin', at: 20, greet: true,
 			if: (w,q) => daytime(w) && w.isAt('player',q.bStall),
-			say: 'I\'m ready when you are. Just give the word.'
+			say: 'Whenever you\'re ready. Say the word.'
 		},
 		ready: {
-			who: 'brynjolf', at: 20,
-			player: 'I\'m ready. Let\'s get this started.',
+			who: 'corwin', at: 20,
+			player: 'I\'m ready. Start the show.',
 			if: (w,q) => daytime(w) && w.isAt('player',q.bStall),
-			say: 'Good. Wait until I start the distraction, then get to Madesi\'s stall.',
+			say: 'Good. When the crowd gathers, get to Osric\'s stall.',
 			stage: 30
 		},
 		whyUs: {
-			who: 'brynjolf', at: [20,30,40],
-			player: 'Why are we doing this to Brand-Shei?',
-			say: 'We\'ve been contracted. Someone wants him gone, and pays well for it.'
+			who: 'corwin', at: [20,30,40],
+			player: 'Why are we doing this to Dunstan?',
+			say: 'We\'ve been paid to. Someone wants him gone, and pays well for it.'
 		},
 		how: {
-			who: 'brynjolf', at: [20,30,40],
+			who: 'corwin', at: [20,30,40],
 			player: 'How am I supposed to do all of this?',
-			say: 'Do you want me to hold your hand as well? Take the ring from Madesi\'s stall while every eye is on me, then slip it into Brand-Shei\'s pocket.'
+			say: 'Must I draw you a map? Lift the ring from Osric\'s stall while they\'re all watching me, then into Dunstan\'s pocket with it.'
 		},
 		badLuck: {
-			who: 'brynjolf', at: 50, greet: true,
-			say: 'My organization\'s been having a run of bad luck. Things are about to change. There\'s more if you think you can handle it.',
+			who: 'corwin', at: 50, greet: true,
+			say: 'Clean work. The Quiet Hands have had a lean year, but that\'s turning. There\'s more where this came from, if you want it.',
 			stage: 100
 		}
 	}
 };
 
 Quest.Data.tavernRoom = {
-	title: 'A room at the Sleeping Giant',
-	summary: 'Delphine rents rooms at the inn for 10 gold a night. She shows the guest up, and the room is theirs until morning; then it can be rented again.',
+	title: 'A room at the Drowned Bell',
+	summary: 'Maren rents rooms at the inn for 10 coins a night. She shows the guest up, and the room is theirs until morning; then it can be rented again.',
 	repeat: true,
 	aliases: {
-		keeper:		'delphine',
-		bedroom:	'bedroomSleepingGiantInn'
+		keeper:		'maren',
+		bedroom:	'innBedroom'
 	},
 	stages: {
 		10: {
-			objective: 'Follow Delphine to your room',
+			objective: 'Follow Maren to your room',
 			marker: 'bedroom',
 			do: (w,q) => w.goTo(q.keeper,q.bedroom)
 		},
@@ -358,11 +360,11 @@ Quest.Data.tavernRoom = {
 		welcome: {
 			who: 'keeper', at: 0, greet: true,
 			if: (w) => !innClosed(w),
-			say: 'Welcome to the Sleeping Giant Inn.'
+			say: 'Welcome to the Drowned Bell. Mind the step.'
 		},
 		rent: {
 			who: 'keeper', at: 0,
-			player: 'I\'d like to rent a room. (10 gold)',
+			player: (w) => 'I\'d like to rent a room. ('+w.coins(10)+')',
 			if: (w) => !innClosed(w) && w.gold('player') >= 10,
 			say: 'OK. Follow me.',
 			do: (w,q) => w.pay('player',q.keeper,10),
@@ -370,7 +372,7 @@ Quest.Data.tavernRoom = {
 		},
 		rentPoor: {
 			who: 'keeper', at: 0,
-			player: 'I\'d like to rent a room. (10 gold)',
+			player: (w) => 'I\'d like to rent a room. ('+w.coins(10)+')',
 			if: (w) => !innClosed(w) && w.gold('player') < 10,
 			say: 'Come back when you have more coin.'
 		},
@@ -390,6 +392,7 @@ Quest.Data.tavernRoom = {
 let foodJobList = ['grocer','food trader','farmer','farm hand','fisher','hunter'];
 Quest.Data.fetchCinnamon = {
 	title: 'Cinnamon for the pantry',
+	grateful: ['giver'],
 	summary: 'Someone in town wants cinnamon for their pantry, and asks the player to fetch it from someone who deals in food.',
 	makes: ['cinnamon'],
 	aliases: {
@@ -415,7 +418,7 @@ Quest.Data.fetchCinnamon = {
 			marker: 'giver'
 		},
 		100: {
-			log: (w,q) => 'I brought '+w.name(q.giver)+' the cinnamon, and was paid 10 gold.',
+			log: (w,q) => 'I brought '+w.name(q.giver)+' the cinnamon, and was paid '+w.coins(10)+'.',
 			complete: true
 		}
 	},

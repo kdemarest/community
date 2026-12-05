@@ -68,8 +68,14 @@ const ctx = {
     addEventListener: () => {}, removeEventListener: () => {},
     innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1,
     Node: domWindow.Node, HTMLElement: domWindow.HTMLElement, Image: function () { return document.createElement("img"); },
-    getComputedStyle: () => ({ getPropertyValue: () => "" })
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
+    // The author's bridge (tools/serve.js), stood in for: the test sees what Insight sends, and answers.
+    fetch: (url, opts) => {
+        fetched.push({ url, body: JSON.parse(opts.body) });
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ text: "You sense she is weighing you up.", cost: 0.02, seconds: 1 }) });
+    }
 };
+const fetched = [];
 ctx.window = ctx;
 ctx.self = ctx;
 vm.createContext(ctx);
@@ -119,30 +125,50 @@ frame(16);
 check("the journal view has its heading", document.getElementById("viewJournal").textContent.includes("Journal"));
 failOnErrors("opening the views");
 
-// Talk, as a player does: shift-click Delphine. She is out of earshot, so the dialog offers the walk
+// Talk, as a player does: shift-click Maren. She is out of earshot, so the dialog offers the walk
 // to her; walk, then talk, pick a choice in the dialog, and leave.
-const delphine = sim.world.find("delphine");
+const maren = sim.world.find("maren");
 const Quest = vm.runInContext("Quest", ctx);
 const dialogDiv = document.getElementById("viewDialog");
 const leaf = text => [...dialogDiv.querySelectorAll("*")].filter(e => e.children.length === 0 && e.textContent.includes(text))[0];
-vm.runInContext("guiMessage", ctx)("talkPerson", delphine);
+vm.runInContext("guiMessage", ctx)("talkPerson", maren);
 frame(16);
-check(`out of reach, the dialog says so: "${Quest.canTalk(sim.world, "delphine")}"`, dialogDiv.textContent.includes("out of earshot"));
+check(`out of reach, the dialog says so: "${Quest.canTalk(sim.world, "maren")}"`, dialogDiv.textContent.includes("out of earshot"));
 const walk = leaf("Walk over to");
 check("and offers the walk to her", !!walk);
 walk.dispatchEvent(new document.defaultView.Event("click", { bubbles: true }));
 let walkFrames = 0;
-while (Quest.canTalk(sim.world, "delphine") && walkFrames < 60) { frame(1000); walkFrames++; }
-check(`the player walked within reach of Delphine (${walkFrames} frames of a second)`, Quest.canTalk(sim.world, "delphine") === null);
+while (Quest.canTalk(sim.world, "maren") && walkFrames < 60) { frame(1000); walkFrames++; }
+check(`the player walked within reach of Maren (${walkFrames} frames of a second)`, Quest.canTalk(sim.world, "maren") === null);
 vm.runInContext("guiMessage", ctx)("untalkPerson");
-vm.runInContext("guiMessage", ctx)("talkPerson", delphine);
+vm.runInContext("guiMessage", ctx)("talkPerson", maren);
 frame(16);
-check("the dialog shows Delphine's greeting", dialogDiv.textContent.includes("Welcome to the Sleeping Giant Inn."));
-const attic = leaf("rent the attic room");
-check("the dialog offers the attic room", !!attic);
-attic.dispatchEvent(new document.defaultView.Event("click", { bubbles: true }));
+check("the dialog shows Maren's greeting", dialogDiv.textContent.includes("Welcome to the Drowned Bell."));
+const bellRoom = leaf("the room above the bell");
+check("the dialog offers the room above the bell", !!bellRoom);
+bellRoom.dispatchEvent(new document.defaultView.Event("click", { bubbles: true }));
 frame(16);
-check("picking it: Delphine answers, and the quest moves on", dialogDiv.textContent.includes("we don't have an attic room") && sim.world.verbs.quest("aBladeInTheDark").stage === 10);
+check("picking it: Maren answers, and the quest moves on", dialogDiv.textContent.includes("No one's asked for that in years") && sim.world.verbs.quest("theKeepersSecret").stage === 10);
+// Influence and Insight, at the foot of the choices (influence.js, insight.js).
+const influence = leaf("Influence");
+check("the dialog offers Influence", !!influence);
+influence.dispatchEvent(new document.defaultView.Event("click", { bubbles: true }));
+frame(16);
+const toldNow = JSON.stringify(sim.world.influence.told);
+check(`Influence: Maren says something, and it is remembered (${toldNow})`, toldNow !== "{}" || dialogDiv.textContent.includes("You aren't after"));
+const insight = leaf("Insight");
+check("the dialog offers Insight", !!insight);
+const Manager = vm.runInContext("Dialog", ctx).Manager;
+let talkOpen = null;
+const select = Manager.prototype.select;
+Manager.prototype.select = function (choice) { talkOpen = this; return select.call(this, choice); };
+insight.dispatchEvent(new document.defaultView.Event("click", { bubbles: true }));
+Manager.prototype.select = select;
+frame(16);
+check("while the Author thinks, the dialog says so", dialogDiv.textContent.includes("You look closer"));
+check("Insight asks the bridge, with Maren's mind and the talk so far", fetched.length === 1 && fetched[0].url === "/api/author" && fetched[0].body.kind === "insight" &&
+    fetched[0].body.context.includes("Maren") && fetched[0].body.context.includes("room above the bell"));
+const insightShown = new Promise(resolve => setImmediate(() => setImmediate(() => resolve(talkOpen.insight))));
 vm.runInContext("guiMessage", ctx)("untalkPerson");
 vm.runInContext("guiMessage", ctx)("showJournal");
 frame(16);
@@ -157,10 +183,14 @@ while (sim.clock.time < (DAYS + 0.01) * day) frame(10000);
 failOnErrors("running the days");
 check(`the page ran ${DAYS} game days (to day ${sim.clock.day}) in ${((Date.now() - t0) / 1000).toFixed(1)} s`, true);
 check("the situation view logged the town's news", document.getElementById("viewSituation").textContent.length > 0);
-sim.world.verbs.say("delphine", "Mind the <b>stairs</b>.", "player");
+sim.world.verbs.say("maren", "Mind the <b>stairs</b>.", "player");
 frame(16);
-check("the situation view shows what someone said, as text, not markup", document.getElementById("viewSituation").textContent.includes('delphine to player: "Mind the <b>stairs</b>."'));
+check("the situation view shows what someone said, as text, not markup", document.getElementById("viewSituation").textContent.includes('maren to player: "Mind the <b>stairs</b>."'));
 
 const text = sim.save();
 check(`the page's sim saves and loads (${Math.round(text.length / 1024)} KB)`, vm.runInContext("Sim", ctx).load(text).save() === text);
-console.log("Page check passed.");
+insightShown.then(shown => {
+    check(`the Author's answer comes back, with its cost: "${shown}"`, shown.includes("You sense she is weighing you up.") && shown.includes("$0.020"));
+    failOnErrors("Insight");
+    console.log("Page check passed.");
+});

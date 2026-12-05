@@ -4,6 +4,8 @@ Module.add('mindTables',function() {
 // the author model then writes the prose once, held to what was rolled. Overbuilt on purpose (Ken,
 // "going all Dwarf Fortress"): we trim after phase 9, with real token counts.
 //
+// Amounts are written {coins:N}, said in the canon's coin ("200 tallets").
+//
 // Weights: a table entry's w is its weight; job, trait and value weights multiply it (jobs: { miner: 3 }
 // triples it for miners). Job ids are dataAspect.js's; a group name (below) stands for its jobs.
 
@@ -125,33 +127,87 @@ MindTables.ailments = [
 // {job} and {place}.
 MindTables.events = [
 	// childhood, 5 to 12
-	{ from: 5,  to: 12, w: 2, text: 'got lost in the woods for a night and was found by {with}', with: 'adult', delta: 25, reason: 'found me in the woods when I was small', otherReason: 'I found them lost in the woods when they were small' },
+	{ id: 'foundLost', from: 5,  to: 12, w: 2, text: 'got lost in the woods for a night and was found by {with}', with: 'adult', delta: 25, reason: 'found me in the woods when I was small', otherReason: 'I found them lost in the woods when they were small' },
 	{ from: 5,  to: 12, w: 2, text: 'broke an arm falling from a roof', ailment: 'an arm that aches before rain' },
-	{ from: 6,  to: 12, w: 2, text: 'was best friends with {with}', with: 'peer', delta: 30, reason: 'my oldest friend', otherReason: 'my oldest friend' },
-	{ from: 6,  to: 12, w: 1.5, text: 'was beaten by {with}, a bully', with: 'peer', delta: -30, reason: 'bullied me as a child', otherReason: 'we never got on, since we were children' },
+	{ id: 'bestFriends', from: 6,  to: 12, w: 2, text: 'was best friends with {with}', with: 'peer', delta: 30, reason: 'my oldest friend', otherReason: 'my oldest friend' },
+	{ id: 'bully', from: 6,  to: 12, w: 1.5, text: 'was beaten by {with}, a bully', with: 'peer', delta: -30, reason: 'bullied me as a child', otherReason: 'we never got on, since we were children' },
 	{ from: 6,  to: 12, w: 1, text: 'nearly drowned in the lake', fear: 'deep water' },
 	{ from: 5,  to: 12, w: 1, text: 'was sick with fever for a whole winter', ailment: 'never quite strong since the fever' },
 	// youth, 13 to 19
 	{ from: 13, to: 19, w: 3, text: 'was apprenticed as a {job}', job: true },
-	{ from: 13, to: 19, w: 2, text: 'courted {with}, who turned them down', with: 'peer', delta: -10, reason: 'turned me down when we were young', otherReason: 'courted me once, and I turned them down' },
+	{ id: 'courted', from: 13, to: 19, w: 2, text: 'courted {with}, who turned them down', with: 'peer', delta: -10, reason: 'turned me down when we were young', otherReason: 'courted me once, and I turned them down' },
 	{ from: 14, to: 19, w: 1.5, text: 'ran away from home for a summer and came back' },
-	{ from: 14, to: 19, w: 1.5, text: 'got into a fight with {with} over nothing', with: 'peer', delta: -15, reason: 'we fought when we were young, over nothing', otherReason: 'we fought when we were young, over nothing' },
+	{ id: 'fight', from: 14, to: 19, w: 1.5, text: 'got into a fight with {with} over nothing', with: 'peer', delta: -15, reason: 'we fought when we were young, over nothing', otherReason: 'we fought when we were young, over nothing' },
 	{ from: 14, to: 19, w: 1, text: 'was caught stealing at the market', traits: { liar: 3, greedy: 2, honest: 0.2 }, secret: 'was caught stealing as a youth' },
-	{ from: 13, to: 19, w: 1, text: 'learned their letters from {with}', with: 'learned', delta: 20, reason: 'taught me to read', otherReason: 'I taught them to read' },
+	{ id: 'taught', from: 13, to: 19, w: 1, text: 'learned their letters from {with}', with: 'learned', delta: 20, reason: 'taught me to read', otherReason: 'I taught them to read' },
 	// adult, 20 and up
-	{ from: 20, to: 70, w: 2, text: 'worked alongside {with} for years', with: 'coworker', delta: 20, reason: 'we have worked together for years', otherReason: 'we have worked together for years' },
-	{ from: 20, to: 70, w: 1.5, text: 'lent {with} money that was never paid back', with: 'adult', delta: -20, reason: 'owes me money and never paid it back', otherReason: 'I owe them money', debt: true },
-	{ from: 20, to: 70, w: 1, text: 'saved {with} from a fire', with: 'adult', delta: 40, reason: 'I saved them from a fire', otherReason: 'saved my life in a fire' },
-	{ from: 20, to: 70, w: 1.5, text: 'quarreled with {with} over a boundary', with: 'neighbor', delta: -25, reason: 'the boundary quarrel', otherReason: 'the boundary quarrel' },
+	{ id: 'coworkers', from: 20, to: 70, w: 2, text: 'worked alongside {with} for years', with: 'coworker', delta: 20, reason: 'we have worked together for years', otherReason: 'we have worked together for years' },
+	{ id: 'lent', from: 20, to: 70, w: 1.5, text: 'lent {with} money that was never paid back', with: 'adult', delta: -20, reason: 'owes me money and never paid it back', otherReason: 'I owe them money', debt: true },
+	{ id: 'savedFire', from: 20, to: 70, w: 1, text: 'saved {with} from a fire', with: 'adult', delta: 40, reason: 'I saved them from a fire', otherReason: 'saved my life in a fire' },
+	{ id: 'boundary', from: 20, to: 70, w: 1.5, text: 'quarreled with {with} over a boundary', with: 'neighbor', delta: -25, reason: 'the boundary quarrel', otherReason: 'the boundary quarrel' },
 	{ from: 20, to: 70, w: 1, text: 'lost their savings to a bad bargain', traits: { reckless: 2, spendthrift: 2 } },
 	{ from: 20, to: 70, w: 1, text: 'won a sum at dice and spent it in a week', traits: { spendthrift: 3, reckless: 2 } },
-	{ from: 25, to: 70, w: 1, text: 'had an affair with {with}', with: 'married', delta: 20, reason: 'our affair', otherReason: 'our affair', secret: 'had an affair with {with}', otherSecret: 'had an affair with {self}', traits: { romantic: 3, fickle: 3, loyal: 0.2 } },
+	{ id: 'affair', from: 25, to: 70, w: 1, text: 'had an affair with {with}', with: 'married', delta: 20, reason: 'our affair', otherReason: 'our affair', secret: 'had an affair with {with}', otherSecret: 'had an affair with {self}', traits: { romantic: 3, fickle: 3, loyal: 0.2 } },
 	{ from: 20, to: 70, w: 1, text: 'was badly hurt at work', ailment: 'an old injury from work', jobs: { laborers: 3 } },
 	{ from: 20, to: 70, w: 1, text: 'went on pilgrimage', traits: { pious: 4 } },
-	{ from: 20, to: 70, w: 1, text: 'nursed {with} through a long illness', with: 'adult', delta: 30, reason: 'I nursed them through an illness', otherReason: 'nursed me through an illness', jobs: { healers: 4 } },
-	{ from: 20, to: 70, w: 1, text: 'cheated {with} in a trade and was never found out', with: 'adult', delta: 0, otherReason: null, secret: 'cheated {with} in a trade', traits: { liar: 4, greedy: 3, honest: 0 }, jobs: { sellers: 2 } },
-	{ from: 30, to: 70, w: 1, text: 'took {with} under their wing', with: 'young', delta: 25, reason: 'I took them under my wing', otherReason: 'took me under their wing' }
+	{ id: 'nursed', from: 20, to: 70, w: 1, text: 'nursed {with} through a long illness', with: 'adult', delta: 30, reason: 'I nursed them through an illness', otherReason: 'nursed me through an illness', jobs: { healers: 4 } },
+	{ id: 'cheated', from: 20, to: 70, w: 1, text: 'cheated {with} in a trade and was never found out', with: 'adult', delta: 0, otherReason: null, secret: 'cheated {with} in a trade', traits: { liar: 4, greedy: 3, honest: 0 }, jobs: { sellers: 2 } },
+	{ id: 'mentor', from: 30, to: 70, w: 1, text: 'took {with} under their wing', with: 'young', delta: 25, reason: 'I took them under my wing', otherReason: 'took me under their wing' }
 ];
+
+// ---- Knots: contradictions on purpose (Ken, 5 Dec 2026, d1) -----------------------------------------
+// Two events between the same two people that pull opposite ways (a bully who is still the oldest
+// friend) are allowed only through a knot: rolled now and then, never by accident, and always with the
+// sentence that says how both are true, one for each side, since the two may see it differently. A
+// smaller model is given that sentence, so it isn't confused. events: the two events' ids; subject: the
+// sentence for whoever was the subject of the first event (for bully, the one beaten); other: for the
+// other. breaks: what could undo it, seeds for quests.
+MindTables.knots = [
+	{ id: 'bullyFriend', events: ['bully','bestFriends'],
+		subject: 'beat me when we were small, and is still my oldest friend. That is what friends are, I suppose.',
+		other: 'I was cruel to them when we were children, and they stayed my friend anyway. I have never said I was sorry.',
+		breaks: ['the one bullied sees it plainly one day, and confronts them', 'the bully\'s guilt finds a way to make amends', 'an old cruelty comes back, and one of them goes too far'] },
+	{ id: 'debtAndFire', events: ['lent','savedFire'],
+		subject: 'owes me money they never paid, and then there was the fire. Neither of us mentions either.',
+		other: 'I owe them money I never paid, and then there was the fire. Neither of us mentions either.',
+		breaks: ['the debt is called in', 'someone else learns of the debt', 'another fire'] },
+	{ id: 'neighborsAtWork', events: ['boundary','coworkers'],
+		subject: 'we fight over that boundary every spring, and work side by side the rest of the year.',
+		other: 'we fight over that boundary every spring, and work side by side the rest of the year.',
+		breaks: ['the ruler settles the boundary', 'an accident at work', 'one of them sells the land'] },
+	{ id: 'oldFlame', events: ['courted','affair'],
+		subject: 'turned me down when we were young. Years later, they didn\'t.',
+		other: 'I turned them down once. I should have kept to that.',
+		breaks: ['a spouse finds out', 'one of them wants more', 'the past comes out in a quarrel'] },
+	{ id: 'foughtThenNursed', events: ['fight','nursed'],
+		subject: 'we came to blows once over nothing, and later there was the long illness and the nursing. Pride keeps it awkward.',
+		other: 'we came to blows once over nothing, and later there was the long illness and the nursing. Pride keeps it awkward.',
+		breaks: ['one of them says thank you, at last', 'the old fight starts again'] },
+	{ id: 'friendInDebt', events: ['bestFriends','lent'],
+		subject: 'my oldest friend; there is money between us that was never paid back, and we don\'t speak of it.',
+		other: 'my oldest friend; there is money between us that was never paid back, and we don\'t speak of it.',
+		breaks: ['hard times make one of them ask for it', 'someone else tells the story wrong'] }
+];
+MindTables.knotChance = 0.5;	// when an event would pull against an earlier one and a knot covers the pair
+MindTables.knotRate = 0.12;		// a grown-up's chance of a knot rolled on purpose: a few in every town
+
+// ---- Tolerated exceptions (Ken, 5 Dec 2026, d2) ------------------------------------------------------
+// A limit that clashes with a person's job (a pious guard who won't work the rest day) is rolled now and
+// then, instead of left out. It resolves one way, real in the sim: tolerated (the routine gives them the
+// day; someone covers, and both know why), suffered (they work it, and mind it each time), or hidden
+// (they skip it, and a coworker lies for them: a secret on both sides).
+MindTables.exceptions = {
+	restDay: {
+		limit: 'won\'t work on the rest day',
+		jobs: ['soldiers','tavern'],
+		chance: 0.6,
+		ways: [
+			{ how: 'tolerated', w: 2, by: 'coworker', mine: '{by} covers my rest-day work, and never complains', theirs: 'I cover {self}\'s rest-day work; it costs me little', delta: 15 },
+			{ how: 'suffered', w: 2, thought: { id: 'restDayWork', text: 'working on the rest day, against what I hold to', mood: -10, hours: 6 } },
+			{ how: 'hidden', w: 1, by: 'coworker', secret: 'skips the rest-day work; {by} lies for them', otherSecret: 'lies so that {self} can skip the rest-day work', delta: 10 }
+		]
+	}
+};
 
 // ---- m14 Secrets (besides those events make) -----------------------------------------------------
 MindTables.secrets = [
@@ -184,7 +240,7 @@ MindTables.opinions = {
 
 // ---- m15 Goals: from values, traits and role --------------------------------------------------------
 MindTables.goals = [
-	{ text: 'save 200 gold', values: { wealth: 4 }, traits: { frugal: 2 } },
+	{ text: 'save {coins:200}', values: { wealth: 4 }, traits: { frugal: 2 } },
 	{ text: 'see their children settled well', values: { family: 4 }, hasChildren: true },
 	{ text: 'marry', values: { love: 4, family: 2 }, single: true },
 	{ text: 'become the best {job} in town', values: { craft: 4 }, traits: { proud: 2, ambitious: 2 } },
@@ -239,7 +295,7 @@ MindTables.traitMisses = { incurious: 'anything new', lazy: 'details', reckless:
 // ---- m23 Limits: from values and traits ------------------------------------------------------------------
 MindTables.limits = [
 	{ text: 'will never harm their kin', values: { family: 1 } },
-	{ text: 'won\'t work on the rest day', values: { faith: 1 }, notJobs: ['clergy','soldiers','tavern'] },	// those work it (routine.js)
+	{ text: 'won\'t work on the rest day', values: { faith: 1 }, notJobs: ['clergy'], exception: 'restDay' },	// soldiers and the tavern work it: an exception (above)
 	{ text: 'never breaks a promise', values: { honor: 1 } },
 	{ text: 'won\'t steal', traits: { honest: 1 } },
 	{ text: 'won\'t lie to a priest', values: { faith: 1 } },

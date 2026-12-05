@@ -1,6 +1,6 @@
 Module.add('canonData',function() {
 
-// The canon, written by opus through node tools/canon.js on 2026-12-04.
+// The canon, written by opus through node tools/canon.js on 2026-12-04; one coin, the tallet, by hand (Ken, 5 Dec 2026).
 // Change it by hand, or write it again with the tool. canon.js says what each field is, and checks it here.
 Canon.Data = {
 	"world": {
@@ -41,7 +41,11 @@ Canon.Data = {
 	},
 	"culture": {
 		"people": "The townsfolk call themselves Kettlers, after the lake. Outsiders in the wider valley call all of them Brannockers, or 'rust-necks' when being rude, because of the red dust from the mine and bloomery.",
-		"money": "Ostrevan coin is used. The copper nail is the everyday coin, small and square-holed, and named for the iron nails once traded as money here. Twenty nails make one silver hart, which is stamped with a stag. Twelve harts make one gold sovereign, which few common folk ever hold. Prices: a farm hand or laborer earns about 1 hart a day and a skilled craftsman 2 to 3 harts, with wages paid on Tallyday. A loaf of black bread costs 1 nail and a mug of brown ale 1 nail. A bowl of kettle stew at the Drowned Bell costs 2 nails, and a full hot meal with bread and ale 4 nails. A bed at the inn is 6 nails a night. A good knife costs 2 harts, a pair of boots 5 harts, a fat sheep 3 harts, a milk cow 2 sovereigns and a riding horse 8 sovereigns. A month's rent on a small cottage is about 6 harts.",
+		"coin": [
+			"tallet",
+			"tallets"
+		],
+		"money": "One coin is used everywhere, as Ken decided (5 Dec 2026): the tallet, a thick bronze disc stamped with a lamp, named for Tallyday, when wages are paid. There is no smaller or larger coin; a rich man counts his tallets by the bag. Prices: a farm hand or laborer earns about 3 tallets a day, a skilled craftsman 5 to 8. A loaf of black bread costs 1 tallet, a mug of brown ale 1, a bowl of kettle stew at the Drowned Bell 2, and a full hot meal with bread and ale 4. A bed at the inn is 10 a night. A good knife costs 20 tallets, a pair of boots 40, a fat sheep 30, a milk cow 200 and a riding horse 800. A month's rent on a small cottage is about 60.",
 		"units": "Distance: a span is a hand's width with the fingers spread, a foot is a foot, and a rod is about five long paces. A furrow is the length of a ploughed field, about two hundred paces, and a league is about three miles, roughly an hour's walk. People also say 'a morning's walk' or 'a day's ride'. Weight: an ounce, a pound, a stone (fourteen pounds) and a sack (eight stone, a man's carrying load). Iron is weighed in bars and blooms. Time: the lamphouse rings the bells. Dawn Bell, Mid-Morning Bell, Noon Bell, Low Bell (mid-afternoon), Dusk Bell and Night Bell divide the day. A candle is about one hour, the time a common tallow candle burns a thumb's width. Weeks are counted Sowday to Lampday, and years are counted from the crowning of the present king or 'since the Brothers' War'.",
 		"calendar": "The days of the week are Sowday, Mendday, Haulday, Spinday, Forgeday, Tallyday (market and wage day) and Lampday (the rest day). The year has twelve months of thirty days, followed by the five Lamp Nights that belong to no month: Thawmonth, Seedmonth, Greening, Highsun, Haysel, Reaping, Russet, Smoke, Frostfall, Deepdark, Candlemonth and Lambing. Spring runs from Thawmonth to Greening, summer from Highsun to Reaping, autumn from Russet to Frostfall, and winter from Deepdark to Lambing. The feast days are: Kettlebreak, the day the lake ice first cracks, called by the oldest fisher and celebrated with a bonfire on the shore; First Furrow, on the 1st of Seedmonth, when the Tender blesses the ploughs; Saint Hobb's Day, on the 10th of Highsun, when the forges are cold for one day and smiths hold contests of skill; Haysel Fair, the last week of Haysel, a market with Hollin traders, horse sales and players at the Lantern Stage; Last Sheaf, the harvest home at the end of Reaping; Smoke Night, on the 1st of Smoke, a remembrance of the dead, when lamps are set on the water; and the Lamp Nights, five nights at year's end when every window keeps a light, small debts are forgiven and gifts are given on the last night.",
 		"address": [
@@ -98,19 +102,19 @@ Canon.Data = {
 			"Don't speak the name of someone the lake has drowned while standing on the shore.",
 			"Don't refuse water or a place by the fire to a stranger in bad weather.",
 			"Don't light a forge, fire a bloomery or haul ore on Lampday, except in true need.",
-			"Don't sell a knife or blade as a gift. The receiver pays one nail back, so the friendship is not cut.",
+			"Don't sell a knife or blade as a gift. The receiver pays one tallet back, so the friendship is not cut.",
 			"Don't take coin for the knack, and don't ask a knacky person to use it for profit.",
 			"Don't sit in the Warden's chair at the Drowned Bell, the one by the hearth with the iron stag. It belonged to a dead Warden and stays empty.",
 			"Don't step on the threshold stone of the lamphouse. Step over it."
 		],
 		"customs": [
-			"Birth: a candle is lit when a child is born and must burn through the first night. On the seventh day the child is named at the lamphouse, and the Tender writes the name in the Lampbook. Neighbors bring a nail each for the cradle-purse.",
+			"Birth: a candle is lit when a child is born and must burn through the first night. On the seventh day the child is named at the lamphouse, and the Tender writes the name in the Lampbook. Neighbors bring a tallet each for the cradle-purse.",
 			"Marriage: weddings are held at the lamphouse. Each partner carries a lamp, and together they light a third from both, which the couple keep for life. They exchange iron rings forged at the smithy, and the feast follows at the bride's or groom's family hall, with dancing until the third candle. Marriages in Haysel and after Last Sheaf are thought luckiest.",
-			"Death: the body is washed and laid out with a nail in its right hand, to 'pay what's owed'. A lamp burns in the window for seven nights. The dead are buried in the lamphouse yard or on Mourners' Rise above the lake. On Smoke Night their names are spoken and small lamps on bark boats are set on the Kettle.",
+			"Death: the body is washed and laid out with a tallet in its right hand, to 'pay what's owed'. A lamp burns in the window for seven nights. The dead are buried in the lamphouse yard or on Mourners' Rise above the lake. On Smoke Night their names are spoken and small lamps on bark boats are set on the Kettle.",
 			"Hospitality: a guest is offered bread and salt and the seat nearest the fire. The first cup is always free. Refusing a host's bread without reason is an insult. A traveler who has eaten under your roof may not be harmed by your household for three days.",
 			"Rest day: on Lampday most work stops. People go to the morning service at Dawn Bell or Mid-Morning Bell, then walk the lakeshore, visit family and play pins (a skittles game) in the Tally Cross. The Drowned Bell and the barracks keep working, as do domestics in the great houses, at a lighter pace. Animals are fed and milked, since 'the cow doesn't know what day it is'.",
 			"Tallyday: wages are paid at Noon Bell, the market fills the Tally Cross, and quarrels are brought before the Warden's steward at the Palace gate.",
-			"Lamp Nights: every window keeps a light all five nights. Debts under a hart are forgiven on the last night, and anyone who demands one is shamed.",
+			"Lamp Nights: every window keeps a light all five nights. Debts under ten tallets are forgiven on the last night, and anyone who demands one is shamed.",
 			"Contracts and promises are sealed with a handclasp over a lit flame, or by both parties pressing their thumbs into a lump of warm wax."
 		],
 		"food": [
@@ -123,7 +127,7 @@ Canon.Data = {
 			"Hedge-berries, sloes, bilberries and hazelnuts in season.",
 			"Slagcake, a dark, heavy treacle-and-oat cake eaten on Saint Hobb's Day and by miners.",
 			"Honey cakes and spiced apples at the Lamp Nights.",
-			"Brown ale from the town brewery, the ordinary drink at 1 nail a mug.",
+			"Brown ale from the town brewery, the ordinary drink at 1 tallet a mug.",
 			"Pale Haysel beer, a lighter summer brew.",
 			"Sloe cordial, a strong sweet spirit sipped at weddings and wakes.",
 			"Small beer for children and work crews.",

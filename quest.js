@@ -24,7 +24,7 @@ let Quest = {
 	Data: {}	// the quests by id, in the order the greetings are tried (questData.js)
 };
 
-Quest.questFields	= ['title','summary','start','repeat','endless','makes','aliases','stages','topics'];
+Quest.questFields	= ['title','summary','start','repeat','endless','makes','aliases','stages','topics','grateful'];
 Quest.stageFields	= ['when','do','log','objective','marker','complete','fail','setBy'];
 Quest.topicFields	= ['who','at','player','greet','goodbye','if','say','do','stage','then','next','once','end'];
 Quest.reservedList	= ['id','stage','speaker','reached','minutesSince','anyone','player'];	// names an alias can't take
@@ -111,6 +111,7 @@ Quest.validate = function(id,data,world) {
 		if( !tests.length || !tests.every(isFn) ) err(where,'a test is a function (w, id, q) => boolean, or a list of them, tried in order');
 	});
 	let isAlias = name => aliases[name] !== undefined;
+	if( data.grateful !== undefined && (!Array.isArray(data.grateful) || !data.grateful.every( n => isAlias(n) && (aliases[n].person || typeof aliases[n] === 'string') )) ) err('grateful','grateful lists aliases of people, those the quest helps (influence.js)');
 
 	let stages = data.stages;
 	if( !stages || typeof stages !== 'object' ) {
@@ -323,7 +324,10 @@ function enter(world,run,stage,why) {
 	journal(world,run,s);
 	world.community.events.emit( 'questStage', { quest: run.id, stage: stage, why: why, objective: s.objective ? world.player.journal.objectiveText(run.id) : null } );
 	if( s.do ) call(run,'stages.'+stage+'.do',s.do,actHandle(world,run),view(world,run));
-	if( s.complete ) run.status = 'complete';
+	if( s.complete ) {
+		run.status = 'complete';
+		Influence.questDone(world,run);	// those it was for like the player better (influence.js)
+	}
 	if( s.fail ) run.status = 'failed';
 }
 
@@ -523,6 +527,7 @@ Quest.talkStart = function(world,personId) {
 		world.talk.ended = true;	// the dead say nothing; the dialog shows their name and no choices
 		return Quest.talkState(world);
 	}
+	Influence.talked(world,personId);	// a little liking, once a day (influence.js)
 	let greet = firstOf(world,personId,'greet');
 	if( greet ) runTopic(world,greet.run,greet.tid,personId,false);
 	else world.talk.choices = topLevel(world,personId);
@@ -656,6 +661,8 @@ interface Quest {
     endless?: true;
     /** The ids of the things it makes with w.make, which must be listed here. Until made, w.has says no one carries them. */
     makes?: ThingId[];
+    /** The aliases of the people it helps: when it completes, they like the player better (influence.js). */
+    grateful?: string[];
     /** The cast: a fixed id, or a test that picks one when the quest starts. A list of tests is tried in order. */
     aliases?: { [name: string]: string | { person: AliasTest | AliasTest[] } | { thing: AliasTest | AliasTest[] } | { place: AliasTest | AliasTest[] } };
     /** By number. Stage 0, the start, may be left out. */

@@ -14,19 +14,22 @@ const MODEL = [
     "dataNames.js", "dataCulture.js", "dataAspect.js", "journal.js",
     "cLayout.js", "cBuilder.js",
     "stats.js", "person.js", "habit.js", "venue.js", "household.js", "aspect.js", "community.js",
-    "world.js", "verbs.js", "routine.js", "mind.js", "mindTables.js", "generate.js", "canon.js", "canonData.js", "quest.js", "questData.js", "dialog.js", "save.js"
+    "world.js", "verbs.js", "routine.js", "mind.js", "mindTables.js", "generate.js", "canon.js", "canonData.js", "canonWorld.js", "influence.js", "insight.js", "quest.js", "questData.js", "dialog.js", "save.js"
 ];
 
 // debug: DebugSetup's switches (which logs print); production defaults to off.
-// canon: false loads all but canonData.js, for tools/canon.js, which writes it.
-function load(debug = {}, { canon = true } = {}) {
+// through: load only the modules up to and including this one (tools/canon.js stops at canon.js, before
+// the canon it writes, and the quests that read it).
+function load(debug = {}, { through = null } = {}) {
+    const last = through === null ? MODEL.length - 1 : MODEL.indexOf(through);
+    if (last < 0) throw new Error(`model: no module ${through} to load through (MODEL lists them)`);
     const context = {
         console, Date, Math, JSON, Object, Array, String, Number, Boolean, Error, TypeError, Map, Set,
         performance: { now: () => Number(process.hrtime.bigint()) / 1e6 }
     };
     context.window = context;
     vm.createContext(context);
-    for (const file of MODEL.filter(f => canon || f !== "canonData.js")) {
+    for (const file of MODEL.slice(0, last + 1)) {
         const code = fs.readFileSync(path.join(ROOT, file), "utf8");
         vm.runInContext(code, context, { filename: path.join(ROOT, file) });
     }

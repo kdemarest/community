@@ -114,27 +114,27 @@ function placeQuestTestCast(world) {
 		return item;
 	}
 
-	assignPerson( 'brynjolf',  'purple', person=>person.isMale && person.age>=18 );
-	let madesi    = assignPerson( 'madesi',    null,	person=>person.isMale && person.age>=18 );
-	let brandShei = assignPerson( 'brandShei', null,	person=>person.isMale && person.age>=18 );
-	assignPerson( 'esbern',    null,	person=>person.isMale && person.age>=18 );
-	let delphine  = assignPerson( 'delphine',  'cyan',	person=>person.isFemale && person.age>=18 );
+	assignPerson( 'corwin',  'purple', person=>person.isMale && person.age>=18 );
+	let osric    = assignPerson( 'osric',    null,	person=>person.isMale && person.age>=18 );
+	let dunstan = assignPerson( 'dunstan', null,	person=>person.isMale && person.age>=18 );
+	assignPerson( 'aldous',    null,	person=>person.isMale && person.age>=18 );
+	let maren  = assignPerson( 'maren',  'cyan',	person=>person.isFemale && person.age>=18 );
 
-	let delphinesRoom = makeSite( 'delphinesRoom', delphine.venue );
-	makeSite( 'bedroomSleepingGiantInn', delphine.venue );
-	// Delphine got to the horn first (A Blade in the Dark): it starts in her hands. Made where it lay,
-	// at Brand-Shei's, so the random numbers, and the town, stay as they were.
-	let horn = makeItem( 'hornOfJurgen', brandShei.venue );
-	delphine.inventory.add( horn );
-	horn.holder = delphine;
-	makeItem( 'delphinesRoomDoor', delphinesRoom ).isOpen = true;
-	makeItem( 'delphineWardrobe', delphinesRoom ).isOpen = false;
-	makeSite( 'bladesHiddenRoom', delphinesRoom );
+	let marensRoom = makeSite( 'marensRoom', maren.venue );
+	makeSite( 'innBedroom', maren.venue );
+	// Maren got to the lamp first (The Keeper's Secret): it starts in her hands. Made where it lay,
+	// at Dunstan's, so the random numbers, and the town, stay as they were.
+	let lamp = makeItem( 'foundersLamp', dunstan.venue );
+	maren.inventory.add( lamp );
+	lamp.holder = maren;
+	makeItem( 'marensRoomDoor', marensRoom ).isOpen = true;
+	makeItem( 'marensWardrobe', marensRoom ).isOpen = false;
+	makeSite( 'hiddenRoom', marensRoom );
 
-	makeSite( 'brynjolfStall', madesi.venue );
-	makeSite( 'madesiStall', madesi.venue );
-	let mStall = makeSite( 'mStall', madesi.venue );
-	makeItem( 'madesiRing', mStall );
+	makeSite( 'corwinStall', osric.venue );
+	makeSite( 'osricStall', osric.venue );
+	let mStall = makeSite( 'mStall', osric.venue );
+	makeItem( 'osricRing', mStall );
 }
 
 // One running simulation: the clock, the world, its community, the player, and the quests.
@@ -166,6 +166,7 @@ class Sim {
 		this.player = this.makePlayer();
 		world.player = this.player;
 
+		world.influence = Influence.fresh();	// what the player is after, and what they've been told (influence.js)
 		Generate.town(world,seed);	// everyone's mind, rolled from the tables (generate.js), not from the sim's random numbers
 
 		Quest.setup(world);	// checks every quest, and readies a run for each (quest.js)

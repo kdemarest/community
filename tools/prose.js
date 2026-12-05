@@ -17,23 +17,13 @@ const { ask, pool, jsonBlock } = require("./claude.js");
 
 const CACHE = path.join(model.ROOT, ".cache", "prose");
 
-// What the writer is given about one person: the rolled mind, the facts, nothing the sim will change
-// later (needs, mood, where they are now).
+// What the writer is given about one person: the rolled mind, without what changes by the hour, and
+// without any prose already written (Mind.sheet, mind.js).
 function sheetFor(context, person) {
-    const keep = ["identity", "body", "backstory", "role", "traits", "values", "relationships", "opinions", "secrets", "goals", "quirks", "speech", "perception", "limits", "possessions", "home"];
-    const v = person.world.verbs;
-    const parts = context.Mind.read(person).filter(p => keep.includes(p.key));
-    const out = {};
-    parts.forEach(p => {
-        let value = p.value;
-        if (p.key === "backstory") value = { lineage: value.lineage.map(r => `${r.relation}: ${v.name(r.id)}${r.alive ? "" : " (dead)"}`), events: value.events.map(e => `age ${e.age}: ${e.text}`) };
-        if (p.key === "relationships") value = Object.entries(value).map(([id, r]) => `${v.name(id)} (${v.isAlive(id) ? v.job(id) : "dead"}): ${r.value > 0 ? "+" : ""}${r.value}${r.reasons.length ? ", " + r.reasons.join("; ") : ""}`);
-        if (p.key === "speech") value = { tics: value.style };
-        if (p.key === "role" && value) value = Object.assign({}, value, { workplace: person.venue ? person.venue.text.name : null, coworkers: value.coworkers.map(id => v.name(id)) });
-        if (p.key === "home") value = value ? value.with.map(w => `${w.relation}: ${v.name(w.id)}`) : null;
-        out[p.title.toLowerCase()] = value;
-    });
-    return out;
+    const sheet = context.Mind.sheet(person);
+    sheet.backstory.prose = undefined;
+    sheet.speech.samples = undefined;
+    return sheet;
 }
 
 function systemPrompt(context) {
