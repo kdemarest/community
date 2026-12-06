@@ -248,7 +248,7 @@ Happen.checkTables = function() {
 
 // ---- Rolling a day's happenings -----------------------------------------------------------------
 
-Happen.fresh = () => ({ list: [], day: null, next: 1 });
+Happen.fresh = () => ({ list: [], day: null, next: 1 });	// list is also the nudge's history of kinds (nudge.js)
 let residents = world => world.community.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
 let places = world => world.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).concat( world.community.derelictList.list );
 // A place in a sentence: the town's words for it (canonData.js), up to the first comma; a house no one lives in by its title.
@@ -300,14 +300,15 @@ Happen.newDay = function(world,seed) {
 	// A kind isn't rolled again while one of it is still live: no three accusations in a fortnight.
 	let live = new Set( h.list.filter( x => x.until >= today ).map( x => x.kind ) );
 	['town','place','person'].forEach( scope => {
-		let kinds = Object.entries(Happen.kinds).filter( ([id,k]) => k.scope === scope && !live.has(id) );
-		let weight = ([,k]) => k.good ? k.w / trouble : k.w * trouble;
-		let total = kinds.reduce( (s,x) => s + weight(x), 0 );
+		let table = {};
+		Object.entries(Happen.kinds).filter( ([id,k]) => k.scope === scope && !live.has(id) ).forEach( ([id,k]) => table[id] = k.good ? k.w / trouble : k.w * trouble );
+		let history = h.list.filter( x => x.scope === scope ).map( x => x.kind );
 		if( !rng.chance( Happen.perDay[scope] * trouble ) ) return;
-		// Pick a kind by weight, then a target it fits (a few tries: not every kind fits everyone).
+		// Choose a kind by the nudge (its weight, leaning toward kinds the history is short of; nudge.js),
+		// then a target it fits (a few tries: not every kind fits everyone).
 		for( let tries = 0 ; tries < 8 ; tries++ ) {
-			let r = rng.next() * total, pick = kinds[kinds.length-1];
-			for( let x of kinds ) { r -= weight(x); if( r <= 0 ) { pick = x; break; } }
+			let id = Nudge.pick( rng, table, history );
+			let pick = [id, Happen.kinds[id]];
 			let target = scope === 'person' ? rng.one(people) : scope === 'place' ? rng.one(places(world)) : [0,1,2].map( () => rng.one(people) );
 			let out = Happen.render(world,pick[0],target);
 			if( !out ) continue;
@@ -355,9 +356,11 @@ Happen.leads = function(world,opts = {}) {
 		add({ source: 'happening', text: h.text, about: h.about, giver: giverFor(world,h), activities: k.activities, ways: k.ways, urgency: k.urgency, day: h.day });
 	});
 	let people = residents(world);
+	let shared = new Set();
 	people.forEach( p => {
 		let name = v.name(p.id);
-		p.mind.secrets.forEach( s => add({ source: 'secret', text: name+' '+s.text+', and would give much to keep it hidden', about: [p.id].concat( s.about ? [s.about] : [] ),
+		// A secret two share (an affair) is one lead, not one from each side.
+		p.mind.secrets.filter( s => { let key = [p.id, s.about || ''].sort().join('|')+'|'+s.text.split(' ')[0]+s.text.split(' ')[2]; if( shared.has(key) ) return false; shared.add(key); return true; } ).forEach( s => add({ source: 'secret', text: name+' '+s.text+', and would give much to keep it hidden', about: [p.id].concat( s.about ? [s.about] : [] ),
 			activities: ['solve','persuade','choose','sneak'], ways: [ { text: 'find it out, and keep it or use it', activities: ['solve','choose'] }, { text: 'help them keep it hidden', activities: ['protect','persuade'] } ] }) );
 		Object.entries(p.mind.relationships).filter( ([id,r]) => r.value <= -20 && r.reasons.length && v.isAlive(id) && id > p.id ).forEach( ([id,r]) => add({ source: 'conflict', text: name+' and '+v.name(id)+': '+r.reasons.join('; '), about: [p.id,id], giver: p.id,
 			activities: ['persuade','choose','standing'], ways: [ { text: 'make peace', activities: ['persuade'] }, { text: 'take a side', activities: ['choose','standing'] } ] }) );
@@ -375,7 +378,7 @@ Happen.leads = function(world,opts = {}) {
 		people.filter( p => groups.includes(p.jobType.id) && !p.isMinor ).forEach( p => {
 			let wants = p.mind.goals.map( g => 'help them '+g );
 			let moves = p.mind.values.map( val => Influence.valueText[val].replace('{t}',v.name(p.id)) );
-			add({ source: 'need', text: 'You need '+n.text+': '+v.name(p.id)+' ('+v.job(p.id)+') can give it. '+moves.join(' ')+(wants.length ? ' They would want: '+wants.join(', or ')+'.' : ''), about: [p.id], giver: p.id, activities: n.activities });
+			add({ source: 'need', need: opts.need, text: 'You need '+n.text+': '+v.name(p.id)+' ('+v.job(p.id)+') can give it. '+moves.join(' ')+(wants.length ? ' They would want: '+wants.join(', or ')+'.' : ''), about: [p.id], giver: p.id, activities: n.activities });
 		});
 	}
 	return out;

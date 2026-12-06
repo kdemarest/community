@@ -320,10 +320,15 @@ interface Topic {
     end?: true;
 }
 
+/** What the player does that is fun (happenings.js, Happen.activities). */
+type QuestActivity = 'explore' | 'find' | 'fight' | 'sneak' | 'solve' | 'persuade' | 'trade' | 'carry' | 'protect' | 'heal' | 'make' | 'gather' | 'learn' | 'standing' | 'choose';
+
 interface Quest {
     title: string;
     /** For the people in it and for the author: what it is about, in a sentence or two. */
     summary?: string;
+    /** What it asks of the player (scored by the rubric, rubric.js). Every quest that isn't endless names them. */
+    activities?: QuestActivity[];
     /** It starts when this holds and its aliases fill. Left out: at once. */
     start?: (w: World) => boolean;
     /** It starts again after it ends. */

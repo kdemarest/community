@@ -48,7 +48,7 @@ function serve() {
                 const kind = kinds[q.kind];
                 if (!kind) return fail(400, `no kind "${q.kind}" (there are ${Object.keys(kinds).join(", ")})`);
                 if (typeof q.context !== "string" || !q.context.trim()) return fail(400, "no context");
-                ask(kind.model, kind.system(), q.context).then(a => {
+                ask(kind.model, kind.system(), q.context, { role: "author", reason: q.kind }).then(a => {
                     console.log(`${new Date().toISOString()} ${q.kind}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices`);
                     res.writeHead(200, { "Content-Type": "application/json" });
                     res.end(JSON.stringify({ text: a.text, cost: a.cost, seconds: a.seconds }));

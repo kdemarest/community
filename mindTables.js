@@ -147,7 +147,8 @@ MindTables.events = [
 	{ id: 'boundary', from: 20, to: 70, w: 1.5, text: 'quarreled with {with} over a boundary', with: 'neighbor', delta: -25, reason: 'the boundary quarrel', otherReason: 'the boundary quarrel' },
 	{ from: 20, to: 70, w: 1, text: 'lost their savings to a bad bargain', traits: { reckless: 2, spendthrift: 2 } },
 	{ from: 20, to: 70, w: 1, text: 'won a sum at dice and spent it in a week', traits: { spendthrift: 3, reckless: 2 } },
-	{ id: 'affair', from: 25, to: 70, w: 1, text: 'had an affair with {with}', with: 'married', delta: 20, reason: 'our affair', otherReason: 'our affair', secret: 'had an affair with {with}', otherSecret: 'had an affair with {self}', traits: { romantic: 3, fickle: 3, loyal: 0.2 } },
+	// share: set by the nudge, not weighted (generate.js): 5% of grown-ups hold one (Ken, 6 Dec 2026)
+	{ id: 'affair', from: 25, to: 70, share: 0.05, text: 'had an affair with {with}', with: 'married', delta: 20, reason: 'our affair', otherReason: 'our affair', secret: 'had an affair with {with}', otherSecret: 'had an affair with {self}', traits: { romantic: 3, fickle: 3, loyal: 0.2 } },
 	{ from: 20, to: 70, w: 1, text: 'was badly hurt at work', ailment: 'an old injury from work', jobs: { laborers: 3 } },
 	{ from: 20, to: 70, w: 1, text: 'went on pilgrimage', traits: { pious: 4 } },
 	{ id: 'nursed', from: 20, to: 70, w: 1, text: 'nursed {with} through a long illness', with: 'adult', delta: 30, reason: 'I nursed them through an illness', otherReason: 'nursed me through an illness', jobs: { healers: 4 } },

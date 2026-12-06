@@ -145,7 +145,8 @@ class Sim {
 	// population: how many the builder aims at (Sim.populationFor gives it for the canon's residents).
 	// testCast: whether to place the quest test cast (Jagna, Jarosz...; placeQuestTestCast), which needs a
 	// town of 15 or more. Optional: the tests and the page want it, so it is on unless turned off.
-	constructor({ population, clockRate, seed, testCast = true }) {
+	// playerClass (optional): the player's class (Rubric.classes); null until session zero gives them one.
+	constructor({ population, clockRate, seed, testCast = true, playerClass = null }) {
 		console.assert( Number.isInteger(population) && population > 0 && population <= Canon.maxResidents, 'Sim needs a population from 1 to '+Canon.maxResidents+' (Generation.md, rule 11)' );
 		if( testCast && population < Sim.castNeeds ) throw new Error( 'Sim: the quest test cast needs a town of '+Sim.castNeeds+' or more, not '+population+'; pass testCast: false for a smaller one' );
 		console.assert( clockRate > 0, 'Sim needs a clockRate' );
@@ -180,6 +181,7 @@ class Sim {
 		Generate.town(world,seed);	// everyone's mind, rolled from the tables (generate.js), not from the sim's random numbers
 		Knowledge.seed(world,seed);	// who knows what (knowledge.js): the canon, lives, ailments, secrets
 		world.happenings = Happen.fresh();	// what befalls the town, its places and people (happenings.js), rolled each day
+		world.playerRecord = Rubric.freshRecord(playerClass);	// what the player has done and where they've been (rubric.js)
 
 		Quest.setup(world,testCast);	// checks every quest, and readies a run for each (quest.js)
 	}
@@ -229,6 +231,7 @@ class Sim {
 		Quest.update(this.world);
 		Happen.update(this.world,this.seed);	// a new day's happenings, told by those who saw them
 		Knowledge.update(this.world,this.seed);	// and what people know spreads
+		Rubric.update(this.world);	// what the player did and where they went
 	}
 }
 // The smallest town the quest test cast fits in: below it, some of their jobs may never come up (measured,

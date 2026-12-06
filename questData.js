@@ -20,6 +20,7 @@ let innClosed = w => {
 
 Quest.Data.theKeepersSecret = {
 	title: 'The Keeper\'s Secret',
+	activities: ['persuade','find','solve','carry','standing'],
 	grateful: ['jagna','lutobor'],	// whom it helps: they like the player better when it completes (influence.js)
 	summary: 'Someone took the Founder\'s Lamp from the old Ezkarran waystation on the Moonroad before the player could. It was Jagna, who keeps the Pod Stropnikiem: she gives it back, tells the player she is a Lampwarden, of an order older than Lanternfall sworn to keep the Jaśnica alight, and sends them to find Lutobor, the last of the old wardens, who hides somewhere in town.',
 	aliases: {
@@ -169,6 +170,7 @@ Quest.Data.theKeepersSecret = {
 
 Quest.Data.aRingInTheWrongPocket = {
 	title: 'A Ring in the Wrong Pocket',
+	activities: ['sneak','carry','persuade','choose'],
 	grateful: ['jarosz'],
 	summary: 'Jarosz, of the Quiet Hands, a ring of thieves, recruits the player in the market: steal Dobromir\'s ring from his stall while Jarosz draws a crowd, and plant it on Sambor, whom a client wants put out of business.',
 	aliases: {
@@ -332,6 +334,7 @@ Quest.Data.aRingInTheWrongPocket = {
 
 Quest.Data.tavernRoom = {
 	title: 'A room at the Pod Stropnikiem',
+	activities: ['trade'],
 	summary: 'Jagna rents rooms at the inn for 10 measures of salt a night. She shows the guest up, and the room is theirs until morning; then it can be rented again.',
 	repeat: true,
 	aliases: {
@@ -392,6 +395,7 @@ Quest.Data.tavernRoom = {
 let foodJobList = ['grocer','food trader','farmer','farm hand','fisher','hunter'];
 Quest.Data.fetchEel = {
 	title: 'Smoked eel for the pantry',
+	activities: ['carry','trade'],
 	grateful: ['giver'],
 	summary: 'Someone in town wants smoked eel for their pantry, and asks the player to fetch it from someone who deals in food.',
 	makes: ['smokedEel'],
@@ -475,6 +479,7 @@ Quest.Data.fetchEel = {
 let grownUp = (w,q) => w.age(q.speaker) >= 18;
 Quest.Data.smallTalk = {
 	title: 'Small talk',
+	activities: ['persuade'],
 	endless: true,
 	stages: {},
 	topics: {

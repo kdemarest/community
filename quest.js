@@ -24,7 +24,7 @@ let Quest = {
 	Data: {}	// the quests by id, in the order the greetings are tried (questData.js)
 };
 
-Quest.questFields	= ['title','summary','start','repeat','endless','makes','aliases','stages','topics','grateful'];
+Quest.questFields	= ['title','summary','start','repeat','endless','makes','aliases','stages','topics','grateful','activities'];
 Quest.stageFields	= ['when','do','log','objective','marker','complete','fail','setBy'];
 Quest.topicFields	= ['who','at','player','greet','goodbye','if','say','do','stage','then','next','once','end'];
 Quest.reservedList	= ['id','stage','speaker','reached','minutesSince','anyone','player'];	// names an alias can't take
@@ -82,6 +82,7 @@ Quest.validate = function(id,data,world) {
 	}
 	Object.keys(data).forEach( k => { if( !Quest.questFields.includes(k) ) err(k,'not a quest field (they are '+Quest.questFields.join(', ')+')'); } );
 	if( typeof data.title !== 'string' || !data.title ) err('title','every quest has a title');
+	if( data.activities !== undefined && !(Array.isArray(data.activities) && data.activities.length && data.activities.every( a => Happen.activities[a] )) ) err('activities','activities lists what the quest asks of the player, from '+Object.keys(Happen.activities).join(', '));
 	if( data.start !== undefined && !isFn(data.start) ) err('start','start is a function (w) => boolean');
 	if( data.makes !== undefined ) {
 		if( !Array.isArray(data.makes) || !data.makes.every( t => typeof t === 'string' && /^[A-Za-z][A-Za-z0-9]*$/.test(t) ) ) err('makes','makes lists the ids of the things the quest makes (w.make): letters and digits');
@@ -660,10 +661,15 @@ interface Topic {
     end?: true;
 }
 
+/** What the player does that is fun (happenings.js, Happen.activities). */
+type QuestActivity = 'explore' | 'find' | 'fight' | 'sneak' | 'solve' | 'persuade' | 'trade' | 'carry' | 'protect' | 'heal' | 'make' | 'gather' | 'learn' | 'standing' | 'choose';
+
 interface Quest {
     title: string;
     /** For the people in it and for the author: what it is about, in a sentence or two. */
     summary?: string;
+    /** What it asks of the player (scored by the rubric, rubric.js). Every quest that isn't endless names them. */
+    activities?: QuestActivity[];
     /** It starts when this holds and its aliases fill. Left out: at once. */
     start?: (w: World) => boolean;
     /** It starts again after it ends. */

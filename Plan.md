@@ -216,6 +216,22 @@ What the player does that is fun drives what happens, and so what the player is 
 - **Told, not broadcast:** a happening is an event fact (phase 8) held first by those who saw it, at its kind's urgency. Seed 42, 30 days: 37 happenings; alarms reach all 36 people by nightfall, news only 2 or 3. What everyone knows goes into c6 for everyone; the rest into each person's c9.
 - **Still to do:** quest templates that turn a lead into a quest (aliases, stages, verbs; NPC Minds.md, 6); happenings that change the sim (a fire burns the house; phase 11's director); verbs for the nine activities without one.
 
+## 9c. The quest rubric (Ken, 5 Dec 2026; halved 6 Dec)
+
+*Halved, 6 Dec 2026 (Ken: "can we halve the criteria, and make it entirely data?"):* eight criteria from data, three gates, no judge; it ranks leads and types as aims (`Quests.md`, "The rubric's role now"). What follows is the first form, kept as the record.
+
+*Done, 5 Dec 2026* (`rubric.js`, `node tools/rubric.js [--class c] [--quests] [--leads] [--top N] [--judge] [--check]`):
+- **Sixteen criteria, 0 to 3, weighted, out of 100.** The quest itself (r1 activity variety, r2 real choice, r3 consequence, r4 rooted in people; judged by a model: r5 discovery, r6 stakes, r7 pace, r8 flavor) and its fit to this player now (r9 plays to their class's strengths, r10 stretch, r11 key possessions, r12 a new mechanic, worth 3 to a newcomer and 1 later, r13 new ground, r14 meets a need, r15 freshness against their last quests, r16 a personal hook: a companion or someone they feel strongly about). **Gates:** g1 playable with today's verbs, g2 grounded in the canon (judged), g3 an honest giver, g4 everything in it exists. Every score comes with its reason.
+- **The player's record** (`world.playerRecord`): their class, what they have done (counted from the verbs' log and the quests they finished), where they have been, their last quests and their companions (at most three).
+- **Classes:** ten of Flogue's legacies (`dataLegacy.js`), the best defined there: archer, blaster, brawler, druid, illusionist, monk, ninja, soldier, tinker and air mage, each with what it is strong and weak at and its kit. Flogue sketches sixteen more (`Rubric.otherClasses`: assassin, alchemist, cleric, decimage, earth mage, enchanter, hoplite, neuromancer, planar mage, possessor, priest, ranger, tamer, temporalist, thermaturge, trapper).
+- **Quests name their activities** (`activities`, in the quest's shape and checked).
+- **Seed 42, for a ninja, judged by Sonnet ($0.09):** the Ring 65 (quest 69, fit 60), the Keeper's Secret 56 (it fails g1: solving and standing have no verbs yet), smoked eel 34, the room 24. The judge's reasons are worth reading: the Keeper's Secret repeats "Follow Jagna" and "Find Lutobor" (padding), and the Ring "could happen in any town".
+- **Leads, unjudged:** secrets score highest (64 on average), then happenings (57), conflicts (53), the canon's troubles and rumors (43), places (42) and goals (42). The data half rewards a rich template, and every secret's is the same; the canon's troubles score low only because a rumor names no one and offers no ways yet. The judge (r5 to r8) is what tells one lead from another of its kind, at about $0.02 each.
+
+## 9d. Quest generation (Ken, 6 Dec 2026)
+
+Next, before live conversation. *Begun 6 Dec 2026:* the ledger of model calls ($6 an hour of play), the nudge (affairs and happenings), the rubric halved; see `Quests.md`, "Built". Its design, terms and open questions are in `Quests.md`: leads, hooks (barks, accosts and more), the nudge that decides what exists (a history of the last 100 leads leaning the next choice toward target shares), quest types, and live quests whose watches call the author back. The rubric (9c) is to be halved, to data only, and used to rank leads and types.
+
 ## 10. Live conversation
 
 1. **The bridge:** a local server like `lens/bridge/server.js`, running `claude -p` with stream-json, on Ken's subscription.

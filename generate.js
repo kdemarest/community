@@ -161,6 +161,7 @@ function happen(ctx,events,e,age,withId) {
 		if( e.otherSecret ) ctx.byId[withId].eventSecrets.push({ text: e.otherSecret.replace( /\{self\}/g, nameOf(ctx.world,person.id) ), about: person.id });
 	}
 	ctx.usedEvents.push({ e, with: withId });
+	if( e.share ) { ctx.shares[e.id].holders.add(person.id); if( withId ) ctx.shares[e.id].holders.add(withId); }
 	events.push({ age, text: fill(e.text,ctx,withId), with: withId, by: 'author' });
 	if( e.ailment && !person.mind.body.ailments.includes(e.ailment) ) person.mind.body.ailments.push( e.ailment );
 	if( e.fear ) ctx.fear = e.fear;
@@ -230,7 +231,7 @@ function rollFirst(ctx) {
 	let stages = [ [5,12], [13,19] ];
 	for( let a = 20 ; a <= person.age ; a += 10 ) stages.push( [a, Math.min(a+9,70)] );
 	stages.filter( ([from]) => person.age >= from ).forEach( ([from,to]) => {
-		let fits = MindTables.events.filter( e => e.from <= Math.min(to,person.age) && e.to >= from && !(e.job && person.isMinor) && !(!e.with && ctx.usedEvents.some( u => u.e === e )) );
+		let fits = MindTables.events.filter( e => !e.share && e.from <= Math.min(to,person.age) && e.to >= from && !(e.job && person.isMinor) && !(!e.with && ctx.usedEvents.some( u => u.e === e )) );
 		let e = pick( rng, fits, x => weightOf( x, ctx ) );
 		if( !e ) return;
 		let age = rng.int( Math.max(from,e.from), Math.min(to,e.to,person.age) );
@@ -250,10 +251,28 @@ function rollFirst(ctx) {
 		if( withId && knots[withId] ) tie( person, ctx.world.find(withId), e, knots[withId] );
 	});
 
+	// Events with a target share (an affair: 5% of grown-ups; Ken, 6 Dec 2026) aren't left to the weighted
+	// picks above, where their rate would fall out of every other weight: the nudge sets them (nudge.js),
+	// leaning each grown-up's chance by how many of those rolled so far hold one.
+	MindTables.events.filter( e => e.share && !person.isMinor && person.age >= e.from ).forEach( e => {
+		let s = ctx.shares[e.id];
+		let had = s.holders.has(person.id);	// from the other side of someone rolled before
+		let chance = Nudge.chance( e.share, s.considered.filter( id => s.holders.has(id) ).length, s.considered.length, e.with ? 2 : 1 );
+		s.considered.push(person.id);
+		if( had || !rng.chance(chance) ) return;
+		let age = rng.int( e.from, Math.min( e.to, person.age ) );
+		let list = e.with ? candidates( ctx, e.with, age ).filter( o => !s.holders.has(o.id) && agrees( person, o, e.delta ) ) : [null];
+		if( !list.length ) return;	// no one fits (every married grown-up has one already): none this time
+		let o = rng.one(list);
+		happen( ctx, events, e, age, o && o.id );
+	});
+
 	// A knot on purpose, now and then (MindTables.knotRate): two events with one person, the second
-	// pulling against the first, and the sentence on each side that explains it.
+	// pulling against the first, and the sentence on each side that explains it. A knot with a shared
+	// event (the old flame's affair) is left out while that event is at or over its share.
 	if( !person.isMinor && person.age >= 20 && rng.chance(MindTables.knotRate) ) {
-		let knot = rng.one(MindTables.knots);
+		let short = id => { let e = MindTables.events.find( x => x.id === id ); if( !e.share ) return true; let s = ctx.shares[e.id]; return !s.considered.length || s.considered.filter( x => s.holders.has(x) ).length / s.considered.length < e.share; };
+		let knot = rng.one( MindTables.knots.filter( k => k.events.every(short) ) );
 		let [e1,e2] = knot.events.map( id => MindTables.events.find( e => e.id === id ) );
 		let age1 = rng.int( e1.from, Math.min( e1.to, person.age - 1 ) );
 		let age2 = rng.int( Math.max( age1 + 1, e2.from ), Math.max( age1 + 1, Math.min( e2.to, person.age ) ) );
@@ -434,6 +453,7 @@ Generate.check = function(world) {
 // The tables, checked once when the module loads.
 let tableErrors = [];
 MindTables.events.forEach( (e,i) => { if( e.with && !('otherReason' in e) ) tableErrors.push('events['+i+'] ("'+e.text+'") has with but no otherReason (null if they never knew)'); } );
+MindTables.events.forEach( (e,i) => { if( e.share !== undefined && !(e.share > 0 && e.share < 1 && e.w === undefined) ) tableErrors.push('events['+i+'] ("'+e.text+'"): a share is a fraction between 0 and 1, and an event with one has no w'); } );
 MindTables.events.forEach( (e,i) => { if( e.with && !e.id ) tableErrors.push('events['+i+'] ("'+e.text+'") has with but no id (knots name events by id)'); } );
 MindTables.knots.forEach( k => k.events.forEach( id => { if( !MindTables.events.some( e => e.id === id ) ) tableErrors.push('knot '+k.id+' names the event "'+id+'", which no event has'); } ) );
 MindTables.limits.forEach( l => { if( l.exception && !MindTables.exceptions[l.exception] ) tableErrors.push('the limit "'+l.text+'" names the exception "'+l.exception+'", which doesn\'t exist'); } );
@@ -447,12 +467,15 @@ Generate.town = function(world,seed) {
 	let fortune = Canon.fortune();
 	let ctxs = people.map( person => ({
 		world, person, fortune, rng: generatorFor( seed+':'+person.id ), groups: groupsOf(person),
-		traits: [], values: [], fear: null, eventSecrets: [], owing: null, byId: null, usedEvents: [], exceptions: []
+		traits: [], values: [], fear: null, eventSecrets: [], owing: null, byId: null, usedEvents: [], exceptions: [], shares: null
 	}));
 	let owing = new Set();
+	// Each shared event's holders, and the grown-ups considered for it so far, across the town (the nudge's history).
+	let shares = {};
+	MindTables.events.filter( e => e.share ).forEach( e => shares[e.id] = { holders: new Set(), considered: [] } );
 	let byId = {};
 	ctxs.forEach( ctx => { byId[ctx.person.id] = ctx; } );
-	ctxs.forEach( ctx => { ctx.owing = owing; ctx.byId = byId; } );
+	ctxs.forEach( ctx => { ctx.owing = owing; ctx.byId = byId; ctx.shares = shares; } );
 	ctxs.forEach( rollFirst );
 	ctxs.forEach( rollSecond );
 	ctxs.forEach( rollExceptions );
