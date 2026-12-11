@@ -68,8 +68,11 @@ function worldText() {
 		'the world': W.summary,
 		'the ceiling': W.ceiling,
 		history: W.history,
-		'lost peoples': W.lost,
-		powers: W.powers,
+		// The arcs, guilds, gifts and relics are left out: they are for generation and quests, and
+		// reach a town's people as knowledge (rumors, news, what a traveller says), not as common lore.
+		civilizations: W.civilizations.map( c => c.name+' ('+c.people+', '+c.state+'): '+c.seed ),
+		conflicts: W.conflicts.map( x => x.name+': '+x.text ),
+		powers: W.powers.map( x => x.name+': '+x.text ),
 		places: W.places.map( p => p.name+' ('+p.layer+'): '+p.summary )
 	});
 }
@@ -83,6 +86,14 @@ function cultureText() {
 // The settlement (c5): the canon's words, and the sim's counts, workplaces and empty houses.
 function settlementText(world) {
 	let s = Object.assign( {}, Canon.Data.settlement );
+	// The story's parts name residents: as words, in the town it was written for; elsewhere (a test town
+	// of another seed, world.story false) they aren't this town's, so they are left out.
+	if( world.story ) {
+		s.offices = s.offices.map( o => Canon.officeText( o, world.verbs.name(o.holder) ) );
+		['troubles','rumors','opening'].forEach( k => s[k] = s[k].map( x => x.text ) );
+		s.places = s.places.map( p => p.name+': '+p.text );
+	} else ['offices','troubles','rumors','opening','arc','places'].forEach( k => delete s[k] );
+	s.ways = s.ways.map( w => w.name+': '+w.what );
 	let people = world.community.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
 	let fortune = Canon.fortune();
 	let sim = {
@@ -250,6 +261,107 @@ Context.build = function(world,personId,opts = {}) {
 		part('c19','Current activity','sim','fresh',activityText(world,person)),
 		part('c20','The conversation so far','sim','fresh',talkText(world,person)),
 		part('c21','The moment','sim','fresh',opts.say ? 'The player says: "'+opts.say+'"' : 'The player has just walked up to you.')
+	];
+};
+
+// ---- A chat with one person (tools/talk.js; Ken, 11 Dec 2026: "I'd like to be able to hold a conversation
+// with one of them") ----------------------------------------------------------------------------------------
+// The context trimmed to what the person would have in mind, so a reply is quick and cheap: the world in
+// brief and what of it touches their town (by refs), the parts of their culture that shape how they talk
+// and what they hold to, their town's people and troubles, and their own life, feelings, knowledge and
+// moment. No verbs yet: they only talk. The parts cached for everyone (t1 to t4) are the same for the whole town:
+// tools/chat.js gives them as the system prompt of one running actor, and the person's own as a conversation's
+// first message, clearing the conversation for the next person.
+Context.chatRules = `You are one person who lives in a town of a fantasy world, talking with a traveller who has just come to town. The world, your people and your town follow here; who you are comes in the conversation's first message. Speak as that person: their voice, their manners, what they care about today. Talk the way people talk: one to four sentences, never a speech. You may show a small action in square brackets, [wipes her hands].
+
+Say only what your person knows. You don't know everything about the world; what you were given is what your people tell each other, and of far places and other peoples you know little. If you don't know, say so, and don't guess; if someone you know would know, you may say who. You may tell small things about your own life, work and town that you weren't given, if they fit everything you were given and everything said lately: whatever you say becomes true. Never mention games, players or anything outside the world.
+
+Put {curly braces} around the two to four names in your reply the traveller might most want to ask about next (a person, a place, a god, a thing, a custom), as they appear: {Orsi Pálfalvi}, {the Landing}. Not around ordinary words, and none at all if nothing is worth asking about.
+
+Answer in two parts. First, what you say and do, nothing else. Then a line with only --- on it, and after it a JSON object with your answer to each name you put in braces, as if the traveller then said just that name: {"<the name, exactly as in the braces>": "<what you would say>"}. Write each answer just as a reply: short, in your voice, with an action in brackets if you like, and its own names in braces. When you are asked only for the answers, give only that JSON object.`;
+
+// The world in brief, and the entries that touch this town: its place and cultures, what they name, and what names them.
+function chatTouch() {
+	let W = Canon.World, town = Canon.Data.town;
+	let index = Canon.refIndex(W);
+	let place = W.places.find( p => p.name === town.place );
+	let near = [ place.id, town.culture, town.newcomers ];
+	let lists = ['places','civilizations','conflicts','powers','arcs','guilds'];
+	return { place, near, touch: Object.values(index).filter( x => lists.includes(x.list) && x.entry.id !== place.id &&
+		(near.some( id => index[id].entry.refs.includes(x.entry.id) ) || x.entry.refs.some( r => near.includes(r) )) ) };
+}
+// The pages within a townsperson's reach: what their chat context gives them (the town's place, cultures and what
+// touches them; the town's places, Ways and people). A fact said of one of these reaches everyone in town; a fact
+// about anything else stays with whoever said it (tools/chat.js). One reach for the whole town, for now: it is small.
+Context.chatReach = function(world) {
+	let { near, touch } = chatTouch();
+	let culture = Canon.townCulture(), s = Canon.Data.settlement;
+	return new Set([ ...near, ...touch.map( x => x.entry.id ), ...culture.ways.map( w => w.id ),
+		...(world.story ? s.places.map( p => p.id ) : []), ...s.ways.map( w => w.id ),
+		...world.community.personList.list.filter( p => p.isAlive && p.mind && p !== world.player ).map( p => p.id ) ]);
+};
+function chatWorldText() {
+	let W = Canon.World;
+	let { touch } = chatTouch();
+	let first = text => text.split(/(?<=\.) /)[0];
+	return Context.lines({
+		'the world': W.summary,
+		'near you': touch.map( x => x.entry.name+': '+first( x.entry.text || x.entry.seed || x.entry.summary ) )
+	});
+}
+// Their culture: how they talk, what they hold to, what they believe.
+function chatCultureText() {
+	let c = Canon.townCulture();
+	let keep = ['name','people','gods','family','food','norms','superstitions','sayings','oaths','address','words','speech'];
+	let out = Object.fromEntries( keep.map( k => [k, c[k]] ) );
+	out.ways = c.ways.map( w => w.name+': '+w.what );
+	return Context.lines(out);
+}
+// Their town: what it is, who holds its offices, what worries it, its places.
+function chatTownText(world) {
+	let s = Canon.Data.settlement, v = world.verbs;
+	let out = { name: s.name, summary: s.summary };
+	if( world.story ) Object.assign( out, {
+		offices: s.offices.map( o => Canon.officeText( o, v.name(o.holder) ) ),
+		troubles: s.troubles.map( x => x.text ),
+		places: s.places.map( p => p.name+': '+p.text )
+	});
+	out.newcomers = Canon.Data.newcomers.who;
+	return Context.lines(out);
+}
+
+// What people have told the traveller that the world didn't say, kept as true from then on (tools/chat.js; Ken,
+// 11 Dec 2026: one truth, so the next person agrees). A claim the world contradicts is kept as the speaker's
+// mistake, with where they got it: only they believe it.
+// said: the facts this person has (tools/chat.js chooses them: those on pages in their reach, their own, their
+// mistakes), each { page: its page's name, fact, by: who said it, mistaken: null | { truth, source } }.
+function saidText(world,person,said) {
+	let v = world.verbs, pages = {};
+	said.filter( x => !x.mistaken ).forEach( x => (pages[x.page] = pages[x.page] || []).push( x.fact+' ('+v.name(x.by)+' said so)' ) );
+	let mine = said.filter( x => x.mistaken && x.by === person.id ).map( x => x.fact+' ('+x.mistaken.source+')' );
+	return Context.lines({ 'true': pages, 'you believe': mine }) || 'Nothing yet.';
+}
+
+// said: the kept facts this person has, as saidText takes them ([] before anyone has spoken).
+Context.chat = function(world,personId,said) {
+	if( !Array.isArray(said) ) throw new Error( 'Context.chat: said is the list of kept facts ([] if none yet)' );
+	let person = world.find(personId);
+	if( !person || !person.mind || person === world.player ) throw new Error( 'Context.chat: no person "'+personId+'" with a mind' );
+	if( !person.isAlive ) throw new Error( 'Context.chat: '+personId+' is dead' );
+	let m = person.mind;
+	let state = { mood: m.mood+' ('+m.moodWord+')', thoughts: m.thoughtsNow.map( t => t.text ), ailments: m.body.ailments };
+	return [
+		part('t1','How to play','author','everyone',Context.chatRules),
+		part('t2','The world','author','everyone',chatWorldText()),
+		part('t3','Your people: '+Canon.townCulture().name,'author','everyone',chatCultureText()),
+		part('t4','Your town','author','everyone',chatTownText(world)),
+		part('t5','Self','author','person',selfText(person)),
+		part('t6','Your people around you','sim','person',socialText(person)),
+		part('t7','What you know','sim','person',gossipText(world,person)),
+		part('t8','The traveller, as you know them','actor','person',playerText(world,person)),
+		part('t9','Where you are, and what you are doing','sim','fresh',placeText(world,person)+'\n'+activityText(world,person)),
+		part('t10','How you are','sim','fresh',Context.lines(state)),
+		part('t11','Said lately: true in this town, whether or not you had heard it','actor','fresh',saidText(world,person,said))
 	];
 };
 

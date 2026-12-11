@@ -367,10 +367,16 @@ Happen.leads = function(world,opts = {}) {
 		p.mind.goals.forEach( g => add({ source: 'goal', text: name+' wants to '+g, about: [p.id], giver: p.id, activities: Happen.activitiesForGoal(g) }) );
 	});
 	let s = Canon.Data.settlement;
-	s.troubles.forEach( t => add({ source: 'trouble', text: t, activities: ['solve','explore','persuade','standing'], urgency: 'news' }) );
-	s.rumors.forEach( r => add({ source: 'trouble', text: 'Rumor: '+r, activities: ['solve','explore','find'] }) );
+	// The town's story (only in the town it was written for: world.story): its opening (Ken, 10 Dec 2026:
+	// a town makes its first happening when it is made), what is happening as the player arrives; its
+	// troubles and rumors.
+	if( world.story ) {
+		s.opening.forEach( o => add({ source: 'happening', text: o.text, about: o.about.slice(), activities: ['solve','explore','persuade'], urgency: 'news' }) );
+		s.troubles.forEach( t => add({ source: 'trouble', text: t.text, about: t.about.slice(), activities: ['solve','explore','persuade','standing'], urgency: 'news' }) );
+		s.rumors.forEach( r => add({ source: 'trouble', text: 'Rumor: '+r.text, about: r.about.slice(), activities: ['solve','explore','find'] }) );
+	}
 	Canon.World.places.filter( pl => pl.name !== s.name ).forEach( pl => add({ source: 'place', text: pl.name+': '+pl.summary, activities: ['explore','trade','learn'] }) );
-	Canon.World.lost.forEach( l => add({ source: 'place', text: 'Ruins of a lost people: '+l, activities: ['explore','find','solve','fight'] }) );
+	Canon.World.civilizations.filter( c => c.state !== 'living' ).forEach( c => add({ source: 'place', text: 'Ruins of '+c.name+' ('+c.state+'): '+c.marks, activities: ['explore','find','solve','fight'] }) );
 	if( opts.need ) {
 		let n = Happen.needs[opts.need];
 		if( !n ) throw new Error( 'Happen.leads: no need "'+opts.need+'" (they are '+Object.keys(Happen.needs).join(', ')+')' );

@@ -50,7 +50,7 @@ if (argv.includes("--write")) {
 
 function test() {
     const { Sim, VerbRefused, Quest } = context;
-    const sim = new Sim({ population: 30, clockRate: 1.0, seed: 42 });
+    const sim = new Sim({ population: 30, clockRate: 1.0, seed: 42, story: false });
     const world = sim.world;
     sim.step(1000); // the first minute: before it, everyone stands at the middle of town
     const w = world.verbs;

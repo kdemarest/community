@@ -3,7 +3,7 @@
 // main(), and the GUI's views, with no browser. Nothing is drawn or laid out (sizes are 0), but every
 // view builds its DOM, so a page bug shows here in a second, without Ocular (as vox's test boxes do,
 // vox/README.md). Use Ocular only for what needs real pixels.
-//   node tools/page.js [--seed N] [--days N]
+//   node tools/page.js [--seed N] [--days N]   (without --seed, the canon's town, as the page opens)
 // Builds the town, opens a person's, a household's and the journal's views, runs the days through the
 // page's own frame loop, and checks the views' text. Any error, or any console.error, fails it (exit 1).
 const fs = require("fs");
@@ -20,7 +20,7 @@ function arg(name, fallback) {
     if (!Number.isFinite(v)) throw new Error(`page: ${name} needs a number`);
     return v;
 }
-const SEED = arg("--seed", 42);
+const SEED = arg("--seed", null); // optional: without it, the canon's town, with its story, as the page opens
 const DAYS = arg("--days", 2);
 
 let linkedom;
@@ -61,7 +61,7 @@ const pageConsole = Object.assign(Object.create(console), {
 
 const ctx = {
     console: pageConsole, document, navigator: { userAgent: "node" },
-    location: { search: `?seed=${SEED}` }, URLSearchParams,
+    location: { search: SEED === null ? "" : `?seed=${SEED}` }, URLSearchParams,
     performance: { now: () => now },
     requestAnimationFrame: fn => { frameQueue.push(fn); return frameQueue.length; },
     setTimeout, clearTimeout,
@@ -106,7 +106,7 @@ function failOnErrors(when) {
 }
 
 const sim = ctx.sim;
-check(`the page built seed ${SEED}'s town (${sim.world.community.population} people)`, sim && sim.seed === SEED);
+check(SEED === null ? `the page built the canon's town, with its story (seed ${sim.seed}, ${sim.world.community.population} people)` : `the page built seed ${SEED}'s town (${sim.world.community.population} people)`, sim && (SEED === null ? sim.world.story && sim.seed === ctx.Canon.Data.town.seed : sim.seed === SEED));
 frame(16);
 failOnErrors("while starting");
 

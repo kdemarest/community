@@ -40,7 +40,7 @@ function systemPrompt(context) {
         "The town: " + Canon.Data.settlement.summary,
         "Its light: " + Canon.Data.settlement.light,
         "Faith: " + c.gods.split(". ").slice(0, 3).join(". ") + ".",
-        "Their work, in this town: the sheet's job is the sim's word; say it as the town does: " + Object.entries(Canon.Data.trades).map(([k, v]) => k + ": " + v).join("; "),
+        "Their work, in this town: the sheet's job is the sim's word; say it as the town does: " + Object.entries(Canon.townKit().trades).map(([k, v]) => k + ": " + v).join("; "),
         "", "Answer with one ```json block: {\"backstory\": \"...\", \"samples\": [\"...\", \"...\", \"...\"]}, and nothing else."
     ].join("\n");
 }
@@ -94,7 +94,7 @@ if (require.main === module) {
     const POP = Number(value("--population") || 30);
     const only = value("--only") ? value("--only").split(",") : null;
     const context = model.load();
-    const sim = new context.Sim({ population: POP, clockRate: 1.0, seed: SEED });
+    const sim = new context.Sim({ population: POP, clockRate: 1.0, seed: SEED, story: false });
     let people = sim.world.personList.list.filter(p => p.isAlive && !p.noHabits);
     if (only) {
         const missing = only.filter(id => !people.some(p => p.id === id));

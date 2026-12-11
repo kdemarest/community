@@ -14,13 +14,23 @@ const model = require("./model.js");
 
 const argv = process.argv.slice(2);
 const value = name => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1]; }; // optional flags
-const SEED = Number(value("--seed") || 42); // optional: the test town's seed, as the other tools
+const SEED_GIVEN = value("--seed"); // optional: the test town's seed, as the other tools (42)
 const DAYS = Number(value("--days") || 0); // optional: no days run
 const who = argv.find((a, i) => !a.startsWith("--") && (i === 0 || !argv[i - 1].startsWith("--")));
 
 const context = model.load();
 const { Sim, Knowledge } = context;
-const sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED });
+const build = seed => new Sim({ population: 30, clockRate: 1.0, seed, story: false });
+const hasHealer = s => s.world.community.personList.list.some(p => p.isAlive && Knowledge.healerJobs.includes(p.jobType.id));
+// --check needs a town with a healer. Which seeds have one changes whenever the town's names change (a
+// culture's kit), so without --seed the check takes the first seed from 42 whose town has one, and says so.
+let SEED = SEED_GIVEN === null ? 42 : Number(SEED_GIVEN);
+let sim = build(SEED);
+if (argv.includes("--check") && SEED_GIVEN === null) {
+    while (!hasHealer(sim) && SEED < 42 + 50) sim = build(++SEED);
+    if (!hasHealer(sim)) throw new Error("know: no town of seeds 42 to 92 has a healer (Knowledge.healerJobs); the check needs one");
+    console.log(`(seed ${SEED}: the first from 42 whose town has a healer)`);
+}
 const world = sim.world, v = world.verbs;
 const people = world.community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player);
 const runDays = n => { const end = v.time().day + n; while (v.time().day < end) sim.step(60 * 1000); }; // a step of 60000 is an hour of game time
@@ -72,7 +82,8 @@ if (argv.includes("--check")) {
     must("establish refuses a fact out of shape", !!refused && /scope/.test(refused));
     const fav = Knowledge.establish(world, { text: v.name(healer.id) + "'s favourite food is smoked eel with barley", about: [healer.id] }, "actor", healer.id);
     must("an actor's fact is held by the one it plays, and no one else", Knowledge.holding(world, healer.id, fav) && !Knowledge.holding(world, outsider.id, fav));
-    const rumor = facts().find(f => f.kind === "rumor" && Object.keys(f.holders).length);
+    // A test town has no story (its rumors are the canon's town's), so the check whispers one of its own.
+    const rumor = Knowledge.add(world, { text: v.name(outsider.id) + " waters the salt", about: [outsider.id], kind: "rumor", scope: "holders", holders: { [people[2].id]: { from: "heard it", day: v.time().day, sure: 0.5 } }, juice: 0.6, sure: 0.5, by: "sim" });
     const knower = Object.keys(rumor.holders)[0];
     Knowledge.correct(world, rumor.id, "It was never true: " + rumor.text, { [knower]: { from: "saw for themself", day: v.time().day, sure: 1 } }, "author");
     must("a correction replaces what its holder recalls", Knowledge.known(world, knower).some(x => x.f.supersedes === rumor.id) && !Knowledge.known(world, knower).some(x => x.f.id === rumor.id));

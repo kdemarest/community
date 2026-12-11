@@ -1,11 +1,18 @@
 #!/usr/bin/env node
 // Serves community's page, and the author's bridge it calls (Insight, insight.js): the model through
 // claude -p on Ken's subscription (tools/claude.js). Runs detached, as dev/CLAUDE.md asks of test servers.
-//   node tools/serve.js start [--port 8091]   starts it in the background; prints the URL
+//   node tools/serve.js start [--port 8091] [--fake]   starts it in the background; prints the URL. --fake: the
+//                                             models stood in for (tools/fakeModels.js), for tools/talkcheck.js
 //   node tools/serve.js stop                  stops it
 //   node tools/serve.js status                says whether it runs, and where
 //   node tools/serve.js run [--port 8091]     runs it here, in the foreground
 // POST /api/author { kind: "insight", context } -> { text, cost, seconds }. Each call's cost is logged.
+// For talk.html (a chat with one resident, tools/chat.js): GET /api/people -> { town, hour, people: [{ id, name, age, job }] },
+// POST /api/talk { person, talk: [{ who, text }], say } -> lines of JSON: { text } as the reply is written, then
+// { done: { text, taps: { name: answer }, cost, seconds, keeping: id } } or { error }.
+// POST /api/chose { person, talk, name, answer } -> { taps, cost, seconds, keeping: id }: a tap, answered already.
+// GET /api/kept?id=<id> -> { kept, cost, seconds } when what was said is kept.
+// GET /api/lens-link?url=<address> -> { link }: Open in Lens, Lens's Claude in the Community folder (lens/link.js). The town is built once, run to 11.
 // The log and the pid file are in ~/.cache/community/.
 const fs = require("fs");
 const os = require("os");
@@ -14,14 +21,16 @@ const http = require("http");
 const { spawn } = require("child_process");
 const model = require("./model.js");
 const { ask } = require("./claude.js");
+const { Chat } = require("./chat.js");
 
 const argv = process.argv.slice(2);
 const command = argv[0];
 const portArg = argv.indexOf("--port");
 const PORT = portArg < 0 ? 8091 : Number(argv[portArg + 1]); // 8091: Layout has 8080
 const DIR = path.join(os.homedir(), ".cache", "community");
-const PID = path.join(DIR, "serve.pid");
-const LOG = path.join(DIR, "serve.log");
+const PID = path.join(DIR, PORT === 8091 ? "serve.pid" : `serve-${PORT}.pid`); // one server per port: a test's beside the real one
+const LOG = path.join(DIR, PORT === 8091 ? "serve.log" : `serve-${PORT}.log`);
+const FAKE = argv.includes("--fake"); // for tests (tools/talkcheck.js): the models stood in for by tools/fakeModels.js, nothing spent
 
 const running = () => {
     if (!fs.existsSync(PID)) return null;
@@ -37,6 +46,11 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 function serve() {
     const context = model.load();
     const kinds = { insight: { system: () => context.Insight.system(), model: context.Insight.model } };
+    const HOUR = 11; // late morning: most people at work, where a traveller would find them
+    let chat = null; // built at the first talk, so the page alone never waits for it
+    const theChat = () => chat || (chat = FAKE ? Chat(HOUR, require("./fakeModels.js")) : Chat(HOUR));
+    const keepings = { last: 0 }; // what each reply said, being kept: a promise each, until the page asks for it
+    const json = (res, value) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(value)); };
     const server = http.createServer((req, res) => {
         const fail = (code, msg) => { res.writeHead(code, { "Content-Type": "text/plain" }); res.end(msg); console.log(`${new Date().toISOString()} ${code} ${req.method} ${req.url}: ${msg}`); };
         if (req.method === "POST" && req.url === "/api/author") {
@@ -56,7 +70,64 @@ function serve() {
             });
             return;
         }
-        if (req.method !== "GET") return fail(405, "GET files, or POST /api/author");
+        const kept = req.method === "GET" && req.url.match(/^\/api\/kept\?id=(\d+)$/);
+        if (kept) {
+            const keeping = keepings[kept[1]];
+            if (!keeping) return fail(404, `no keeping ${kept[1]} (the server restarted?)`);
+            keeping.then(k => { delete keepings[kept[1]]; json(res, k); }, e => fail(502, e.message));
+            return;
+        }
+        // "Open in Lens" (the two-part apps' "!"; Ken, 11 Dec 2026): a signed Lens link to this page, Lens's Claude in
+        // the Community folder beside it (lens/link.js openLink, which says how).
+        const lens = req.method === "GET" && req.url.match(/^\/api\/lens-link\?url=(.+)$/);
+        if (lens) {
+            try { return json(res, { link: require(path.join(model.ROOT, "..", "lens", "link.js")).openLink("Community", decodeURIComponent(lens[1])) }); } catch (e) { return fail(500, e.message); }
+        }
+        if (req.method === "GET" && req.url === "/api/people") {
+            try { return json(res, { town: theChat().town, hour: HOUR, people: theChat().people() }); } catch (e) { return fail(500, e.message); }
+        }
+        // A reply streams as lines of JSON: { text: <more of it> } as it is written, then { done: { text, taps, cost,
+        // seconds, keeping } } or { error }. A tap is answered by the page at once; /api/chose tells the actor which.
+        const body = then => {
+            let b = "";
+            req.on("data", d => b += d);
+            req.on("end", () => {
+                let q;
+                try { q = JSON.parse(b); } catch (e) { return fail(400, `the body isn't JSON: ${e.message}`); }
+                then(q);
+            });
+        };
+        const keepingOf = (person, keeping) => {
+            const id = ++keepings.last;
+            keepings[id] = keeping;
+            keeping.then(k => console.log(`${new Date().toISOString()} kept ${k.kept.length} from ${person}: ${k.seconds.toFixed(1)} s, $${k.cost.toFixed(4)}`),
+                e => console.log(`${new Date().toISOString()} KEEPING FAILED for ${person}: ${e.message}`));
+            return id;
+        };
+        if (req.method === "POST" && req.url === "/api/talk") {
+            body(q => {
+                res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" });
+                const line = x => res.write(JSON.stringify(x) + "\n");
+                theChat().turn(q.person, q.talk, q.say, text => line({ text })).then(a => {
+                    console.log(`${new Date().toISOString()} talk ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
+                    line({ done: { text: a.text, taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) } });
+                    res.end();
+                }, e => {
+                    console.log(`${new Date().toISOString()} talk ${q.person} FAILED: ${e.message}`);
+                    line({ error: e.message });
+                    res.end();
+                });
+            });
+            return;
+        }
+        if (req.method === "POST" && req.url === "/api/chose") {
+            body(q => theChat().chose(q.person, q.talk, q.name, q.answer).then(a => {
+                console.log(`${new Date().toISOString()} chose ${q.name} with ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
+                json(res, { taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) });
+            }, e => fail(e.message.startsWith("chat:") ? 400 : 502, e.message)));
+            return;
+        }
+        if (req.method !== "GET") return fail(405, "GET files, or POST /api/author, /api/talk or /api/chose");
         const rel = decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html";
         const file = path.resolve(model.ROOT, rel);
         if (!file.startsWith(model.ROOT + path.sep)) return fail(403, "outside community");
@@ -75,7 +146,7 @@ else if (command === "start") {
     if (now) { console.log(`serve: already running, pid ${now.pid}, http://localhost:${now.port}/`); process.exit(0); }
     fs.mkdirSync(DIR, { recursive: true });
     const out = fs.openSync(LOG, "a");
-    const child = spawn(process.execPath, [__filename, "run", "--port", String(PORT)], { detached: true, stdio: ["ignore", out, out] });
+    const child = spawn(process.execPath, [__filename, "run", "--port", String(PORT), ...(FAKE ? ["--fake"] : [])], { detached: true, stdio: ["ignore", out, out] });
     fs.writeFileSync(PID, JSON.stringify({ pid: child.pid, port: PORT }));
     child.unref();
     console.log(`serve: started, pid ${child.pid}, http://localhost:${PORT}/ (log ${LOG})`);

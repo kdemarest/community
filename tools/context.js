@@ -33,7 +33,7 @@ const CHARS_PER_TOKEN = 2.64; // measured with --count on seed 42, Jarosz at 11:
 
 const context = model.load();
 const { Sim, Context, Quest } = context;
-const sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED });
+const sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED, story: false });
 const world = sim.world, v = world.verbs;
 const withProse = require("./prose.js").applyProse(context, world, SEED); // backstory prose and sample lines, where written (tools/prose.js)
 const people = world.community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player);

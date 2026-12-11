@@ -168,7 +168,7 @@ Knowledge.toldHealer = function(world,patient,healer,ailment) {
 
 Knowledge.healerJobs = ['medic','doctor','nurse'];
 
-// The town as built: its canon (offices, landmarks, rumors), each person's life events, ailments and
+// The town as built: its canon (offices, places, rumors), each person's life events, ailments and
 // secrets, and its empty buildings. Run once when the town is made (world.js).
 Knowledge.seed = function(world,seed) {
 	world.knowledge = Knowledge.fresh();
@@ -177,15 +177,20 @@ Knowledge.seed = function(world,seed) {
 	let people = residents(world);
 	let rng = Generate.generatorFor( seed+':knowledge' );
 	let s = Canon.Data.settlement;
-	s.offices.forEach( o => Knowledge.add( world, { text: o, kind: 'canon', scope: 'town', by: 'sim' } ) );
-	s.landmarks.forEach( l => Knowledge.add( world, { text: l, kind: 'canon', scope: 'town', by: 'sim' } ) );
-	s.troubles.forEach( t => Knowledge.add( world, { text: t, kind: 'canon', scope: 'town', by: 'sim' } ) );
-	// A rumor is whispered: a third of the town has heard it, unsure, and it spreads.
-	s.rumors.forEach( r => {
-		let holders = {};
-		people.forEach( p => { if( rng.chance(1/3) ) holders[p.id] = { from: 'heard it', day: today, sure: 0.5 }; } );
-		Knowledge.add( world, { text: r, kind: 'rumor', scope: 'holders', holders, juice: 0.6, sure: 0.5, by: 'sim' } );
-	});
+	// The town's story names its residents and its workplaces (canonData.js), so it is known only in the
+	// town it was written for (world.story; Sim): a test town of another seed has none of it.
+	if( world.story ) {
+		s.places.forEach( p => Knowledge.add( world, { text: p.name+': '+p.text, kind: 'canon', scope: 'town', by: 'sim' } ) );
+		s.offices.forEach( o => Knowledge.add( world, { text: Canon.officeText( o, v.name(o.holder) ), about: [o.holder], kind: 'canon', scope: 'town', by: 'sim' } ) );
+		s.troubles.forEach( t => Knowledge.add( world, { text: t.text, about: t.about.slice(), kind: 'canon', scope: 'town', by: 'sim' } ) );
+		s.opening.forEach( o => Knowledge.add( world, { text: o.text, about: o.about.slice(), kind: 'event', scope: 'town', by: 'sim' } ) );	// the town's opening: everyone knows what is happening as the player arrives
+		// A rumor is whispered: a third of the town has heard it, unsure, and it spreads.
+		s.rumors.forEach( r => {
+			let holders = {};
+			people.forEach( p => { if( rng.chance(1/3) ) holders[p.id] = { from: 'heard it', day: today, sure: 0.5 }; } );
+			Knowledge.add( world, { text: r.text, about: r.about.slice(), kind: 'rumor', scope: 'holders', holders, juice: 0.6, sure: 0.5, by: 'sim' } );
+		});
+	}
 	let healers = people.filter( p => Knowledge.healerJobs.includes(p.jobType.id) );
 	people.forEach( p => {
 		let name = v.name(p.id);

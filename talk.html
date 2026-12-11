@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talk</title>
+<link rel="icon" href="favicon.ico">
+<!--
+  A chat with one resident of the canon's town (Ken, 11 Dec 2026): what they say comes from the actor model
+  through tools/serve.js (POST /api/talk; tools/chat.js). Names worth asking about come back in {braces} and
+  show as tappable words; tapping one asks about it. Or type. Under the reply, faintly: the facts kept from it,
+  true from then on for everyone (or the speaker's mistake, and its cause). A reply streams in as it is written;
+  the answers for its names are written with it, so a tap shows its answer at once (Ken, 11 Dec 2026). Each conversation is kept in this browser
+  (localStorage, "talk:<id>"). Serve with node tools/serve.js start, then open http://localhost:8091/talk.html.
+-->
+<style>
+:root {
+	--ink: #efe9dc;
+	--dim: rgba(239,233,220,.5);
+	--faint: rgba(239,233,220,.28);
+	--noun: #e6cf96;
+	--rule: rgba(239,233,220,.35);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+	background: #0c0a08 radial-gradient(ellipse at 50% 35%, #2a231b 0%, #15110d 55%, #070605 100%);
+	color: var(--ink);
+	font-family: "Futura", "Futura PT", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", sans-serif;
+	font-weight: 300;
+	-webkit-tap-highlight-color: transparent;
+	overflow: hidden;
+}
+.screen { display: none; flex-direction: column; height: 100%; padding: max(18px, env(safe-area-inset-top)) 20px max(14px, env(safe-area-inset-bottom)); }
+.screen.on { display: flex; }
+
+/* The name plate: capitals, spaced, between two rules that fade out */
+.plate { text-align: center; padding: 8px 0 4px; }
+.plate h1 {
+	display: flex; align-items: center; gap: 14px;
+	font-size: 19px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase;
+	text-shadow: 0 0 12px rgba(0,0,0,.9);
+}
+.plate h1::before, .plate h1::after { content: ""; flex: 1; height: 1px; }
+.plate h1::before { background: linear-gradient(to left, var(--rule), transparent); }
+.plate h1::after { background: linear-gradient(to right, var(--rule), transparent); }
+.plate .sub { margin-top: 5px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+
+/* Who to talk to */
+#people { flex: 1; overflow-y: auto; margin-top: 18px; text-align: center; }
+#people button {
+	display: block; width: 100%; background: none; border: 0; color: var(--dim); font: inherit;
+	padding: 9px 0; font-size: 17px; letter-spacing: .06em; cursor: pointer;
+}
+#people button:active, #people button:hover { color: var(--ink); text-shadow: 0 0 10px rgba(230,207,150,.35); }
+#people button .job { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin-top: 1px; }
+#people button .was { color: var(--noun); opacity: .6; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-left: 6px; }
+
+/* The conversation: earlier lines faded above, the newest bright */
+#lines { flex: 1; overflow-y: auto; padding: 22px 2px 10px; display: flex; flex-direction: column; gap: 14px; }
+#lines .spacer { flex: 1; }
+.line { text-align: center; line-height: 1.45; transition: opacity .4s; }
+.line.them { font-size: 18px; text-shadow: 0 1px 3px #000, 0 0 14px rgba(0,0,0,.8); }
+.line.you { font-size: 14px; color: var(--dim); letter-spacing: .03em; }
+.line.you::before { content: "\201C"; } .line.you::after { content: "\201D"; }
+.line.old { opacity: .42; }
+.line.old.them { font-size: 15px; }
+.line.error { color: #d88; font-size: 13px; font-family: monospace; white-space: pre-wrap; text-align: left; }
+.act { font-style: italic; color: var(--dim); font-size: .9em; }
+.noun { color: var(--noun); border-bottom: 1px dotted rgba(230,207,150,.4); cursor: pointer; }
+.noun:active, .noun:hover { color: #fff3cf; border-bottom-color: rgba(255,243,207,.8); }
+.old .noun { color: inherit; border-bottom-color: transparent; }
+.noun { position: relative; }
+/* A name tapped before its answer came, after a second's wait: a small spinner over its middle (Ken, 11 Dec 2026) */
+.noun.spin::after {
+	content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+	border: 2px solid rgba(230,207,150,.25); border-top-color: var(--noun); border-radius: 50%; animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.wait { color: var(--dim); font-size: 22px; letter-spacing: .3em; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+
+/* What you can do: the options, and a line to type on */
+.options { padding-top: 6px; text-align: center; }
+.options button {
+	background: none; border: 0; font: inherit; color: var(--dim); font-size: 15px; letter-spacing: .05em; padding: 6px 12px; cursor: pointer;
+}
+.options button:active, .options button:hover { color: var(--ink); }
+.say { display: flex; align-items: center; margin-top: 4px; }
+.say input {
+	flex: 1; background: none; border: 0; outline: none; color: var(--ink); font: inherit; font-size: 16px; text-align: center;
+	padding: 10px 4px; border-bottom: 1px solid transparent;
+	border-image: linear-gradient(to right, transparent, var(--rule), transparent) 1;
+}
+.say input::placeholder { color: var(--faint); letter-spacing: .05em; }
+.say input:disabled { opacity: .4; }
+/* Open in Lens: this page in Lens, with the Community folder's Claude beside it (two-part apps) */
+#lens { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 16px; background: none; border: 1px solid var(--faint); border-radius: 50%;
+	width: 26px; height: 26px; color: var(--dim); font: inherit; font-size: 14px; cursor: pointer; z-index: 2; }
+#lens[hidden] { display: none; }
+#lens:active, #lens:hover { color: var(--ink); border-color: var(--dim); }
+#cost .kept { letter-spacing: .03em; color: rgba(230,207,150,.45); margin-bottom: 3px; }	/* what the keeper kept from the reply (tools/chat.js) */
+#cost { text-align: center; font-size: 10px; letter-spacing: .1em; color: var(--faint); margin-top: 6px; min-height: 12px; }
+</style>
+</head>
+<body>
+
+<section id="pick" class="screen on">
+	<button id="lens" type="button" title="Open in Lens, with its Claude beside it">!</button>
+	<div class="plate"><h1 id="town">&nbsp;</h1><div class="sub">Whom will you speak to?</div></div>
+	<div id="people"></div>
+</section>
+
+<section id="talk" class="screen">
+	<div class="plate"><h1 id="name"></h1><div class="sub" id="job"></div></div>
+	<div id="lines"></div>
+	<div class="options">
+		<button id="forget" type="button">Start over.</button>
+		<button id="bye" type="button">Goodbye.</button>
+	</div>
+	<form class="say" id="form"><input id="input" autocomplete="off" enterkeyhint="send" placeholder="Say something…"></form>
+	<div id="cost"></div>
+</section>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let people = [], who = null, talk = [], spent = 0;
+let taps = null;	// the answers for the latest line's names, { name: answer }, written with it (tools/chat.js); null until they come
+let resumed = false;	// a conversation picked up again: its last line has no answers written, so its names are said live
+
+const key = id => 'talk:' + id;
+const load = id => JSON.parse(localStorage.getItem(key(id)) || '[]');	// optional: no talk yet is an empty list
+const save = () => localStorage.setItem(key(who.id), JSON.stringify(talk));
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Their words as HTML: [actions] dimmed, {names} tappable. data-key is the name as braced, which the answers are
+// keyed by; data-noun is what the traveller asks about ("the {Lashing Yard}": the Lashing Yard).
+const words = text => esc(text)
+	.replace(/\[([^\]]*)\]/g, '<span class="act">$1</span>')
+	.replace(/(\b[Tt]he )?\{([^}]*)\}/g, (m, the, n) => (the || '') + '<span class="noun" data-key="' + n + '" data-noun="' + (the ? 'the ' : '') + n + '">' + n + '</span>');
+
+function show(name) {
+	document.querySelectorAll('.screen').forEach( s => s.classList.toggle('on', s.id === name) );
+}
+
+async function start() {
+	const r = await fetch('/api/people');
+	if( !r.ok ) throw new Error('GET /api/people: ' + r.status + ' ' + await r.text());
+	const town = await r.json();
+	people = town.people;
+	$('town').textContent = town.town;
+	pickList();
+}
+
+function pickList() {
+	$('people').innerHTML = people.map( p =>
+		'<button data-id="' + esc(p.id) + '">' + esc(p.name) + (load(p.id).length ? '<span class="was">· again</span>' : '') +
+		'<span class="job">' + esc(p.job) + ', ' + p.age + '</span></button>' ).join('');
+	show('pick');
+}
+
+function open(id) {
+	who = people.find( p => p.id === id );
+	if( !who ) throw new Error('no one "' + id + '" in the town');
+	talk = load(id);
+	// The answers written for the last line's names aren't kept: the moment they were written for has passed (Ken,
+	// 11 Dec 2026: what the traveller wears or carries, what is near, may have changed). A name tapped now is said.
+	taps = null;
+	resumed = talk.length > 0;
+	$('name').textContent = who.name;
+	$('job').textContent = who.job;
+	$('cost').textContent = '';
+	spent = 0;
+	draw();
+	show('talk');
+	if( !talk.length ) then( () => say('Hello there.') );
+}
+
+// The conversation as drawn: partial is their reply so far, while it streams in (undefined otherwise).
+let partial;
+function draw(error) {
+	const last = talk.length - 1;
+	const live = partial === undefined;
+	let html = '<div class="spacer"></div>' + talk.map( (t,i) => {
+		const old = t.who === 'them' ? !(live && i === last) : i < last - (live ? 1 : 0);
+		return '<div class="line ' + (t.who === 'them' ? 'them' : 'you') + (old ? ' old' : '') + '">' + (t.who === 'them' ? words(t.text) : esc(t.text)) + '</div>';
+	}).join('');
+	if( partial === '' ) html += '<div class="line them wait">· · ·</div>';
+	else if( partial ) html += '<div class="line them">' + words(partial.replace(/\{([^}]*)$/, '$1')) + '</div>';
+	if( error ) html += '<div class="line error">' + esc(error) + '</div>';
+	$('lines').innerHTML = html;
+	if( waiting && waiting.spin ) document.querySelectorAll('.line.them:not(.old) .noun').forEach( n => n.classList.toggle('spin', n.dataset.key === waiting.key) );
+	$('lines').scrollTop = $('lines').scrollHeight;
+}
+
+// What was said, kept behind the reply (tools/chat.js): shown under it when it's done.
+function showKeeping(id, line) {
+	$('cost').innerHTML = '<div class="kept">keeping what was said…</div>' + line();
+	fetch('/api/kept?id=' + id).then( async k => {
+		if( !k.ok ) throw new Error('GET /api/kept: ' + k.status + ' ' + await k.text());
+		const kk = await k.json();
+		spent += kk.cost;
+		$('cost').innerHTML = kk.kept.map( f => '<div class="kept">' + esc(f.page) + ': ' + (f.mistaken ? 'mistaken: ' + esc(f.fact) + ' (' + esc(f.mistaken.source) + ')' : 'now true: ' + esc(f.fact)) + '</div>' ).join('') + line();
+	}).catch( e => { $('cost').innerHTML = '<div class="line error">' + esc(e.message) + '</div>' + line(); } );
+}
+const costLine = a => () => esc(a.seconds.toFixed(0) + ' s · $' + a.cost.toFixed(3) + ' · this talk $' + spent.toFixed(2) + ' at API prices');
+
+// What the traveller does goes in order, one after another; nothing is ever disabled (Ken, 11 Dec 2026: a tap
+// "simply waits, rather than disabling the player"). A line typed while they speak is said when they finish.
+let chain = Promise.resolve();
+const then = f => { chain = chain.then(f).catch( e => draw(e.message) ); };
+const busy = () => partial !== undefined || waiting !== null;
+
+async function say(text) {
+	taps = null;
+	resumed = false;
+	const before = talk.slice();
+	talk.push({ who: 'traveller', text });
+	partial = '';
+	draw();
+	try {
+		const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk: before, say: text }) });
+		if( !r.ok ) throw new Error('POST /api/talk: ' + r.status + ' ' + await r.text());
+		// Lines of JSON: { text } as the reply is written, then { done } or { error }.
+		const reader = r.body.getReader(), decoder = new TextDecoder();
+		let buf = '', done = null;
+		for(;;) {
+			const { value, done: end } = await reader.read();
+			if( end ) break;
+			buf += decoder.decode(value, { stream: true });
+			let n;
+			while( (n = buf.indexOf('\n')) >= 0 ) {
+				const m = JSON.parse(buf.slice(0, n));
+				buf = buf.slice(n + 1);
+				if( m.error ) throw new Error(m.error);
+				if( m.text ) { partial += m.text; draw(); }
+				if( m.done ) done = m.done;
+			}
+		}
+		if( !done ) throw new Error('POST /api/talk: the reply ended without its last line');
+		partial = undefined;
+		talk.push({ who: 'them', text: done.text });
+		taps = done.taps;
+		save();
+		spent += done.cost;
+		draw();
+		showKeeping(done.keeping, costLine(done));
+	}
+	catch( e ) {
+		partial = undefined;
+		talk = before;
+		throw e;
+	}
+}
+
+// A tap: the answer was written with the line it's in, so it shows at once; the server is told which was chosen,
+// and writes the answers for its names. Tapped before the answers came, it waits for them: after a second, with a
+// spinner on the name. A conversation picked up again has none written: its names are said live.
+const spoken = n => n.dataset.noun[0].toUpperCase() + n.dataset.noun.slice(1);	// a tap says just the name (Ken, 11 Dec 2026)
+let waiting = null;	// the tap waiting for its answer: { key, text, spin }
+function tap(n) {
+	if( waiting ) return;	// one tap at a time; the first is on its way
+	waiting = { key: n.dataset.key, text: spoken(n), spin: false };
+	const spinner = setTimeout( () => { if( waiting ) { waiting.spin = true; draw(); } }, 1000 );
+	then( async () => {
+		const w = waiting;
+		clearTimeout(spinner);
+		waiting = null;
+		if( !taps ) return resumed ? say(w.text) : draw();	// a line that failed, and is gone: nothing to answer
+		const answer = taps[w.key];
+		if( !answer ) throw new Error('no answer was written for "' + w.key + '" (answers for: ' + Object.keys(taps).join(', ') + ')');
+		const before = talk.slice();
+		talk.push({ who: 'traveller', text: w.text }, { who: 'them', text: answer });
+		taps = null;
+		draw();
+		const r = await fetch('/api/chose', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk: before, name: w.text, answer }) });
+		if( !r.ok ) throw new Error('POST /api/chose: ' + r.status + ' ' + await r.text());
+		const a = await r.json();
+		taps = a.taps;
+		save();
+		spent += a.cost;
+		draw();
+		showKeeping(a.keeping, costLine(a));
+	});
+}
+
+$('people').addEventListener('click', e => { const b = e.target.closest('button'); if( b ) open(b.dataset.id); });
+$('lines').addEventListener('click', e => {
+	const n = e.target.closest('.noun');
+	if( n && !n.closest('.old') ) tap(n);
+});
+$('form').addEventListener('submit', e => { e.preventDefault(); const t = $('input').value.trim(); $('input').value = ''; if( t ) then( () => say(t) ); });
+$('bye').addEventListener('click', () => { if( !busy() ) pickList(); });
+$('forget').addEventListener('click', () => { if( busy() ) return; localStorage.removeItem(key(who.id)); talk = []; taps = null; draw(); then( () => say('Hello there.') ); });
+
+// Inside Lens (or any app's WebView, Ocular included) there is nothing to open it in: no "!". Lens's pages name the
+// phone AiTasks in their user agent (LensPage.userAgent), and every WebView's says "; wv)"; Chrome's says neither.
+if( /; wv\)| AiTasks Build\//.test(navigator.userAgent) ) $('lens').hidden = true;
+$('lens').addEventListener('click', async () => {
+	try {
+		const r = await fetch('/api/lens-link?url=' + encodeURIComponent(location.href));
+		if( !r.ok ) throw new Error('GET /api/lens-link: ' + r.status + ' ' + await r.text());
+		location.href = (await r.json()).link;	// Android opens Lens for it (its app link)
+	}
+	catch( e ) { $('people').insertAdjacentHTML('afterbegin', '<div class="line error">' + esc(e.message) + '</div>'); }
+});
+
+start().catch( e => { $('people').innerHTML = '<div class="line error">' + esc(e.message) + '</div>'; } );
+</script>
+</body>
+</html>

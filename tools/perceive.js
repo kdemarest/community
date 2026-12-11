@@ -17,7 +17,7 @@ const sceneArg = argv.find((a, i) => !a.startsWith("--") && (i === 0 || !argv[i 
 
 const context = model.load();
 const { Sim, Perception } = context;
-const sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED });
+const sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED, story: false });
 const world = sim.world;
 if (HOUR !== null) { while (world.verbs.time().hour !== HOUR) sim.step(1000); } // a step of 1000 is a game minute, as tools/sim.js steps
 const people = world.community.personList.list.filter(p => p.isAlive && p.mind && p.age >= 14 && !p.noHabits);

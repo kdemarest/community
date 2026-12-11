@@ -269,6 +269,12 @@ The rubric's job is to rank which leads the director exposes, and which quest ty
 7. novelty (a new activity or place; unlike their recent quests);
 8. relevance (a need, something they carry, someone they know).
 
+**Decided (Ken, 11 Dec 2026):**
+- d1. The criteria go to the author as aims (`Rubric.aims`, `Rubric.aimsText`), one per criterion with the same ids, so the director's score and the author's aims can't drift apart; with four more that data can't score: few asks, no chores, the card, invent freely (Backstage). The trial author gets them (`tools/trial.js`, "# Aims").
+- d2. The rubric keeps its data scoring, for the director's choice of lead and type.
+- d3. Fit covers all 30 Legacies (`Rubric.classes`, checked against `Canon.legacies`), scored against the player's own few (`playerRecord.legacies`) together.
+- d4. A quest's editor's pass against the aims: later, once the prepared pack brings an offer's cost down.
+
 ## Testing
 
 The automatic playthrough (`tools/quests.js`) can't explore every plan a player might make. So testing is in layers:
@@ -289,6 +295,41 @@ If all this calls the models too often, it must be simplified. So every model ca
 - the cost at API prices.
 
 A tool reports it by role, by reason and by game hour and day, and gives the rate at which each would cost a player per hour of play. A budget per game hour is set, and going over it is a loud warning, never a quiet stop.
+
+## Culture: asks (Ken, 10 Dec 2026)
+
+The kinds of content a world is built from (civilizations, guilds, Legacies, gods, world arcs and the rest), and the lead deck drawn from them, are in vox's `guidance/Axes.md`.
+
+The first trial offer, "The Borrowed Sunrise" (`tools/trial.js`), leaned on about fifteen of Lanternfall's culture concepts, and Ken couldn't follow it without reading the town's history. So the culture a quest may lean on is limited, counted in asks (a test from Eragon's director that good fantasy films keep): each thing the player must take in is one ask.
+
+1. Only what the quest's stakes or solution depend on counts. Flavour is free if the line makes it plain.
+2. A concept is learned only by doing a quest that involves it. Hearing people talk of it isn't enough, unless perhaps six times: players need constant repetition. The player's record will track concepts learned.
+3. A culture variant makes one ask, never two: a new word for a familiar thing (coinage, kings, mayors; perhaps a short generated list of these), or a new way of being under a plain name. A hat everyone wears to keep away evil spirits is a Spirit Hat, not a Glogsmoder.
+4. Global asks are allowed because they are everywhere: the towns are underground, the sun went out.
+5. A quest introduces at most one new concept, and teaches it as it goes. The director picks it, by the nudge: concepts the player hasn't learned, and those that planned leads need first.
+6. The author is given only the culture the player knows and the concepts it may introduce, not the whole culture.
+7. People's records are written in plain terms, or filtered the same way.
+8. To try, carefully: Haiku, given only what the player knows, retells the quest's premise; if it can't, the quest fails a gate.
+9. Culture generation is constrained: each concept a culture generates is tagged a new word, a new way or global, with a plain name; a culture holds about four ways and a short list of words for familiar things (coin, priest, mayor). Native words may still appear, as flavour nothing depends on. vox's Core Canon holds the global asks. (Skyrim's Falkreath leans on about four local asks, each single.)
+10. A town has exactly one theme (Falkreath: the graveyard town), and perhaps a seed arc of its own: under discussion.
+
+Under discussion (Ken, 10 Dec 2026):
+- Small ways are capped too: about two superstitions a culture.
+- Some of Lanternfall's concepts belong to human culture as a whole. If humans have several factions (cultures), they share that base, and each faction adds only two or three things of its own.
+- A town generates its first happening as it is made.
+- Secrets: one per person at most, or defined as needed. Dark secrets earn their place because persuasion and intimidation lean on them. (Now, over four towns' 107 adults: 42 have none, 46 one, 19 two or more.)
+- The director nudges leads, perhaps from a shuffled deck of leads built from the content axes (gods, peoples, guilds, factions, Legacies, monsters...).
+- Organisational levels above the quest: world arcs, factions spanning towns, a town's theme and seed arc.
+- No chores (Ken, 10 Dec 2026): only as much of one as it takes to learn a skill or a Way. A need's lead that is only an errand doesn't earn a place.
+- A Way (Ken, 10 Dec 2026): local culture formalized, a town's or a people's, and the culture inside an organization too (a guild, a political faction). The unit the culture limits count, and the thing a quest teaches.
+
+## Decided (Ken, 11 Dec 2026): revising generation
+
+1. **Most of "under discussion" above is decided:** about two superstitions; a shared human base of Ways, each human culture adding two or three; a town's first happening (its `opening`); one theme and a seed arc per town; the deck from the axes; the levels above the quest (vox's `guidance/Axes.md`); no chores; Ways formalized (`Canon.wayShape`).
+2. **Learning a Way is a kind of card** the deck can deal: a quest whose point is to learn a people's, a guild's or a town's Way. Learning it gives the player something (a Way's `gives`: a door, a person's trust, a skill, a price, a power).
+3. **Invented things go Backstage** (Influence.md, "the world is larger than its data"; Ken's word from the Flogue GDD). A quest may invent whatever it needs that the world doesn't yet hold: a hill, a crypt, a sword, a far town. It is not an error. It goes Backstage, with filters (what kind of thing, which layer, near which place, of which people or civilization, which quest needs it), so that world building, when it next makes an area, can tell whether to bring it on stage there. The trial's invented hill was this.
+4. **d1** The descriptive culture fields stay; whatever a stranger must learn is a Way. **d2** Code draws the three guilds' roots at random (`Canon.drawGuilds`); the model writes them. **d3** The world and Lanternfall are written anew under the new shapes. **d4** The author gets a prepared pack (the card, the lead, the cast's files, the allowed Ways, the creatures that fit, the verbs) by default; search stays for more. **d5** The shared human Ways are generated, for Ken to cut.
+5. **Built:** the new shapes in `canon.js` (the Way, civilizations, guilds, arcs, conflicts, gifts, relics, human Ways; the culture cut to few asks; the town's theme, arc, opening, reach and Ways) and their checks; `--prompt` on both writers, to read what they are given without asking; Generation.md rules 16 to 20. The old world and town fail the new checks, so the sim doesn't load until they are written anew.
 
 ## Decided (Ken, 6 Dec 2026)
 

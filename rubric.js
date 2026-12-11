@@ -17,23 +17,47 @@ Module.add( 'rubric', ()=>{
 
 let Rubric = {};
 
-// ---- The player's classes (Flogue's legacies, dataLegacy.js) ---------------------------------------
-// The ten best defined there, as community needs them: what each is strong at and weak at (Happen's
-// activities), and what they carry from the start (kit: a thing, and the activities it serves).
-// Flogue has sixteen more, sketched only (Rubric.otherClasses); they can be added the same way.
+// ---- The player's Legacies (Canon.legacies; Flogue's dataLegacy.js) ----------------------------------
+// Every Legacy, as the rubric needs it: what it is strong at and weak at (Happen's activities), and what it
+// carries from the start (kit: a thing, and the activities it serves). What each is, in a line, is
+// Canon.legacies's. A player has a few (about three by mid-game; Axes.md).
 Rubric.classes = {
-	archer:		{ text: 'master of the bow; Flogue\'s note would make it a hunter: snares, animal calls, camouflage', strong: ['fight','gather','explore'], weak: ['persuade','make'], kit: [ { thing: 'a bow', activities: ['fight','gather'] }, { thing: 'snares', activities: ['gather'] } ] },
-	blaster:	{ text: 'crafts bombs and mines, and blasts through what stands in the way', strong: ['fight','make'], weak: ['sneak','persuade'], kit: [ { thing: 'a satchel of blasting powder', activities: ['fight','make','explore'] } ] },
-	brawler:	{ text: 'lifts, hurls and bashes; stuns with club and rock', strong: ['fight','protect'], weak: ['sneak','learn'], kit: [ { thing: 'a club', activities: ['fight'] } ] },
-	druid:		{ text: 'brings life to the lifeless deep: grows plants to fight, hide and heal, and tends a private garden', strong: ['gather','heal','explore','make'], weak: ['trade','fight'], kit: [ { thing: 'a pouch of seeds', activities: ['gather','heal'] } ] },
-	illusionist: { text: 'what is reality but what you claim? mimicry, mirror images, a borrowed face, better prices', strong: ['persuade','sneak','trade'], weak: ['fight','make'], kit: [ { thing: 'a hand mirror', activities: ['sneak','persuade'] } ] },
-	monk:		{ text: 'self-discipline makes the body a weapon: open hand, jaguar speed, healing trance', strong: ['fight','protect','heal'], weak: ['trade','make'], kit: [] },
-	ninja:		{ text: 'they can\'t hit what they never see: unseen, scentless, dark-sighted, catches what is thrown', strong: ['sneak','find','explore'], weak: ['persuade','standing'], kit: [ { thing: 'a dark cloak', activities: ['sneak'] } ] },
-	soldier:	{ text: 'sword and armor are their meat and potatoes', strong: ['fight','protect','standing'], weak: ['sneak','solve'], kit: [ { thing: 'a sword', activities: ['fight','protect'] }, { thing: 'armor', activities: ['protect'] } ] },
-	tinker:		{ text: 'lord of constructs, even ones they ride: builds, repairs and reprograms automatons', strong: ['make','solve','find'], weak: ['persuade','heal'], kit: [ { thing: 'a tinker\'s tools', activities: ['make','solve'] } ] },
-	airMage:	{ text: 'the winds move enemies where they will: shove, pull, leap, steal breath', strong: ['fight','explore','protect'], weak: ['make','trade'], kit: [] }
+	airMage:	{ strong: ['fight','explore','protect'],	weak: ['make','trade'],	kit: [] },
+	alchemist:	{ strong: ['make','heal','gather'],	weak: ['fight','sneak'],	kit: [ { thing: 'a field kit of vials', activities: ['make','heal'] } ] },
+	archer:		{ strong: ['fight','gather','explore'],	weak: ['persuade','make'],	kit: [ { thing: 'a bow', activities: ['fight','gather'] }, { thing: 'snares', activities: ['gather'] } ] },
+	assassin:	{ strong: ['sneak','fight','make'],	weak: ['persuade','standing'],	kit: [ { thing: 'a dagger', activities: ['fight','sneak'] }, { thing: 'poisons', activities: ['fight','make'] } ] },
+	blaster:	{ strong: ['fight','make'],		weak: ['sneak','persuade'],	kit: [ { thing: 'a satchel of blasting powder', activities: ['fight','make','explore'] } ] },
+	brawler:	{ strong: ['fight','protect'],		weak: ['sneak','learn'],	kit: [ { thing: 'a club', activities: ['fight'] } ] },
+	brewer:		{ strong: ['make','trade','heal'],	weak: ['fight','sneak'],	kit: [ { thing: 'a brewer\'s pearls', activities: ['make'] } ] },
+	caveman:	{ strong: ['fight','gather'],		weak: ['learn','persuade'],	kit: [ { thing: 'a club', activities: ['fight'] }, { thing: 'throwing rocks', activities: ['fight','gather'] } ] },
+	cleric:		{ strong: ['heal','protect','fight'],	weak: ['sneak','trade'],	kit: [ { thing: 'a holy symbol', activities: ['heal','protect'] } ] },
+	decimage:	{ strong: ['fight','explore'],		weak: ['persuade','make'],	kit: [] },
+	druid:		{ strong: ['gather','heal','explore','make'], weak: ['trade','fight'], kit: [ { thing: 'a pouch of seeds', activities: ['gather','heal'] } ] },
+	earthMage:	{ strong: ['explore','protect','find'],	weak: ['persuade','trade'],	kit: [] },
+	enchanter:	{ strong: ['make','learn','trade'],	weak: ['fight','sneak'],	kit: [ { thing: 'an enchanter\'s chalk', activities: ['make'] } ] },
+	hoplite:	{ strong: ['fight','protect','standing'], weak: ['sneak','explore'],	kit: [ { thing: 'a shield and spear', activities: ['fight','protect'] } ] },
+	illusionist:	{ strong: ['persuade','sneak','trade'],	weak: ['fight','make'],	kit: [ { thing: 'a hand mirror', activities: ['sneak','persuade'] } ] },
+	macgyver:	{ strong: ['make','solve','fight'],	weak: ['trade','standing'],	kit: [] },
+	monk:		{ strong: ['fight','protect','heal'],	weak: ['trade','make'],	kit: [] },
+	neuromancer:	{ strong: ['persuade','solve','standing'], weak: ['fight','make'],	kit: [] },
+	ninja:		{ strong: ['sneak','find','explore'],	weak: ['persuade','standing'],	kit: [ { thing: 'a dark cloak', activities: ['sneak'] } ] },
+	planarMage:	{ strong: ['explore','learn','carry'],	weak: ['trade','persuade'],	kit: [] },
+	possessor:	{ strong: ['sneak','find','persuade'],	weak: ['protect','make'],	kit: [] },
+	priest:		{ strong: ['heal','persuade','standing','learn'], weak: ['sneak','fight'], kit: [ { thing: 'a holy book', activities: ['learn','persuade'] } ] },
+	ranger:		{ strong: ['find','explore','gather'],	weak: ['trade','standing'],	kit: [ { thing: 'a tracker\'s kit', activities: ['find','gather'] } ] },
+	soldier:	{ strong: ['fight','protect','standing'], weak: ['sneak','solve'],	kit: [ { thing: 'a sword', activities: ['fight','protect'] }, { thing: 'armor', activities: ['protect'] } ] },
+	stitcher:	{ strong: ['make','learn','fight'],	weak: ['persuade','standing'],	kit: [ { thing: 'needles and gut', activities: ['make'] } ] },
+	tamer:		{ strong: ['gather','protect','explore'], weak: ['trade','make'],	kit: [ { thing: 'a bag of feed', activities: ['gather'] } ] },
+	temporalist:	{ strong: ['fight','solve','protect'],	weak: ['trade','make'],	kit: [] },
+	thermaturge:	{ strong: ['fight','explore','make'],	weak: ['persuade','sneak'],	kit: [] },
+	tinker:		{ strong: ['make','solve','find'],	weak: ['persuade','heal'],	kit: [ { thing: 'a tinker\'s tools', activities: ['make','solve'] } ] },
+	trapper:	{ strong: ['make','find','protect'],	weak: ['persuade','standing'],	kit: [ { thing: 'a trap kit', activities: ['make','protect'] } ] }
 };
-Rubric.otherClasses = ['assassin','alchemist','cleric','decimage','earthMage','enchanter','hoplite','neuromancer','planarMage','possessor','priest','ranger','tamer','temporalist','thermaturge','trapper'];
+Rubric.check = function() {
+	let ours = Object.keys(Rubric.classes).sort().join(), canon = Object.keys(Canon.legacies).sort().join();
+	if( ours !== canon ) throw new Error( 'Rubric.classes and Canon.legacies name different Legacies (rubric.js, canon.js)' );
+};
+Rubric.check();
 
 // ---- The criteria ---------------------------------------------------------------------------------
 // weight may be a function of the player's record (novelty counts for more to a newcomer).
@@ -54,17 +78,48 @@ Rubric.gates = {
 	g3: 'Reachable: every person, place and thing in it exists'
 };
 
+// ---- The aims (Ken, 11 Dec 2026, d1) ----------------------------------------------------------------
+// The criteria as the author reads them when it writes a quest: things to try for, never a pass mark. One
+// per criterion (the same ids, so the director's score and the author's aims never drift apart), and the
+// aims from the culture and the deck that data can't score (Quests.md, "Culture: asks"; Axes.md).
+Rubric.aims = {
+	r1: 'Variety: more than one kind of activity (talk, search, sneak, fight, make); never a pure fetch.',
+	r2: 'Choice: more than one way through, and at least one decision that matters to someone.',
+	r3: 'Consequence: the world is different after it: a relationship, the town, someone\'s fate; not only a reward.',
+	r4: 'People: it turns on named people\'s goals, secrets, quarrels or debts.',
+	r5: 'Stakes: in proportion to what is at risk. Urgency is flavour, never a deadline.',
+	r6: 'Fit: it uses two or more of the player\'s Legacies\' strengths, and stretches them once.',
+	r7: 'Novelty: a new activity or new ground, unlike the player\'s last quests.',
+	r8: 'Relevance: it touches something of the player\'s: a need, something they carry, someone they know.',
+	asks: 'Few asks: at most one Way the player hasn\'t learned, taught by doing; everything else is what they know, or said plainly.',
+	chores: 'No chores: an errand earns its place only as the way a skill or a Way is learned.',
+	card: 'The card: build on what it deals; its hint is a start, not a script.',
+	backstage: 'Invent freely: whatever the world doesn\'t hold yet (a hill, a crypt, a sword, a far town) goes Backstage, to be made when an area that fits is built.'
+};
+// The aims as text, for the author's prompt; with the player's record, it says who they are now.
+Rubric.aimsText = function(rec) {
+	Object.keys(Rubric.criteria).forEach( id => { if( !Rubric.aims[id] ) throw new Error( 'Rubric.aims: no aim for '+id+' (rubric.js)' ); } );
+	let lines = Object.values(Rubric.aims).map( (t,i) => (i+1)+'. '+t );
+	if( rec ) {
+		let legacies = rec.legacies.length ? rec.legacies.map( id => id+' ('+Canon.legacies[id]+')' ).join('; ') : 'none yet';
+		let recent = rec.recent.length ? rec.recent.map( r => r.id+' ('+r.activities.join(', ')+')' ).join('; ') : 'none yet';
+		lines.push( '', 'The player now: Legacies: '+legacies+'. Last quests: '+recent+'.' );
+	}
+	return 'Aims for the quest: things to try for, not a pass mark.\n'+lines.join('\n');
+};
+
 // ---- The player's record --------------------------------------------------------------------------
-// What the fit half reads: { class (an id of Rubric.classes, or null until session zero), did (activity
+// What the fit half reads: { legacies (ids of Rubric.classes: none until session zero, about three by mid-game), did (activity
 // -> times), visited (place id -> first day), recent (the last quests finished: { id, source, giver,
 // activities }), companions (ids, at most three), logAt (how much of the verbs' log is counted) }.
 Rubric.companionsMax = 3;	// Ken, 5 Dec 2026
 Rubric.recentKept = 5;
-Rubric.freshRecord = function(classId) {
-	if( classId !== null && !Rubric.classes[classId] ) throw new Error( 'Rubric: no class "'+classId+'" (they are '+Object.keys(Rubric.classes).join(', ')+')' );
+Rubric.freshRecord = function(legacies) {
+	if( !Array.isArray(legacies) ) throw new Error( 'Rubric.freshRecord: the player\'s Legacies, a list (empty until session zero)' );
+	legacies.forEach( id => { if( !Rubric.classes[id] ) throw new Error( 'Rubric: no Legacy "'+id+'" (they are '+Object.keys(Rubric.classes).join(', ')+')' ); } );
 	let did = {};
 	Object.keys(Happen.activities).forEach( a => did[a] = 0 );
-	return { class: classId, did, visited: {}, recent: [], companions: [], logAt: 0, questsDone: [] };
+	return { legacies: legacies.slice(), did, visited: {}, recent: [], companions: [], logAt: 0, questsDone: [] };
 };
 Rubric.actsDone = rec => Object.values(rec.did).reduce( (s,n) => s+n, 0 );
 
@@ -171,7 +226,9 @@ let urgencyStakes = { news: 1, stir: 2, alarm: 3 };
 Rubric.score = function(world,c) {
 	let rec = world.playerRecord;
 	let v = world.verbs;
-	let cls = rec.class ? Rubric.classes[rec.class] : null;
+	// The player's Legacies together: strong at what any of them is, carrying all their kit.
+	let cls = rec.legacies.length ? { strong: [...new Set( rec.legacies.flatMap( id => Rubric.classes[id].strong ) )], kit: rec.legacies.flatMap( id => Rubric.classes[id].kit ) } : null;
+	let who = rec.legacies.join(' and ');
 	let out = {};
 	let put = (id,score,why) => out[id] = { score: clamp(score), why };
 	let n = c.activities.length;
@@ -186,11 +243,11 @@ Rubric.score = function(world,c) {
 	// neither yet, so what it can change stands in (a fate, a relationship).
 	let stakes = c.urgency ? urgencyStakes[c.urgency] + (c.scope === 'town' ? 1 : 0) : 1 + (c.consequences.fate ? 1 : 0) + (c.people.length >= 3 ? 1 : 0);
 	put('r5', stakes, c.urgency ? c.urgency+(c.scope ? ', befalling '+(c.scope === 'town' ? 'the town' : 'a '+c.scope) : '') : 'what it can change: '+(cons.join(', ') || 'little'));
-	if( !cls ) out.r6 = { score: null, why: 'the player has no class yet (session zero)' };
+	if( !cls ) out.r6 = { score: null, why: 'the player has no Legacy yet (session zero)' };
 	else {
 		let strong = c.activities.filter( a => cls.strong.includes(a) );
 		let stretch = c.activities.filter( a => !cls.strong.includes(a) );
-		put('r6', (strong.length >= 2 ? 2 : strong.length) + (strong.length && stretch.length ? 1 : 0), (strong.length ? rec.class+' is strong at '+strong.join(', ') : 'none of '+rec.class+'\'s strengths')+(stretch.length && strong.length ? '; a stretch: '+stretch.join(', ') : ''));
+		put('r6', (strong.length >= 2 ? 2 : strong.length) + (strong.length && stretch.length ? 1 : 0), (strong.length ? who+(rec.legacies.length > 1 ? ' are' : ' is')+' strong at '+strong.join(', ') : 'none of '+who+'\'s strengths')+(stretch.length && strong.length ? '; a stretch: '+stretch.join(', ') : ''));
 	}
 	let fresh = c.activities.filter( a => !rec.did[a] );
 	let newPlaces = c.places.filter( id => rec.visited[id] === undefined );

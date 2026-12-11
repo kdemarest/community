@@ -56,8 +56,11 @@
 <script src="perception.js" charset="utf-8"></script>
 <script src="generate.js" charset="utf-8"></script>
 <script src="canon.js" charset="utf-8"></script>
+<script src="canonCore.js" charset="utf-8"></script>
 <script src="canonWorld.js" charset="utf-8"></script>
 <script src="canonData.js" charset="utf-8"></script>
+<script src="axes.js" charset="utf-8"></script>
+<script src="questSeed.js" charset="utf-8"></script>
 <script src="influence.js" charset="utf-8"></script>
 <script src="insight.js" charset="utf-8"></script>
 <script src="knowledge.js" charset="utf-8"></script>
@@ -83,12 +86,15 @@ window.Debug = DebugSetup({
 
 // The page: build the sim (world.js), then the GUI over it.
 function main() {
-	// ?seed=N rebuilds a town exactly; without it, each load is a new town. Its seed is printed to replay it.
+	// The canon's town (canonData.js), built from its seed with its story laid over it (Sim.ofTown). ?seed=N
+	// builds another town of its size from seed N instead, without the story (which names the canon's town's
+	// residents), and ?seed=new a new one each load; its seed is printed to replay it.
 	let seedParam = new URLSearchParams(location.search).get('seed');
-	let seed = seedParam === null ? Math.freshSeed() : Number(seedParam);
-	console.assert( Number.isInteger(seed), '?seed= needs a whole number, not '+seedParam );
-	console.log( 'Town seed '+seed+': add ?seed='+seed+' to the address to build it again.' );
-	let sim = new Sim({ population: Sim.populationFor(Canon.Data.settlement.residents), clockRate: 1.0, seed: seed });
+	let seed = seedParam === null ? Canon.Data.town.seed : seedParam === 'new' ? Math.freshSeed() : Number(seedParam);
+	console.assert( Number.isInteger(seed), '?seed= needs a whole number or new, not '+seedParam );
+	let story = seed === Canon.Data.town.seed;
+	console.log( 'Town seed '+seed+(story ? ' (the canon\'s town, with its story)' : ': add ?seed='+seed+' to the address to build it again (no story: the canon\'s is written for seed '+Canon.Data.town.seed+')') );
+	let sim = new Sim({ population: Sim.populationFor(Canon.Data.settlement.residents), clockRate: 1.0, seed: seed, story: story });
 	window.sim = sim;	// for the console, Ocular and tests: the one place to reach the model from outside
 	let community = sim.world.community;
 

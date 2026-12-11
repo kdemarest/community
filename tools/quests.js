@@ -236,7 +236,7 @@ function stateKey(targetId) {
 
 function play(targetId) {
     const started = Date.now();
-    sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED });
+    sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED, story: false });
     heard = [];
     listen();
     settle(); // the first minute: quests start
@@ -325,7 +325,7 @@ function play(targetId) {
 
 function exercise(targetId) {
     const started = Date.now();
-    sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED });
+    sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED, story: false });
     heard = [];
     listen();
     settle();

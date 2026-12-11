@@ -30,7 +30,7 @@ const who = argv.find((a, i) => !a.startsWith("--") && !["--seed", "--hours", "-
 if (!who && !ROLL) throw new Error("mind: name a person (node tools/mind.js <id or first name>), or --roll N");
 
 const context = model.load();
-const sim = new context.Sim({ population: 30, clockRate: 1.0, seed: SEED });
+const sim = new context.Sim({ population: 30, clockRate: 1.0, seed: SEED, story: false });
 for (let m = 0; m < HOURS * 60; m++) sim.step(1000);
 const world = sim.world;
 const v = world.verbs;

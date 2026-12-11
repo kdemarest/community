@@ -81,6 +81,21 @@ class Item {
 	}
 }
 
+// The town's places (canonData.js) on the sim (Ken, 11 Dec 2026: places become pages, tied to the sim): a
+// workplace a place is takes its name; a place beside one becomes a spot of its own there, a Site with the
+// place's id, so it can be found (verbs.find) and gone to. Homes keep the sim's names.
+function placeTown(world) {
+	Canon.Data.settlement.places.forEach( p => {
+		p.is.map( id => world.venueList.find( v => v.id === id ) ).filter( v => v ).forEach( v => v.text.name = p.name );	// a home in is: a household, named by its family
+		if( !p.by.length ) return;
+		let near = world.find(p.by[0]);
+		let d = near.circle;
+		if( !d ) throw new Error( 'placeTown: '+p.id+' lies by "'+p.by[0]+'", which has no circle on the map to put it in' );
+		let [x,y] = Distance.clockPick(d.x,d.y,d.radius*0.8);
+		world.siteList.push( new Site( p.id, new Circle( p.id, x, y, d.radius*0.2 ), p.name+': '+p.text ) );
+	});
+}
+
 // The cast of community's sample quests, placed on real people and venues.
 function placeQuestTestCast(world) {
 	function assignPerson(id,fillColor,criteriaFn) {
@@ -145,13 +160,19 @@ class Sim {
 	// population: how many the builder aims at (Sim.populationFor gives it for the canon's residents).
 	// testCast: whether to place the quest test cast (Jagna, Jarosz...; placeQuestTestCast), which needs a
 	// town of 15 or more. Optional: the tests and the page want it, so it is on unless turned off.
-	// playerClass (optional): the player's class (Rubric.classes); null until session zero gives them one.
-	constructor({ population, clockRate, seed, testCast = true, playerClass = null }) {
+	// playerLegacies (optional): the player's Legacies (Rubric.classes); none until session zero gives them one.
+	// story: whether the town's story (canonData.js: its offices, troubles, rumors, opening, which name its
+	// residents) is laid over the town. It is written for one town, the canon's seed and size (Sim.ofTown), so
+	// any other town must say story: false: a test town of another seed or size, the people the story names
+	// not in it. Code first, then the story (Ken, 11 Dec 2026; Generation.md).
+	constructor({ population, clockRate, seed, testCast = true, playerLegacies = [], story = true }) {
 		console.assert( Number.isInteger(population) && population > 0 && population <= Canon.maxResidents, 'Sim needs a population from 1 to '+Canon.maxResidents+' (Generation.md, rule 11)' );
 		if( testCast && population < Sim.castNeeds ) throw new Error( 'Sim: the quest test cast needs a town of '+Sim.castNeeds+' or more, not '+population+'; pass testCast: false for a smaller one' );
 		console.assert( clockRate > 0, 'Sim needs a clockRate' );
 		console.assert( Number.isInteger(seed), 'Sim needs a seed: a whole number (Math.freshSeed() for a new town)' );
 		this.seed = seed;	// the town's seed, kept for reports; a loaded sim continues from where its save stood
+		if( story && (seed !== Canon.Data.town.seed || population !== Sim.populationFor(Canon.Data.settlement.residents)) )
+			throw new Error( 'Sim: the town\'s story (canonData.js) is written for seed '+Canon.Data.town.seed+' and population '+Sim.populationFor(Canon.Data.settlement.residents)+', not seed '+seed+' and population '+population+': build the town with Sim.ofTown(), or pass story: false for another town without its story' );
 		Math.seedRandom( seed );
 		Date.makeUid.reset();
 
@@ -160,9 +181,10 @@ class Sim {
 
 		let world = new World();
 		this.world = world;
+		world.story = story;	// whether the town's story is laid over it (knowledge.js, happenings.js, context.js read it)
 
-		// The town's people are named by its culture (canonData.js, names; Ken, 5 Dec 2026).
-		let names = Canon.Data.names;
+		// The town's people are named by its culture (its kit, canonWorld.js; Ken, 5 Dec 2026).
+		let names = Canon.townKit();
 		let community = new Community( new CultureBase({ male: names.men, female: names.women }, names.families.map( f => f[0] ), names.families), this.events );
 		community.clock = this.clock;
 		community.world = world;
@@ -179,11 +201,25 @@ class Sim {
 
 		world.influence = Influence.fresh();	// what the player is after, and what they've been told (influence.js)
 		Generate.town(world,seed);	// everyone's mind, rolled from the tables (generate.js), not from the sim's random numbers
+		if( story ) {
+			let sims = {
+				all: [ ...world.venueList.list, ...world.householdList.list ].map( x => x.id ),
+				worked: world.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).map( x => x.id )
+			};
+			let errors = Canon.checkResidents( Canon.Data, community.personList.list.map( p => p.id ), sims );
+			if( errors.length ) throw new Error( 'Sim: the town\'s story names people or places the town as built doesn\'t have (canonData.js; the sim\'s building has changed since it was written? node tools/canon.js writes it anew):\n  '+errors.join('\n  ') );
+			placeTown(world);
+		}
 		Knowledge.seed(world,seed);	// who knows what (knowledge.js): the canon, lives, ailments, secrets
 		world.happenings = Happen.fresh();	// what befalls the town, its places and people (happenings.js), rolled each day
-		world.playerRecord = Rubric.freshRecord(playerClass);	// what the player has done and where they've been (rubric.js)
+		world.playerRecord = Rubric.freshRecord(playerLegacies);	// what the player has done and where they've been (rubric.js)
 
 		Quest.setup(world,testCast);	// checks every quest, and readies a run for each (quest.js)
+	}
+
+	// The canon's town, with its story: its seed, and the population for its residents.
+	static ofTown(opts = {}) {
+		return new Sim( Object.assign( { population: Sim.populationFor(Canon.Data.settlement.residents), seed: Canon.Data.town.seed, clockRate: 1.0 }, opts ) );
 	}
 
 	// What to ask the builder for, for a town of this many residents (the canon's settlement.residents).

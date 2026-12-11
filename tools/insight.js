@@ -17,7 +17,7 @@ const who = argv.find((a, i) => !a.startsWith("--") && !["--seed", "--hours", "-
 if (!who) throw new Error("insight: name a person (node tools/insight.js <id or first name>)");
 
 const context = model.load();
-const sim = new context.Sim({ population: 30, clockRate: 1.0, seed: SEED });
+const sim = new context.Sim({ population: 30, clockRate: 1.0, seed: SEED, story: false });
 for (let m = 0; m < HOURS * 60; m++) sim.step(1000);
 const world = sim.world;
 const person = world.personList.list.find(p => p.id === who) || world.personList.list.find(p => p.text.nameFirst.toLowerCase() === who.toLowerCase());

@@ -46,7 +46,7 @@ const ROOT = model.ROOT;
 // The town at the start, as the author sees it: every person, place, thing and quest, by id.
 function townSheet() {
     const context = model.load();
-    const sim = new context.Sim({ population: 30, clockRate: 1.0, seed: SEED });
+    const sim = new context.Sim({ population: 30, clockRate: 1.0, seed: SEED, story: false });
     sim.step(1000); // the first minute: quests start
     const w = sim.world;
     const v = w.verbs;
@@ -128,7 +128,7 @@ async function check(brief, answer, file) {
     fs.writeFileSync(file, got.code);
     // Loads: in a town of its own, after the town is built (Quest.setup would refuse a bad quest).
     const context = model.load();
-    const sim = new context.Sim({ population: 30, clockRate: 1.0, seed: SEED });
+    const sim = new context.Sim({ population: 30, clockRate: 1.0, seed: SEED, story: false });
     const before = Object.keys(context.Quest.Data);
     try {
         vm.runInContext(got.code, context, { filename: file, timeout: 2000 });

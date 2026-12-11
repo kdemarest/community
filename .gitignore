@@ -110,3 +110,8 @@ tests/author/runs/
 
 # Files copied to attach to an email (dev/CLAUDE.md, Attaching files)
 .attach/
+
+# The dynamic-quest trials (tools/trial.js)
+tests/trial/runs/
+tests/trial/prompt.md
+tests/trial/town/

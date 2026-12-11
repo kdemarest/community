@@ -2,9 +2,11 @@
 // our own system prompt. No API charges, but it counts against his usage limits. Used by the tools
 // that ask a model to write (author.js, canon.js, prose.js).
 //   const { ask, pool, jsonBlock } = require("./claude.js");
-//   await ask("sonnet", system, user, meta) -> { text, cost (US dollars at API prices), usage, seconds }
+//   await ask("sonnet", system, user, meta, opts) -> { text, cost (US dollars at API prices), usage, seconds, toolCalls }
 //     meta (optional): { role ('author', 'actor', 'director' or 'tool'), reason (an offer, a callback and its
 //     watch, a conversation turn...), quest, person, day, at (game time) }, for the ledger
+//     opts (optional): { tools: ["Grep", "Read"], cwd }: Claude Code's own tools, only these, in cwd; without
+//     it, none. toolCalls: each [{ name, input, resultChars, refused }] the model made, in order.
 //   LEDGER: every call's line, appended to .cache/models.jsonl (not tracked; tools/ledger.js reports it)
 //   await pool(jobs, n): runs async jobs (functions), n at a time, results in order
 //   jsonBlock(text, what): the one ```json block in a model's answer, parsed; throws, naming what, if none
@@ -47,29 +49,46 @@ function readLedger() {
     });
 }
 
-function ask(modelName, system, user, meta) {
+function ask(modelName, system, user, meta, opts) {
+    opts = opts || { tools: [] };	// optional: most calls only write
     // meta is optional for the tools: a call without it is the running tool's own, named after its script.
     meta = meta || { role: "tool", reason: path.basename(process.argv[1] || "node") };
     if (!ROLES.includes(meta.role)) throw new Error(`ask: meta.role "${meta.role}" isn't one of ${ROLES.join(", ")}`);
     if (!meta.reason) throw new Error("ask: meta.reason says why the model is called (the ledger needs it)");
     return new Promise((resolve, reject) => {
-        const args = ["-p", "--model", modelName, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
-            "--no-session-persistence", "--disable-slash-commands", "--system-prompt", system, "--output-format", "json"];
+        // The system prompt goes through a file, removed when the call ends: Linux caps one argument at
+        // 128 KiB (E2BIG), and the author's (the whole town) is longer. One path for every call (Ken, 6 Dec 2026).
+        const file = path.join(require("os").tmpdir(), `community-system-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
+        fs.writeFileSync(file, system);
+        // stream-json, so the tools it used can be reported; its last line is the result, as json would give it.
+        // Only the tools named, and only in cwd: Claude Code lets the reading tools work in its own folder
+        // unasked, and dontAsk refuses whatever would need a yes, such as a read outside it. (Naming them in
+        // --allowedTools too would let them read anywhere: it did, 10 Dec 2026.)
+        if (opts.tools.length && !opts.cwd) throw new Error("ask: tools need opts.cwd, the folder they may work in");
+        const args = ["-p", "--model", modelName, "--tools", opts.tools.join(","), "--strict-mcp-config", "--setting-sources", "",
+            "--no-session-persistence", "--disable-slash-commands", "--system-prompt-file", file, "--output-format", "stream-json", "--verbose",
+            ...(opts.tools.length ? ["--permission-mode", "dontAsk"] : [])];
         const started = Date.now();
-        const proc = spawn("claude", args, { stdio: ["pipe", "pipe", "pipe"] });
+        const proc = spawn("claude", args, { stdio: ["pipe", "pipe", "pipe"], cwd: opts.cwd || process.cwd() });
         let out = "", err = "";
         proc.stdout.on("data", d => out += d);
         proc.stderr.on("data", d => err += d);
-        proc.on("error", reject);
+        proc.on("error", e => { if (fs.existsSync(file)) fs.unlinkSync(file); reject(e); });	// claude never started: close may not come
         proc.on("close", code => {
-            let j;
-            try { j = JSON.parse(out); } catch (e) {
-                return reject(new Error(`claude -p --model ${modelName} exited ${code} without JSON: ${(err || out).slice(0, 500)}`));
+            if (fs.existsSync(file)) fs.unlinkSync(file);	// error may have removed it already
+            let lines;
+            try { lines = out.split("\n").filter(x => x.trim()).map(x => JSON.parse(x)); } catch (e) {
+                return reject(new Error(`claude -p --model ${modelName} exited ${code} without JSON lines: ${(err || out).slice(0, 500)}`));
             }
+            const j = lines.filter(x => x.type === "result").pop();
+            if (!j) return reject(new Error(`claude -p --model ${modelName} exited ${code} with no result line: ${(err || out).slice(-500)}`));
+            const blocks = (type, role) => lines.filter(x => x.type === role && x.message && Array.isArray(x.message.content)).flatMap(x => x.message.content).filter(b => b.type === type);
+            const results = Object.fromEntries(blocks("tool_result", "user").map(b => [b.tool_use_id, { chars: typeof b.content === "string" ? b.content.length : JSON.stringify(b.content).length, refused: b.is_error === true }]));
+            const toolCalls = blocks("tool_use", "assistant").map(b => ({ name: b.name, input: b.input, resultChars: results[b.id] ? results[b.id].chars : null, refused: results[b.id] ? results[b.id].refused : null }));	// null: it never came back
             if (j.is_error || j.subtype && j.subtype !== "success") return reject(new Error(`claude -p --model ${modelName}: ${j.result || j.subtype}`));
             const seconds = (Date.now() - started) / 1000;
             try { record(modelName, meta, j, seconds); } catch (e) { return reject(e); }
-            resolve({ text: j.result, cost: j.total_cost_usd, usage: j.usage, seconds });
+            resolve({ text: j.result, cost: j.total_cost_usd, usage: j.usage, seconds, toolCalls });
         });
         proc.stdin.end(user);
     });
@@ -98,4 +117,4 @@ function jsonBlock(text, what) {
     }
 }
 
-module.exports = { ask, pool, jsonBlock, readLedger, spentLastHour, LEDGER, BUDGET_PER_HOUR };
+module.exports = { ask, pool, jsonBlock, readLedger, record, spentLastHour, LEDGER, BUDGET_PER_HOUR };

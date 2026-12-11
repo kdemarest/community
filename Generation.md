@@ -9,19 +9,35 @@
    - a summary of this game's Delkus;
    - its tech ceiling;
    - its history, each event within one of the fixed ages;
-   - its lost civilizations, known by their ruins;
+   - three to five world arcs and two to four political conflicts, a few sentences each (vox's `guidance/Axes.md`);
+   - its civilizations, ranked: the dwarves major, the humans a rabble, the elves half-lost, monster civilizations, lost ones known by their ruins;
+   - three guilds, grown from three Legacies or professions drawn at random, each with two or three Ways;
+   - four to six extraordinary powers a player can collect, and two to four great objects;
+   - the Ways every human culture shares;
    - the deep powers that prey on the free;
    - its places, across the layers;
-   - five to eight living cultures, each whole: faith, belief about the Spearing, government, tech, light, food, salt measure, norms on 15 dimensions, opinions on 12 standing topics, superstitions, customs, language and names, lexicon, mysteries, how it regards each of the others.
+   - five to eight living cultures, each whole: faith, belief about the Spearing, government, tech, light, food, salt measure, norms on 15 dimensions, opinions on 12 standing topics, two or three to four Ways, about two superstitions, customs in plain words, language and names, four to eight words for familiar things, mysteries, how it regards each of the others.
 3. **The town (`canonData.js`, `Canon.Data`).** One town, made from one of the world's cultures, with its newcomers from another. Written 5 Dec 2026 (Ken: "d3 your call"): **Lanternfall**, of the Ostrel, with two Vesari households among them (cut down from three hundred when rule 11 came, by hand), by `node tools/canon.js --culture ostrel --newcomers vesari --place Lanternfall` (Opus, $0.84 at API prices). It has its light, water, units, calendar, landmarks, offices and their holders, troubles, rumors; what each of the sim's jobs and places is here; and the culture's names, with family names in a man's and a woman's form. The sim names its people from them, counts salt in brzany, and gives models the town's words for jobs and places (`Mind.sheet`).
 4. **The people.** No more than the town's residents (rule 11). Each person's mind is rolled (`generate.js`) against their culture: the culture holds the defaults (norms, opinions, superstitions), and a person holds only where they differ (`Flogue Cultures.md`). Comes with the town.
 
 ## How `tools/world.js` writes it
 
-1. **The sketch** (Opus): everything but the cultures' detail. Each culture is a sketch of a few sentences, so the cultures are made together and set against each other.
-2. **Each culture whole** (Opus, four at a time), from the sketch, so each knows the others.
-3. **Checks** (`Canon.validateWorld`, loud): every field of its shape; each history event names a fixed age; each culture's people is one Core Canon.md allows (no elves); a norm for every dimension and an opinion on every topic, in order; each culture regards every other.
-4. A step whose answer fails its checks is asked once more, with the errors. Each step's answer is kept in `.cache/world/`, so a failure costs only that step; `--again` writes it all anew.
+1. **The layers** (Opus; Ken, 11 Dec 2026), each reading everything before it and free to rewrite any of it (rule 21):
+   1. the bones: the world now, the tech ceiling, the civilizations ranked, the history;
+   2. where: the places, the deep powers;
+   3. the stakes: the arcs, the conflicts;
+   4. the peoples: each culture sketched in a few sentences, so they are made together and set against each other; the shared human Ways;
+   5. what a player collects: the three guilds, the extraordinary powers, the great objects, the transformations.
+
+   **The world is data** (Ken, 11 Dec 2026): every entry (a place, a civilization, a guild, an arc, a conflict, a power, a gift, a relic, a transformation, a culture, a Way) has an id and `refs`, the ids of what it touches. A ref names a fixed id, which every game has (`canonCore.js`: the gods, mana, lineages and peoples, home life, dungeon kinds; `canon.js`: the Legacies and professions), or one of the world's own. `Canon.refIndex` lists them all and `Canon.checkRefs` checks each ref exists, loudly, in the layers and at the end. Code reads what goes with what from them (`axes.js`, `questSeed.js`). This world got its ids and refs by Claude's reading, 11 Dec 2026, as the writer will give them from now on.
+
+   **The world is a wiki** (Ken, 11 Dec 2026: "I'm almost wondering if world gen is wiki generation"): each entry is a page, and its refs are its links. The town's places are pages too (`settlement.places`: id, name, text, links), each tied to the sim: one or more of its workplaces or homes (`is`, whose names they take), or a spot of its own beside one (`by`, a Site). The world is one truth: people tell what is so or say they don't know; a misbelief, a group's or one person's, comes only from a quest, and a rumor is true or a vague push onto a lead. What a person makes up in talk becomes true, kept on the page it is about (a new page if none names it), and reaches everyone whose reach holds that page; if the world contradicts it past squaring, it is that person's mistake, with a cause a player can follow (`tools/chat.js`). Pages not yet needed need not be written: later, the world may be a spine of names and links, its pages written when first reached.
+
+   Nobody reviews between layers (Ken: "that is the whole point"); only the machine's checks run.
+2. **Each culture whole** (Opus, four at a time), from its sketch, so each knows the others.
+3. **The editor's pass** (Opus): the whole world read once, mending what breaks the rules (asks above all) and making it better as fiction, without tidying away the contradictions people hold.
+4. **Checks** (`Canon.validateWorld`, loud): every field of its shape; each history event names a fixed age; each culture's people is one Core Canon.md allows (no elves); a norm for every dimension and an opinion on every topic, in order; each culture regards every other.
+5. A step whose answer fails its checks is asked once more, with the errors. Each step's answer is kept in `.cache/world/`, so a failure costs only that step; a step asked anew makes every later one asked anew; `--again` writes it all anew.
 
 The writer is given Core Canon.md, the rules below, and the Flogue material (`vox/guidance/Sources.md`) as examples to draw on, never as the only answer.
 
@@ -52,6 +68,12 @@ The writer is given Core Canon.md, the rules below, and the Flogue material (`vo
 13. **Peoples know little of each other** (Core Canon, 2): a culture's regard for another is what its people believe, not the truth; write down what it gets wrong. Traders, guides and gatekeepers know more.
 14. **Buildings outlast people** (Core Canon, 3): say which buildings stand empty, burned or fallen in, and why, and where the makeshift shelters are.
 15. **Fortune** (Core Canon, 4, with its reasons): the town's fortune is drawn for you (`Canon.fortunes`: thriving, steady, struggling, failing, dying); its beggars, orphans, empty houses, troubles and rumors follow from it.
+16. **Seeds, not encyclopedias** (Ken, 11 Dec 2026; vox's `guidance/Axes.md`). Each arc, conflict, civilization, guild, power and great object is a few creative sentences. Play fleshes it out, so leave room: write what drives it, not everything about it.
+17. **Few asks** (`Quests.md`, "Culture: asks"). A player tires of learning. Every thing a stranger must learn to live among a people is one of its Ways, under a plain name anyone understands ("the Spirit Hat", never a word of their tongue). A new word for a familiar thing (their salt measure, a title, a food) is the other kind of ask, and goes in their words. Never both at once: a custom is either a plain-named Way or a word for a familiar thing. Everything else is written in plain words, mostly as any people's customs are; don't name new institutions, rites or offices in passing. Every human culture shares a few Ways; each human culture adds two or three; another people has three or four; a town adds none, one or two; superstitions are about two.
+18. **The civilizations** (Ken, 11 Dec 2026): the dwarves are the major civilization of the deep: they were already there. The humans are a disorganized refugee rabble. The elves are lost, but not quite: their ancient works are found in the core of the Moon. Below these, monster civilizations (some of the creatures' lineages are cultures of their own), then lost civilizations known by their ruins.
+19. **Guilds** grow from Legacies (ways of adventuring, many of which never fight) and professions (trades: alchemy is the profession, alchemist the Legacy). Three are drawn for you. A guild has no ladder: one becomes its head by doing something important enough.
+20. **A town has exactly one theme** ("the graveyard town"), a seed arc of its own tied to the world's arcs or conflicts where it can be, and an opening: the first thing that happens as the player arrives.
+21. **Creative liberty** (Ken, 11 Dec 2026). The world is written in layers, and each may change what the earlier ones wrote to fit a better idea. Keep a reasonable consistency, but a storyteller's, not a programmer's: be strict only where the game is mechanical (a creature, an item, a treasure, a place the game must build has to be one that exists). In the fiction, and above all between people, contradiction is life: legends disagree, peoples misremember each other, a faith's teaching and its practice differ, two tellings of one war both go round. Don't tidy them away.
 
 <!-- end of the rules for the writer -->
 
@@ -66,6 +88,16 @@ The writer is given Core Canon.md, the rules below, and the Flogue material (`vo
 - **Rolling is free; writing costs.** A person's mind is rolled from tables, no model (0.2 s for 60 people). A model writes about someone (their backstory, their lines) only when the game needs it: when the player first meets them, or hears of them. Nothing is written for the whole town up front.
 - **Writing is batched:** one call writes a household or a workplace together, sharing the canon (cached) and each other, rather than one call a person. Everything written is kept, and never written twice.
 - **Knowledge is scoped** (rule 13; Plan.md phase 8): what a person knows of other peoples is their culture's belief, not the canon.
+
+## Towns from kits (Ken, 11 Dec 2026)
+
+Begun (11 Dec 2026): each culture's kit holds its names and what the sim's jobs and places are among them (`tools/kit.js`, `Canon.kitShape`); the town is built by the sim from a seed, and its story (item 2) is written over it, naming only real residents, by id (`tools/canon.js`). Offices' rules, trouble templates and themes in the kit are still to come, and so is a town with no story pass at all.
+
+Decided:
+1. **Code makes the town; a kit per culture customizes it.** When the world is written, each culture also gets a town kit from the AI: rules, not text about one town. Name lists; offices, each with a rule for who holds it (an expression over the sim's query verbs, checked as the quest conditions are); trouble and rumor templates tied to what the sim builds; a few themes and arc seeds; what its jobs and places are called. Code tests a kit for free, by building towns of several sizes and checking that every rule finds its people. Every holder and every trouble is then a real resident, and towns cost nothing and are made at once, Backstage ones too.
+2. **Important towns get one short AI story pass** (the start, story towns): the theme, arc and opening, written over the town code built. Ordinary towns get none.
+3. **Ways stay text** for now, with no effect in code.
+4. **The principle behind it** (Ken): give the AI confident tools, checked well enough that it can't break things, so it can shortcut elaborate processes, and let it write code that uses them. vox's tables are such tools: themes in layers, purposes, styles, decor kinds, pieces drawn from boxes, Test Boxes that expect. A culture's look (a red hat its women wear), its towns' decor and its ruins' dungeons could be written by the AI as entries in them.
 
 ## Open, for Ken
 

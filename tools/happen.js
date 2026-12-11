@@ -19,7 +19,7 @@ const DAYS = Number(value("--days") || 30); // optional: a month
 
 const context = model.load();
 const { Sim, Happen, Knowledge } = context;
-const sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED });
+const sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED, story: false });
 const world = sim.world, v = world.verbs;
 const people = () => world.community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player);
 const knowers = h => people().filter(p => Knowledge.holding(world, p.id, world.knowledge.facts[h.fact])).length;
@@ -56,7 +56,8 @@ if (argv.includes("--check")) {
     const counts = Happen.activityCounts(leads);
     const unasked = Object.entries(counts).filter(([, n]) => !n).map(([a]) => a);
     must(`every activity is asked for by some lead (${leads.length} leads), but ${unasked.join(", ") || "none"}`, unasked.length === 0);
-    must("every source gives leads", Happen.sources.every(s => leads.some(l => l.source === s)));
+    // Troubles come from the town's story, which a test town of another seed hasn't (story: false).
+    must(`every source gives leads${world.story ? "" : ", but trouble (no story here)"}`, Happen.sources.filter(s => world.story || s !== "trouble").every(s => leads.some(l => l.source === s)));
     must("a person's happening is brought by the person; a place's by one who knows of it", leads.filter(l => l.source === "happening" && l.giver).every(l => Knowledge.holding(world, l.giver, Object.values(world.knowledge.facts).find(f => f.text === l.text))));
     const loaded = Sim.load(sim.save());
     must("a save keeps the happenings", JSON.stringify(loaded.world.happenings) === JSON.stringify(world.happenings));

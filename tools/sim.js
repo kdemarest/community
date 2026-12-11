@@ -37,7 +37,7 @@ const SEED_GIVEN = arg("--seed", null); // optional: without it, a new town
 const context = model.load({ production: !QUIET });
 const { Sim } = context;
 const seed = SEED_GIVEN === null ? context.Math.freshSeed() : SEED_GIVEN;
-const sim = new Sim({ population: POPULATION, clockRate: 1.0, seed, testCast: CAST });
+const sim = new Sim({ population: POPULATION, clockRate: 1.0, seed, testCast: CAST, story: false });	// a test town: the canon's story is written for its own seed (Sim.ofTown)
 console.log(`Seed ${seed}`);
 const community = sim.world.community;
 const eventCounts = {};

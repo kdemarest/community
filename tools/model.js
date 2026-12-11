@@ -14,13 +14,14 @@ const MODEL = [
     "dataNames.js", "dataCulture.js", "dataAspect.js", "journal.js",
     "cLayout.js", "cBuilder.js",
     "stats.js", "person.js", "habit.js", "venue.js", "household.js", "aspect.js", "community.js",
-    "world.js", "verbs.js", "routine.js", "mind.js", "mindTables.js", "nudge.js", "perception.js", "generate.js", "canon.js", "canonWorld.js", "canonData.js", "influence.js", "insight.js", "knowledge.js", "happenings.js", "rubric.js", "context.js", "quest.js", "questData.js", "dialog.js", "save.js"
+    "world.js", "verbs.js", "routine.js", "mind.js", "mindTables.js", "nudge.js", "perception.js", "generate.js", "canon.js", "canonCore.js", "canonWorld.js", "canonData.js", "axes.js", "questSeed.js", "influence.js", "insight.js", "knowledge.js", "happenings.js", "rubric.js", "context.js", "quest.js", "questData.js", "dialog.js", "save.js"
 ];
 
 // debug: DebugSetup's switches (which logs print); production defaults to off.
-// through: load only the modules up to and including this one (tools/canon.js stops at canon.js, before
-// the canon it writes, and the quests that read it).
-function load(debug = {}, { through = null } = {}) {
+// through: load only the modules up to and including this one (tools/kit.js stops at canon.js).
+// without: modules to leave out (tools/canon.js leaves out canonData.js, the town it writes, and sets
+// Canon.Data itself to the town's frame, to build the town before its story exists).
+function load(debug = {}, { through = null, without = [] } = {}) {
     const last = through === null ? MODEL.length - 1 : MODEL.indexOf(through);
     if (last < 0) throw new Error(`model: no module ${through} to load through (MODEL lists them)`);
     const context = {
@@ -29,7 +30,8 @@ function load(debug = {}, { through = null } = {}) {
     };
     context.window = context;
     vm.createContext(context);
-    for (const file of MODEL.slice(0, last + 1)) {
+    without.forEach(f => { if (!MODEL.includes(f)) throw new Error(`model: no module ${f} to leave out (MODEL lists them)`); });
+    for (const file of MODEL.slice(0, last + 1).filter(f => !without.includes(f))) {
         const code = fs.readFileSync(path.join(ROOT, file), "utf8");
         vm.runInContext(code, context, { filename: path.join(ROOT, file) });
     }
