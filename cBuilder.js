@@ -248,18 +248,20 @@ class CommunityBuilder {
 		return venue;
 	}
 
-	createSketchVenues(population,fortune) {
-		// Generate venues that roughly meet the population's needs
+	createSketchVenues(population,fortune,kind) {
+		// Generate venues that roughly meet the population's needs: only the kind's (SettlementKindHash)
 		let chanceOfEachVenueType = 1;
+		let allowed = venueType => !kind.venues || kind.venues.includes(venueType.id);
 		let sketchHash	= Object.map( AspectTypeHash, (aspectType,aspectTypeId) => ({
 			workforceRatio: aspectType.workforceRatio,
 			workersTotal: 0,
 			workersPending: 0,
 			table: new Pick.Table().scanHash(
 				aspectType.venueTypeHash,
-				venueType => venueType.chance || chanceOfEachVenueType
+				venueType => allowed(venueType) ? (venueType.chance || chanceOfEachVenueType) : 0
 			)
 		}) );
+		let shareOf = aspectType => aspectType.id in kind.shares ? kind.shares[aspectType.id] : (aspectType.percentOfPopulation||0);
 
 		// Rough-out number of workers toiling to serve each aspectType, but not the actual persons.
 		new Pick.Stocker()
@@ -268,7 +270,7 @@ class CommunityBuilder {
 				// A town of fewer than four (a single house, Generation.md rule 11) is made of grown-ups: the
 				// family aspect makes children of any age, and a child under ten alone could not have survived.
 				// The town's fortune scales its beggars and its children (Canon.fortunes); every other share stands.
-				aspectType => aspectType.id === 'family' && population < 4 ? 0 : (aspectType.percentOfPopulation||0) * (aspectType.id === 'indigent' ? fortune.beggars : aspectType.id === 'family' ? fortune.children : 1),
+				aspectType => aspectType.id === 'family' && population < 4 ? 0 : shareOf(aspectType) * (aspectType.id === 'indigent' ? fortune.beggars : aspectType.id === 'family' ? fortune.children : 1),
 				aspectType => {
 					let numPeople = 1;
 					sketchHash[aspectType.id].workersPending += numPeople;
@@ -473,12 +475,16 @@ class CommunityBuilder {
 		}
 	}
 
-	build(population,fortune) {
+	// venues: the kinds of workplace the town's quests need (Cards.venues; Ken, 12 Dec 2026: people designed for
+	// the quests): each is built if the sketch didn't make one. Empty for a town with no quests drawn, by design.
+	// kind: a SettlementKindHash entry (dataAspect.js): the workplaces it may have, and its aspects' shares.
+	build(population,fortune,venues,kind) {
+		if( !Array.isArray(venues) || !kind || !kind.shares ) throw new Error( 'CommunityBuilder.build: the workplaces quests need ([] if none) and the kind of settlement (SettlementKindHash)' );
 
 		let waterCapacity = population;
 		let waterVenues = new Pick.Table().scanHash(
 			AspectTypeHash.water.venueTypeHash,
-			venueType => venueType.chance
+			venueType => !kind.venues || kind.venues.includes(venueType.id) ? venueType.chance : 0
 		);
 		while( waterCapacity > 0 ) {
 			let venueType = waterVenues.pick();
@@ -491,7 +497,12 @@ class CommunityBuilder {
 
 		// Create all the venues that serve this population
 		this.fortune = fortune;	// createRelatedness's orphans, createDerelicts' buildings
-		let sketchVenueList = this.createSketchVenues(population,fortune);
+		let sketchVenueList = this.createSketchVenues(population,fortune,kind);
+		venues.forEach( id => {
+			let venueType = VenueTypeHash[id];
+			if( !venueType ) throw new Error( 'CommunityBuilder.build: a quest needs a workplace "'+id+'" the sim has no kind of (dataAspect.js)' );
+			if( !sketchVenueList.find( v => v.type === venueType ) ) sketchVenueList.add( new Venue( venueType, Math.min( 2, venueType.workforceMax || 2 ) ) );
+		});
 
 		// Put eligible venues into the community
 		sketchVenueList.traverse( venue => {

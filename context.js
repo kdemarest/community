@@ -94,13 +94,13 @@ function settlementText(world) {
 		s.places = s.places.map( p => p.name+': '+p.text );
 	} else ['offices','troubles','rumors','opening','arc','places'].forEach( k => delete s[k] );
 	s.ways = s.ways.map( w => w.name+': '+w.what );
-	let people = world.community.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
+	let people = world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
 	let fortune = Canon.fortune();
 	let sim = {
-		'living here now': people.length+' people in '+world.householdList.list.length+' homes',
+		'living here now': people.length+' people in '+world.town.householdList.list.length+' homes',
 		fortune: fortune.id+': '+fortune.text,
-		workplaces: world.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).map( x => x.text.name+' ('+Canon.place(x.type.id)+')' ),
-		'empty and fallen houses': world.community.derelictList.list.map( d => d.text.title+': '+d.why )
+		workplaces: world.town.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).map( x => x.text.name+' ('+Canon.place(x.type.id)+')' ),
+		'empty and fallen houses': world.town.derelictList.list.map( d => d.text.title+': '+d.why )
 	};
 	delete s.fortune;
 	delete s.residents;
@@ -111,7 +111,7 @@ function settlementText(world) {
 // for the whole town) carries them, and c9 leaves them out.
 Context.commonNews = function(world) {
 	let today = world.verbs.time().day;
-	let people = world.community.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
+	let people = world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
 	return Object.values(world.knowledge.facts).filter( f => f.kind === 'event' && today - f.day < Context.newsDays && (f.scope === 'town' || people.every( p => Knowledge.holding(world,p.id,f) )) );
 };
 // c6: what everyone in town has heard lately.
@@ -127,7 +127,11 @@ function selfText(person) {
 	sheet.identity = Object.assign( {}, sheet.identity, { id: undefined, alive: undefined } );
 	sheet.backstory = Object.assign( {}, sheet.backstory, { lineage: undefined } );	// family is c8's
 	if( sheet.secrets ) sheet.secrets = sheet.secrets.map( s => s.text );
-	return 'You are '+person.text.nameFull+'.\n'+Context.lines(sheet);
+	// A minor has no job, and talks their age (Ken, 13 Dec 2026: a five-year-old "talks like a grown up").
+	if( person.isMinor ) sheet.role = Object.assign( {}, sheet.role, { job: undefined } );
+	let young = !person.isMinor ? '' : person.age < 13 ? ', a child of '+person.age+', and you talk like one: short words, and only what a child of '+person.age+' knows'
+		: ', '+person.age+' years old, and you talk as someone of '+person.age+' does';
+	return 'You are '+person.text.nameFull+young+'.\n'+Context.lines(sheet);
 }
 
 // c8: their household, family, workmates and feelings about people, by name.
@@ -179,7 +183,8 @@ function placeText(world,person) {
 	let here = v.whereIs(person.id);
 	let t = v.time();
 	let light = Perception.lightAt(world,person.id);
-	return (here ? Perception.placeWords(world,here) : 'outdoors, in the streets of '+Canon.Data.settlement.name)+'.\nThe hour: '+t.hour+':'+String(t.minute).padStart(2,'0')+', day '+t.day+'. The light: '+light+'.';
+	let away = person.area ? world.area(person.area) : null;	// beyond town, following the traveller (the verb follow)
+	return (away ? 'at '+away.name+', away from '+Canon.Data.settlement.name+', having come with the traveller' : here ? Perception.placeWords(world,here) : 'outdoors, in the streets of '+Canon.Data.settlement.name)+'.\nThe hour: '+t.hour+':'+String(t.minute).padStart(2,'0')+', day '+t.day+'. The light: '+light+'.';
 }
 function seenLine(s) {
 	return '- '+s.text+', '+s.direction+', '+Math.round(s.metres)+' m'+(s.details.length ? ': '+s.details.join('; ') : '');
@@ -206,6 +211,7 @@ function questText(world,person) {
 
 // c19: what they're doing.
 function activityText(world,person) {
+	if( person.area ) return 'Travelling with the traveller, away from your daily round.';	// following them beyond town (the verb follow)
 	let d = world.verbs.doing(person.id);
 	let words = Perception.looksLike[d.activity];
 	let at = !d.at ? '' : world.find(d.at) && world.find(d.at).mind ? ', going to '+world.verbs.name(d.at) : world.itemList.find( x => x.id === d.at ) ? ', going to '+d.at : ', at '+Perception.placeWords(world,d.at);	// a person or thing they walk to, or a place
@@ -276,9 +282,13 @@ Context.chatRules = `You are one person who lives in a town of a fantasy world, 
 
 Say only what your person knows. You don't know everything about the world; what you were given is what your people tell each other, and of far places and other peoples you know little. If you don't know, say so, and don't guess; if someone you know would know, you may say who. You may tell small things about your own life, work and town that you weren't given, if they fit everything you were given and everything said lately: whatever you say becomes true. Never mention games, players or anything outside the world.
 
-Put {curly braces} around the two to four names in your reply the traveller might most want to ask about next (a person, a place, a god, a thing, a custom), as they appear: {Orsi Pálfalvi}, {the Landing}. Not around ordinary words, and none at all if nothing is worth asking about.
+Put {curly braces} around the two to five things in your reply the traveller might most want to ask about next, in the words you use for them: a person, a place, a god, a thing, and any Way, custom, belief, superstition, saying, oath or trouble of your people or your town that you touch on, even in passing: {Orsi Pálfalvi}, {the Landing}, {the first cup}, {count my hens aloud}. Not around ordinary words, and none at all if nothing is worth asking about.
 
-Answer in two parts. First, what you say and do, nothing else. Then a line with only --- on it, and after it a JSON object with your answer to each name you put in braces, as if the traveller then said just that name: {"<the name, exactly as in the braces>": "<what you would say>"}. Write each answer just as a reply: short, in your voice, with an action in brackets if you like, and its own names in braces. When you are asked only for the answers, give only that JSON object.`;
+Answer in two parts. First, what you say and do, nothing else. Then a line with only --- on it, and after it a JSON object with your answer to each name you put in braces, as if the traveller then said just that name: {"<the name, exactly as in the braces>": "<what you would say>"}. Write each answer just as a reply: short, in your voice, with an action in brackets if you like, and its own names in braces. When you are asked only for the answers, give only that JSON object.
+
+When you have just asked the traveller something whose answer matters, a yes or no to a request, or a choice between people or ways, add "replies" to that JSON object: the two to four answers they would most likely give, short, in their voice: "replies": [{"say": "I'll do it.", "does": null}, {"say": "Not me.", "does": null}]. They can always say something else. A reply that does something as it is said names it in does: {"verb": "give", "thing": "<the thing's id>"} hands you a thing they carry; {"verb": "pay", "amount": <salt>} pays you; {"verb": "take", "thing": "<id>"} picks up a thing no one carries; {"verb": "drop", "thing": "<id>"} puts one down. A thing's id is shown in square brackets, as in "a brass bit [t1a]"; write the id in does without them. Anywhere else, an id is always written in its square brackets, [t1a], never bare, even in what you say. Leave replies out of small talk.
+
+What is done in the world as you speak happens only if you list it (Ken, 13 Dec 2026: "every verb that the talk enacts needs to in fact happen"). After the --- line, in the JSON object with your answers, add "acts": what you, or the traveller, do in the world this turn, in the order it happens; leave it out if nothing is done. By you: {"by": "you", "verb": "craft", "thing": "<a short new id, one word>", "name": "<what it is>"} makes a thing of your own work, at once, into your hands; {"by": "you", "verb": "give", "thing": "<id>"} hands the traveller a thing you carry; {"by": "you", "verb": "pay", "amount": <salt>} pays them; {"by": "you", "verb": "follow"} goes along with the traveller wherever they travel next, until {"by": "you", "verb": "resume"}; {"by": "you", "verb": "fight"} attacks them. By the traveller, what their words say they do now ("Here's 4 salt", "I hand you the bit"), never what they only offer or promise: {"by": "traveller", "verb": "pay", "amount": <salt>}, {"by": "traveller", "verb": "give", "thing": "<id>"}, {"by": "traveller", "verb": "fight"}. A price is whatever the two of you agree. An act the conversation says is done already is not listed again; a promise to do something later is no act. The world checks each act, and may refuse one: then you are told why, and set it right.`;
 
 // The world in brief, and the entries that touch this town: its place and cultures, what they name, and what names them.
 function chatTouch() {
@@ -291,14 +301,17 @@ function chatTouch() {
 		(near.some( id => index[id].entry.refs.includes(x.entry.id) ) || x.entry.refs.some( r => near.includes(r) )) ) };
 }
 // The pages within a townsperson's reach: what their chat context gives them (the town's place, cultures and what
-// touches them; the town's places, Ways and people). A fact said of one of these reaches everyone in town; a fact
+// touches them, and what those name; the town's places, Ways and people). A fact said of one of these reaches everyone in town; a fact
 // about anything else stays with whoever said it (tools/chat.js). One reach for the whole town, for now: it is small.
 Context.chatReach = function(world) {
 	let { near, touch } = chatTouch();
 	let culture = Canon.townCulture(), s = Canon.Data.settlement;
-	return new Set([ ...near, ...touch.map( x => x.entry.id ), ...culture.ways.map( w => w.id ),
+	let index = Canon.refIndex(Canon.World);
+	// and what those name: the culture's gods, the Ways of a camp up the road (Ken, 12 Dec 2026: Viviu is theirs)
+	let named = [ ...near.map( id => index[id].entry ), ...touch.map( x => x.entry ) ].flatMap( e => e.refs );
+	return new Set([ ...near, ...touch.map( x => x.entry.id ), ...named, ...culture.ways.map( w => w.id ),
 		...(world.story ? s.places.map( p => p.id ) : []), ...s.ways.map( w => w.id ),
-		...world.community.personList.list.filter( p => p.isAlive && p.mind && p !== world.player ).map( p => p.id ) ]);
+		...world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player ).map( p => p.id ) ]);
 };
 function chatWorldText() {
 	let W = Canon.World;
@@ -334,12 +347,32 @@ function chatTownText(world) {
 // 11 Dec 2026: one truth, so the next person agrees). A claim the world contradicts is kept as the speaker's
 // mistake, with where they got it: only they believe it.
 // said: the facts this person has (tools/chat.js chooses them: those on pages in their reach, their own, their
-// mistakes), each { page: its page's name, fact, by: who said it, mistaken: null | { truth, source } }.
+// mistakes), each { page: its page's name, fact, by: who said it ('seen': a deed of the traveller's many saw,
+// tools/play.js), mistaken: null | { truth, source } }.
 function saidText(world,person,said) {
 	let v = world.verbs, pages = {};
-	said.filter( x => !x.mistaken ).forEach( x => (pages[x.page] = pages[x.page] || []).push( x.fact+' ('+v.name(x.by)+' said so)' ) );
+	said.filter( x => !x.mistaken ).forEach( x => (pages[x.page] = pages[x.page] || []).push( x.fact+(x.by === 'seen' ? ' (seen by many)' : ' ('+v.name(x.by)+' said so)') ) );
 	let mine = said.filter( x => x.mistaken && x.by === person.id ).map( x => x.fact+' ('+x.mistaken.source+')' );
 	return Context.lines({ 'true': pages, 'you believe': mine }) || 'Nothing yet.';
+}
+
+// What is on this person's mind: their part in the town's quests (canonData.js quests, each story's minds), and
+// how to bring it up (Ken, 12 Dec 2026: "most should probably open with what is on their mind. only if [the]
+// player is not taking the bait is that needed ... a short wording for the quest should appear as something the
+// player can tap"). Nothing for someone in no quest, or a town without its story.
+function onMindText(world,person) {
+	if( !world.story ) return 'Nothing in particular.';
+	// A live quest's current step (tools/live.js, world.questSteps: card -> its steps) says what is on their mind
+	// now, over the story's first word; a town with no live quests, outside the talk simulator, has none.
+	let now = i => { let l = world.questSteps && world.questSteps.get(i); return l && l.steps.length ? l.steps[l.steps.length-1].step : null; };
+	let mine = Canon.Data.quests.stories.flatMap( (st,i) => {
+		let m = (now(i) && now(i).minds.find( x => x.person === person.id )) || st.minds.find( x => x.person === person.id );
+		return m ? [{ st, m }] : [];
+	});
+	if( !mine.length ) return 'Nothing in particular.';
+	return mine.map( ({ st, m }) => m.opens === 'yes'
+		? '- '+st.topic+': '+m.line+'\n  Open with it when the traveller first comes up to you, in your own words, unless they come with a purpose of their own: then follow theirs, and let this go unless they come back to it. Whenever you touch on it, put its short name in braces, {'+st.topic+'}, so they can ask after it.'
+		: '- '+st.topic+' (yours alone): '+m.line+'\n  Never bring it up yourself. If the traveller asks you straight, or presses you well, you may let some of it slip, as you would; then put its short name in braces, {'+st.topic+'}.' ).join('\n');
 }
 
 // said: the kept facts this person has, as saidText takes them ([] before anyone has spoken).
@@ -349,7 +382,9 @@ Context.chat = function(world,personId,said) {
 	if( !person || !person.mind || person === world.player ) throw new Error( 'Context.chat: no person "'+personId+'" with a mind' );
 	if( !person.isAlive ) throw new Error( 'Context.chat: '+personId+' is dead' );
 	let m = person.mind;
-	let state = { mood: m.mood+' ('+m.moodWord+')', thoughts: m.thoughtsNow.map( t => t.text ), ailments: m.body.ailments };
+	let carried = person.inventory.list.map( t => (t.name || t.id)+' ['+t.id+']' );
+	let state = { mood: m.mood+' ('+m.moodWord+')', thoughts: m.thoughtsNow.map( t => t.text ), ailments: m.body.ailments,
+		carries: carried.length ? carried.join('; ') : 'nothing of note', salt: person.salt };	// what talk's acts may give or pay (chatRules)
 	return [
 		part('t1','How to play','author','everyone',Context.chatRules),
 		part('t2','The world','author','everyone',chatWorldText()),
@@ -361,7 +396,8 @@ Context.chat = function(world,personId,said) {
 		part('t8','The traveller, as you know them','actor','person',playerText(world,person)),
 		part('t9','Where you are, and what you are doing','sim','fresh',placeText(world,person)+'\n'+activityText(world,person)),
 		part('t10','How you are','sim','fresh',Context.lines(state)),
-		part('t11','Said lately: true in this town, whether or not you had heard it','actor','fresh',saidText(world,person,said))
+		part('t11','Said lately: true in this town, whether or not you had heard it','actor','fresh',saidText(world,person,said)),
+		part('t12','On your mind','author','person',onMindText(world,person))
 	];
 };
 

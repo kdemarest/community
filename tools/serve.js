@@ -12,6 +12,7 @@
 // { done: { text, taps: { name: answer }, cost, seconds, keeping: id } } or { error }.
 // POST /api/chose { person, talk, name, answer } -> { taps, cost, seconds, keeping: id }: a tap, answered already.
 // GET /api/kept?id=<id> -> { kept, cost, seconds } when what was said is kept.
+// GET /api/play -> the traveller's menu (tools/play.js view); POST /api/act { act, ... } -> the same, after the act.
 // GET /api/lens-link?url=<address> -> { link }: Open in Lens, Lens's Claude in the Community folder (lens/link.js). The town is built once, run to 11.
 // The log and the pid file are in ~/.cache/community/.
 const fs = require("fs");
@@ -22,6 +23,7 @@ const { spawn } = require("child_process");
 const model = require("./model.js");
 const { ask } = require("./claude.js");
 const { Chat } = require("./chat.js");
+const { Play } = require("./play.js");
 
 const argv = process.argv.slice(2);
 const command = argv[0];
@@ -49,6 +51,9 @@ function serve() {
     const HOUR = 11; // late morning: most people at work, where a traveller would find them
     let chat = null; // built at the first talk, so the page alone never waits for it
     const theChat = () => chat || (chat = FAKE ? Chat(HOUR, require("./fakeModels.js")) : Chat(HOUR));
+    // The traveller's state (tools/play.js), beside the chat; in a test, in a file of its own, never the town's.
+    let play = null;
+    const thePlay = () => play || (play = Play(theChat())); // in memory: a restart starts the traveller over
     const keepings = { last: 0 }; // what each reply said, being kept: a promise each, until the page asks for it
     const json = (res, value) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(value)); };
     const server = http.createServer((req, res) => {
@@ -104,15 +109,48 @@ function serve() {
                 e => console.log(`${new Date().toISOString()} KEEPING FAILED for ${person}: ${e.message}`));
             return id;
         };
+        if (req.method === "GET" && req.url === "/api/play") {
+            try { return json(res, thePlay().view()); } catch (e) { return fail(500, e.message); }
+        }
+        if (req.method === "POST" && req.url === "/api/act") {
+            body(q => thePlay().act(q).then(view => json(res, view), e => fail(e.message.startsWith("play:") ? 400 : 500, e.message)));
+            return;
+        }
         if (req.method === "POST" && req.url === "/api/talk") {
             body(q => {
                 res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" });
                 const line = x => res.write(JSON.stringify(x) + "\n");
-                theChat().turn(q.person, q.talk, q.say, text => line({ text })).then(a => {
-                    console.log(`${new Date().toISOString()} talk ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
-                    line({ done: { text: a.text, taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) } });
+                // A reply's act, done as it is said (q.does: { verb, ... }, tools/chat.js REPLY_VERBS; talk.html's replies).
+                // A trade is said, and done by the turn's acts (enact, below).
+                let note;
+                try {
+                    note = q.does ? thePlay().does(q.person, q.does) : null;
+                } catch (e) { line({ error: e.message }); return res.end(); }
+                const quests = thePlay().watching(q.person); // live quests talk with them would move on, for them to judge
+                const standing = thePlay().standing(q.person); // the Author's replies, already taps: not to be offered again
+                // q.greet: the traveller comes to them, and they speak first (chat.greet); else what the traveller says.
+                (q.greet ? theChat().greet(q.person, q.talk, text => line({ text }), { quests, standing })
+                    : theChat().turn(q.person, q.talk, q.say, text => line({ text }), { note, quests, standing })).then(async a => {
+                    a.moved.forEach(card => { console.log(`${new Date().toISOString()} ${q.person} moved quest ${card} on`); thePlay().moved(card, q.person, q.greet ? null : q.say, a.text); });
+                    // The Author's standing replies the person set aside, as not fitting this moment (chat.js "dropped"): the
+                    // page hides them with this line only.
+                    if (a.dropped.length) console.log(`${new Date().toISOString()} ${q.person} set aside standing replies for this line: ${a.dropped.map(x => JSON.stringify(x)).join(", ")}`);
+                    // What the turn did in the world (chat.js "acts"), done by the sim; a refusal is set right in one more line.
+                    const e = thePlay().enact(q.person, a.acts);
+                    if (e.done.length) console.log(`${new Date().toISOString()} talk with ${q.person} did: ${e.done.join("; ")}`);
+                    let correction = null;
+                    if (e.refused) {
+                        console.log(`${new Date().toISOString()} talk with ${q.person} REFUSED: ${e.refused}`);
+                        const c = await theChat().correct(q.person, [...q.talk, ...(q.greet ? [] : [{ who: "traveller", text: q.say }]), { who: "them", text: a.text }], e.refused);
+                        correction = c.text;
+                        a.cost += c.cost;
+                    }
+                    const learned = thePlay().learn(a.text, q.person); // the places and things it names, now known to the traveller
+                    if (learned.length) console.log(`${new Date().toISOString()} learned ${learned.join(", ")}`);
+                    console.log(`${new Date().toISOString()} ${q.greet ? "greeting" : "talk"} ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
+                    line({ done: { text: a.text, acts: e.done, refused: e.refused, correction, fight: e.fight, dropped: a.dropped, moved: a.moved, replies: thePlay().offered(q.person, a.replies), taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) } });
                     res.end();
-                }, e => {
+                }).catch(e => { // the turn's failure, or a correction's after it
                     console.log(`${new Date().toISOString()} talk ${q.person} FAILED: ${e.message}`);
                     line({ error: e.message });
                     res.end();
@@ -122,12 +160,13 @@ function serve() {
         }
         if (req.method === "POST" && req.url === "/api/chose") {
             body(q => theChat().chose(q.person, q.talk, q.name, q.answer).then(a => {
+                thePlay().learn(q.answer, q.person); // a tap's answer, as the traveller saw it
                 console.log(`${new Date().toISOString()} chose ${q.name} with ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
                 json(res, { taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) });
             }, e => fail(e.message.startsWith("chat:") ? 400 : 502, e.message)));
             return;
         }
-        if (req.method !== "GET") return fail(405, "GET files, or POST /api/author, /api/talk or /api/chose");
+        if (req.method !== "GET") return fail(405, "GET files, or POST /api/author, /api/talk, /api/chose or /api/act");
         const rel = decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html";
         const file = path.resolve(model.ROOT, rel);
         if (!file.startsWith(model.ROOT + path.sep)) return fail(403, "outside community");

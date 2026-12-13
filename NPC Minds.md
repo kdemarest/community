@@ -62,7 +62,7 @@ Why: if the mind could write facts, a player could talk a shopkeeper into anythi
 Community already has most of this. RimWorld supplies the tint: a person's mood is the sum of their thoughts, and their opinion of someone has reasons.
 
 **From community:**
-- name, kind (man, elf or dwarf), age, gender;
+- name, entity kind (man, elf or dwarf), age, gender;
 - job and skill;
 - household and home;
 - family: parents, spouse, children and twins, through `createRelatedness`;
@@ -91,7 +91,7 @@ Every call to the mind is built fresh from the sim, from that person's point of 
 |---|---|---|---|
 | L0 World | The setting, the tone, how people speak, the verbs and their rules | Rarely (the author) | 2–4k tokens |
 | L1 Place | This town's culture, customs, history and recent happenings | Per town, per day | 1–2k |
-| L2 Self | *Who am I?* Kind, age, job, traits, backstory, values, how I talk, a few sample lines in my voice | Rarely | 0.5–1k |
+| L2 Self | *Who am I?* Entity kind, age, job, traits, backstory, values, how I talk, a few sample lines in my voice | Rarely | 0.5–1k |
 | L3 Social | *What is my social context?* Household, family, the people I know and my opinion of each (with reasons), my standing in town | Slowly | 0.5–1k |
 | L4 Memory | Thoughts, recent events, past talks with the player, summarized | Per event | 0.5–1k |
 | L5 Now | *Where are we, and what is around us?* The hour, the place, what I'm doing, my needs and mood. *Nearby creatures and objects* and their state. *Who is the player* (to me). *What quest are we on* (my part in it). | Every call | 0.5–1k |
@@ -271,7 +271,7 @@ The pieces this design can use:
 
 ## 13. Notes from the mind
 
-The mind has a tool that is never refused: `note(to, kind, text)`. It writes to a journal Ken and the building Claude read. The kinds:
+The mind has a tool that is never refused: `note(to, kind, text)`. It writes to a journal Ken and the building Claude read. The note kinds:
 - **blocked:** it wanted an action no verb allows, or a verb refused something it thought reasonable ("I wanted to bar the door against the player; there's no verb to lock a door from inside").
 - **gap:** the world couldn't answer something it needed.
 - **idea:** something that would make this person or place better.

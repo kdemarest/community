@@ -218,7 +218,7 @@ Perception.compass = function(dx,dy) {
 // The venue or home around a position (the largest place holding it), or null outdoors.
 function around(world,circle) {
 	let inside = place => place.circle && Distance.within( circle.x-place.circle.x, circle.y-place.circle.y, place.circle.radius );
-	return world.householdList.find(inside) || world.venueList.find(inside) || null;
+	return world.town.householdList.find(inside) || world.town.venueList.find(inside) || null;	// the town's: a scene is in town, until vox's Areas
 }
 
 // Light by the hour (the sun is hoisted at the dawn wind, about 6, and lowered at dusk, about 20);
@@ -226,7 +226,7 @@ function around(world,circle) {
 Perception.lightAt = function(world,personId) {
 	let hour = world.verbs.time().hour;
 	let me = world.find(personId);
-	if( world.householdList.list.includes( around(world,me.holder ? me.holder.circle : me.circle) ) ) return 'dim';
+	if( !me.area && world.town.householdList.list.includes( around(world,me.holder ? me.holder.circle : me.circle) ) ) return 'dim';	// beyond town (following the traveller), under the sky
 	return hour >= 7 && hour < 19 ? 'bright' : hour >= 6 && hour < 21 ? 'dim' : 'dark';
 };
 
@@ -289,10 +289,10 @@ Perception.sceneOf = function(world,personId) {
 		else percepts.push( personPercept(world,p,n.metres,n.direction) );
 	});
 	world.itemList.list.forEach( item => {
-		if( item.holder ) return;	// a carried thing is on its holder: phase 8 says who knows of it
-		// Things have only ids yet (dobromirRing: "a dobromir ring"); the canon or the quest will name them.
+		if( item.holder || item.area ) return;	// a carried thing is on its holder: phase 8 says who knows of it; one beyond town isn't here
+		// A thing is called by its name, or by its id (dobromirRing: "a dobromir ring") when it has none.
 		let n = near(item.id,item.circle);
-		if( n.inSight ) percepts.push( { id: item.id, what: 'thing', text: 'a '+item.id.replace(/([A-Z])/g,' $1').toLowerCase(), sense: 'sight', metres: n.metres, direction: n.direction, certainty: 0.8, cues: [ { tag: 'new', text: 'it wasn\'t here before', weight: 1 } ], gist: {} } );
+		if( n.inSight ) percepts.push( { id: item.id, what: 'thing', text: item.name || 'a '+item.id.replace(/([A-Z])/g,' $1').toLowerCase(), sense: 'sight', metres: n.metres, direction: n.direction, certainty: 0.8, cues: [ { tag: 'new', text: 'it wasn\'t here before', weight: 1 } ], gist: {} } );
 	});
 	// Buildings no one lives in, seen from outdoors or the same venue: why they stand empty is the
 	// town's knowledge (phase 8), not something seen.
@@ -309,9 +309,9 @@ Perception.sceneOf = function(world,personId) {
 // A place in words: a venue by its name and what it is in this town (canonData.js), a home by its
 // household's title, a quest's room (a site) by its words.
 Perception.placeWords = function(world,id) {
-	let venue = world.venueList.find( x => x.id === id );
+	let venue = world.town.venueList.find( x => x.id === id );	// the town's places: a scene is in town, until vox's Areas
 	if( venue ) return venue.text.name+', '+Canon.place(venue.type.id);
-	let home = world.householdList.find( x => x.id === id );
+	let home = world.town.householdList.find( x => x.id === id );
 	if( home ) return home.text.title+' home'+(home.structure.state === 'kept' ? '' : ', '+Household.buildingStates[home.structure.state].words);
 	let site = world.siteList.find( x => x.id === id );
 	if( site ) return site.words;

@@ -47,16 +47,16 @@ const asDiana = text => text.replace(new RegExp(OLD + "\\p{Ll}*", "gu"), "Diana"
 const simId = id => typeof id === "string" ? id.replace(/^Diana\./, OLD + ".") : id;
 
 // ---- The creatures the game has (Ken, 6 Dec 2026: the author "must produce something the game's art and
-// behaviors contain"): vox's monster kinds (../vox/js/monsters.js, Senses), people aside.
-const MONSTERS = path.join(model.ROOT, "..", "vox", "js", "monsters.js");
-if (!fs.existsSync(MONSTERS)) throw new Error(`trial: no ${MONSTERS}: clone vox beside community`);
-const sensesBlock = fs.readFileSync(MONSTERS, "utf8").split("let Senses = {")[1];
-if (!sensesBlock) throw new Error(`trial: ${MONSTERS} has no "let Senses = {", where the monster kinds were`);
+// behaviors contain"): vox's entity kinds (../vox/js/entities.js, Senses), people aside.
+const ENTITIES = path.join(model.ROOT, "..", "vox", "js", "entities.js");
+if (!fs.existsSync(ENTITIES)) throw new Error(`trial: no ${ENTITIES}: clone vox beside community`);
+const sensesBlock = fs.readFileSync(ENTITIES, "utf8").split("let Senses = {")[1];
+if (!sensesBlock) throw new Error(`trial: ${ENTITIES} has no "let Senses = {", where the entity kinds were`);
 const creatures = sensesBlock.split("\n\t};")[0].split("\n").map(l => l.match(/^\t\t(?:'([^']+)'|(\w+)):\s*(.*)$/)).filter(Boolean)
     .map(m => ({ kind: m[1] || m[2], rest: m[3] })).filter(c => !["default", "man", "elf", "dwarf"].includes(c.kind))
     .map(c => ({ kind: c.kind, notes: [/mind: false/.test(c.rest) && "mindless", /incorporeal: true/.test(c.rest) && "incorporeal",
         /blind: true/.test(c.rest) && "blind, senses life", (c.rest.match(/likes: '([^']+)'/) || [])[1] && "drawn to " + c.rest.match(/likes: '([^']+)'/)[1]].filter(Boolean) }));
-if (creatures.length < 15) throw new Error(`trial: only ${creatures.length} monster kinds read from ${MONSTERS}; its Senses table has changed shape`);
+if (creatures.length < 15) throw new Error(`trial: only ${creatures.length} entity kinds read from ${ENTITIES}; its Senses table has changed shape`);
 
 // ---- What the author is given (Ken, 6 Dec 2026: "including the entire town seems like too much. maybe a
 // simple grep like query command"): the verbs, the conditions, the creatures, the places and a line for
@@ -81,7 +81,7 @@ const places = world.venueList.list.map(x => `${x.id}: ${Canon.place(x.type.id).
 // world: the sim's queries (verbs.js) and the reads below, which the sim doesn't have yet; q is the quest.
 // The reads are what a person, creature, thing, trap or place may need to be asked, drawn from Flogue's
 // Entity and Item (../flogue/src/entity.js, item.js; its Attitude, teams, effects' stats and damage types)
-// and vox's monsters and traps (../vox/js/monsters.js, traps.js). The trial reports which the author used:
+// and vox's entities and traps (../vox/js/entities.js, traps.js). The trial reports which the author used:
 // that says what to build. Each: [name, args, returns, what].
 const HARMS = "bash bite burn chop claw corrode cut freeze light poison rot shock smite stab suffocate water";
 const READS = [

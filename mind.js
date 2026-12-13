@@ -206,7 +206,7 @@ Mind.read = function(person) {
 		} : null
 	};
 	let family = () => {
-		let list = [ ...world.personList.list, ...world.community.ancestorList.list ];
+		let list = [ ...person.community.personList.list, ...person.community.ancestorList.list ];	// their own settlement's
 		return list.filter( o => o !== person ).map( o => ({ id: o.id, relation: v.relation(id,o.id), alive: o.isAlive }) )
 			.filter( r => r.relation && !['household','coworker'].includes(r.relation) );
 	};

@@ -18,7 +18,7 @@ To get something from someone, you often have to go through someone else: help t
 - each running quest's current marker, when it's a person ("Find Lutobor");
 - anyone the player tried and failed to talk round (a failed `persuade` records it).
 
-**Levers** (`Influence.levers(world, person)`): what would move someone, read from their mind: whom they trust; what they want (goals); what they value (each value has a sentence: devout people trust those they see at the temple; the frugal respect a fair price); who owes them money; whom they can't stand. The kinds are taken in turn, so hints vary.
+**Levers** (`Influence.levers(world, person)`): what would move someone, read from their mind: whom they trust; what they want (goals); what they value (each value has a sentence: devout people trust those they see at the temple; the frugal respect a fair price); who owes them money; whom they can't stand. The lever kinds are taken in turn, so hints vary.
 
 **The Influence choice** at the foot of every conversation: the person you're talking with gives one hint, on the first thing you're after that they can help with:
 - if they know the target well (family, household, coworkers, or strong feelings either way), a lever no one has told you yet;

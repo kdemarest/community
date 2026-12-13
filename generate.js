@@ -103,7 +103,7 @@ function candidates(ctx,kind,atAge) {
 	let person = ctx.person;
 	let yearsAgo = person.age - atAge;
 	let kin = kinOf(person);
-	let others = ctx.world.personList.list.filter( o => o.isAlive && o !== person && !o.noHabits && !kin.includes(o) );
+	let others = ctx.community.personList.list.filter( o => o.isAlive && o !== person && !o.noHabits && !kin.includes(o) );
 	let thenAge = o => o.age - yearsAgo;
 	let tests = {
 		adult:		o => thenAge(o) >= 18,
@@ -186,6 +186,11 @@ function rollFirst(ctx) {
 	let traitIds = Object.keys(MindTables.traits);
 	let count = rng.int(2,4);
 	let traits = [];
+	// A quest role leans the mind (Ken, 12 Dec 2026: "their generated temperament can be tweaked for the quest
+	// they must carry"): the first trait is one of the leans, if any can be had together.
+	let leaned = ctx.leans.filter( t => MindTables.traits[t] );
+	if( leaned.length !== ctx.leans.length ) throw new Error( 'Generate: '+person.id+' leans to traits MindTables lacks: '+ctx.leans.join(', ') );
+	if( leaned.length ) traits.push( rng.one(leaned) );	// the role's lean outweighs the tables' odds
 	while( traits.length < count ) {
 		let left = traitIds.filter( t => !traits.includes(t) && !traits.some( u => MindTables.traits[u].excludes.includes(t) ) );
 		let t = pick( rng, left, id => weightOf( MindTables.traits[id], ctx ) );
@@ -304,9 +309,9 @@ function rollSecond(ctx) {
 	let mind = person.mind;
 	let isLearned = ctx.groups.some( g => g === 'learned' || g === 'clergy' );
 
-	// m14 secrets: the events', and maybe one more
+	// m14 secrets: the events', and maybe one more; a child under 13 gets none from the grown-ups' table
 	let secrets = ctx.eventSecrets.slice();
-	if( rng.chance(0.5) ) {
+	if( person.age >= 13 && rng.chance(0.5) ) {
 		let s = pick( rng, MindTables.secrets.filter( x => !(x.learned === false && isLearned) ), x => weightOf( x, ctx ) );
 		if( s ) {
 			let about = null;
@@ -414,10 +419,10 @@ function rollExceptions(ctx) {
 
 // ---- The checks ---------------------------------------------------------------------------------------
 
-Generate.check = function(world) {
+Generate.check = function(world,community) {
 	let errors = [];
-	let exists = id => !!(world.personList.find( p => p.id === id ) || world.community.ancestorList.find( p => p.id === id ));
-	world.personList.list.filter( p => p.isAlive && !p.noHabits ).forEach( person => {
+	let exists = id => !!(community.personList.find( p => p.id === id ) || community.ancestorList.find( p => p.id === id ));
+	community.personList.list.filter( p => p.isAlive && !p.noHabits ).forEach( person => {
 		let m = person.mind;
 		let where = person.id+': ';
 		m.traits.forEach( t => {
@@ -460,14 +465,18 @@ MindTables.limits.forEach( l => { if( l.exception && !MindTables.exceptions[l.ex
 Object.entries(MindTables.exceptions).forEach( ([id,x]) => { if( !MindTables.limits.some( l => l.exception === id && l.text === x.limit ) ) tableErrors.push('exception '+id+'\'s limit "'+x.limit+'" is no limit\'s text'); } );
 if( tableErrors.length ) throw new Error( 'The mind tables have errors:\n  '+tableErrors.join('\n  ') );
 
-// Every living person's mind, the player's aside (the player is the player).
-Generate.town = function(world,seed) {
-	console.assert( Number.isInteger(seed), 'Generate.town needs the town\'s seed' );
-	let people = world.personList.list.filter( p => p.isAlive && !p.noHabits );
-	let fortune = Canon.fortune();
+// Every living person's mind in a settlement (community), the player's aside (the player is the player).
+// leans: person id -> the traits their quest roles lean to (Cards.leans); their first trait is drawn from them.
+// fortune: the settlement's (Canon.fortunes).
+Generate.town = function(world,community,seed,leans,fortune) {
+	console.assert( Number.isInteger(seed), 'Generate.town needs the settlement\'s seed' );
+	if( !community || !community.isCommunity ) throw new Error( 'Generate.town: the settlement whose minds to roll' );
+	if( !(leans instanceof Map) ) throw new Error( 'Generate.town: leans is a Map of person id to traits (Cards.leans), empty for a town without quests' );
+	if( !fortune ) throw new Error( 'Generate.town: the settlement\'s fortune (Canon.fortunes)' );
+	let people = community.personList.list.filter( p => p.isAlive && !p.noHabits );
 	let ctxs = people.map( person => ({
-		world, person, fortune, rng: generatorFor( seed+':'+person.id ), groups: groupsOf(person),
-		traits: [], values: [], fear: null, eventSecrets: [], owing: null, byId: null, usedEvents: [], exceptions: [], shares: null
+		world, community, person, fortune, rng: generatorFor( seed+':'+person.id ), groups: groupsOf(person),
+		leans: leans.get(person.id) || [], traits: [], values: [], fear: null, eventSecrets: [], owing: null, byId: null, usedEvents: [], exceptions: [], shares: null
 	}));
 	let owing = new Set();
 	// Each shared event's holders, and the grown-ups considered for it so far, across the town (the nudge's history).
@@ -479,7 +488,7 @@ Generate.town = function(world,seed) {
 	ctxs.forEach( rollFirst );
 	ctxs.forEach( rollSecond );
 	ctxs.forEach( rollExceptions );
-	let errors = Generate.check(world);
+	let errors = Generate.check(world,community);
 	if( errors.length ) throw new Error( 'The rolled minds have errors:\n  '+errors.join('\n  ') );
 };
 

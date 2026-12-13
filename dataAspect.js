@@ -470,6 +470,20 @@ let AspectTypeHash = {
 					}
 				}
 			},
+			// The enchanter (Ken, 12 Dec 2026: a quest about enchanting gives the town one; Cards.venues).
+			enchantery: {
+				chance: 0.3,
+				icon: 'jewel.png',
+				workforceMax: 2,
+				district: 'wealthy',
+				isShop: true,
+				jobInitHash: {
+					enchanter: {
+						icon: { img: 'person.png', holding: 'jewel.png' },
+						wealth: 'high'
+					}
+				}
+			},
 			mine: {
 				icon: 'miner.png',
 				workforceMax: 40,
@@ -586,6 +600,20 @@ let AspectTypeHash = {
 						respectBonus: 600	// the 1000 makes up for the wealth gap.
 					},
 					nurse: {
+						icon: { img: 'person.png', holding: 'doctor.png' },
+						wealth: 'medium'
+					}
+				}
+			},
+			// The alchemist (Ken, 12 Dec 2026: a quest about alchemy gives the town one; Cards.venues). Rare by chance.
+			apothecary: {
+				chance: 15,
+				icon: 'doctor.png',
+				workforceMax: 2,
+				district: 'any',
+				isShop: true,
+				jobInitHash: {
+					alchemist: {
 						icon: { img: 'person.png', holding: 'doctor.png' },
 						wealth: 'medium'
 					}
@@ -748,9 +776,35 @@ if( totalPercentOfPopulation != 1.0 ) {
 }
 
 
+// Kinds of settlement (Ken, 13 Dec 2026: "settlements, of whatever type, drawn by code from" a culture's kit; the
+// town is one kind). venues: the sim's workplaces a kind has (null: every one), water among them; shares: the part
+// of its people an aspect takes, where it differs from the aspect's own (0: none). The builder (cBuilder.js) reads it.
+let SettlementKindHash = {
+	town: { is: 'a town', venues: null, shares: {} },
+	camp: { is: 'a camp: a people holding a place, at work or war, without a town\'s trades or comforts',
+		venues: [ 'river', 'well', 'hunting', 'mine', 'barracks', 'temple', 'family', 'around' ],
+		shares: { food: 0.15, venue: 0, security: 0.15, entertainment: 0, leadership: 0, gear: 0.3, wisdom: 0.1, health: 0, family: 0.25, indigent: 0.05 } }
+};
+Object.entries(SettlementKindHash).forEach( ([id,k]) => {
+	k.id = id;
+	let where = 'SettlementKindHash.'+id;
+	(k.venues || []).forEach( v => { if( !VenueTypeHash[v] ) throw new Error( where+': no workplace "'+v+'" (VenueTypeHash)' ); } );
+	Object.keys(k.shares).forEach( a => { if( !AspectTypeHash[a] ) throw new Error( where+': no aspect "'+a+'"' ); } );
+	let total = 0;
+	Object.values(AspectTypeHash).forEach( a => {
+		let share = a.id in k.shares ? k.shares[a.id] : (a.percentOfPopulation || 0);
+		total += share;
+		let has = Object.keys(a.venueTypeHash || {}).some( v => !k.venues || k.venues.includes(v) );
+		if( share > 0 && !has ) throw new Error( where+': the aspect '+a.id+' takes a share, and none of its workplaces is allowed' );
+	});
+	if( Math.abs(total-1) > 1e-9 ) throw new Error( where+': the shares come to '+total+', not 1' );
+	if( k.venues && !Object.keys(AspectTypeHash.water.venueTypeHash).some( v => k.venues.includes(v) ) ) throw new Error( where+': no water' );
+});
+
 return {
 	AspectTypeHash: AspectTypeHash,
 	JobTypeHash: JobTypeHash,
-	VenueTypeHash: VenueTypeHash
+	VenueTypeHash: VenueTypeHash,
+	SettlementKindHash: SettlementKindHash
 }
 });

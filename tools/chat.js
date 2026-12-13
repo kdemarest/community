@@ -18,10 +18,36 @@ const model = require("./model.js");
 const { ask } = require("./claude.js");
 const { Actor } = require("./actor.js");
 
+// Replies (Ken, 13 Dec 2026): what the traveller may answer, offered as taps: by the actor, in a turn where they
+// asked something whose answer matters (Ken, d2: "only when they matter"), or by the Author, in a quest's step
+// (tools/live.js). { say, does }: does is null, or one of the traveller's own acts in the sim, done as it is said:
+// { verb, ...its arguments but the traveller }; to, where the verb has one, is the one spoken to unless named.
+// The sim checks it (Verbs.can) before it is offered: one it would refuse now is shown grey (tools/play.js).
+const REPLY_VERBS = ["give", "pay", "take", "drop"];
+function replyProblem(r) {
+    if (!r || typeof r !== "object" || typeof r.say !== "string" || !r.say.trim()) return `a reply is { say, does }, not ${JSON.stringify(r)}`;
+    if (r.does === null) return null;
+    if (!r.does || !REPLY_VERBS.includes(r.does.verb)) return `a reply's does is null or { verb: ${REPLY_VERBS.join(" | ")}, ... }, not ${JSON.stringify(r.does)}`;
+    return null;
+}
+
+// What talk may enact (Context.chatRules "acts"; Ken, 13 Dec 2026: "every verb that the talk enacts needs to in fact
+// happen"): by whom, each verb and the arguments it is given; tools/play.js enact fills in the rest and does them.
+const TALK_ACTS = {
+    you: { give: ["thing"], pay: ["amount"], craft: ["thing", "name"], follow: [], resume: [], fight: [] },
+    traveller: { give: ["thing"], pay: ["amount"], fight: [] }
+};
+function actProblem(a) {
+    const by = a && TALK_ACTS[a.by];
+    if (!by || !by[a.verb]) return `an act is { by: you | traveller, verb, ... }: by you ${Object.keys(TALK_ACTS.you).join(", ")}; by the traveller ${Object.keys(TALK_ACTS.traveller).join(", ")}; not ${JSON.stringify(a)}`;
+    const missing = by[a.verb].filter(k => a[k] === undefined || a[k] === null || a[k] === "");
+    return missing.length ? `the act ${JSON.stringify(a)} lacks ${missing.join(", ")}` : null;
+}
+
 const MODEL = "sonnet"; // quick and good at voices; the context does the work
 const KEEPER = "haiku"; // a small judgement, every turn: cheap
 
-const KEEP = `You keep a fantasy world consistent. A resident of a town has just answered a traveller. What the resident was given (the world, their town, themselves, and what was said lately) follows the dashes below.
+const KEEP = `You keep a fantasy world consistent. You are not a resident, and you never speak as one. A resident of a town has just answered a traveller: their words come to you as JSON, {"speaker", "said"}, and you answer in JSON. What the resident was given (the world, their town, themselves, and what was said lately) follows the dashes below; it is written to them, as "you", but it is not about you.
 
 List each new, specific fact the reply states as true that is not already in what they were given: a name, a place, an event, a trade, who did what, how things stand. Keep only what someone else in the world could be asked about or could contradict. Leave out feelings, opinions, greetings, manners, what they are doing this moment, offers and questions, and anything already given. Leave out the speaker's own small habits and experience that no one would ask after (what they have or haven't seen or done, what they do or don't know). Leave out what didn't happen or isn't so (someone never did a thing, there is no such thing) unless it matters for something a traveller might pursue: someone missing, a thing never found, a debt never paid.
 
@@ -50,7 +76,8 @@ const isMistake = m => m === null || m && typeof m.truth === "string" && typeof 
 // models: optional, for tests (tools/talkcheck.js, tools/fakeModels.js): { Actor, ask, said } standing in for the
 // real ones, the same in shape, and a file of their own for what is kept; without it, the real claude.
 function Chat(hour, models = { Actor, ask }) {
-    const { Sim, Context, Canon } = model.load();
+    const context = model.load(); // the one model the server runs: play.js and live.js use it too, never a copy of their own
+    const { Sim, Context, Canon } = context;
     const sim = Sim.ofTown();
     while (sim.world.verbs.time().hour < hour) sim.step(60 * 1000); // a step of 60000 is an hour of game time
     const world = sim.world, v = world.verbs;
@@ -104,12 +131,36 @@ function Chat(hour, models = { Actor, ask }) {
     }
 
     // The new facts in one reply, each on its page, kept; returns them, and the keepers' cost.
+    // What the keeper is sent: its system prompt and its message (for keep, and to show: node tools/talk.js --keeper).
+    function keepPrompt(person, reply) {
+        const list = "\n\nThe pages (id: name, page kind):\n" + pages().map(p => `${p.id}: ${p.name} (${p.kind})`).join("\n") + "\n\n------\n";
+        // Their context without the actor's own rules (t1: "Speak as that person…"), which made the keeper answer as them.
+        const given = Context.text(Context.chat(world, person.id, hasOf(person)).filter(p => p.id !== "t1"));
+        const said = { speaker: v.name(person.id), said: plain(reply), answer: "the JSON list of new facts, as your instructions say; [] if nothing new" };
+        return { system: `${KEEP}${list}What ${v.name(person.id)} was given, written to them:\n\n${given}`, user: JSON.stringify(said), said };
+    }
+    // The keeper's facts, asked again when its answer isn't the JSON list (it has answered as the speaker, 13 Dec 2026),
+    // up to RETRIES times; then loud.
+    async function keepAsk(person, reply) {
+        const sent = keepPrompt(person, reply);
+        let cost = 0, seconds = 0, user = sent.user;
+        for (let retry = 0; ; retry++) {
+            const a = await models.ask(KEEPER, sent.system, user, { role: "tool", reason: retry ? "keep what was said: retry" : "keep what was said", person: person.id });
+            cost += a.cost;
+            seconds += a.seconds;
+            let facts = null, problem = null;
+            try { facts = json("the keeper", a.text); } catch (e) { problem = e.message; }
+            if (!problem && !(Array.isArray(facts) && facts.every(f => f && typeof f.fact === "string" && typeof f.about === "string" && isMistake(f.mistaken))))
+                problem = `chat: the keeper's facts aren't [{ about, fact, mistaken: null | { truth, source } }]: ${a.text.slice(0, 300)}`;
+            if (!problem) return { facts, cost, seconds, retries: retry };
+            if (retry === RETRIES) throw new Error(`${problem} (after ${RETRIES} retries)`);
+            console.log(`${new Date().toISOString()} keeper RETRY for ${person.id}: ${problem.slice(0, 160)}`);
+            user = JSON.stringify({ ...sent.said, yourLastAnswer: a.text.slice(0, 200), wrong: "it wasn't the JSON list: you are the keeper, not the speaker. Answer with the JSON list only, [] if nothing new" });
+        }
+    }
     async function keep(person, reply) {
-        const list = "\n\nThe pages (id: name, kind):\n" + pages().map(p => `${p.id}: ${p.name} (${p.kind})`).join("\n") + "\n\n------\n";
-        const a = await models.ask(KEEPER, KEEP + list + system(person.id), `${v.name(person.id)} said:\n${plain(reply)}`, { role: "tool", reason: "keep what was said", person: person.id });
-        const facts = json("the keeper", a.text);
-        if (!Array.isArray(facts) || !facts.every(f => typeof f.fact === "string" && typeof f.about === "string" && isMistake(f.mistaken)))
-            throw new Error(`chat: the keeper's facts aren't [{ about, fact, mistaken: null | { truth, source } }]: ${a.text.slice(0, 300)}`);
+        const a = await keepAsk(person, reply);
+        const facts = a.facts;
         const kept = facts.map(f => {
             const named = f.about.startsWith("new:") ? f.about.slice(4).trim() : null;
             const p = named ? pages().find(x => x.name.toLowerCase() === named.toLowerCase()) || newPage(named, person) : page(f.about);
@@ -144,21 +195,30 @@ function Chat(hour, models = { Actor, ask }) {
     let actor = null;
     let at = { person: null, lines: 0 };
     const theActor = () => actor || (actor = models.Actor(MODEL, shared, { role: "actor", reason: "talk" }));
-    const own = person => Context.text(Context.chat(world, person.id, hasOf(person)).filter(p => p.cache !== "everyone"));
-    const said_ = t => `${t.who === "traveller" ? "The traveller" : "You"}: ${t.text}`;
+    // The traveller as they stand now (tools/play.js: where they are, what they carry, their Legacies), given with
+    // each person's own context; a conversation whose traveller has changed starts over, so the person sees it.
+    let traveller = () => "";
+    const own = person => [Context.text(Context.chat(world, person.id, hasOf(person)).filter(p => p.cache !== "everyone")), traveller()].filter(Boolean).join("\n\n");
+    const said_ = t => `${t.who === "traveller" ? "The traveller" : "You"}: ${unmarked(t.text)}`;
     // What to send: the new line alone, if the actor's conversation is this talk so far; else the talk anew.
     async function opening(person, talk, line) {
-        if (at.person === person.id && at.lines === talk.length) return line;
+        if (!person.isAlive) throw new Error(`chat: ${v.name(person.id)} is dead`);
+        const now = traveller();
+        if (at.person === person.id && at.lines === talk.length && at.traveller === now) return line;
         if (at.person) await theActor().clear();
-        at = { person: person.id, lines: 0 };
+        at = { person: person.id, lines: 0, traveller: now };
         return [own(person), "", talk.length ? "The conversation so far:\n" + talk.map(said_).join("\n") : "The traveller has just walked up to you.", "", line].join("\n");
     }
     // The answers for taps, after the reply's --- (Context.chatRules): { name: answer }.
+    const OTHER_ANSWERS = ["moved", "replies", "acts", "dropped"];
     function taps(text, names) {
         const body = text.trim().replace(/^```(json)?\s*|\s*```$/g, "");
         let t;
         try { t = JSON.parse(body); } catch (e) { throw new Error(`chat: the answers for taps aren't JSON (${e.message}): ${text.slice(0, 300)}`, { cause: e }); }
-        if (!t || typeof t !== "object" || Array.isArray(t) || !Object.values(t).every(x => typeof x === "string")) throw new Error(`chat: the answers for taps aren't { name: answer }: ${body.slice(0, 300)}`);
+        if (!t || typeof t !== "object" || Array.isArray(t)) throw new Error(`chat: the answers for taps aren't { name: answer }: ${body.slice(0, 300)}`);
+        // Beside the answers, the same object may carry a turn's other answers (movedOf, repliesOf, actsOf read them): set aside.
+        t = Object.fromEntries(Object.entries(t).filter(([k]) => !OTHER_ANSWERS.includes(k)));
+        if (!Object.values(t).every(x => typeof x === "string")) throw new Error(`chat: the answers for taps aren't { name: answer }: ${body.slice(0, 300)}`);
         // Keyed by the braced names as written; the model may add or drop an article ("{Landing}" answered as "the Landing").
         const norm = n => n.toLowerCase().replace(/^(the|a|an) /, "").trim();
         const byNorm = Object.fromEntries(Object.entries(t).map(([k, x]) => [norm(k), x]));
@@ -166,28 +226,105 @@ function Chat(hour, models = { Actor, ask }) {
         if (missing.length) throw new Error(`chat: no answer for ${missing.map(n => `"${n}"`).join(", ")} among the answers for taps (${Object.keys(t).join(", ")})`);
         return Object.fromEntries(names.map(n => [n, byNorm[norm(n)]]));
     }
+    // The replies the actor offers the traveller, "replies" in the JSON after the --- line: none when it gave none
+    // (it offers them only when the answer matters).
+    function repliesOf(text) {
+        const t = JSON.parse(text.trim().replace(/^```(json)?\s*|\s*```$/g, "")); // taps() has read it already
+        if (t.replies === undefined) return [];
+        if (!Array.isArray(t.replies)) throw new Error(`chat: "replies" is a list of { say, does }, not ${JSON.stringify(t.replies)}`);
+        const bad = t.replies.map(replyProblem).find(Boolean);
+        if (bad) throw new Error(`chat: ${bad}`);
+        return t.replies.map(r => ({ say: r.say.trim(), does: r.does }));
+    }
+    // What this turn did in the world, "acts" in the JSON after the --- line: none when it gave none (most turns do nothing).
+    function actsOf(text) {
+        const t = JSON.parse(text.trim().replace(/^```(json)?\s*|\s*```$/g, "")); // taps() has read it already
+        if (t.acts === undefined) return [];
+        if (!Array.isArray(t.acts)) throw new Error(`chat: "acts" is a list of { by, verb, ... }, not ${JSON.stringify(t.acts)}`);
+        const bad = t.acts.map(actProblem).find(Boolean);
+        if (bad) throw new Error(`chat: ${bad}`);
+        return t.acts;
+    }
+    // The Author's standing replies the person set aside as not fitting what is so now, "dropped" in the JSON after the
+    // --- line, for this line only (Ken, 13 Dec 2026: "things could change yet again"): each exactly one of them.
+    function droppedOf(text, standing) {
+        const t = JSON.parse(text.trim().replace(/^```(json)?\s*|\s*```$/g, "")); // taps() has read it already
+        if (t.dropped === undefined) return [];
+        if (!Array.isArray(t.dropped) || !t.dropped.every(x => standing.includes(x))) throw new Error(`chat: "dropped" is a list of the traveller's standing answers, exactly as given (${standing.map(x => JSON.stringify(x)).join(", ")}), not ${JSON.stringify(t.dropped)}`);
+        return t.dropped;
+    }
+    // The live quests this turn moved on, "moved" in the JSON after the --- line: the numbers of those it was told of.
+    function movedOf(text, quests) {
+        let t;
+        try { t = JSON.parse(text.trim().replace(/^```(json)?\s*|\s*```$/g, "")); } catch (e) { throw new Error(`chat: no "moved" for the quests: the JSON after the --- line isn't there (${e.message}): ${text.slice(0, 300)}`, { cause: e }); }
+        if (!t || !Array.isArray(t.moved) || !t.moved.every(n => quests.some(q => q.card === Number(n)))) throw new Error(`chat: "moved" is a list of the quests' numbers (${quests.map(q => q.card).join(", ")}), not ${JSON.stringify(t && t.moved)}`);
+        return t.moved.map(Number);
+    }
+    // A step changed what someone has on their mind (tools/live.js): the next turn starts the actor over, with it.
+    function fresh() { at = { person: "(fresh)", lines: -1 }; }
     // A failed send leaves the actor's conversation unknown: the next starts it over.
     async function sent(message, onText, meta) {
         try { return await theActor().send(message, onText, meta); } catch (e) { at = { person: null, lines: 0 }; throw e; }
     }
     // The answers for a reply's names, asking again when they come back wrong (Ken, 11 Dec 2026: "detect that and
     // just send for a retry"), up to RETRIES times; returns them and how many retries it took. The server logs the
-    // retries, and the ledger names them, to see whether they matter.
+    // retries, and the ledger names them, to see whether they matter. also (a turn's, optional):
+    // { quests } when a live quest was to be judged, { replies: true } in a turn: their answers are in the same object,
+    // and asked again with it; returned as moved, replies and acts.
     const RETRIES = 2;
-    async function answers(person, text, wanted, problem) {
+    async function answers(person, text, wanted, problem, also = {}) {
         let cost = 0;
+        const more = [also.quests ? `"moved": [the numbers of those this turn moved on, of ${also.quests.map(q => q.card).join(", ")}], or []` : null, also.replies ? `"replies" as you meant them, if you offered any, and "acts", if anything was done` : null, also.standing ? `"dropped", if any of the traveller's standing answers no longer fit` : null].filter(Boolean);
         for (let retry = 0; ; retry++) {
             if (!problem) {
-                try { return { taps: taps(text, wanted), retries: retry, cost }; } catch (e) { problem = e.message; }
+                try { return { taps: taps(text, wanted), moved: also.quests ? movedOf(text, also.quests) : [], replies: also.replies ? repliesOf(text) : [], acts: also.replies ? actsOf(text) : [], dropped: also.standing ? droppedOf(text, also.standing) : [], retries: retry, cost }; } catch (e) { problem = e.message; }
             }
             if (retry === RETRIES) throw new Error(`${problem} (after ${RETRIES} retries)`);
-            const a = await sent(`Your answers for the names weren't right: ${problem}. Give only the JSON object, with an answer for each of these names, keyed exactly so: ${wanted.map(n => JSON.stringify(n)).join(", ")}.`, null, { person: person.id, reason: "talk: answers retry" });
+            const a = await sent(`Your answers weren't right: ${problem}. Give only the JSON object${more.length ? `, with ${more.join(" and ")}, and` : ","} with an answer for each of these names, keyed exactly so: ${wanted.map(n => JSON.stringify(n)).join(", ")}.`, null, { person: person.id, reason: "talk: answers retry" });
             text = a.text;
             cost += a.cost;
             problem = null;
         }
     }
-    const names = text => [...text.matchAll(/\{([^}]*)\}/g)].map(m => m[1]);
+    const names = text => [...text.matchAll(/\{([^^}][^}]*)\}/g)].map(m => m[1]); // the actor's; not those marked below
+    // Names with a page, marked tappable where the actor didn't (Ken, 12 Dec 2026: "Viviu should be tappable"), as
+    // {^name}: its first time in a line, outside braces and [actions]. No answer is written for one; a tap on it is
+    // said live. A proper name is matched as written; a Way ("the paying hand") in any case. Not the speaker's own,
+    // nor, in an answer, what it answers.
+    let markers = null, markersFor = 0;
+    function mark(text, person, asked) {
+        if (!markers || markersFor !== pages().length) {
+            const firsts = residents.map(r => r.name.split(" ")[0]);
+            const forms = pages().flatMap(p => {
+                const all = [p.name, ...(p.kind === "person" && firsts.filter(f => f === p.name.split(" ")[0]).length === 1 ? [p.name.split(" ")[0]] : [])];
+                return all.map(n => ({ id: p.id, n: n.replace(/^(the|a|an) /i, ""), way: p.kind === "ways" }));
+            }).filter(f => f.n.length > 2 && (f.way || /^\p{Lu}/u.test(f.n)));
+            // The quests' topics too, in any case, marked first so a name inside one ("Sambor's bit") stays in it
+            // (canonData.js quests; Ken, 12 Dec 2026: "a short wording for the quest should appear as something the
+            // player can tap"). Not pages: a tap on one is said live.
+            const topics = world.story ? Canon.Data.quests.stories.map((st, i) => ({ id: "topic:" + i, n: st.topic.replace(/^(the|a|an) /i, ""), way: true })) : [];
+            const re = (list, flags) => new RegExp(`(?<![\\p{L}\\p{N}])(${list.sort((a, b) => b.n.length - a.n.length).map(f => f.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}\\p{N}])`, flags);
+            const byForm = new Map(forms.concat(topics).map(f => [f.way ? f.n.toLowerCase() : f.n, f.id]));
+            markers = { topics: topics.length ? re(topics, "giu") : null, names: re(forms.filter(f => !f.way), "gu"), ways: re(forms.filter(f => f.way), "giu"), id: n => byForm.get(n) || byForm.get(n.toLowerCase()) };
+            markersFor = pages().length;
+        }
+        const done = new Set([...text.matchAll(/\{\^?([^}]*)\}/g)].map(m => markers.id(m[1].replace(/^(the|a|an) /i, ""))).filter(Boolean));
+        done.add(person.id);
+        if (asked) done.add(markers.id(asked.replace(/^(the|a|an) /i, ""))); // an answer needn't offer what it answers
+        for (const re of [markers.topics, markers.names, markers.ways].filter(Boolean)) {
+            // Only outside {...} and [...]: split on them, mark the rest.
+            text = text.split(/(\{[^}]*\}|\[[^\]]*\])/).map(part => /^[{[]/.test(part) ? part : part.replace(re, n => {
+                const id = markers.id(n);
+                if (!id) throw new Error(`chat: marked "${n}", which names no page`);
+                if (done.has(id)) return n;
+                done.add(id);
+                return `{^${n}}`;
+            })).join("");
+        }
+        return text;
+    }
+    const marked = (got, person) => ({ ...got, taps: Object.fromEntries(Object.entries(got.taps).map(([k, x]) => [k, mark(x, person, k)])) });
+    const unmarked = text => text.replace(/\{\^([^}]*)\}/g, "$1");
     function keepBehind(person, text) {
         lastSpeaker = person.id;
         const keeping = settled.then(() => keep(person, text));
@@ -195,44 +332,77 @@ function Chat(hour, models = { Actor, ask }) {
         settled = keeping.then(() => null, e => e);
         return keeping;
     }
+    // When the traveller last spoke with each person, in game minutes (greet: how long ago); in memory, as play's state.
+    const seen = new Map();
+    const minutes = () => { const t = v.time(); return t.day * 24 * 60 + t.hour * 60 + t.minute; };
     function checkTalk(talk) {
         if (!Array.isArray(talk) || !talk.every(t => (t.who === "traveller" || t.who === "them") && typeof t.text === "string")) throw new Error("chat: talk is a list of { who: traveller | them, text }");
     }
     return {
         world,
+        sim,
+        model: context, // the sim's own (each model.load() is a context of its own: a kit written for the sim goes into it)
         find,
         said,
+        fresh,
+        ask: models.ask, // for tools/live.js's Author
+        // The traveller's lines in each person's context (tools/play.js).
+        setTraveller: f => { traveller = f; },
+        // What everyone in town saw the traveller do (a fight): a fact on its page, true for all whose reach holds it.
+        deed: (pageId, fact) => {
+            if (!page(pageId)) throw new Error(`chat: a deed on "${pageId}", no page's id`);
+            said.facts.push({ page: pageId, fact, by: "seen", mistaken: null });
+            fs.mkdirSync(path.dirname(SAID), { recursive: true });
+            fs.writeFileSync(SAID, JSON.stringify(said, null, 1));
+        },
         town: Canon.Data.settlement.name,
-        people: () => people.map(p => ({ id: p.id, name: v.name(p.id), age: p.age, job: v.job(p.id) })),
+        people: () => people.filter(p => p.isAlive).map(p => ({ id: p.id, name: v.name(p.id), age: p.age, job: v.job(p.id) })),
         system,
         keep: (id, reply) => keep(find(id), reply), // for a test of the keeper alone
+        keepPrompt: (id, reply) => keepPrompt(find(id), reply), // what the keeper is sent, to read
         close: () => { if (actor) actor.close(); },
         // One turn: what the traveller says, given the talk so far. The reply streams to onText as it is written;
         // returns it, the answers for its taps ({ name: answer }, written in the same call: Ken, 11 Dec 2026), the
         // cost and time, and keeping: a promise of what it said, kept behind it ({ kept, cost, seconds }). Talk with
         // someone else waits for the last keeping, so they have it; the same person needn't (Ken: what they said is
         // in the conversation already). Keepings run one after another, so each sees the last's.
-        async turn(id, talk, say, onText) {
-            const person = find(id);
-            if (person.id !== lastSpeaker) await settled;
+        // opts (optional; plain talk has none): told only with this turn, and answered in it:
+        //   note: what the traveller does as they speak ("The traveller hands you the bit.");
+        //   quests: [{ card, said }]: what in talk would move a live quest on (tools/live.js watching); the person
+        //   judges whether this turn did, and the turn returns moved: the cards it moved.
+        //   standing: the Author's replies to them, shown as taps already (tools/play.js standing): not offered again.
+        // Every turn returns replies: those the person offers the traveller ([] most turns; REPLY_VERBS, above).
+        async turn(id, talk, say, onText, opts = {}) {
             if (typeof say !== "string" || !say.trim()) throw new Error("chat: the traveller says nothing");
+            const { note } = opts;
+            return speak(id, talk, (note ? note + " " : "") + `The traveller says: "${say.trim()}"`, 2, onText, opts);
+        },
+        // The person speaks first, when the traveller comes to them (Ken, 13 Dec 2026: "when I return to a person, they
+        // need to greet me in the context of whatever time has passed, whether we have an ongoing interaction, and so
+        // on. player should never have to say hello"): to a stranger, as one who walks up; to one they have talked
+        // with (talk, the conversation so far), knowing how long ago that was. The same return as turn's; opts: quests.
+        async greet(id, talk, onText, opts = {}) {
+            if (opts.note) throw new Error("chat: a greeting comes before the traveller says or does anything: no note");
+            const person = find(id), now = minutes();
+            const last = seen.get(person.id);
+            const ago = last === undefined ? null : now - last;
+            const words = ago === null ? null : ago < 60 ? "only minutes" : ago < 24 * 60 ? `about ${Math.round(ago / 60)} hour${Math.round(ago / 60) === 1 ? "" : "s"}` : `${Math.round(ago / 1440)} day${Math.round(ago / 1440) === 1 ? "" : "s"}`;
+            // A conversation the page kept from before the server started (its game clock starts over with it, so how long
+            // ago is unknown): said so, rather than a time made up.
+            const line = !talk.length ? "Speak first, as you would to a stranger who walks up to you: greet them, and open with what is on your mind if you would."
+                : `The traveller comes back to you, ${words === null ? "some while (how long, you can't say)" : words} after you last spoke (the conversation above). Speak first, as you would to them now: greet them as the time apart calls for, and pick up whatever is unfinished between you, if anything is. Don't repeat what you already said.`;
+            return speak(id, talk, line, 1, onText, opts);
+        },
+        // The world refused an act of the turn just said (tools/play.js enact): the person is told, and says one line that
+        // sets their words right. talk: the conversation, their last line in it. Returns { text, cost, seconds }.
+        async correct(id, talk, refused) {
+            const person = find(id);
             checkTalk(talk);
-            const message = await opening(person, talk, `The traveller says: "${say.trim()}"`);
-            let full = "", shown = 0;
-            const a = await sent(message, delta => {
-                full += delta;
-                // Only the reply streams: up to the --- line, holding back what may yet become it.
-                const cut = full.search(/\n-{3}/);
-                const visible = cut >= 0 ? full.slice(0, cut) : full.replace(/\n-{0,2}$/, "");
-                if (onText && visible.length > shown) onText(visible.slice(shown));
-                shown = Math.max(shown, visible.length);
-            }, { person: person.id });
-            at.lines = talk.length + 2;
-            // The reply, and after its --- line the answers; without the line, the reply is what came before any JSON.
-            const parts = a.text.split(/\n-{3,}\s*\n/);
-            const text = (parts.length === 2 ? parts[0] : a.text.split(/\n\s*(\{|```)/)[0]).trim();
-            const got = await answers(person, parts.length === 2 ? parts[1] : "", names(text), parts.length === 2 ? null : "the reply had no --- line before them");
-            return { text, taps: got.taps, retries: got.retries, cost: a.cost + got.cost, seconds: a.seconds, keeping: keepBehind(person, text) };
+            if (typeof refused !== "string" || !refused) throw new Error("chat: correct needs what the world refused, and why");
+            const message = await opening(person, talk, `(The world refused it: ${refused}. That did not happen, nor anything you listed after it. Say one short line, as yourself, that sets your last words right. Only the line: no braces, no --- line, no JSON.)`);
+            const a = await sent(message, null, { person: person.id, reason: "talk: correction" });
+            at.lines = talk.length + 1;
+            return { text: plain(a.text.split(/\n-{3,}/)[0]).trim(), cost: a.cost, seconds: a.seconds };
         },
         // A tap: the traveller said one of the names (Ken, 11 Dec 2026: "just saying the word seems like enough"), and
         // was answered with what was written for it. The
@@ -243,14 +413,42 @@ function Chat(hour, models = { Actor, ask }) {
             if (person.id !== lastSpeaker) await settled;
             checkTalk(talk);
             if (typeof name !== "string" || typeof answer !== "string" || !answer.trim()) throw new Error("chat: a tap needs the name and the answer shown for it");
-            const message = await opening(person, talk, `The traveller says: "${name}" You answered with what you wrote for it: "${answer}" You said none of your other answers. Now give only the answers for the names in braces in it, as the JSON object.`);
+            const message = await opening(person, talk, `The traveller says: "${name}" You answered with what you wrote for it: "${unmarked(answer)}" You said none of your other answers. Now give only the answers for the names in braces in it, as the JSON object.`);
             const a = await sent(message, null, { person: person.id, reason: "talk: answers for taps" });
             at.lines = talk.length + 2;
-            const got = await answers(person, a.text, names(answer), null);
-            return { taps: got.taps, retries: got.retries, cost: a.cost + got.cost, seconds: a.seconds, keeping: keepBehind(person, answer) };
+            seen.set(person.id, minutes());
+            const got = marked(await answers(person, a.text, names(answer), null), person);
+            return { taps: got.taps, retries: got.retries, cost: a.cost + got.cost, seconds: a.seconds, keeping: keepBehind(person, unmarked(answer)) };
         }
     };
+    // One turn of the person's (turn, greet): message, what they are told now; lines, how many lines it adds to the talk
+    // (the traveller's and theirs, or theirs alone).
+    async function speak(id, talk, message, lines, onText, { quests = [], standing = [] } = {}) {
+        const person = find(id);
+        if (person.id !== lastSpeaker) await settled;
+        checkTalk(talk);
+        const watch = quests.length ? `\n\nWhat would move things on, in what you are part of:\n${quests.map(q => `${q.card}: ${q.said}`).join("\n")}\nJudge, as yourself, whether this turn does any of it. After the --- line, in the JSON object with your answers, add "moved": [the numbers of those it does], or [] if none.` : "";
+        // The Author's standing replies (tools/play.js standing) are taps already: theirs are only what else fits.
+        const taken = standing.length ? `\n\nThe traveller can already answer you with these, shown to them as taps: ${standing.map(x => JSON.stringify(x)).join(", ")}. If you add "replies", offer none of these or any that means the same; leave "replies" out if these cover it. They were written ahead, without this moment: any that no longer fits what is so now (out of date, or wrong about the world or about you), set aside by adding "dropped": [those, exactly as written] after the --- line; they are hidden with this line only, and offered again with your next, when things may have changed.` : "";
+        message = await opening(person, talk, message + watch + taken);
+        let full = "", shown = 0;
+        const a = await sent(message, delta => {
+            full += delta;
+            // Only the reply streams: up to the --- line, holding back what may yet become it.
+            const cut = full.search(/\n-{3}/);
+            const visible = cut >= 0 ? full.slice(0, cut) : full.replace(/\n-{0,2}$/, "");
+            if (onText && visible.length > shown) onText(visible.slice(shown));
+            shown = Math.max(shown, visible.length);
+        }, { person: person.id });
+        at.lines = talk.length + lines;
+        seen.set(person.id, minutes());
+        // The reply, and after its --- line the answers; without the line, the reply is what came before any JSON.
+        const parts = a.text.split(/\n-{3,}\s*\n/);
+        const text = (parts.length === 2 ? parts[0] : a.text.split(/\n\s*(\{|```)/)[0]).trim();
+        const got = marked(await answers(person, parts.length === 2 ? parts[1] : "", names(text), parts.length === 2 ? null : "the reply had no --- line before them", { quests: quests.length ? quests : null, replies: true, standing: standing.length ? standing : null }), person);
+        return { text: mark(text, person), moved: got.moved, replies: got.replies, acts: got.acts, dropped: got.dropped, taps: got.taps, retries: got.retries, cost: a.cost + got.cost, seconds: a.seconds, keeping: keepBehind(person, text) };
+    }
 }
-const plain = text => text.replace(/\{([^}]*)\}/g, "$1");
+const plain = text => text.replace(/\{\^?([^}]*)\}/g, "$1");
 
-module.exports = { Chat, plain };
+module.exports = { Chat, plain, REPLY_VERBS, replyProblem, TALK_ACTS };

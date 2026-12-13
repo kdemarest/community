@@ -50,12 +50,12 @@ if (argv.includes("--check")) {
     const after = Rubric.score(world, ring).criteria.r7.score;
     world.playerRecord.recent.shift();
     must(`novelty falls once its activities are done and a quest like it was played (r7 ${before}, then ${after})`, before > after);
-    world.playerRecord.legacies = ["ninja"];
+    world.playerRecord.legacies = { ninja: 1 };
     const ninja = Rubric.score(world, ring).criteria.r6.score;
-    world.playerRecord.legacies = ["soldier"];
+    world.playerRecord.legacies = { soldier: 1 };
     const soldier = Rubric.score(world, ring).criteria.r6.score;
     must(`the ring job fits a ninja better than a soldier (r6 ${ninja} and ${soldier})`, ninja > soldier);
-    world.playerRecord.legacies = [];
+    world.playerRecord.legacies = {};
     must("a need's lead is relevant (r8 at least 2)", all.filter(c => c.source === "need").every(c => Rubric.score(world, c).criteria.r8.score >= 2));
     must("eight criteria, no more (Ken, 6 Dec 2026: halved, all data)", Object.keys(Rubric.criteria).length === 8);
     const loaded = Sim.load(sim.save());

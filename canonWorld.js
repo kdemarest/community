@@ -2,9 +2,9 @@ Module.add('canonWorld',function() {
 
 // The world of this game, written by opus through node tools/world.js on 2026-12-11.
 // Inside vox's Core Canon.md (fixed); Generation.md says how. canon.js says what each field is, and checks it here.
-// Kits: saltmeadow, corrani, written by node tools/kit.js (latest 2026-12-11).
 // Transformations: written by Claude in the Termux session on 2026-12-11, standing in for the world writer (tools/world.js now asks for them).
 // Data: ids and refs given to every entry by Claude in the Termux session, 2026-12-11, reading the world as written (tools/world.js now asks for them).
+// Kits: saltmeadow, corrani, drofnung, written by node tools/kit.js (latest 2026-12-13).
 Canon.World = {
 	"summary": "Thirty-one years after the Spearing, Delkus is a black sky over ice, with a dead sun hanging cold in it. Below, a thousand caverns are held by whoever can keep a light burning. The dwarves of the Ostravi Free Halls were already in the deep when everyone else came down, and they own the roads, the salt and the say. Their bells sound the hours along the reopened Deep Ways, and they let refugees in as tenants, debtors and diggers, never as equals. The humans are a rabble of the Downcome, scattered across a dozen failing settlements, each still arguing about which surface homeland it lost. The gnomes sit warm and smug on their vents. The goblin drum-clans raid anyone who digs. Below them all, the Chain Below takes its tithe of gold and people every season the Squall runs long. What marks this game is the Thaw-Trade. Crews climb to the Frostlands to cut the frozen dead out of the ice and carry them down: some to bury, some to wake, and some to question about the old crafts and the old roads. Whether the thawed are blessings, burdens or something worse is the argument in every town. Meanwhile the Squall has been running a few breaths longer each year, and the elders who remember the sun swear the dead disc has lately shown a seam of dull red.",
 	"ceiling": "The ceiling is steam, sprung clockwork, water wheels and gears, with no electricity. The Myeongol gnomes stand highest. Their vent-boilers drive pistons, bellows and hammer-trains, and their steam lamps keep a white light behind thick glass without a sun crystal. A few of their great clocks run whole galleries of doors and lifts off a single wound spring-tower. The Ostravi dwarves match them in pumps, sluices and bells, but not in fine work. Humans have pulleys, hand-cranks, the odd water wheel, and a few bought gnomish lamps. Goblins refuse tools on principle. Two older peoples went past this ceiling and are gone. The Stilled City of Ohwan built walking automata that no living gnome can rebuild. The Ilargians worked mana into objects in ways no one below understands; when one of their crafted things turns up, it is treated as wonder or curse.",
@@ -221,6 +221,8 @@ Canon.World = {
 			"yields": "Frozen dead to wake or bury, true timber from roof-beams and hulls, amber, books, sealed seed jars, and temple statues of the Twelve that pilgrims pay to touch. It has no warmth, no water that isn't ice, and no light but stars and the moon. Crews burn what they cut and come home short on oil.",
 			"who": "Thaw-Trade crews out of the Stair Camps, mostly human and desperate, with an Ostravi buyer or two waiting below. Ambershore descendants come looking for a grandmother's house, and scholars want one particular frozen guildmaster, said to know the old glass-making.",
 			"dangers": "The cold kills a careless sleeper in one night. Roofs give way into rooms forty feet down. The Frost Vigil hovers over the harbour and has set some of the dead in rows on the ice, and crews swear the rows move between visits. Rival crews will cut a rope for a good find.",
+			"areaKind": "buried city",
+			"region": "greywaterHollow",
 			"refs": [
 				"ambershore",
 				"frostVigil",
@@ -237,6 +239,8 @@ Canon.World = {
 			"yields": "Fresh hot water, a few hardy surface crops grown in steam-houses of salvaged glass, and real surface eggs and seed. Starlight is not enough to grow on, so they burn oil bought from below at ruinous prices. They lack salt, iron and young people.",
 			"who": "Thirty-odd surface-keepers waiting for the sun to wake, led by elders who remember it. Deep-dwelling humans come up to buy seed and to beg kin to come down. Thaw crews rest here on the way out, which the Hollow resents and charges for.",
 			"dangers": "Lunars drift along the ridge on clear nights and the children are kept indoors. The springs have started to cool, and no one says it aloud. The Hollow's own pride is a danger too: they turn away anyone who has taken to the deep.",
+			"areaKind": "region",
+			"regionKind": "surfaceValley",
 			"refs": [
 				"corrani",
 				"seedAndKin",
@@ -251,6 +255,8 @@ Canon.World = {
 			"yields": "Natural glass, the one thing every town needs to hold solar power, sold by the slab. There is warmth enough to camp without fire, and sometimes a crust of crystallized gold mana where the sun's blood cooled thickest. It has no water fit to drink, no food, and no shelter from the wind.",
 			"who": "Glass-cutters, Myeongol buyers who pay best for clear pieces, and pilgrims who believe the sun's blood is holy and come to lie on it. Rumour says the Ostravi know a tunnel that comes up near it and are not sharing.",
 			"dangers": "The glass cuts boots to ribbons and hides cracks over pockets of still-molten rock. Flux-warped beasts from the Charland side come to the warmth. The fumes off certain vents bring on dreams that do not stop when one wakes.",
+			"areaKind": "region",
+			"regionKind": "frozenPlain",
 			"refs": [
 				"solarus",
 				"glassQuarrel",
@@ -266,6 +272,8 @@ Canon.World = {
 			"yields": "Fresh hands, news from above, thaw crews for hire, and frozen dead bought and sold at the middle landing. Seeds change hands here before anywhere else. It lacks almost everything: water is hauled up in skins and sold by the cup, and light is one oil fire per ledge, put out when the Squall comes up the shaft.",
 			"who": "The newest refugees, thaw crews and their buyers, Corrani surface-keepers holding out on the upper ledges, and adapters further down. At the middle landing stands the Landing Tower, where the Amber Court keeps its Empty Throne and its windows blaze with glass lamps. Off the same landing is the shuttered room of the Wrong Count. There is also an Ostravi recruiter who offers debt-tenancy to anyone strong. Chain Below agents are said to watch the bottom.",
 			"dangers": "The Squall roars up the shaft at night and has blown people off the ledges. Falling ice from above. Thieves, sickness and grief. Goblin raiders hit the lower ledges whenever someone starts to dig a proper room.",
+			"areaKind": "region",
+			"regionKind": "shaft",
 			"refs": [
 				"downcome",
 				"envoy",
@@ -282,6 +290,8 @@ Canon.World = {
 			"yields": "Salt, the one money everyone takes, cut and stamped into heavy discs here. It also yields iron, bells, the safest road below, and the word of the toll-masters, which passes for law. Its own food is fish and fungus, and it must buy timber, glass and green things from outside.",
 			"who": "Ostravi dwarves and their human debt-tenants, who dig salt to pay off the price of being let in. Traders of every people pass through, and there is a freed-slave lodging full of the newly broken-out. A sealed vault deep inside is where gold is left for the Far Buyers.",
 			"dangers": "Little from outside: the gates are traps if the bells say so. The danger is the debt, which grows faster than most tenants can dig, and the quiet way a debtor who argues is sent to the worst seams. Every whisper here is heard.",
+			"areaKind": "toll hall",
+			"region": "longSaltRoad",
 			"refs": [
 				"ostraviHalls",
 				"ostravi",
@@ -297,6 +307,8 @@ Canon.World = {
 			"yields": "Passage, trade and work as a porter or guard. There are fishing huts where the road crosses underground streams, outposts selling oil and fungus bread, and side passages into Ilargian vaults nobody has opened. It has no light of its own beyond the stone's glow, and no safety off the paved stretch.",
 			"who": "Pack-beast caravans, porters carrying loads on their backs, Ostravi toll-keepers, pilgrims, smugglers who avoid the tolls through side ways, and refugees walking to anywhere that might take them.",
 			"dangers": "Squall nights, when caravans shut themselves into the toll houses and anyone caught in the open is fair game for whatever comes on the wind. Warped beasts in the side passages, goblin ambushes at the cut stretches they hate most, and road-robbers who know the toll-keepers' habits.",
+			"areaKind": "region",
+			"regionKind": "deepWay",
 			"refs": [
 				"moonHollow",
 				"ostraviHalls",
@@ -313,6 +325,8 @@ Canon.World = {
 			"yields": "Steam lamps, wound springs, lock-work, pumps and repairs, all for salt and at a gnome's price. It has heat, power and light enough to grow pale greens on the upper terraces. It lacks fresh water, which it distils at great cost, and it lacks metal, which it buys from the Ostravi and resents.",
 			"who": "Myeongol gnomes, buyers from every town who want light, and crews outfitting to strip the Stilled City. At the foot of everything, beside the scrap heap, live the hired hands of the Lowest Terrace, forbidden the machines and making do with what the gnomes throw away.",
 			"dangers": "Oozes rise toward the vent's warmth, and the town lives behind flooded water-sluices that must never run dry. A cracked seal in the boiler halls is everyone's nightmare. The gnomes' contempt is a lesser danger: a stranger who touches a machine is thrown out.",
+			"areaKind": "steam-town",
+			"region": "longSaltRoad",
 			"refs": [
 				"myeongolWorks",
 				"myeongol",
@@ -327,6 +341,8 @@ Canon.World = {
 			"yields": "Fish, eels and pale crayfish, salt from the drying pans, power from the wheels, and safety on Squall nights, because demons will not cross the river's flowing water. It has no fresh water but rain caught from the cavern drips, no stalk to build with but what is carried in, and almost no light.",
 			"who": "Saltmeadow fisher families who adapted fast and are proud of it. Among them live Tegan Llanerran's Corrani runaways, who grow mushrooms and are not spoken of in Greywater. There is also a dwarven salt-pan keeper, traders buying smoked fish, and folk from failing towns hoping to be taken on. Some say a few families here lived by this water before the Spearing and keep to themselves on the far shore.",
 			"dangers": "Things in the deep water that take a net and the hand holding it. Boats that go out past the lamplight and come back empty. Raiders who row in from the far shore and are gone before anyone can name them.",
+			"areaKind": "region",
+			"regionKind": "subterraneanValley",
 			"refs": [
 				"saltmeadow",
 				"stillwater",
@@ -343,6 +359,7 @@ Canon.World = {
 			"yields": "Gears, springs, fine brass, plans no living gnome can read, and now and then a working automaton part worth a household's salt for a year. It has no light, no food and no water but the ooze-fouled pools.",
 			"who": "Myeongol salvage crews who say Ohwan was careless and then steal from it. Scavengers from every people, a lone gnome who claims to be the city's last heir, and treasure-seekers with a stolen map.",
 			"dangers": "Oozes in the warm cracks, which come up when a lamp is lit too long. Automata that will not let anyone through the door they were told to keep shut, and do not stop. Collapsing lift shafts, and other crews who would rather no one else came back.",
+			"areaKind": "dead city",
 			"refs": [
 				"ohwan",
 				"constructs",
@@ -358,6 +375,7 @@ Canon.World = {
 			"yields": "Dwarven tools, monument stone, dry salt vaults with a little left in them, names scratched on every wall that Ostravi families pay to have copied, and a way down toward the slave pits. Nothing grows and no water runs.",
 			"who": "Ostravi rescuers on the hidden road, who use it as a last stop before the pits. Grieving families, looters, and freed slaves who swear the bell sometimes rings by itself.",
 			"dangers": "A dark font in the throne-gallery that keeps reopening however often it is stopped, and lets things through. Demon claw-marks are fresh in places. The Chain Below watches it, because whoever comes to Teodrin is usually heading further down.",
+			"areaKind": "dead city",
 			"refs": [
 				"teodrin",
 				"dwarves",
@@ -373,6 +391,7 @@ Canon.World = {
 			"yields": "Salt-licks and silk sold through the Queen's interpreters, stored fresh water that she trades back to the desperate, and fungus from the blind workers' gardens. She does not sell light, and none of her tunnels has any.",
 			"who": "The Queen's interpreters, who are fed and housed and never let go. Traders who come in dry seasons, and families bringing their dead because she pays for them in water. Nobody asks what she wants them for.",
 			"dangers": "The workers, who are harmless until the scent changes. Getting lost in tunnels that all look alike. The lowest chambers of wrapped bodies, where some of the wrappings are said to move.",
+			"areaKind": "hive",
 			"refs": [
 				"chalkHive",
 				"insects"
@@ -386,6 +405,7 @@ Canon.World = {
 			"yields": "Glowing fungus, cave game, the unhealthy crystals the priests use, and captives that families pay to ransom. The goblins have the hunting trails of the great tunnel-worms and know the rock better than anyone. They make no metal, no cloth, and nothing cut.",
 			"who": "Dröfnung goblins, their priests and the many short-lived commoners they rule. Captives from mines and refugee camps, ransom-carriers, and the odd brave trader who comes with empty hands to show he carries no tools.",
 			"dangers": "Anyone carrying a pick or a saw is an enemy here. The crystal shrines sicken those who sleep near them. Clan fights break out without warning, and the tunnel-worms come when the drums call them.",
+			"areaKind": "cave maze",
 			"refs": [
 				"drumClans",
 				"drofnung",
@@ -400,6 +420,7 @@ Canon.World = {
 			"yields": "Solar crystal, which stops up a dark font and can become a town's sun. It also yields green plants, fresh water from a clean spring, and healing at an old altar of Solarus that some say was here before humans came down. It has no defences, and no one has been able to hold it.",
 			"who": "Whoever gets there first and can stay. A Downcome band camps there now, then an Ostravi party, then neither. Pilgrims, crystal-thieves, and every town that dreams of its own sun.",
 			"dangers": "Everyone else who wants it. Beasts drawn to the light and water. The Chain Below would dearly like it gone, and each year a little more of the gold light on its roof has gone dark.",
+			"areaKind": "grotto",
 			"refs": [
 				"solarMana",
 				"solarus",
@@ -415,6 +436,7 @@ Canon.World = {
 			"yields": "Carcite, the god-binding metal, for anyone mad enough to steal it. Freed slaves for any rescue that comes back. The truth of what Balgur is building next. There is no light that is not fire, no water but what the masters hand out, and no rest.",
 			"who": "Demons and their imps, enslaved dwarves and tithed humans, and some say the lost people of Teodrin, still digging. Ostravi rescuers come down on the hidden road, and the odd captive has lived here so long they no longer want to leave.",
 			"dangers": "Everything: the heat, the demons, who grow stronger here than anywhere above, dark fonts open in the floors, and oozes by the hottest vents. Worst is despair. Rescuers say the pits make a free person forget why they came.",
+			"areaKind": "slave pits",
 			"refs": [
 				"chainBelow",
 				"demons",
@@ -2800,14 +2822,16 @@ Canon.World = {
 				"smithApprentice": "a strapless child working the bellows at the pan forge",
 				"librarian": "an elder who holds the herd-names and old bargains in memory",
 				"principle": "the oldest woman who decides what the children must learn",
-				"teacher": "an elder teaching nets, knots, songs and counting fistfuls",
+				"teacher": "an elder teaching nets, knots, songs and counting salt",
 				"priest": "the mother at the water, who leads the dawn prayer to Viviu",
 				"acolyte": "a girl or boy who carries the salt and oil for the dawn prayer",
 				"scribe": "the rare Szikéri who reads lei ledgers, hired to check dwarf sums",
 				"doctor": "a bonesetter-midwife whose fee is argued like any other",
 				"nurse": "a grandmother nursing the sick between net-mendings",
 				"domestic": "keeps a household's boat, pan and chickens while others carry",
-				"bum": "an idle drinker pitied on the walks, or a grudge-exile past the last lamp"
+				"bum": "an idle drinker pitied on the walks, or a grudge-exile past the last lamp",
+				"enchanter": "a knot-charm tier who ties luck into boat-cord and nets, priced like any bargain and paid only if the net fills",
+				"alchemist": "a brine-boiler gone clever, who stills eel-oil, pan-ash and fungus into salves and fixers, and haggles over every dose"
 			},
 			"places": {
 				"well": "a guarded fresh seep, the household's most precious claim",
@@ -2843,7 +2867,9 @@ Canon.World = {
 				"temple": "the water's edge at dawn, with a lamp and a salt dish",
 				"scriptorium": "a corner where a hired reader checks dwarf ledgers",
 				"doctor": "the bonesetter-midwife's stilt-house",
-				"hospital": "a lodge back-room where the sick lie by the fire"
+				"hospital": "a lodge back-room where the sick lie by the fire",
+				"enchantery": "a stilt-house corner hung with knotted cords and horse-brasses, where charms are tied and sold for salt",
+				"apothecary": "a lodge back-shelf or pan-side hut of stoppered jars, where salves and brews are measured out for salt"
 			}
 		},
 		"corrani": {
@@ -3326,7 +3352,9 @@ Canon.World = {
 				"doctor": "the elder healer with surface learning, who keeps the herb store and the sickroom",
 				"nurse": "a sickroom tender who feeds the ill on broth and the rare egg",
 				"domestic": "a household worker keeping the hearth, the keepsake shelf and the one feast candle",
-				"bum": "a hungry Corrani sleeping on a Stair ledge who says 'I've eaten' too lightly, or a cast-out family's last member"
+				"bum": "a hungry Corrani sleeping on a Stair ledge who says 'I've eaten' too lightly, or a cast-out family's last member",
+				"enchanter": "a sun-keeper who prays gold sun-magic into a pane, a lamp or a keepsake, singing the waking hymn over it; the council trusts only this magic, and moon or deep workings are never done under a Corrani roof",
+				"alchemist": "a herb-wife or herb-man who brews tinctures, salves and frost-draughts from steam-house herbs, spring water and oil; no fungus ever goes into the pot"
 			},
 			"places": {
 				"well": "a hand-pump over the springs in Greywater, or the guarded cistern on the Stair's upper ledge",
@@ -3362,7 +3390,542 @@ Canon.World = {
 				"temple": "a small shrine to Hope or to Mercy, its lamps pointed upward, where the hymns are sung at each wind",
 				"scriptorium": "a table under the council's steam lamps where tellings and farm names are copied",
 				"doctor": "the healer's farmhouse, hung with drying herbs from the steam-houses",
-				"hospital": "a sickroom in the warmest steam-house, among the leeks and the hens"
+				"hospital": "a sickroom in the warmest steam-house, among the leeks and the hens",
+				"enchantery": "a small shrine-side bench in Greywater where a sun-keeper blesses panes, lamps and keepsakes with gold, its work lit by a lamp pointed upward",
+				"apothecary": "a farmhouse room hung with drying steam-house herbs, where salves and frost-draughts are brewed and sold by the pinch, with no fungus on any shelf"
+			}
+		},
+		"drofnung": {
+			"men": [
+				"Hrötti",
+				"Gnöggur",
+				"Skrölli",
+				"Urtki",
+				"Bjölkur",
+				"Drummi",
+				"Hnöddi",
+				"Kraddi",
+				"Þrömbi",
+				"Göttur",
+				"Hrakki",
+				"Snoddi",
+				"Vöddur",
+				"Röddli",
+				"Glumpur",
+				"Skröggi",
+				"Öttki",
+				"Bröddi",
+				"Hnúggur",
+				"Fjölki",
+				"Grúmsi",
+				"Þöggur",
+				"Klötti",
+				"Stúnki",
+				"Dröggi",
+				"Hjöddi",
+				"Gnýrri",
+				"Urðki",
+				"Kröllur",
+				"Sköffi",
+				"Brúddi",
+				"Hröggvi",
+				"Gúddri",
+				"Þjölli",
+				"Mussli",
+				"Ýkri",
+				"Snorrki",
+				"Hvöddi",
+				"Grönki",
+				"Báldi",
+				"Kúfli",
+				"Dröppi",
+				"Ölmi",
+				"Hrumsi",
+				"Skjöggur",
+				"Þvörri",
+				"Gnúddi",
+				"Bjarðki",
+				"Hnúski",
+				"Vöskri",
+				"Rúddur",
+				"Snæggi",
+				"Klúmpi",
+				"Fröddi",
+				"Ökki",
+				"Hjúrri",
+				"Glöddi",
+				"Þrúmi",
+				"Skúddi",
+				"Hrafki",
+				"Brölli",
+				"Gummri",
+				"Sprökki",
+				"Dúnri",
+				"Urgi",
+				"Knöddur",
+				"Tröggi",
+				"Hnýpi",
+				"Skvöddi",
+				"Ýrkur",
+				"Gröppi",
+				"Bjúfi",
+				"Stöggur",
+				"Hrjóði",
+				"Völkri",
+				"Klaffi",
+				"Þúrri",
+				"Grumbi",
+				"Skrúggi",
+				"Dröllur",
+				"Hnaggi",
+				"Ottli",
+				"Búrfi",
+				"Gljúbbi",
+				"Röddur"
+			],
+			"women": [
+				"Hyrtla",
+				"Vöddra",
+				"Skjölla",
+				"Gnýfa",
+				"Krúmpa",
+				"Örsa",
+				"Bjöddra",
+				"Drymja",
+				"Hrönkla",
+				"Fjöggra",
+				"Snúfa",
+				"Urtla",
+				"Þöddra",
+				"Glýpa",
+				"Hnöffa",
+				"Krödda",
+				"Skrumpa",
+				"Vöxla",
+				"Grömpa",
+				"Ýrla",
+				"Hjúffa",
+				"Dröttla",
+				"Ösra",
+				"Brúmma",
+				"Sköffra",
+				"Þrumla",
+				"Gnúffa",
+				"Hrölla",
+				"Stöbba",
+				"Klöbbra",
+				"Röggla",
+				"Snöffla",
+				"Glumma",
+				"Hryffla",
+				"Ömbla",
+				"Frödda",
+				"Dúfla",
+				"Gúrpa",
+				"Bröska",
+				"Hnýla",
+				"Skjúfa",
+				"Þjóbba",
+				"Úrka",
+				"Kvörpa",
+				"Gröddla",
+				"Hvíffa",
+				"Mörfla",
+				"Snöldra",
+				"Tröffa",
+				"Ylvra",
+				"Bjúmma",
+				"Hrubba",
+				"Dröffa",
+				"Skrýna",
+				"Örnla",
+				"Glöppa",
+				"Þúbbla",
+				"Kúrla",
+				"Vörsa",
+				"Hjöddra",
+				"Grumla",
+				"Strúfa",
+				"Ýdda",
+				"Bröttla",
+				"Gnöllra",
+				"Hrafla",
+				"Sköbba",
+				"Úrsla",
+				"Dörsla",
+				"Kröffla",
+				"Fjúmma",
+				"Snýrta",
+				"Gjölla",
+				"Hnöbbra",
+				"Vúdda",
+				"Þrösla",
+				"Rúmpa",
+				"Ösfa",
+				"Glúrka",
+				"Brýfa",
+				"Hryndla",
+				"Skumla",
+				"Ukkra"
+			],
+			"families": [
+				[
+					"Hyrtlulingur",
+					"Hyrtlulingur"
+				],
+				[
+					"Vöddrulingur",
+					"Vöddrulingur"
+				],
+				[
+					"Skjöllulingur",
+					"Skjöllulingur"
+				],
+				[
+					"Gnýfulingur",
+					"Gnýfulingur"
+				],
+				[
+					"Krúmpulingur",
+					"Krúmpulingur"
+				],
+				[
+					"Örsulingur",
+					"Örsulingur"
+				],
+				[
+					"Bjöddrulingur",
+					"Bjöddrulingur"
+				],
+				[
+					"Drymjulingur",
+					"Drymjulingur"
+				],
+				[
+					"Hrönklulingur",
+					"Hrönklulingur"
+				],
+				[
+					"Fjöggrulingur",
+					"Fjöggrulingur"
+				],
+				[
+					"Snúfulingur",
+					"Snúfulingur"
+				],
+				[
+					"Urtlulingur",
+					"Urtlulingur"
+				],
+				[
+					"Þöddrulingur",
+					"Þöddrulingur"
+				],
+				[
+					"Glýpulingur",
+					"Glýpulingur"
+				],
+				[
+					"Hnöffulingur",
+					"Hnöffulingur"
+				],
+				[
+					"Kröddulingur",
+					"Kröddulingur"
+				],
+				[
+					"Skrumpulingur",
+					"Skrumpulingur"
+				],
+				[
+					"Vöxlulingur",
+					"Vöxlulingur"
+				],
+				[
+					"Grömpulingur",
+					"Grömpulingur"
+				],
+				[
+					"Ýrlulingur",
+					"Ýrlulingur"
+				],
+				[
+					"Hjúffulingur",
+					"Hjúffulingur"
+				],
+				[
+					"Dröttlulingur",
+					"Dröttlulingur"
+				],
+				[
+					"Ösrulingur",
+					"Ösrulingur"
+				],
+				[
+					"Brúmmulingur",
+					"Brúmmulingur"
+				],
+				[
+					"Sköffrulingur",
+					"Sköffrulingur"
+				],
+				[
+					"Þrumlulingur",
+					"Þrumlulingur"
+				],
+				[
+					"Gnúffulingur",
+					"Gnúffulingur"
+				],
+				[
+					"Hröllulingur",
+					"Hröllulingur"
+				],
+				[
+					"Stöbbulingur",
+					"Stöbbulingur"
+				],
+				[
+					"Klöbbrulingur",
+					"Klöbbrulingur"
+				],
+				[
+					"Rögglulingur",
+					"Rögglulingur"
+				],
+				[
+					"Snöfflulingur",
+					"Snöfflulingur"
+				],
+				[
+					"Glummulingur",
+					"Glummulingur"
+				],
+				[
+					"Hryfflulingur",
+					"Hryfflulingur"
+				],
+				[
+					"Ömblulingur",
+					"Ömblulingur"
+				],
+				[
+					"Fröddulingur",
+					"Fröddulingur"
+				],
+				[
+					"Dúflulingur",
+					"Dúflulingur"
+				],
+				[
+					"Gúrpulingur",
+					"Gúrpulingur"
+				],
+				[
+					"Bröskulingur",
+					"Bröskulingur"
+				],
+				[
+					"Hnýlulingur",
+					"Hnýlulingur"
+				],
+				[
+					"Skjúfulingur",
+					"Skjúfulingur"
+				],
+				[
+					"Kvörpulingur",
+					"Kvörpulingur"
+				],
+				[
+					"Gröddlulingur",
+					"Gröddlulingur"
+				],
+				[
+					"Mörflulingur",
+					"Mörflulingur"
+				],
+				[
+					"Snöldrulingur",
+					"Snöldrulingur"
+				],
+				[
+					"Tröffulingur",
+					"Tröffulingur"
+				],
+				[
+					"Ylvrulingur",
+					"Ylvrulingur"
+				],
+				[
+					"Hrubbulingur",
+					"Hrubbulingur"
+				],
+				[
+					"Örnlulingur",
+					"Örnlulingur"
+				],
+				[
+					"Kúrlulingur",
+					"Kúrlulingur"
+				],
+				[
+					"Hyllulingur",
+					"Hyllulingur"
+				],
+				[
+					"Vörsulingur",
+					"Vörsulingur"
+				],
+				[
+					"Strúfulingur",
+					"Strúfulingur"
+				],
+				[
+					"Glúrkulingur",
+					"Glúrkulingur"
+				],
+				[
+					"Þrumgjöll",
+					"Þrumgjöll"
+				],
+				[
+					"Gnoðrumb",
+					"Gnoðrumb"
+				],
+				[
+					"Hlýmsgjöð",
+					"Hlýmsgjöð"
+				],
+				[
+					"Vörkulsdröm",
+					"Vörkulsdröm"
+				],
+				[
+					"Þjölmhrunn",
+					"Þjölmhrunn"
+				],
+				[
+					"Djúbbskröð",
+					"Djúbbskröð"
+				],
+				[
+					"Ómhrötta",
+					"Ómhrötta"
+				],
+				[
+					"Krúðgjöl",
+					"Krúðgjöl"
+				],
+				[
+					"Snýfaldrumb",
+					"Snýfaldrumb"
+				],
+				[
+					"Hröddvæð",
+					"Hröddvæð"
+				],
+				[
+					"Gúmbrunn",
+					"Gúmbrunn"
+				]
+			],
+			"trades": {
+				"farmer": "a spore-spitter, who spits fungus spores onto good damp rock and never tills or plants in rows",
+				"farmHand": "a pup or captive who gathers wild fungus by hand where it grows",
+				"shepherd": "keeps raided chickens in lashed stalk pens until the clan eats them",
+				"hunter": "a pack-hunter who brings down cave game with thrown stones, teeth and bare hands",
+				"fisher": "a tickler, who takes fish, crayfish and eels by hand from cold pools or stuns them with a thrown stone",
+				"foodTrader": "a raid-carrier who swaps seized food and fish between clans for licked sölts",
+				"botanist": "a fungus-finder who knows by taste and glow which wild caps feed, heal or kill",
+				"beeKeeper": "robs wild blue-striped bee nests bare-handed for wax and honey, and wears the stings proudly",
+				"grocer": "keeps a found stone hollow of fungus and seared fish to swap for sölts",
+				"mason": "a stone-heaper, who piles stones the Sleeper has dropped into Squall-breaks without shaping one",
+				"carpenter": "a stalk-snapper, who breaks off mushroom stalk and lashes it with sinew into screens and pen-fences",
+				"captain": "the breaker, a commoner named raid-leader by the priests for one raid, until it comes home",
+				"guard": "a hand-watcher at the warren mouth who stares at strangers' hands and strips them of every shaped thing",
+				"medic": "an aunt who chews moss into poultices and sets bones by hand",
+				"artist": "a clay-painter who paints with fingers and wet clay where the drips will wash it clean",
+				"bartender": "keeps the svepgrautur basin, a found stone hollow of fermented mash",
+				"bard": "a drummer of beats, warnings and sleep-songs on hide and ringing rock",
+				"server": "a pup who carries food from hand to hand, since guests are fed from the host's own hand",
+				"director": "leads the clan's rough unison singing and the Long Drum",
+				"actor": "a mimic who plays out raids and diggers' foolishness for the clan between drums",
+				"ruler": "the eldest Ómvaki, the priest who has kept a crystal longest and so speaks first",
+				"planner": "a priest's ear who listens to the rock for where to sleep, which pools to hold and where to raid",
+				"functionary": "a tally-drummer who keeps count of broken tools, licked debts and ransoms and beats them on the great drum",
+				"servant": "a caged captive made to carry, fetch and drum, never to dig",
+				"noble": "a lesser Ómvaki, taken up when a worm answered, never again counted among the common",
+				"trader": "a go-between who carries salt-stones and ransoms between clans and outsiders, often with the Open Hands porters",
+				"peddler": "a wanderer with a hide sack of found things: sharp stones, salt, bone, worm-skin",
+				"smelterForeman": "keeper of the trophy wall, who decides where each broken tool is hung and whose name is drummed over it",
+				"smelter": "a breaker who snaps and crushes captured metal tools for the trophy wall, melting nothing",
+				"brewer": "chews and spits fungus into a stone hollow to ferment the svepgrautur",
+				"clothier": "a hide-chewer who softens skins with teeth for hip-wraps and drumheads",
+				"tailor": "a knotter who ties hides and worm-skin together with chewed sinew, never needle or thread",
+				"haberdasher": "a stripe-mixer who gathers clay and ochre from stream-beds for clan and litter stripes",
+				"cobbler": "a foot-tender who picks stones and splinters out of bare soles and salves them, since no goblin wears boots",
+				"armorer": "wraps raiders in layered chewed hide and tunnel-worm skin",
+				"gaunter": "binds raiders' knuckles in knotted sinew for fist-fighting",
+				"bowyer": "knots slings from chewed sinew for throwing stones",
+				"fletcher": "picks and sorts the best throwing stones from stream-beds, found round, never chipped",
+				"jeweler": "strings saw-teeth, pup teeth and worm-teeth on sinew cords for raiders",
+				"lapidary": "a salt-finder who gathers salt-stones from brine seeps and drying pools and licks them true",
+				"glassBlower": "a smasher of captured glass and lenses, since glass holds the hated sun",
+				"enchanter": "a stone-hider, who seeks the earth's own gifts such as hiding in the rock",
+				"mineForeman": "a cave-finder who leads the search for untouched caves whose ceilings ring",
+				"miner": "a seep-tender who gathers weeping oil and burning fire where they lie, cutting nothing",
+				"blacksmith": "a tool-breaker who smashes captured iron picks and saws on the breaking rock",
+				"smithApprentice": "a pup who carries broken tools from the breaking rock to the trophy wall",
+				"librarian": "a rememberer who keeps the clan's histories as drummed beats in their head",
+				"principle": "the eldest aunt over the litter-pens",
+				"teacher": "an aunt who teaches pups the beats, the Ways and which stones were found",
+				"priest": "an Ómvaki, an echo-waker, crystal at the throat, who rules, judges and drums",
+				"acolyte": "a commoner who drums alone in the worm-trails hoping a worm will answer",
+				"scribe": "a drum-relay, who carries messages by beat from rock to rock, since nothing is written",
+				"doctor": "a priest who judges sickness by drum and silence and sends the sick to sleep by the shrine",
+				"nurse": "an aunt in the warm pens tending nursing mothers and litters",
+				"alchemist": "a brewer of fungus draughts and seep-poisons, praying to Pyutra",
+				"domestic": "a commoner who tends the sleeping niches and the found fire in its stone bowl",
+				"bum": "a long-lasted old commoner whispered to be stealing life, or a cast-off who drums too little"
+			},
+			"places": {
+				"well": "a fresh pool held by the clan, and fought over",
+				"river": "an underground stream for tickling fish, and a ward demons will not cross",
+				"lake": "a still pool or a brine seep where salt-stones dry",
+				"farm": "a stretch of damp rock spat with fungus spores",
+				"pasture": "a stalk pen of raided chickens",
+				"hunting": "the worm-trails and wild caves where the packs hunt",
+				"fishing": "a cold tickling pool",
+				"foodCaravan": "a raid party coming home laden with food",
+				"garden": "a wild fungus patch, never rowed or tilled",
+				"grocery": "a found stone hollow of food traded for sölts",
+				"builder": "a pile of fallen stones and snapped stalk ready for windbreaks",
+				"barracks": "the raiders' ledge near the warren mouth",
+				"studio": "a wet clay wall where the drips wash paintings away",
+				"tavern": "the mash cave, round the svepgrautur basin",
+				"theater": "a ringing chamber where the clan sings together",
+				"palace": "the crystal shrine where the priests sit in its sickly shine",
+				"estate": "a priest's own niches, deep and far from the commoners",
+				"caravan": "the Open Hands porters' resting place outside the warren mouth",
+				"peddlerWagon": "a hide sack on a wanderer's back",
+				"bloomery": "the trophy wall of snapped picks, saws and buckles",
+				"brewery": "the chewing-hollow where fungus-mash ferments",
+				"clothier": "the hide-chewing ledge",
+				"armorer": "a hide and worm-skin store",
+				"bowyery": "a sling-knotting nook",
+				"jeweler": "a tooth-stringing ledge",
+				"glassBlower": "the rock where captured glass is smashed",
+				"enchantery": "a hiding-crack where the earth's gifts are sought",
+				"mine": "an oil or salt seep worked bare-handed, never cut",
+				"smithy": "the breaking rock where captured tools are smashed",
+				"library": "the drum cave where the clan's histories are beaten out",
+				"school": "the drum floor of the litter-pens",
+				"temple": "the dynhol cave, the clan's great ringing drum-rock",
+				"scriptorium": "a drum-relay ledge where messages are beaten on",
+				"doctor": "the niche beside the crystal shrine where the sick are laid",
+				"apothecary": "a cache of healing caps and fungus draughts",
+				"hospital": "the warm pens where aunts tend mothers and litters"
 			}
 		}
 	},

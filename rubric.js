@@ -101,7 +101,8 @@ Rubric.aimsText = function(rec) {
 	Object.keys(Rubric.criteria).forEach( id => { if( !Rubric.aims[id] ) throw new Error( 'Rubric.aims: no aim for '+id+' (rubric.js)' ); } );
 	let lines = Object.values(Rubric.aims).map( (t,i) => (i+1)+'. '+t );
 	if( rec ) {
-		let legacies = rec.legacies.length ? rec.legacies.map( id => id+' ('+Canon.legacies[id]+')' ).join('; ') : 'none yet';
+		let held = Object.keys(rec.legacies);
+		let legacies = held.length ? held.map( id => id+' ('+Canon.legacies[id]+', level '+rec.legacies[id]+')' ).join('; ') : 'none yet';
 		let recent = rec.recent.length ? rec.recent.map( r => r.id+' ('+r.activities.join(', ')+')' ).join('; ') : 'none yet';
 		lines.push( '', 'The player now: Legacies: '+legacies+'. Last quests: '+recent+'.' );
 	}
@@ -109,7 +110,8 @@ Rubric.aimsText = function(rec) {
 };
 
 // ---- The player's record --------------------------------------------------------------------------
-// What the fit half reads: { legacies (ids of Rubric.classes: none until session zero, about three by mid-game), did (activity
+// What the fit half reads: { legacies (Legacy id of Rubric.classes -> its level, from 1: none until session zero, about three by
+// mid-game; the verbs gainLegacy and, for tests, setLegacyLevel change it), did (activity
 // -> times), visited (place id -> first day), recent (the last quests finished: { id, source, giver,
 // activities }), companions (ids, at most three), logAt (how much of the verbs' log is counted) }.
 Rubric.companionsMax = 3;	// Ken, 5 Dec 2026
@@ -119,7 +121,7 @@ Rubric.freshRecord = function(legacies) {
 	legacies.forEach( id => { if( !Rubric.classes[id] ) throw new Error( 'Rubric: no Legacy "'+id+'" (they are '+Object.keys(Rubric.classes).join(', ')+')' ); } );
 	let did = {};
 	Object.keys(Happen.activities).forEach( a => did[a] = 0 );
-	return { legacies: legacies.slice(), did, visited: {}, recent: [], companions: [], logAt: 0, questsDone: [] };
+	return { legacies: Object.fromEntries( legacies.map( id => [id,1] ) ), did, visited: {}, recent: [], companions: [], logAt: 0, questsDone: [] };
 };
 Rubric.actsDone = rec => Object.values(rec.did).reduce( (s,n) => s+n, 0 );
 
@@ -227,8 +229,9 @@ Rubric.score = function(world,c) {
 	let rec = world.playerRecord;
 	let v = world.verbs;
 	// The player's Legacies together: strong at what any of them is, carrying all their kit.
-	let cls = rec.legacies.length ? { strong: [...new Set( rec.legacies.flatMap( id => Rubric.classes[id].strong ) )], kit: rec.legacies.flatMap( id => Rubric.classes[id].kit ) } : null;
-	let who = rec.legacies.join(' and ');
+	let held = Object.keys(rec.legacies);
+	let cls = held.length ? { strong: [...new Set( held.flatMap( id => Rubric.classes[id].strong ) )], kit: held.flatMap( id => Rubric.classes[id].kit ) } : null;
+	let who = held.join(' and ');
 	let out = {};
 	let put = (id,score,why) => out[id] = { score: clamp(score), why };
 	let n = c.activities.length;
@@ -247,7 +250,7 @@ Rubric.score = function(world,c) {
 	else {
 		let strong = c.activities.filter( a => cls.strong.includes(a) );
 		let stretch = c.activities.filter( a => !cls.strong.includes(a) );
-		put('r6', (strong.length >= 2 ? 2 : strong.length) + (strong.length && stretch.length ? 1 : 0), (strong.length ? who+(rec.legacies.length > 1 ? ' are' : ' is')+' strong at '+strong.join(', ') : 'none of '+who+'\'s strengths')+(stretch.length && strong.length ? '; a stretch: '+stretch.join(', ') : ''));
+		put('r6', (strong.length >= 2 ? 2 : strong.length) + (strong.length && stretch.length ? 1 : 0), (strong.length ? who+(held.length > 1 ? ' are' : ' is')+' strong at '+strong.join(', ') : 'none of '+who+'\'s strengths')+(stretch.length && strong.length ? '; a stretch: '+stretch.join(', ') : ''));
 	}
 	let fresh = c.activities.filter( a => !rec.did[a] );
 	let newPlaces = c.places.filter( id => rec.visited[id] === undefined );

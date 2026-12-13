@@ -249,8 +249,8 @@ Happen.checkTables = function() {
 // ---- Rolling a day's happenings -----------------------------------------------------------------
 
 Happen.fresh = () => ({ list: [], day: null, next: 1 });	// list is also the nudge's history of kinds (nudge.js)
-let residents = world => world.community.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
-let places = world => world.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).concat( world.community.derelictList.list );
+let residents = world => world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player && !p.area );	// not one away with the traveller (the verb follow)
+let places = world => world.town.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).concat( world.town.derelictList.list );
 // A place in a sentence: the town's words for it (canonData.js), up to the first comma; a house no one lives in by its title.
 let placeName = (world,x) => x.isVenue ? Canon.place(x.type.id).split(', ')[0] : x.text.title;
 
@@ -283,7 +283,7 @@ Happen.render = function(world,kindId,target) {
 		c.place = placeName(world,target);
 		about.push(target.id);
 		// A workplace's: those who work there. A house no one lives in: the two nearest households.
-		let first = target.isVenue ? target.workerArray : world.householdList.list.filter( x => x.memberList.some( o => o.isAlive && o.mind && o !== world.player ) )
+		let first = target.isVenue ? target.workerArray : world.town.householdList.list.filter( x => x.memberList.some( o => o.isAlive && o.mind && o !== world.player ) )
 			.sort( (a,b) => Math.hypot(a.circle.x-target.circle.x, a.circle.y-target.circle.y) - Math.hypot(b.circle.x-target.circle.x, b.circle.y-target.circle.y) ).slice(0,2).flatMap( x => x.memberList );
 		first.filter( o => o.isAlive && o.mind && o !== world.player ).forEach( o => holders[o.id] = at );
 	}
@@ -336,7 +336,7 @@ function giverFor(world,h) {
 	let knows = id => Knowledge.holding( world, id, world.knowledge.facts[h.fact] );
 	if( h.scope === 'person' ) return h.about[0];
 	if( h.scope === 'place' ) {
-		let venue = world.venueList.find( x => x.id === h.about[0] );
+		let venue = world.town.venueList.find( x => x.id === h.about[0] );
 		let workers = venue ? venue.workerArray.filter( w => w.isAlive && w.mind && knows(w.id) ) : [];
 		let boss = workers.find( w => w.isBoss ) || workers[0];	// optional: a derelict has no one
 		return boss ? boss.id : null;

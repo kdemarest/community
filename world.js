@@ -24,15 +24,59 @@ class EventSink {
 }
 EventSink.saveTransient = ['listenerList'];
 
+// The world holds Areas (Ken, 13 Dec 2026: "in vox, areas tick - your current, and the last you were in"): each
+// settlement is a Community of its own, keyed by its Area's id; the town is 'town'. world.community is the current
+// Area's, so code that works on "the settlement here" needs no change; the current and the last Area tick
+// (Sim.step). People are found in every Area, and each knows its own community (person.community).
 class World {
 	constructor() {
 		this.itemList = new ListManager([]);
 		this.siteList = new ListManager([]);
-		this.community = null;
+		this.communityHash = {};	// Area id -> its settlement (a Community); an Area with none (the wilds) isn't here
+		this.currentArea = 'town';	// the traveller's Area
+		this.lastArea = null;		// the one they were in before, which still ticks
 		this.player = null;
 		this.verbLog = [];	// every action and refusal through the verbs (verbs.js)
 		this.questList = [];	// each quest's run: where it stands (quest.js)
 		this.talk = null;		// the player's conversation, while one is open (quest.js)
+		// The Areas the traveller may go (Sim.addStoryAreas, from the story: the town, the world's places, the cards' new
+		// Areas): id -> { id, name, kind, region, shows, card, settlement: { culture, kind, population, fortune, foe } | null }.
+		this.areaHash = {};
+		// The foes a card puts in an Area where no one lives yet (Sim.addStoryAreas): id -> { id, role, at, card, beaten }.
+		// The verb fight fights them as it does people, until everyone met there is someone (Quests.md, "Everyone is from somewhere").
+		this.standInHash = {};
+		this.questsDone = [];	// the cards whose quests are done (tools/live.js; the verb markQuestDone, for tests)
+	}
+	area(id) {
+		let a = this.areaHash[id];
+		if( !a ) throw new Error( 'World: no Area "'+id+'" (the Areas: '+Object.keys(this.areaHash).join(', ')+')' );
+		return a;
+	}
+	// A journey's hours (Ken, 12 Dec 2026, d3: stated numbers until the world has distances): within a region, and to
+	// another region, or to or from an Area off no region yet.
+	journey(from,to) {
+		let a = this.area(from), b = this.area(to);
+		return a.region && a.region === b.region ? World.NEAR : World.FAR;
+	}
+	// Plot armour (Ken, 12 Dec 2026: "flagged plot and unkillable if their quest is important and has not been done"):
+	// everyone cast in the Town Concern and the world arc, every card's giver, while the card isn't done; and everyone
+	// a running quest of the sim's own names (questData.js). id -> why.
+	plot() {
+		let out = new Map();
+		(this.cards || []).forEach( (c,i) => {	// a town without cards (a test town) has no quests to armour anyone
+			if( this.questsDone.includes(i) ) return;
+			let t = QuestTypes.find(c.type), important = c.slot === 'concern' || c.slot === 'arc';
+			let title = Canon.Data.quests.stories[i].title;
+			Object.entries(c.roles).forEach( ([role,x]) => {
+				if( x.person && (important || t.roles[role].giver) && !out.has(x.person) ) out.set( x.person, title+' ('+(c.slot === 'concern' ? 'the Town Concern' : c.slot === 'arc' ? 'the world arc' : 'its giver')+') is not done' );
+			});
+		});
+		Object.entries(Quest.Data).forEach( ([qid,q]) => {
+			let run = this.questList.find( r => r.id === qid );
+			if( run && run.isEnded ) return;
+			Object.values(q.aliases || {}).forEach( id => { if( this.town.personList.find( p => p.id === id ) && !out.has(id) ) out.set( id, q.title+' is not done' ); } );
+		});
+		return out;
 	}
 	// The verbs as the sim calls them; verbsFor(caller) as an author or an actor does (verbs.js).
 	get verbs() {
@@ -40,6 +84,41 @@ class World {
 	}
 	verbsFor(caller) {
 		return new VerbHandle(this,caller);
+	}
+	// The settlement of the current Area: loud in an Area that has none, where nothing should ask for one.
+	get community() {
+		let c = this.communityHash[this.currentArea];
+		if( !c ) throw new Error( 'World: the current Area, '+this.currentArea+', has no settlement' );
+		return c;
+	}
+	// A settlement made for an Area (Sim's constructor for the town). Ids are unique across Areas: find searches all.
+	addSettlement(areaId,community) {
+		if( this.communityHash[areaId] ) throw new Error( 'World.addSettlement: '+areaId+' has a settlement already' );
+		community.areaId = areaId;
+		this.communityHash[areaId] = community;
+		return community;
+	}
+	// The town's own settlement, wherever the traveller is: its quests, happenings, knowledge and rubric are the
+	// town's (Sim.step), and run while the traveller is in another settlement or in the wilds.
+	get town() {
+		let c = this.communityHash.town;
+		if( !c ) throw new Error( 'World: no town yet (Sim builds it first)' );
+		return c;
+	}
+	get communities() {
+		return Object.values(this.communityHash);
+	}
+	// The communities that tick: the current Area's and the last's (either may be wilds, with none).
+	get ticking() {
+		return [ this.currentArea, this.lastArea ].filter( (id,i,all) => id && this.communityHash[id] && all.indexOf(id) === i ).map( id => this.communityHash[id] );
+	}
+	// Someone in any Area, living, or dead when dead is true; undefined when there's none.
+	personAnywhere(id,dead) {
+		for( let c of this.communities ) {
+			let p = c.personList.find( x => x.id === id ) || (dead ? c.ancestorList.find( x => x.id === id ) : null);
+			if( p ) return p;
+		}
+		return undefined;
 	}
 	get personList() {
 		return this.community.personList;
@@ -50,18 +129,44 @@ class World {
 	get householdList() {
 		return this.community.householdList;
 	}
+	// Death is a flag, never a deletion (Ken, 12 Dec 2026: "we might raise them at any moment!"): the dead keep
+	// their household, workplace, kin and mind, and move to the ancestors (who the verbs still find), out of the
+	// living the sim steps. why: how they died, in words. raise undoes it.
+	kill(id,why) {
+		let p = this.personAnywhere(id);
+		if( !p ) throw new Error( 'World.kill: no one living "'+id+'"' );
+		if( typeof why !== 'string' || !why ) throw new Error( 'World.kill: say how '+id+' died' );
+		p.dead = true;
+		p.death = why;
+		p.community.personList.remove( x => x === p );
+		p.community.ancestorList.add(p);
+		if( p.venue ) delete p.venue.workerHash.hash[p.id];	// works there no more; raise puts them back
+		return p;
+	}
+	raise(id) {
+		let p = this.personAnywhere(id,true);
+		if( !p || !p.dead ) throw new Error( 'World.raise: no one dead "'+id+'"' );
+		p.dead = false;
+		delete p.death;
+		p.community.ancestorList.remove( x => x === p );
+		p.community.personList.add(p);
+		if( p.venue ) p.venue.workerAdd(p);
+		return p;
+	}
 	// Returns the entity with this id, or undefined when there is none: callers that need one assert it.
 	find(id) {
 		console.assert( id, 'World.find needs an id' );
 		return (
-			this.personList.find( person=>person.id==id ) ||
+			this.personAnywhere(id,true) ||	// in any Area; the dead are found too: a flag, not gone (World.kill)
 			this.siteList.find( site=>site.id==id ) ||
 			this.itemList.find( item=>item.id==id ) ||
-			this.venueList.find( venue=>venue.id==id ) ||
-			this.householdList.find( household=>household.id==id )
+			this.communities.reduce( (found,c) => found || c.venueList.find( venue=>venue.id==id ) || c.householdList.find( household=>household.id==id ), undefined )
 		);
 	}
 }
+
+World.NEAR = 2;	// hours, to an Area off the same region
+World.FAR = 8;	// to another region, or to or from one off no region yet
 
 class Site {
 	constructor(id,circle,words) {
@@ -78,6 +183,9 @@ class Item {
 		this.circle = circle;	// where it lies; while someone carries it, it is where they are
 		this.holder = null;		// the person carrying it (verbs.js: give, take, drop)
 		this.isOpen = null;		// a door, chest or the like: true or false; null for things that don't open
+		this.name = null;		// what it is called ("Sambor's mare's brass bit"); null for things known by their id
+		this.area = null;		// the Area beyond town it lies in (tools/play.js), until vox's Areas are in the sim; null in town
+		this.withRole = null;	// lying in an Area beyond town, the quest role who has it there, someone not of the world yet (tools/play.js); acquire takes it
 	}
 }
 
@@ -165,7 +273,11 @@ class Sim {
 	// residents) is laid over the town. It is written for one town, the canon's seed and size (Sim.ofTown), so
 	// any other town must say story: false: a test town of another seed or size, the people the story names
 	// not in it. Code first, then the story (Ken, 11 Dec 2026; Generation.md).
-	constructor({ population, clockRate, seed, testCast = true, playerLegacies = [], story = true }) {
+	// cards: the town's quest cards (cards.js; Quests.md, "Cards before people"), drawn but not yet cast, or cast
+	// already (the story's, canonData.js quests). The town builds the workplaces they need, casts them onto its
+	// people if they aren't yet, then rolls minds leaning to the roles they carry. With the story, the story's
+	// cards; without, none unless given.
+	constructor({ population, clockRate, seed, testCast = true, playerLegacies = [], story = true, cards = null }) {
 		console.assert( Number.isInteger(population) && population > 0 && population <= Canon.maxResidents, 'Sim needs a population from 1 to '+Canon.maxResidents+' (Generation.md, rule 11)' );
 		if( testCast && population < Sim.castNeeds ) throw new Error( 'Sim: the quest test cast needs a town of '+Sim.castNeeds+' or more, not '+population+'; pass testCast: false for a smaller one' );
 		console.assert( clockRate > 0, 'Sim needs a clockRate' );
@@ -181,16 +293,18 @@ class Sim {
 
 		let world = new World();
 		this.world = world;
+		world.clock = this.clock;	// one clock and one sink for every settlement (makeSettlement), and for the wilds
+		world.events = this.events;
+		world.sim = this;	// for the verbs that pass time or build (wait, travel)
 		world.story = story;	// whether the town's story is laid over it (knowledge.js, happenings.js, context.js read it)
 
-		// The town's people are named by its culture (its kit, canonWorld.js; Ken, 5 Dec 2026).
-		let names = Canon.townKit();
-		let community = new Community( new CultureBase({ male: names.men, female: names.women }, names.families.map( f => f[0] ), names.families), this.events );
-		community.clock = this.clock;
-		community.world = world;
-		world.community = community;
-
-		community.communityBuilder.build(population,Canon.fortune());
+		if( story ) {
+			if( cards ) throw new Error( 'Sim: the town\'s story has its own cards (canonData.js quests); pass cards only with story: false' );
+			if( !Canon.Data.quests ) throw new Error( 'Sim: the town\'s story (canonData.js) has no quests: it was written before cards; node tools/canon.js writes it anew' );
+			cards = Canon.Data.quests.cards;
+		}
+		// The town is a settlement like any other, of its culture (its kit, canonWorld.js; Ken, 5 Dec 2026).
+		let community = this.makeSettlement( 'town', { culture: Canon.Data.town.culture, kind: 'town', population, fortune: Canon.fortune(), venues: cards ? Cards.venues(cards) : [] } );
 		// The builder fills out families, so a few more may live in town than it aimed at (Ken, 5 Dec 2026:
 		// that is fine, and must cause no trouble); Sim.populationFor allows for it.
 
@@ -200,7 +314,13 @@ class Sim {
 		world.player = this.player;
 
 		world.influence = Influence.fresh();	// what the player is after, and what they've been told (influence.js)
-		Generate.town(world,seed);	// everyone's mind, rolled from the tables (generate.js), not from the sim's random numbers
+		world.cards = cards;	// the town's quest cards, cast, or null for a town without
+		if( cards ) {
+			if( cards.every( c => !Object.keys(c.roles).length ) ) Cards.cast( Generate.generatorFor(seed+':cards'), world, cards );	// drawn, not cast yet
+			Cards.check( world, cards );
+		}
+		Generate.town(world,community,seed,cards ? Cards.leans(cards) : new Map(),Canon.fortune());
+		if( cards ) Cards.apply( world, cards );	// everyone's mind, rolled from the tables (generate.js), not from the sim's random numbers
 		if( story ) {
 			let sims = {
 				all: [ ...world.venueList.list, ...world.householdList.list ].map( x => x.id ),
@@ -213,8 +333,89 @@ class Sim {
 		Knowledge.seed(world,seed);	// who knows what (knowledge.js): the canon, lives, ailments, secrets
 		world.happenings = Happen.fresh();	// what befalls the town, its places and people (happenings.js), rolled each day
 		world.playerRecord = Rubric.freshRecord(playerLegacies);	// what the player has done and where they've been (rubric.js)
+		if( story ) this.addStoryAreas();
 
 		Quest.setup(world,testCast);	// checks every quest, and readies a run for each (quest.js)
+	}
+
+	// A settlement for an Area, built by code from its culture's kit (Ken, 13 Dec 2026: "settlements, of whatever
+	// type, drawn by code from" the kit): culture (a culture's id, with a kit), kind (SettlementKindHash), population,
+	// fortune (Canon.fortunes), venues (the workplaces quests need, [] if none). Its people have no minds yet: the
+	// town rolls them once its quests are cast; another settlement with settle().
+	makeSettlement(areaId,{ culture, kind, population, fortune, venues }) {
+		let k = SettlementKindHash[kind];
+		if( !k ) throw new Error( 'Sim.makeSettlement: no kind of settlement "'+kind+'" (SettlementKindHash: '+Object.keys(SettlementKindHash).join(', ')+')' );
+		if( !Number.isInteger(population) || population < 1 ) throw new Error( 'Sim.makeSettlement: '+areaId+' needs a population, not '+population );
+		if( !fortune || !Canon.fortunes.includes(fortune) ) throw new Error( 'Sim.makeSettlement: '+areaId+' needs a fortune from Canon.fortunes' );
+		let names = Canon.kit(culture);	// loud when the culture has no kit yet
+		let community = new Community( new CultureBase({ male: names.men, female: names.women }, names.families.map( f => f[0] ), names.families), this.events );
+		community.clock = this.clock;
+		community.world = this.world;
+		community.cultureId = culture;
+		community.kind = kind;
+		community.fortune = fortune;
+		this.world.addSettlement(areaId,community);
+		community.communityBuilder.build(population,fortune,venues,k);
+		return community;
+	}
+	// A settlement other than the town, made whole: built (makeSettlement), then its people's minds rolled. Its seed
+	// seeds the builder too, so the same kit and seed build the same settlement, whenever the traveller first comes.
+	settle(areaId,spec) {
+		if( !Number.isInteger(spec.seed) ) throw new Error( 'Sim.settle: '+areaId+' needs a seed, a whole number' );
+		Math.seedRandom( spec.seed );
+		let community = this.makeSettlement( areaId, Object.assign( { venues: [] }, spec ) );
+		Generate.town( this.world, community, spec.seed, new Map(), spec.fortune );
+		return community;
+	}
+
+	// The Areas of the town's story (world.areaHash): the town, the world's places (each a region, or an Area off one:
+	// Canon.regionOf), and its cards' new Areas, with who lives in each (the stories' settlements); and the foes cards
+	// put where no one lives (world.standInHash).
+	addStoryAreas() {
+		let world = this.world, cards = world.cards, stories = Canon.Data.quests.stories;
+		let homePlace = Canon.World.places.find( p => p.name === Canon.Data.town.place );
+		if( !homePlace ) throw new Error( 'Sim: the town\'s place "'+Canon.Data.town.place+'" is no place of the world' );
+		let home = Canon.regionOf(homePlace);
+		if( !home ) throw new Error( 'Sim: the town\'s place, '+homePlace.name+', is off no region (its region, canonWorld.js)' );
+		world.areaHash.town = { id: 'town', name: Canon.Data.settlement.name, kind: 'town', region: home.id, shows: null, card: null, settlement: null };
+		Canon.World.places.forEach( p => { let r = Canon.regionOf(p); world.areaHash[p.id] = { id: p.id, name: p.name, kind: p.areaKind, region: r ? r.id : null, shows: null, card: null, settlement: null }; } );
+		cards.forEach( (c,i) => c.away.forEach( a => {
+			if( world.areaHash[a.area] ) return;
+			let story = stories[i].areas.find( x => x.area === a.area );
+			if( !story ) throw new Error( 'Sim: the story of card '+(i+1)+' ('+c.type+') doesn\'t name its new Area '+a.area );
+			let held = stories[i].settlements.find( x => x.area === a.area );
+			if( !held ) throw new Error( 'Sim: the story of card '+(i+1)+' ('+c.type+') doesn\'t say who lives in '+a.area+' (settlements: node tools/canon.js --fill)' );
+			world.areaHash[a.area] = { id: a.area, name: story.name, kind: story.kind, region: a.region, shows: story.shows, card: i, settlement: held.kind === 'none' ? null : held };
+		}));
+		cards.forEach( (c,i) => c.foes.filter( f => f.at ).forEach( f => {
+			let s = world.area(f.at).settlement;
+			if( s && s.foe !== 'none' ) return;	// people live there, and those of the story's job are this foe (tools/play.js)
+			let id = 'f'+(i+1)+'-'+f.role;
+			world.standInHash[id] = { id, role: f.role, at: f.at, card: i, beaten: false };
+		}));
+	}
+	// Time passing, an hour at a time (the verbs wait and travel); a step of 60000 is an hour of game time.
+	advance(hours) {
+		for( let i = 0; i < hours; i++ ) this.step(60*1000);
+	}
+	// A settlement's seed: its Area's, from the town's, so it is the same each time it is built.
+	seedOf(areaId) {
+		return [...areaId].reduce( (h,ch) => (h*31 + ch.codePointAt(0)) | 0, this.seed ) >>> 0;
+	}
+	// The traveller goes to an Area (the verb travel), and those following them come too (follow): the settlement there
+	// is built first if its story has one and it isn't yet (its culture's kit must be written: tools/kit.js needKit),
+	// the journey's hours pass, and it becomes the current Area, the one left the last (both tick).
+	travel(areaId) {
+		let world = this.world, from = world.currentArea, a = world.area(areaId);
+		if( a.settlement && !world.communityHash[areaId] ) {
+			let s = a.settlement, fortune = Canon.fortunes.find( f => f.id === s.fortune );
+			this.settle( areaId, { culture: s.culture, kind: s.kind, population: s.population, fortune, seed: this.seedOf(areaId) } );
+		}
+		let going = [ world.player, ...world.town.personList.list.filter( p => p.isAlive && p.following === world.player.id ) ];
+		this.advance( world.journey(from,areaId) );
+		world.lastArea = from;
+		world.currentArea = areaId;
+		going.forEach( p => { p.area = areaId === 'town' ? null : areaId; } );
 	}
 
 	// The canon's town, with its story: its seed, and the population for its residents.
@@ -255,7 +456,8 @@ class Sim {
 		let lodging = new Household();
 		lodging.add(player);
 		lodging.isLodging = true;
-		player.salt = 50;	// a traveler's purse, until session zero says otherwise
+		player.area = null;	// the Area beyond town the traveller is in (tools/play.js); null in town
+		player.salt = 40;	// a traveler's purse, until session zero says otherwise (Ken, 12 Dec 2026: "40 salt")
 		community.personList.add( player );
 		return player;
 	}
@@ -263,7 +465,7 @@ class Sim {
 	step(dt) {
 		console.assert( Number.isFinite(dt) && dt >= 0, 'Sim.step needs a time in milliseconds' );
 		this.clock.tick(dt);
-		this.world.community.tick(dt);
+		this.world.ticking.forEach( c => c.tick(dt) );	// the current Area and the last (World)
 		Quest.update(this.world);
 		Happen.update(this.world,this.seed);	// a new day's happenings, told by those who saw them
 		Knowledge.update(this.world,this.seed);	// and what people know spreads

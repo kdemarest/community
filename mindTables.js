@@ -14,7 +14,7 @@ let MindTables = {};
 // Groups of jobs, so a table can say "laborers" instead of listing fifteen jobs.
 MindTables.jobGroups = {
 	laborers:	['farmer','farmHand','shepherd','hunter','fisher','mason','carpenter','mineForeman','miner','smelterForeman','smelter','blacksmith','smithApprentice'],
-	makers:		['brewer','clothier','tailor','haberdasher','cobbler','armorer','gaunter','bowyer','fletcher','jeweler','lapidary','glassBlower','artist','scribe'],
+	makers:		['brewer','clothier','tailor','haberdasher','cobbler','armorer','gaunter','bowyer','fletcher','jeweler','lapidary','glassBlower','artist','scribe','alchemist','enchanter'],
 	sellers:	['foodTrader','grocer','trader','peddler','botanist','beeKeeper'],
 	soldiers:	['captain','guard'],
 	healers:	['medic','doctor','nurse'],
@@ -267,20 +267,20 @@ MindTables.quirks = [
 	'touches the doorframe when leaving a room', 'names their tools', 'rises before the birds', 'keeps a diary'
 ];
 
-// ---- m20 Speech: individual tics, by trait ------------------------------------------------------------
+// ---- m20 Speech: individual tics, by trait; from: the youngest who talks so (a child of 5 isn't formal) -----------
 MindTables.speechTics = [
 	{ text: 'short sentences, no wasted words', traits: { blunt: 4, shy: 2 } },
-	{ text: 'flowery, with a compliment for everyone', traits: { silverTongued: 4, gregarious: 2 } },
+	{ text: 'flowery, with a compliment for everyone', traits: { silverTongued: 4, gregarious: 2 }, from: 13 },
 	{ text: 'speaks in proverbs', traits: { pious: 2 }, from: 40 },
 	{ text: 'asks a question back for every question', traits: { curious: 3, discreet: 2 } },
-	{ text: 'swears often, cheerfully', traits: { cheerful: 2, hotTempered: 2 } },
+	{ text: 'swears often, cheerfully', traits: { cheerful: 2, hotTempered: 2 }, from: 13 },
 	{ text: 'trails off mid-sentence', traits: { shy: 3, gloomy: 2 } },
 	{ text: 'calls everyone "friend"', traits: { gregarious: 3, kind: 2 } },
-	{ text: 'formal, even with family', traits: { proud: 3 }, jobs: { gentry: 3, clergy: 2 } },
+	{ text: 'formal, even with family', traits: { proud: 3 }, jobs: { gentry: 3, clergy: 2 }, from: 16 },
 	{ text: 'laughs at their own jokes', traits: { cheerful: 3 } },
 	{ text: 'drops hints of what they know', traits: { gossip: 4 } },
-	{ text: 'speaks slowly and weighs each word', traits: { calm: 3, cautious: 2 } },
-	{ text: 'uses their trade\'s words for everything', jobs: { makers: 3, laborers: 2, sellers: 2 } }
+	{ text: 'speaks slowly and weighs each word', traits: { calm: 3, cautious: 2 }, from: 16 },
+	{ text: 'uses their trade\'s words for everything', jobs: { makers: 3, laborers: 2, sellers: 2 }, from: 16 }
 ];
 
 // ---- m21 Perception: what they notice, by job and trait -------------------------------------------------

@@ -33,6 +33,8 @@ class Person {
 		this.inventory  = new ListManager([]);
 		this.salt		= culture.purseFor(jobType);	// salt carried, in whole measures: money (the verbs pay and salt)
 		this.destination = null;	// a place's circle while goTo() overrides the routine
+		this.area		= null;	// the Area beyond town they are in, with the traveller (the verbs travel and follow); null at home
+		this.following	= null;	// whom they follow (the verb follow; only the traveller, for now), until resume()
 
 		this.wounded	= false;
 		this.diseased	= false;
@@ -361,15 +363,16 @@ Person.Text = class {
 	get titleChild() {
 		return this.person.isFemale ? 'daughter' : 'son';
 	}
+	// What a minor is called where a job would be (Ken, 13 Dec 2026: a five-year-old was a "toddler").
 	get childJob() {
-		if( this.person.age < 3 ) {
+		if( this.person.age < 2 ) {
 			return 'baby';
 		}
-		if( this.person.age < 7 ) {
+		if( this.person.age < 4 ) {
 			return 'toddler';
 		}
 		if( this.person.age < 13 ) {
-			return 'kid';
+			return 'child';
 		}
 		if( this.person.age < 19 ) {
 			return 'teen';

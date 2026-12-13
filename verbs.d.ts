@@ -12,6 +12,12 @@ type ThingId = string;
 type PlaceId = string;
 /** A quest's id, such as "theKeepersSecret". */
 type QuestId = string;
+/** An Area's id: "town", one of the world's places ("ebbingMere"), or a quest's new Area ("area8a"). */
+type AreaId = string;
+/** A stand-in foe's id, such as "f3-evil": one a quest put in an Area where no one lives yet. */
+type FoeId = string;
+/** A Legacy's id, such as "airMage" (Canon.legacies). */
+type LegacyId = string;
 type Relation = 'self' | 'spouse' | 'mother' | 'father' | 'child' | 'twin' | 'sibling' | 'household' | 'coworker';
 type GameTime = { day: number, hour: number, minute: number };
 type QuestState = { stage: number | null, status: 'waiting' | 'running' | 'complete' | 'failed' };
@@ -43,7 +49,7 @@ interface World {
     isAt(who: PersonId | ThingId, place: PlaceId): boolean;
 
     /**
-     * The place a person or thing is in: the smallest one around them, or null when outdoors.
+     * The place a person or thing is in: the smallest one around them, or null when outdoors; for one in an Area beyond town, the Area's id.
      * @example w.whereIs('jarosz')
      */
     whereIs(who: PersonId | ThingId): PlaceId | null;
@@ -75,13 +81,13 @@ interface World {
     mood(who: PersonId): Mood;
 
     /**
-     * A person's job, in words: "farmer", "farm hand", "priest"; a child's is "baby", "toddler" or "child".
+     * A person's job, in words: "farmer", "farm hand", "priest"; a minor's is "baby" (under 2), "toddler" (2 and 3), "child" (to 12) or "teen".
      * @example w.job('jagna') === 'farm hand'
      */
     job(who: PersonId): string;
 
     /**
-     * An amount of salt said in the town's measure, as people say it: "1 brzana", "10 brzany". Use it in any line that names a price.
+     * An amount of salt, as it is said: "1 salt", "10 salt". Use it in any line that names a price.
      * @example w.measure(10)
      */
     measure(amount: number): string;
@@ -143,6 +149,12 @@ interface World {
      */
     help(topic?: string): string;
 
+    /**
+     * The level of one of the traveller's Legacies: 0 when they haven't it, else 1 and up.
+     * @example w.legacyLevel('player', 'airMage') >= 1
+     */
+    legacyLevel(who: PersonId, legacy: LegacyId): number;
+
     // ---- Actions: change the world, each one recorded ----
 
     /**
@@ -181,7 +193,7 @@ interface World {
     goTo(who: PersonId, to: PlaceId | PersonId | ThingId): void;
 
     /**
-     * Go back to the daily routine after goTo().
+     * Go back to the daily routine after goTo() or follow(); one following the traveller beyond town goes home.
      * Refused when: who is dead; who is already following their routine.
      * @example w.resume('jagna')
      */
@@ -209,11 +221,74 @@ interface World {
     persuade(who: PersonId, target: PersonId, difficulty: number): boolean;
 
     /**
-     * Make a new thing, carried by someone: what a quest needs that the world doesn't have.
-     * Refused when: something already has the id; the holder is dead; a quest makes a thing its makes doesn't list.
+     * Go along with the traveller: where they travel, who goes too, until resume().
+     * Refused when: either is dead; leader isn't the traveller (only the traveller is followed, for now); who is the traveller; who isn't of the town (for now); who already follows them; leader is out of who's reach (inReach).
+     * @example w.follow('jagna', 'player')
+     */
+    follow(who: PersonId, leader: PersonId): void;
+
+    /**
+     * Let time pass, in hours: the traveller waits, and the world goes on.
+     * Refused when: an actor other than the traveller (only the traveller makes time pass).
+     * @example w.wait(2)
+     */
+    wait(hours: number): void;
+
+    /**
+     * The traveller goes to an Area, and those following them go too; the journey takes hours (2 within a region, 8 to another). A settlement there is built when first come to.
+     * Refused when: who is dead; who isn't the traveller (others follow them); who is there already; the settlement there isn't built and its culture has no kit yet (tools/kit.js needKit writes it).
+     * @example w.travel('player', 'area8a')
+     */
+    travel(who: PersonId, to: AreaId): void;
+
+    /**
+     * Fight someone, or a foe a quest put where no one lives yet; outcome says how it ends (chosen, until the game has combat). Killed, a person is dead (raise() brings them back); a foe killed or subdued is beaten.
+     * Refused when: either is dead, or the foe is beaten; who is the target; the target is out of who's reach (inReach; a foe, in another Area); kill, and the target is plot: a quest needs them (World.plot).
+     * @example w.fight('player', 'jarosz', 'subdue')
+     */
+    fight(who: PersonId, target: PersonId | FoeId, outcome: 'kill' | 'subdue' | 'flee' | 'lose'): void;
+
+    /**
+     * Bring someone dead back to life, with their household, work, kin and mind (Ken, 12 Dec 2026: "we might raise them at any moment!").
+     * Refused when: who isn't dead.
+     * @example w.raise('jarosz')
+     */
+    raise(who: PersonId): void;
+
+    /**
+     * Get a thing someone has, by a way done rather than said (buy, bribe, steal, force...): it works, as chosen (Ken, 12 Dec 2026, d1). Someone of the world hands it over; from the outsider it lies with beyond town, it is taken.
+     * Refused when: who is dead; who has it already; no one has it (take it); its holder is dead; it is out of who's reach (inReach).
+     * @example w.acquire('player', 't1a', 'buy')
+     */
+    acquire(who: PersonId, thing: ThingId, how: string): void;
+
+    /**
+     * A trade agreed: who buys something partner makes for the price (it is made), or sells with a thing they carry for it. No gift: salt and thing change hands.
+     * Refused when: either is dead; who trades with themselves; neither or both of buy and sell; the buyer carries less salt than the price; who doesn't carry what they sell; partner is out of who's reach (inReach).
+     * @example w.trade('player', 'Rudó.blacksmith.w', 4, 'a crowbar')
+     */
+    trade(who: PersonId, partner: PersonId, price: number, buy?: string, sell?: ThingId): void;
+
+    /**
+     * Make a thing of your own work, at once, into your hands (a stand-in until making takes time at a workplace: the Activities kit). thing is its new id; name, what it is called.
+     * Refused when: who is dead; something already has the id.
+     * @example w.craft('Rudó.blacksmith.w', 'crowbar', 'an iron crowbar')
+     */
+    craft(who: PersonId, thing: ThingId, name: string): void;
+
+    /**
+     * The traveller takes up a Legacy, at its first level.
+     * Refused when: who isn't the traveller (only the traveller has Legacies, for now); they have it already.
+     * @example w.gainLegacy('player', 'airMage')
+     */
+    gainLegacy(who: PersonId, legacy: LegacyId): void;
+
+    /**
+     * Make a new thing, carried by someone, or lying in an Area beyond town: what a quest needs that the world doesn't have. name is what it is called, when its id won't do.
+     * Refused when: something already has the id; neither or both of holder and area; the holder is dead; a quest makes a thing its makes doesn't list.
      * @example w.make('smokedEel', 'Dawson.child.Q')
      */
-    make(thing: ThingId, holder: PersonId): void;
+    make(thing: ThingId, holder?: PersonId, name?: string, area?: string): void;
 
     /**
      * Move a quest on to a stage. Stages stick: a quest never goes back.

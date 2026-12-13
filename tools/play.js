@@ -1,0 +1,384 @@
+// The traveller's state in the talk simulator (talk.html's menu; Ken, 12 Dec 2026: fights, travel and finding
+// are "state vars in our talk simulator"): where they are, the time, what they carry, their Legacies, what
+// they have done. The town's quest cards and their stories (canonData.js quests, the sim's world.cards) say what
+// is where: the Areas quests go to, what lies there to find, who carries what, and whom to fight. Kept in memory
+// only: a restart starts the traveller over (Ken, 12 Dec 2026: persisting isn't important yet).
+// Every thing is a sim item (Ken, 12 Dec 2026: "things a quest put in the world need to have some existence in
+// the SIM"): carried by someone, lying in town, or lying in an Area beyond town (Item.area, until vox's Areas are
+// in the sim). Every act is a verb of the sim's (verbs.js); what the traveller carries is theirs. This is the talk
+// simulator's stand-in for the game: in the game, vox plays the traveller's world, and the sim (world.js, verbs.js)
+// is what both read and change.
+//   const play = Play(chat)                    chat: tools/chat.js's Chat
+//   play.view()                                what the menu shows
+//   play.act({ act, ... })                     travel { to }, wait { hours }, take { thing }, drop { thing },
+//                                              acquire { thing, how }, fight { target, outcome }, raise { who },
+//                                              legacy { add }, legacyLevel { legacy, level } (a test's), done { card }
+//                                              (a test's); returns a promise of view() (travel may build a settlement first)
+//   play.enact(person, acts)                   what a turn of talk did (tools/chat.js "acts"), done by the sim in order
+// Trade (Ken, 12 Dec 2026: "goods are typed in by the player during the buy sell process. KISS"; 13 Dec: the price is
+// whatever is agreed in talk): the player types what to buy, or picks what to sell from what they carry, and says
+// it; the person decides as who they are, names a price, and what is agreed is the turn's acts (pay, craft, give).
+// Nothing is listed beforehand.
+//   play.offered(person, replies)              replies (tools/chat.js REPLY_VERBS), each with refused: what the sim would
+//                                              refuse it for now (shown grey), or null
+//   play.does(person, does)                    a reply's act, done in the sim as the traveller, before the turn that
+//                                              says it; returns its note for the person (chat.turn)
+//   play.watching(person), play.moved(...)     live quests (tools/live.js): what in talk with them moves one on
+//   play.standing(person)                      the Author's standing replies to them, which the person mustn't offer again
+//   play.learn(text, speaker)                  the places of the world, the quests' topics, and where things are, that
+//                                              a reply the traveller saw names, learned (the topics: talk.html's Topics)
+// Find shows only what the traveller knows of (Ken, 13 Dec 2026, d1): a thing, with who carries it, once someone has
+// told them where it is (it is named, and so is who has it, or the speaker has it, or it lies loose), once they
+// have carried it, or while they see it lying in the Area they are in beyond town.
+// Places the traveller knows are learned (Ken, 12 Dec 2026, d2: "learned"): from what people say, or by going
+// there. The places quests go are listed too, starred, for testing, until quests point the way themselves.
+// Words as vox has them (vox design.md, "Words", "Areas"): an Area is a whole place, a town or a dungeon or any
+// other, with its kind (areaKind), style and condition. A region is an Area of kind 'region': open country or a
+// vast cave, a hub other Areas open off (Ken, 12 Dec 2026). Each place of the world says which it is, and the
+// region it opens off (canonWorld.js; Canon.regionOf). The town opens off its place's region.
+// Settlements in Areas (Quests.md, the Areas plan, step 4; Ken, 13 Dec 2026: the entities "actually exist so that when
+// the player walks into an area they can see the entities walking around"): a new Area its story says people hold
+// (canonData.js, stories' settlements) is built when the traveller first goes there: its culture's kit written if
+// missing (tools/kit.js needKit), then the settlement built by the sim (Sim.settle), every person in it at once,
+// each at their work. The Area the traveller is in is the world's current Area, and the one they left the last: both
+// tick. Its people are listed to talk to (talking with them is step 5) and to fight; those whose job the story says
+// is the card's foe there are that foe, in place of a stand-in.
+const { Live } = require("./live.js");
+const { needKit } = require("./kit.js");
+const claude = require("./claude.js");
+
+// Every act here is a verb of the sim's (verbs.js; Ken, 13 Dec 2026: "nothing on the menu seems like it is not a
+// verb"), done as the traveller (an actor); what only a test may do (setting a Legacy's level, marking a quest done)
+// by the test caller, and raising the dead by the sim. This file keeps only what the menu shows, and the deeds told.
+const legacyName = id => id.replace(/([A-Z])/g, " $1").toLowerCase(); // the canon names a Legacy by its id: airMage, "air mage"
+const OUTCOMES = ["kill", "subdue", "flee", "lose"]; // a fight's outcome is the player's to choose, for now (Ken, d1)
+
+function Play(chat) {
+    const M = chat.model; // the sim's own model, never a copy (Canon's kits, the verbs' checks)
+    const { Canon, QuestTypes } = M;
+    // Ways to get a thing someone carries (QuestTypes.routes; Ken, 12 Dec 2026: "item carried by x. how to
+    // acquire?"): those done, as acts here; those said, in talk.
+    const ACQUIRE = Object.fromEntries(Object.entries(QuestTypes.routes).filter(([, r]) => r.item && ["deed", "both", "legacy"].includes(r.by)));
+    const TALKED = Object.entries(QuestTypes.routes).filter(([, r]) => r.item && ["talk", "both"].includes(r.by)).map(([id]) => id);
+    const world = chat.world, v = world.verbs;
+    const pv = world.verbsFor({ role: "actor", person: world.player.id }); // the traveller's acts
+    const test = world.verbsFor({ role: "test" }); // what only a test may do
+    const index = Canon.refIndex(Canon.World);
+    const fake = chat.ask !== claude.ask; // the test's stand-in models (tools/fakeModels.js): no kit is written for real
+    const state = { dead: [], visited: ["town"], deeds: [], learned: [], topics: [], known: [] };
+    const here = () => world.currentArea;
+    const item = id => { const t = world.itemList.find(x => x.id === id); if (!t) throw new Error(`play: no thing "${id}" in the sim`); return t; };
+    const nameOf = t => t.name || t.id;
+    // The traveller stands before someone or something in town, to hand over or pick up (as in talk).
+    const before = e => { const c = e.holder ? e.holder.circle : e.circle; world.player.circle.x = c.x; world.player.circle.y = c.y; };
+
+    const cards = world.cards, stories = Canon.Data.quests.stories;
+    if (!cards) throw new Error("play: the town has no quest cards (canonData.js quests): node tools/canon.js writes them");
+    const typeOf = c => QuestTypes.find(c.type);
+    const personIn = (c, role) => c.roles[role] && c.roles[role].person;
+
+    // Every Area (world.areaHash, Sim.addStoryAreas): the town, the regions (the world's places), and the cards' new Areas.
+    const home = world.area("town").region;
+    // A quest's topic as people say it, in any case and with or without its article.
+    const topicSayings = stories.map((st, i) => ({ card: i, re: new RegExp("\\b" + st.topic.replace(/^(the|a|an) /i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i") }));
+    // A place's name as people say it: "the Ebbing Mere" is said "Ebbing Mere" too.
+    const sayings = Canon.World.places.map(p => ({ id: p.id, re: new RegExp("\\b" + p.name.replace(/^the /i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b") }));
+    const areaOf = id => world.area(id);
+    // A thing a card puts in the world: { id, is, at (an Area id), holder (a resident's id), holderRole (a role
+    // not in town, who has it at the card's first Area, until the traveller takes it), card }. Each is made in the
+    // sim below, and is wherever the sim has it from then on.
+    const things = cards.flatMap((c, i) => c.things.map((t, j) => {
+        const holder = t.with ? personIn(c, t.with) : null;
+        const outside = t.with && !holder;
+        if (outside && !c.away.length) throw new Error(`play: ${t.name} is carried by the ${t.with}, who is not in town, and the card ${c.type} goes nowhere`);
+        return { id: `t${i + 1}${String.fromCharCode(97 + j)}`, is: t.is, at: holder ? "town" : outside ? c.away[0].area : t.town ? "town" : t.at,
+            holder, holderRole: outside ? t.with : null, card: i,
+            name: named(i, t.is), words: /note/.test(t.is) ? stories[i].note : null };
+    }));
+    function named(i, is) {
+        const x = stories[i].things.find(t => t.is === is);
+        if (!x) throw new Error(`play: the story of card ${i + 1} (${cards[i].type}) doesn't name "${is}"`);
+        return x.name;
+    }
+    const foes = Object.values(world.standInHash); // where no one lives yet (Sim.addStoryAreas)
+    // The settlement in an Area, once built; null in the wilds, and where the traveller hasn't been yet.
+    const settlementAt = id => world.communityHash[id] || null;
+    // Those a settlement's story says are a card's foe there (its job): the foe's roles they play, or [] (a stand-in
+    // foe stays where no settlement plays it).
+    const playedBy = (areaId, p) => { const s = areaOf(areaId).settlement; return s && s.foe === v.job(p.id) ? cards[areaOf(areaId).card].foes.filter(f => f.at === areaId).map(f => f.role) : []; };
+    // Who is in the Area the traveller is in, beyond town: its settlement's living people (a baby has nothing to say).
+    const folk = id => settlementAt(id) ? settlementAt(id).personList.list.filter(p => p.isAlive && p !== world.player && p.age >= 4) : [];
+    // Before the traveller first comes to a settlement whose culture has no kit, its kit is written (the verb travel
+    // builds the settlement from it, and refuses without it).
+    async function kitFor(a) {
+        const s = a.settlement;
+        if (!s || settlementAt(a.id) || Canon.World.kits[s.culture]) return;
+        if (fake) throw new Error(`play: ${a.name} is held by ${s.culture}, who have no kit yet, and the test's stand-in models write none: node tools/kit.js ${s.culture}`);
+        const spent = await needKit(Canon, s.culture);
+        console.log(`${new Date().toISOString()} kit for ${s.culture} written: $${spent.toFixed(2)} at API prices`);
+    }
+    const questAreas = new Set(cards.flatMap(c => c.away.map(a => a.area)));
+    const giverIn = c => { const g = Object.entries(c.roles).find(([r, x]) => typeOf(c).roles[r].giver && x.person); return g && g[1].person; };
+    things.forEach(t => {
+        if (t.holder) return v.make(t.id, t.holder, t.name);
+        if (t.at !== "town") { v.make(t.id, undefined, t.name, t.at); item(t.id).withRole = t.holderRole; return; } // with the outsider who has it there, if one does
+        const by = giverIn(cards[t.card]); // lying in town: where its giver stands, at the start
+        if (!by) throw new Error(`play: ${t.name} lies in town, and its card (${cards[t.card].type}) has no giver in town to put it by`);
+        v.make(t.id, by, t.name);
+        v.drop(by, t.id);
+    });
+    const questThing = id => things.find(x => x.id === id) || null;
+    // Live quests (tools/live.js): the Author's steps. A new step changes minds: the actor starts over with them.
+    const live = Live({ world, model: M, ask: chat.ask, cards, stories, things, deeds: () => state.deeds.slice(-6).map(d => d.text), onChange: (card, step) => {
+        chat.fresh();
+        if (step.done && !world.questsDone.includes(card)) world.questsDone.push(card);
+    } });
+    const carried = () => world.itemList.list.filter(t => t.holder === world.player);
+    // A reply's act (tools/chat.js REPLY_VERBS), as the traveller: its verb and arguments, to the one spoken to unless named.
+    const asTraveller = { role: "actor", person: world.player.id };
+    const actOf = (person, { verb, ...args }) => ({ verb, args: M.Verbs.hash[verb].args.some(a => a.id === "to") && args.to === undefined ? { ...args, to: person } : args });
+    // Checked as the traveller standing before the person, as they will be when it is said (does, below): where the
+    // traveller last stood (by someone else, or a thing they took) is no reason to grey it (the real-model test,
+    // 13 Dec 2026: "sambor is out of player's reach").
+    const offer = (person, r) => {
+        if (!r.does) return { say: r.say, does: r.does, refused: null };
+        const at = world.player.circle, was = { x: at.x, y: at.y };
+        before(chat.find(person));
+        const refused = M.Verbs.can(world, actOf(person, r.does).verb, actOf(person, r.does).args, asTraveller);
+        at.x = was.x; at.y = was.y;
+        return { say: r.say, does: r.does, refused };
+    };
+    const told = x => typeof x === "number" ? String(x) : world.itemList.find(t => t.id === x) ? nameOf(item(x)) : world.personAnywhere(x, true) ? v.name(x) : x;
+    const remember = () => carried().forEach(t => { if (!state.known.includes(t.id)) state.known.push(t.id); }); // what they have carried, they know of
+    // A thing as people say it: its whole name, or its last two words once owners and where it lies are dropped
+    // ("Sambor's mare's brass bit": "brass bit"; "the Ostravi slate in the throne-gallery": "Ostravi slate"); and with an
+    // owner, the owner's and its last word ("Sambor's bit", as Jagna said it in the real-model test, 13 Dec 2026).
+    const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const word = x => new RegExp("(?<![\\p{L}\\p{N}])" + esc(x) + "(?![\\p{L}\\p{N}])", "iu");
+    const sayingsOf = name => {
+        const core = name.replace(/^(the|a|an) /i, "").replace(/^.*'s /, "").replace(/ (in|at|of|from|on|under) .*$/, "");
+        const owner = name.match(/^(\S+'s) /);
+        return [name.replace(/^(the|a|an) /i, ""), core.split(" ").slice(-2).join(" "), ...(owner ? [owner[1] + " " + core.split(" ").pop()] : [])].map(word);
+    };
+    const lyingHere = t => !t.holder && (here() === "town" ? !t.area : t.area === here());
+    // Who has it, if anyone the traveller would get it from: a living resident, or the outsider it lies with.
+    const holderOf = t => t.holder && t.holder !== world.player && t.holder.isAlive ? v.name(t.holder.id)
+        : lyingHere(t) && t.withRole ? `the ${t.withRole}` : null;
+
+    const clock = () => { const t = v.time(); return { day: t.day, hour: t.hour }; };
+    const hereNow = () => areaOf(here());
+    const regionName = id => id ? areaOf(id).name : "no region yet";
+    const deed = (text, page) => { state.deeds.push({ text, where: here(), ...clock() }); if (page) chat.deed(page, text); };
+    const legacies = () => Object.entries(world.playerRecord.legacies).map(([id, level]) => ({ id, level })); // rubric.js
+
+    // The traveller's lines in each person's context (tools/chat.js).
+    chat.setTraveller(() => {
+        const lines = [];
+        if (carried().length) lines.push("carries: " + carried().map(t => `${nameOf(t)} [${t.id}]`).join("; ")); // ids, for a reply's does, in brackets (context.js chatRules)
+        if (legacies().length) lines.push("Legacies (what they are, to those who can tell): " + legacies().map(l => `${legacyName(l.id)}, level ${l.level} (${index[l.id].entry.text})`).join(", "));
+        return lines.length ? "The traveller, as you see them now:\n" + lines.map(l => "- " + l).join("\n") : "";
+    });
+
+    function view() {
+        const here = hereNow();
+        const atTown = here.id === "town";
+        const armour = world.plot();
+        const known = a => questAreas.has(a.id) || state.learned.includes(a.id) || state.visited.includes(a.id) || a.id === "town" || a.id === home;
+        const travel = Object.values(world.areaHash).filter(a => a.id !== here.id && known(a))
+            .map(a => ({ id: a.id, name: a.name, kind: a.kind || "an Area", quest: questAreas.has(a.id), hours: world.journey(here.id, a.id), region: a.kind === "region" ? null : regionName(a.region) }))
+            .sort((a, b) => (b.quest - a.quest) || a.name.localeCompare(b.name)); // with quest activity first (Ken: "at the top with an asterisk")
+        // Named things here: lying, or carried by someone in town (the sim's own test things have no names).
+        const knows = t => state.known.includes(t.id) || (!atTown && lyingHere(t)); // told, carried, or seen lying here
+        const findable = world.itemList.list.filter(t => t.name && knows(t) && (lyingHere(t) || (atTown && holderOf(t))));
+        return {
+            location: { id: here.id, name: here.name, kind: here.kind || "an Area", region: here.kind === "region" ? null : regionName(here.region), shows: here.shows || null },
+            time: clock(),
+            company: world.town.personList.list.filter(p => p.isAlive && p.following === world.player.id).map(p => ({ id: p.id, name: v.name(p.id), job: v.job(p.id) })), // following the traveller (the verb follow)
+            // Beyond town, a settlement's people are listed (away: talking with them is step 5 of the Areas plan).
+            // and those of the town following the traveller, to talk with anywhere.
+            talk: atTown ? chat.people() : chat.people().filter(p => world.find(p.id).following === world.player.id).concat(folk(here.id).map(p => ({ id: p.id, name: v.name(p.id), age: p.age, job: v.job(p.id), away: true }))),
+            find: findable.map(t => ({ id: t.id, is: t.name, quest: questThing(t.id) ? typeOf(cards[questThing(t.id).card]).name : null, carriedBy: holderOf(t) })),
+            ways: Object.entries(ACQUIRE).map(([id, r]) => ({ id, is: r.is, needs: r.needs || null })),
+            talkWays: TALKED,
+            fight: atTown ? chat.people().map(p => ({ id: p.id, name: p.name, job: p.job, plot: armour.get(p.id) || null }))
+                : folk(here.id).map(p => ({ id: p.id, name: v.name(p.id), job: v.job(p.id), plot: null, plays: playedBy(here.id, p).map(r => `the ${r}`).join(", ") || null }))
+                    .concat(foes.filter(f => f.at === here.id && !f.beaten).map(f => ({ id: f.id, name: `the ${f.role}`, job: typeOf(cards[f.card]).name, plot: null, plays: null }))),
+            outcomes: OUTCOMES,
+            // What the traveller may answer someone now, offered as taps (a live step's replies, the Author's): a reply
+            // that hands a thing over can be tapped only while the traveller carries it.
+            replies: cards.map((c, i) => live.current(i)).filter(s => s && !s.done).flatMap(s => s.replies).map(r => ({ person: r.person, ...offer(r.person, r) })),
+            dead: state.dead.filter(d => d.at === here.id).map(d => ({ id: d.id, name: v.name(d.id) })),
+            travel,
+            carrying: carried().map(t => ({ id: t.id, is: nameOf(t), words: questThing(t.id) ? questThing(t.id).words : null })),
+            salt: v.salt("player"),
+            legacies: legacies().map(l => ({ id: l.id, level: l.level, name: legacyName(l.id), text: index[l.id].entry.text })),
+            allLegacies: Object.values(index).filter(x => x.list === "legacies").map(x => ({ id: x.entry.id, name: legacyName(x.entry.id), text: x.entry.text })),
+            deeds: state.deeds.slice(-8),
+            // The quests' topics the traveller has heard named, and whose mind each is on (talk.html's Topics).
+            topics: state.topics.map(i => ({ card: i, topic: stories[i].topic, people: stories[i].minds.map(m => m.person) })),
+            quests: cards.map((c, i) => ({ card: i, type: `${stories[i].title} (${typeOf(c).name})`, slot: c.slot, about: c.subject.name, done: world.questsDone.includes(i), live: live.now(i),
+                giver: Object.entries(c.roles).filter(([r]) => typeOf(c).roles[r].giver).map(([, x]) => v.name(x.person))[0] })),
+        };
+    }
+
+    const acts = {
+        async travel({ to }) {
+            await kitFor(areaOf(to)); // its people are there before the traveller comes
+            pv.travel(to);
+            if (!state.visited.includes(to)) state.visited.push(to);
+        },
+        wait({ hours }) {
+            pv.wait(hours);
+        },
+        take({ thing: id }) {
+            const t = item(id), who = holderOf(t);
+            if (who) throw new Error(`play: ${who} has ${nameOf(t)}: acquire it (${Object.keys(ACQUIRE).join(", ")}), or ask for it`);
+            if (!lyingHere(t)) throw new Error(`play: ${nameOf(t)} isn't lying here`);
+            if (!t.area) before(t);
+            pv.take(id);
+        },
+        // A thing someone has, got by buying, persuading, stealing or force; the player chooses that it works, as
+        // with a fight's outcome (Ken, d1). What the town sees, it hears of: a fact on the holder's page.
+        acquire({ thing: id, how }) {
+            const t = item(id), who = holderOf(t), resident = t.holder;
+            if (!ACQUIRE[how]) throw new Error(`play: no way "${how}" (${Object.keys(ACQUIRE).join(", ")})`);
+            if (!who) throw new Error(`play: no one here has ${nameOf(t)}: take it`);
+            if (resident) before(t);
+            pv.acquire(id, how);
+            const way = ACQUIRE[how];
+            deed(`${who[0].toUpperCase() + who.slice(1)} ${way.did} ${nameOf(t)}, by the traveller${way.seen ? "" : " (unseen)"}.`, way.seen && resident ? resident.id : null);
+        },
+        drop({ thing: id }) {
+            pv.drop(item(id).id); // where the traveller stands, or in the Area they are in
+        },
+        fight({ target, outcome }) {
+            const foe = world.standInHash[target];
+            if (foe) {
+                pv.fight(target, outcome);
+                return deed(`The traveller fought the ${foe.role} at ${hereNow().name}, and ${{ kill: "killed them", subdue: "beat them", flee: "fled", lose: "lost" }[outcome]}.`);
+            }
+            const p = world.find(target);
+            if (!p || !p.mind) throw new Error(`play: no one "${target}" to fight`);
+            const atTown = here() === "town";
+            if (atTown) before(p);
+            pv.fight(target, outcome);
+            if (outcome === "kill") state.dead.push({ id: p.id, at: here() });
+            let who = v.name(p.id);
+            if (!atTown) {
+                const s = hereNow().settlement, roles = playedBy(here(), p);
+                who = `${who}, ${v.job(p.id)} of ${Canon.culture(s.culture).name} ${s.kind} at ${hereNow().name}${roles.length ? ` (the ${roles.join(", ")} of ${stories[hereNow().card].title})` : ""}`;
+            }
+            deed({ kill: `The traveller killed ${who}.`, subdue: `The traveller beat ${who} in a fight.`, flee: `The traveller attacked ${who}, and fled.`, lose: `${who[0].toUpperCase() + who.slice(1)} beat the traveller in a fight.` }[outcome], atTown ? p.id : null);
+        },
+        // The dead are a flag, not gone (Ken, 12 Dec 2026: "we might raise them at any moment!"); a verb of the sim's.
+        raise({ who }) {
+            const d = state.dead.find(x => x.id === who);
+            if (!d) throw new Error(`play: "${who}" isn't among those the traveller killed`);
+            v.raise(who);
+            state.dead = state.dead.filter(x => x.id !== who);
+            deed(`${v.name(who)} rose from the dead.`, d.at === "town" ? who : null); // only the town's have pages
+        },
+        // A Legacy taken up, at its first level (Ken, 13 Dec 2026); its level, or taking it away (0), only a test's.
+        legacy({ add }) {
+            v.gainLegacy("player", add);
+        },
+        legacyLevel({ legacy, level }) {
+            test.setLegacyLevel("player", legacy, level);
+        },
+        // For testing, until quests are played through: a card marked done (or not), which lifts its plot armour.
+        done({ card }) {
+            test.markQuestDone(card);
+        }
+    };
+
+    return {
+        view,
+        // What the traveller saw said names: each place of the world in it, learned. Returns the newly learned.
+        learn(text, speaker) {
+            if (typeof text !== "string") throw new Error("play.learn: the text the traveller saw");
+            const by = chat.find(speaker); // loud for no one
+            text = text.replace(/[{}^]/g, ""); // as shown: tappable names are plain words on the screen
+            const now = sayings.filter(x => x.re.test(text) && !state.learned.includes(x.id)).map(x => x.id);
+            // Where things are: a thing named, and who has it (by first name or whole), or the speaker has it, or it lies loose.
+            const told = world.itemList.list.filter(t => t.name && !state.known.includes(t.id) && t.holder !== world.player && sayingsOf(t.name).some(re => re.test(text))
+                && (!t.holder || t.holder === by || [t.holder.nameFirst, v.name(t.holder.id)].some(n => word(n).test(text))));
+            state.known.push(...told.map(t => t.id));
+            const heard = topicSayings.filter(x => x.re.test(text) && !state.topics.includes(x.card)).map(x => x.card);
+            heard.forEach(card => live.begin(card, `The traveller has just heard of it, in what they were told: "${text}"`)); // they bite
+            state.learned.push(...now);
+            state.topics.push(...heard);
+            return now.map(id => areaOf(id).name).concat(heard.map(i => stories[i].topic), told.map(nameOf));
+        },
+        offered: (id, replies) => replies.map(r => offer(id, r)),
+        does(id, does) {
+            const p = chat.find(id);
+            if (!p.isAlive) throw new Error(`play: ${v.name(id)} is dead`);
+            const { verb, args } = actOf(id, does);
+            before(p);
+            remember();
+            const r = M.Verbs.call(world, verb, args, asTraveller);
+            if (!r.ok) throw new Error(`play: the sim refuses: ${r.refused}`);
+            const what = `${verb} (${Object.entries(args).map(([k, x]) => `${k}: ${told(x)}`).join(", ")})`;
+            deed(`The traveller, talking with ${v.name(id)}, did ${what}.`);
+            live.check();
+            return `(As they say it, the traveller does it in the world: ${what}. It is done.)`;
+        },
+        // What a turn of talk did in the world (tools/chat.js "acts"), done in order by the sim as verbs, as the person or
+        // as the traveller standing before them; the first the sim refuses stops the rest. A fight isn't done here: its
+        // outcome is the player's to pick (fight: whom with). A turn where salt or things go both ways is a trade, no gift.
+        // Returns { done: [what happened, in words], refused: "<the act>: <why>" | null, fight: an id | null }.
+        enact(id, acts) {
+            const p = chat.find(id), name = v.name(id);
+            const out = { done: [], refused: null, fight: null };
+            if (!acts.length) return out;
+            const gives = by => acts.some(a => a.by === by && (a.verb === "give" || a.verb === "pay"));
+            const trade = gives("you") && gives("traveller");
+            const renamed = {}; // a thing crafted under an id already taken: its id here
+            before(p);
+            remember();
+            for (const a of acts) {
+                const mine = a.by === "you", other = mine ? world.player.id : id;
+                if (a.verb === "fight") { out.fight = id; out.done.push(mine ? `${name} attacks you` : `you attack ${name}`); break; }
+                const thing = a.thing === undefined ? undefined : renamed[a.thing] || a.thing;
+                let args;
+                if (a.verb === "give") args = { to: other, thing };
+                else if (a.verb === "pay") args = { to: other, amount: a.amount };
+                else if (a.verb === "craft") {
+                    let n = 1, fresh = thing;
+                    while (world.find(fresh)) fresh = `${thing}${++n}`;
+                    renamed[a.thing] = fresh;
+                    args = { thing: fresh, name: a.name };
+                }
+                else if (a.verb === "follow") args = { leader: world.player.id };
+                else args = {};
+                const r = M.Verbs.call(world, a.verb, args, { ...(mine ? { role: "actor", person: id } : asTraveller), trade });
+                const what = { give: () => mine ? `${name} gave you ${nameOf(item(thing))}` : `you gave ${name} ${nameOf(item(thing))}`,
+                    pay: () => mine ? `${name} paid you ${Canon.salt(a.amount)}` : `you paid ${name} ${Canon.salt(a.amount)}`,
+                    craft: () => `${name} made ${a.name} [${args.thing}]`, follow: () => `${name} will follow you`, resume: () => `${name} goes back to their day` }[a.verb];
+                if (!r.ok) { out.refused = `${a.by === "you" ? name : "the traveller"} ${a.verb} (${JSON.stringify(args)}): ${r.refused}`; break; }
+                out.done.push(what());
+                deed(`Talking with ${name}: ${what().replace(/\byou\b/g, "the traveller")}.`);
+            }
+            remember();
+            live.check();
+            return out;
+        },
+        watching: id => live.watching(id),
+        // The Author's standing replies to someone (tools/live.js, a step's replies): shown as taps beside theirs, so the
+        // person is told them, and offers none the same (Ken, 13 Dec 2026: "doubled up statements").
+        standing: id => cards.map((c, i) => live.current(i)).filter(s => s && !s.done).flatMap(s => s.replies).filter(r => r.person === id).map(r => r.say),
+        moved: (card, id, said, reply) => live.moved(card, id, said, reply),
+        idle: () => live.idle(),
+        async act(q) { // travel may build a settlement, and write its culture's kit first
+            const f = acts[q.act];
+            if (!f) throw new Error(`play: no act "${q.act}" (the acts: ${Object.keys(acts).join(", ")})`);
+            remember(); // what they carry before the act (sold, dropped), they know where it went
+            await f(q);
+            remember();
+            live.check(); // a step's check may hold now: the Author is called back
+            return view();
+        }
+    };
+}
+
+module.exports = { Play };

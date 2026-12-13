@@ -149,6 +149,12 @@ Canon.shape = {
 		reaches:	['list', 'which of the world\'s arcs, conflicts and guilds reach this town, and how, a sentence each', 1, 4],
 		ways:		['objects', Canon.wayShape, 0, 2, 'the town\'s own Ways, beyond its culture\'s: none, one or two, from its theme']
 	},
+	// The town's quests (Quests.md, "Cards before people"): the cards code drew and cast onto the town as built
+	// (cards.js), and the story the writer wrote over each, in the cards' order.
+	quests: {
+		cards:		['cards', 'the cards, as cards.js drew and cast them (Cards.check checks them against the town as built)'],
+		stories:	['objects', null, 1, 12, 'each card\'s story, in the cards\' order (Canon.questStoryShape)']
+	},
 	newcomers: {
 		who:		['text', 'the newcomers living in town: how many, since when, why they came, where they live and what work they do'],
 		standing:	['text', 'how the town treats them, what they owe, what they bring, what they may and may not do'],
@@ -238,7 +244,115 @@ Canon.placeShape = {
 	yields:		['text', 'what it gives, and what it lacks'],
 	who:		['text', 'who lives there or goes there, and why'],
 	dangers:	['text', 'what threatens there'],
+	areaKind:	['text', 'what kind of Area it is (an Area: a whole place one enters, a navigable map of blocks): "region" for a hub, open country or a vast cave that other Areas open off and that lets onto those that suit it; otherwise what it is for, in a few words: a buried city, a toll hall, a hive, a cave maze'],
+	regionKind:	['maybe', 'for a region only: its kind of region, one of the ids of Canon.regionKinds (set below)'],
+	region:		['maybe', 'for any Area but a region: the id of the region (a place here) it opens off; left out when no region of the world suits it yet'],
 	refs:		Canon.refsDoc
+};
+
+// A quest card's story (canon.js writes it over each card, tools/canon.js): what the town sees and what is so,
+// in its own names; Canon.checkQuestStories checks it against its card.
+Canon.thingStoryShape = {
+	is:		['text', 'the thing as the card gives it, word for word ("the stolen thing")'],
+	name:	['text', 'what it really is, as people would name it: a few words']
+};
+Canon.areaStoryShape = {
+	area:	['text', 'the new Area\'s id, as the card gives it (area3a)'],
+	name:	['text', 'its name, as people say it'],
+	kind:	['text', 'what kind of Area it is, a few words: one its region lets onto (listed with the card), or a new kind in their spirit'],
+	shows:	['text', 'what one finds on arriving, a sentence or two: what shows the trouble']
+};
+// Who lives in a card's new Area (Quests.md, the Areas plan, step 4; Ken, 13 Dec 2026: the entities "actually exist
+// so that when the player walks into an area they can see the entities walking around"): a settlement the sim builds
+// from the culture's kit when the traveller first comes (tools/play.js), or no one. Checked by checkQuestStories.
+Canon.settlementJobs = kind => [...new Set( (SettlementKindHash[kind].venues || Object.keys(VenueTypeHash)).flatMap( v => Object.keys(VenueTypeHash[v].jobTypeHash || {}) ) )].filter( j => j !== 'child' );
+Canon.settlementStoryShape = {
+	area:		['text', 'the new Area\'s id, as in areas (area3a)'],
+	culture:	['text', 'the id of the world\'s culture whose people live there now, or "none" when no one lives there (a crypt, a sealed vault, a lair of beasts)'],
+	kind:		['text', 'their settlement, or "none": '+Object.values(SettlementKindHash).map( k => k.id+' ('+k.is+')' ).join('; ')],
+	population:	['number', 'how many live there, 0 when no one does', 0, 60],
+	fortune:	['text', 'how they are faring, as a town\'s fortune is said (thriving, steady, struggling, failing, dying), or "none"'],
+	foe:		['text', 'when the card fights someone at this Area and it is these people (or some of them): the sim\'s job of those among them who are, one of the kind\'s jobs ('+Object.keys(SettlementKindHash).map( k => k+': '+Canon.settlementJobs(k).join(', ') ).join('; ')+'); else "none"']
+};
+// What is on one person's mind about a card (Ken, 12 Dec 2026: "most should probably open with what is on their
+// mind. only if [the] player is not taking the bait is that needed"; context.js, the talk's t12).
+Canon.mindStoryShape = {
+	person:	['resident', 'the person\'s id, one the card casts or who points the way'],
+	line:	['text', 'what is on their mind about it, a sentence or two in their own voice, as they might first say it to a stranger who walked up; or, for one who hides it, what they hide and why'],
+	opens:	['oneOf', 'whether they open with it to a stranger: yes for most (a giver, a witness, a worrier, one who points the way); no for one who hides it (a thief, a culprit, one ashamed)', ['yes','no']]
+};
+Canon.questStoryShape = {
+	title:		['text', 'what the town would call the matter, a few words'],
+	topic:		['text', 'the matter as a stranger would ask after it, two to four words, a thing or a name where it can be: "the Forge Don", "Sambor\'s bit", "the bell under the water"'],
+	minds:		['objects', Canon.mindStoryShape, 1, 12, 'what is on the mind of each person the card casts and each who points the way, one each'],
+	surface:	['text', 'what the town sees and says of it, true or not'],
+	truth:		['text', 'what is really so, which the player can find out; the card\'s twist is in it'],
+	refusal:	['maybe', 'only when the card has one who refuses: why they won\'t act, in their own terms'],
+	parts:		['text', 'each person the card casts, by name, and their part in it, a sentence each; and who points the way, in a sentence'],
+	hooks:		['list', 'how each of the card\'s hooks shows, one each, in the card\'s order: the words of a greeting, what the rumor says, what the place shows'],
+	note:		['maybe', 'only when the card has a note: its words, as written'],
+	things:		['objects', Canon.thingStoryShape, 0, 8, 'each thing the card puts in the world, named'],
+	areas:		['objects', Canon.areaStoryShape, 0, 4, 'each new Area the card goes to, named'],
+	settlements:	['objects', Canon.settlementStoryShape, 0, 4, 'for each new Area in areas, who lives there, if anyone']
+};
+Canon.shape.quests.stories[1] = Canon.questStoryShape;
+
+// Each story against its card: one each, in order; a refusal where the card has one who refuses, a note where it
+// has a note, a hook text for each hook, every thing named and every new Area named, none more.
+Canon.checkQuestStories = function(stories,cards) {
+	let errors = [];
+	if( stories.length !== cards.length ) return ['quests.stories: '+cards.length+' stories, one for each card, not '+stories.length];
+	stories.forEach( (s,i) => {
+		let c = cards[i], at = 'quests.stories['+i+'] ('+c.type+')';
+		let refuser = Object.entries(c.roles).some( ([id,x]) => x.person && QuestTypes.find(c.type).roles[id].refuses );
+		if( refuser !== (s.refusal !== undefined) ) errors.push(at+'.refusal: '+(refuser ? 'the card has one who refuses: say why' : 'no one refuses in this card: leave it out'));
+		let note = c.things.some( t => /note/.test(t.is) );
+		if( note !== (s.note !== undefined) ) errors.push(at+'.note: '+(note ? 'the card has a note: give its words' : 'the card has no note: leave it out'));
+		if( s.hooks.length !== c.hooks.length ) errors.push(at+'.hooks: one for each of the card\'s '+c.hooks.length+' hooks ('+c.hooks.join(', ')+'), not '+s.hooks.length);
+		let people = Object.values(c.roles).filter( x => x.person ).map( x => x.person ).concat(c.pointers), minded = s.minds.map( x => x.person );
+		people.filter( x => !minded.includes(x) ).forEach( x => errors.push(at+'.minds: nothing on the mind of '+x) );
+		minded.filter( (x,j) => !people.includes(x) || minded.indexOf(x) !== j ).forEach( x => errors.push(at+'.minds: '+x+' '+(people.includes(x) ? 'twice' : 'is neither cast nor points the way')) );
+		let want = c.things.map( t => t.is ), got = s.things.map( t => t.is );
+		want.filter( x => !got.includes(x) ).forEach( x => errors.push(at+'.things: "'+x+'" is not named') );
+		got.filter( x => !want.includes(x) ).forEach( x => errors.push(at+'.things: "'+x+'" is no thing of the card\'s') );
+		let areas = c.away.filter( a => a.kind === null ).map( a => a.area ), named = s.areas.map( a => a.area );
+		areas.filter( x => !named.includes(x) ).forEach( x => errors.push(at+'.areas: the new Area '+x+' is not named') );
+		named.filter( x => !areas.includes(x) ).forEach( x => errors.push(at+'.areas: '+x+' is no new Area of the card\'s') );
+		let held = s.settlements.map( x => x.area );
+		areas.filter( x => !held.includes(x) ).forEach( x => errors.push(at+'.settlements: who lives in '+x+', or "none"') );
+		held.filter( (x,j) => !areas.includes(x) || held.indexOf(x) !== j ).forEach( x => errors.push(at+'.settlements: '+x+' '+(areas.includes(x) ? 'twice' : 'is no new Area of the card\'s')) );
+		s.settlements.forEach( (x,j) => errors.push( ...Canon.checkSettlement( x, c, at+'.settlements['+j+']' ) ) );
+	});
+	return errors;
+};
+
+// One new Area's settlement against its card: all "none" and 0, or a culture of the world, a kind, people, a fortune; and
+// a foe only where the card fights someone there, of a job the kind has.
+Canon.checkSettlement = function(x,card,at) {
+	let none = ['culture','kind','fortune'].filter( k => x[k] === 'none' );
+	if( none.length === 3 ) return x.population === 0 && x.foe === 'none' ? [] : [at+': no one lives there: population 0 and foe "none"'];
+	if( none.length ) return [at+': '+none.join(' and ')+' "none", but not all of culture, kind and fortune: either people live there or no one does'];
+	let errors = [];
+	if( Canon.World && !Canon.World.cultures.some( c => c.id === x.culture ) ) errors.push(at+'.culture: no culture "'+x.culture+'" in the world ('+Canon.World.cultures.map( c => c.id ).join(', ')+')');
+	if( !SettlementKindHash[x.kind] ) errors.push(at+'.kind: one of '+Object.keys(SettlementKindHash).join(', ')+', or "none"');
+	if( !Canon.fortunes.some( f => f.id === x.fortune ) ) errors.push(at+'.fortune: one of '+Canon.fortunes.map( f => f.id ).join(', ')+', or "none"');
+	if( x.population < 4 ) errors.push(at+'.population: 4 or more, where people live');
+	let fought = card.foes.some( f => f.at === x.area );
+	if( x.foe !== 'none' && !fought ) errors.push(at+'.foe: the card fights no one at '+x.area+': "none"');
+	if( x.foe !== 'none' && SettlementKindHash[x.kind] && !Canon.settlementJobs(x.kind).includes(x.foe) ) errors.push(at+'.foe: one of the jobs a '+x.kind+' has ('+Canon.settlementJobs(x.kind).join(', ')+'), not "'+x.foe+'"');
+	return errors;
+};
+
+// Region kinds (Ken, 12 Dec 2026: "a region IS a type of area (a navigable map of blocks). but any area can
+// contain whatever content; it just happens to be a hub"; "an appropriate region lets onto matching areas").
+// vox builds Areas; asked for regions, the subterranean valley first (12 Dec 2026). vox: whether vox builds this
+// kind yet. letsOnto: the kinds of Area that suit opening off it, in words, for whoever names a new Area there.
+Canon.regionKinds = {
+	subterraneanValley:	{ vox: true, text: 'a valley under a cavern roof: open floor, walls rising to a roof out of a lamp\'s reach, water through it', letsOnto: ['town','village','cave','mines','crypt','cistern','ruin','grotto','camp','deep halls','vault','lair'] },
+	surfaceValley:		{ vox: false, text: 'a valley under the open, dark sky, frozen or nearly', letsOnto: ['town','village','cave','ruin','buried city','camp','tomb','lair'] },
+	frozenPlain:		{ vox: false, text: 'open ice or glass under the sky, with no shelter', letsOnto: ['buried city','ruin','cave','camp','tunnel','lair'] },
+	shaft:				{ vox: false, text: 'a vast natural shaft between the layers, its ledges and stairs a hub', letsOnto: ['camp','village','cave','tunnel','tower','lair'] },
+	deepWay:			{ vox: false, text: 'a great road of the deep, a tall Ilargian tunnel, with side ways and halls off it', letsOnto: ['toll hall','town','vault','deep halls','camp','side way','ruin','lair'] }
 };
 
 // A civilization: a people's organized life, ranked by weight (Axes.md, 3; Ken, 11 Dec 2026). The dwarves are
@@ -360,6 +474,10 @@ Canon.check = function(data,shape,where) {
 				errors.push( ...Canon.check(kit,Canon.kitShape,at+'.'+id) );
 			});
 		}
+		// A field only some entries have (which ones, the shape's own check says): absent, or a text.
+		// Cards that code drew and cast (cards.js): only their outline here; Cards.check checks them against the town.
+		if( type === 'cards' && (!Array.isArray(v) || !v.length || !v.every( c => c && typeof c.type === 'string' && c.roles && typeof c.roles === 'object' )) ) errors.push(at+': the cards, as cards.js drew and cast them');
+		if( type === 'maybe' && v !== undefined && (typeof v !== 'string' || !v.trim()) ) errors.push(at+': a text, or left out');
 		if( type === 'oneOf' && !rest[1].includes(v) ) errors.push(at+': one of '+rest[1].join(', ')+', not "'+v+'"');
 		if( type === 'fortune' && !Canon.fortunes.some( f => f.id === v ) ) errors.push(at+': one of '+Canon.fortunes.map( f => f.id ).join(', '));
 		if( type === 'number' && (!Number.isInteger(v) || v < rest[1] || v > rest[2]) ) errors.push(at+': a whole number from '+rest[1]+' to '+rest[2]);
@@ -416,7 +534,8 @@ Canon.describe = function(shape,indent = '') {
 		type === 'sims' ? 'a list of the sim\'s workplace or home ids, as listed (empty if none)' :
 		type === 'map' ? 'an object whose keys are exactly the sim\'s ids listed below, each a string' :
 		type === 'words' ? 'a list of '+a+' or more strings' :
-		type === 'pairs' ? 'a list of '+a+' or more two-string lists' : 'a string';
+		type === 'pairs' ? 'a list of '+a+' or more two-string lists' :
+		type === 'maybe' ? 'a string, or leave the field out' : 'a string';
 	let doc = f => f[0] === 'words' || f[0] === 'pairs' ? f[2] : f[1];
 	return Object.entries(shape).map( ([k,f]) =>
 		!Array.isArray(f) ? indent+k+':\n'+Canon.describe(f,indent+'  ') :
@@ -432,6 +551,7 @@ Canon.validate = function(data) {
 	Object.entries(Canon.shape).filter( ([,v]) => !Array.isArray(v) ).forEach( ([part,fields]) => errors.push( ...(data[part] ? Canon.check(data[part],fields,part) : [part+': missing']) ) );
 	Object.keys(data).forEach( part => { if( !Canon.shape[part] ) errors.push(part+': not a part of the canon'); } );
 	if( !errors.length && data.town.culture === data.town.newcomers ) errors.push('town.newcomers: a culture other than the town\'s own');
+	if( !errors.length ) errors.push( ...Canon.checkQuestStories(data.quests.stories,data.quests.cards) );
 	if( !errors.length && Canon.World ) errors.push( ...Canon.checkRefs(Canon.World,data).filter( e => e.startsWith('settlement.') || e.startsWith('Canon.refIndex') ) );
 	return errors;
 };
@@ -526,9 +646,51 @@ Canon.validateWorld = function(data) {
 		if( ids.indexOf(c.id) !== i ) errors.push('world.cultures['+i+'].id: "'+c.id+'" used twice');
 		errors.push( ...Canon.checkCulture( c, data.cultures.filter( o => o !== c ).map( o => o.name ), 'world.cultures['+i+'] ('+c.id+')' ) );
 	});
+	errors.push( ...Canon.checkAreas(data.places) );
 	errors.push( ...Canon.checkRefs(data) );
 	return errors;
 };
+
+// Each place is an Area: a region has a kind of region and opens off nothing; any other names the region it
+// opens off, a region of the world, or nothing when none suits yet.
+Canon.checkAreas = function(places) {
+	let errors = [];
+	places.forEach( (p,i) => {
+		let at = 'world.places['+i+'] ('+p.id+')';
+		if( p.areaKind === 'region' ) {
+			if( !Canon.regionKinds[p.regionKind] ) errors.push(at+'.regionKind: a region has one of '+Object.keys(Canon.regionKinds).join(', ')+', not "'+p.regionKind+'"');
+			if( p.region !== undefined ) errors.push(at+'.region: a region opens off nothing');
+		} else {
+			if( p.regionKind !== undefined ) errors.push(at+'.regionKind: only a region has one');
+			if( p.region !== undefined && !places.some( r => r.id === p.region && r.areaKind === 'region' ) ) errors.push(at+'.region: "'+p.region+'" is no region of the world');
+		}
+	});
+	return errors;
+};
+// The Areas that open off a region, for vox to set at its gates (vox, 12 Dec 2026: "which areas open off a given
+// place"): the world's places off it, the town if it stands there, and the town's quests' new Areas off it, named
+// by their stories. Each { id, name, kind, from: 'world' | 'town' | 'quest' }; kind is free words (vox maps it).
+Canon.areasOff = function(regionId) {
+	let region = Canon.World.places.find( p => p.id === regionId );
+	if( !region || region.areaKind !== 'region' ) throw new Error( 'Canon.areasOff: "'+regionId+'" is no region of the world' );
+	let out = Canon.World.places.filter( p => p.region === regionId ).map( p => ({ id: p.id, name: p.name, kind: p.areaKind, from: 'world' }) );
+	if( !Canon.Data ) return out;	// the world alone, before any town is written (tools/canon.js, kit.js)
+	let home = Canon.World.places.find( p => p.name === Canon.Data.town.place );
+	if( home && Canon.regionOf(home) === region ) out.push({ id: 'town', name: Canon.Data.settlement.name, kind: 'town', from: 'town' });
+	if( Canon.Data.quests ) Canon.Data.quests.cards.forEach( (c,i) => c.away.filter( a => a.kind === null && a.region === regionId ).forEach( a => {
+		let st = Canon.Data.quests.stories[i].areas.find( x => x.area === a.area );
+		if( !st ) throw new Error( 'Canon.areasOff: card '+(i+1)+'\'s story doesn\'t name its new Area '+a.area );
+		out.push({ id: a.area, name: st.name, kind: st.kind, from: 'quest' });
+	}) );
+	return out;
+};
+
+// The region a place is in or is: itself for a region, its region for an Area, else null (none suits yet).
+Canon.regionOf = function(place) {
+	return place.areaKind === 'region' ? place : place.region ? Canon.World.places.find( r => r.id === place.region ) : null;
+};
+
+Canon.placeShape.regionKind[1] = 'for a region only: its kind of region, one of: '+Object.entries(Canon.regionKinds).map( ([id,k]) => id+' ('+k.text+')' ).join('; ');
 
 // The civilizations' axioms (Ken, 11 Dec 2026): the dwarves alone are rank 1, and living; the elves are
 // half-lost; the humans rank below the dwarves; two or more are lost.
@@ -581,7 +743,7 @@ Canon.ways = function(world,town) {
 	return own( world.humanWays, 'humans' )
 		.concat( ...world.cultures.filter( c => c.ways ).map( c => own( c.ways, c.id ) ) )	// the sketch's cultures have none yet
 		.concat( ...world.guilds.map( g => own( g.ways, g.name ) ) )
-		.concat( town ? own( town.settlement.ways, 'town' ) : [] );
+		.concat( town && town.settlement.ways ? own( town.settlement.ways, 'town' ) : [] );	// a town's frame, its cards drawn before its story (tools/canon.js), has no Ways of its own yet
 };
 
 // A culture of the world, by id.
@@ -596,13 +758,11 @@ Canon.culture = function(id) {
 Canon.townCulture = () => Canon.culture( Canon.Data.town.culture );
 Canon.newcomerCulture = () => Canon.culture( Canon.Data.town.newcomers );
 
-// An amount of salt in the town's measure: "1 brzana", "10 brzany". Salt is money (Core Canon.md); the
-// sim counts whole measures (verbs: salt, pay, measure).
+// An amount of salt: "1 salt", "10 salt". Salt is money (Core Canon.md); the sim counts it whole (verbs: salt,
+// pay, measure).
 Canon.salt = function(n) {
-	console.assert( Canon.Data, 'Canon.salt: no town loaded (canonData.js)' );
-	console.assert( Number.isInteger(n), 'Canon.salt: a whole number of measures, not '+n );
-	let [one,many] = Canon.townCulture().measure;
-	return n+' '+(n === 1 ? one : many);
+	console.assert( Number.isInteger(n), 'Canon.salt: a whole amount, not '+n );
+	return n+' salt';	// not the culture's measure (Ken, 12 Dec 2026: "40 salt, because 40 fistfuls sounds weird")
 };
 
 // A culture's kit (Canon.kitShape), by its id: loud when it hasn't been written.

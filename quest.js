@@ -100,7 +100,7 @@ Quest.validate = function(id,data,world) {
 		let where = 'aliases.'+name;
 		if( Quest.reservedList.includes(name) ) err(where,'"'+name+'" is reserved (q.'+name+' means something else); name the alias otherwise');
 		if( typeof spec === 'string' ) {
-			if( world && !world.find(spec) && !world.personList.find( p => p.id === spec ) ) err(where,'nothing in the world has the id "'+spec+'"');
+			if( world && !world.find(spec) && !world.town.personList.find( p => p.id === spec ) ) err(where,'nothing in the world has the id "'+spec+'"');
 			return;
 		}
 		let kinds = spec && typeof spec === 'object' ? Object.keys(spec) : [];
@@ -215,7 +215,7 @@ function view(world,run,speaker) {
 	q.reached = n => run.reachedAt[n] !== undefined;
 	q.minutesSince = n => {
 		if( run.reachedAt[n] === undefined ) throw new Error( 'q.minutesSince('+n+'): the quest hasn\'t reached stage '+n+' (check q.reached first)' );
-		return (world.community.clock.time - run.reachedAt[n]) / (60*1000);
+		return (world.town.clock.time - run.reachedAt[n]) / (60*1000);
 	};
 	return q;
 }
@@ -271,9 +271,9 @@ Quest.afterLoad = function(world) {
 };
 
 function candidates(world,kind) {
-	if( kind === 'person' ) return world.personList.list.filter( p => p.isAlive && p !== world.player );
+	if( kind === 'person' ) return world.town.personList.list.filter( p => p.isAlive && p !== world.player );
 	if( kind === 'thing' ) return world.itemList.list.slice();
-	return [ ...world.venueList.list, ...world.siteList.list, ...world.householdList.list ];
+	return [ ...world.town.venueList.list, ...world.siteList.list, ...world.town.householdList.list ];
 }
 
 // Fills the aliases and starts the quest, or says why it waits (run.waitingFor).
@@ -332,9 +332,9 @@ function journal(world,run,s) {
 function enter(world,run,stage,why) {
 	let s = run.stageData(stage);
 	run.stage = stage;
-	run.reachedAt[stage] = world.community.clock.time;
+	run.reachedAt[stage] = world.town.clock.time;
 	journal(world,run,s);
-	world.community.events.emit( 'questStage', { quest: run.id, stage: stage, why: why, objective: s.objective ? world.player.journal.objectiveText(run.id) : null } );
+	world.town.events.emit( 'questStage', { quest: run.id, stage: stage, why: why, objective: s.objective ? world.player.journal.objectiveText(run.id) : null } );
 	if( s.do ) call(run,'stages.'+stage+'.do',s.do,actHandle(world,run),view(world,run));
 	if( s.complete ) {
 		run.status = 'complete';
@@ -368,7 +368,7 @@ Quest.advanceAll = function(world) {
 // Each step of the sim (Sim.step): running quests jump ahead; once a game minute, waiting quests try
 // to start, and an ended repeatable quest begins again.
 Quest.update = function(world) {
-	let minute = Math.floor( world.community.clock.time / (60*1000) );
+	let minute = Math.floor( world.town.clock.time / (60*1000) );
 	let newMinute = minute !== world.questMinute;
 	world.questMinute = minute;
 	world.questList.forEach( run => {
@@ -490,7 +490,7 @@ function runTopic(world,run,tid,personId,asChoice,depth=0) {
 // What a person offers the player now, without saying anything: their greeting, their goodbye and
 // their choices, as 'quest.topic'. For tools/quests.js's automatic player, and later the actor's context.
 Quest.offers = function(world,personId) {
-	let person = world.personList.find( p => p.id === personId );
+	let person = world.town.personList.find( p => p.id === personId );
 	console.assert( person, 'Quest.offers: no person "'+personId+'"' );
 	if( !person.isAlive ) return { greet: null, goodbye: null, choices: [] };
 	let name = found => found ? found.run.id+'.'+found.tid : null;
@@ -521,7 +521,7 @@ Quest.talkState = function(world) {
 // within reach (Verbs.inReach), as handing things over does: a quest topic often gives or pays.
 // The dead can be "talked with" (the dialog shows their name and no choices).
 Quest.canTalk = function(world,personId) {
-	let person = world.personList.find( p => p.id === personId );
+	let person = world.town.personList.find( p => p.id === personId );
 	console.assert( person && person !== world.player, 'Quest.canTalk: no one to talk with is "'+personId+'"' );
 	if( !person.isAlive || Verbs.inReach(world,world.player,person) ) return null;
 	let where = world.verbs.whereIs(personId);
@@ -530,7 +530,7 @@ Quest.canTalk = function(world,personId) {
 
 Quest.talkStart = function(world,personId) {
 	console.assert( !world.talk, 'Quest.talkStart: the player is already talking with '+(world.talk && world.talk.person)+' (talkEnd first)' );
-	let person = world.personList.find( p => p.id === personId );
+	let person = world.town.personList.find( p => p.id === personId );
 	console.assert( person && person !== world.player, 'Quest.talkStart: no one to talk with is "'+personId+'"' );
 	let far = Quest.canTalk(world,personId);
 	console.assert( !far, 'Quest.talkStart: '+far+' (check Quest.canTalk first)' );

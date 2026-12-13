@@ -35,7 +35,7 @@ function state(world) {
 	return world.knowledge;
 }
 let alive = (world,id) => { let p = world.find(id); return !!(p && p.isAlive && p.mind); };
-let residents = world => world.community.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
+let residents = world => world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
 
 // Loud: a fact in the shape above. Returns the errors.
 Knowledge.check = function(world,f) {
@@ -219,7 +219,7 @@ Knowledge.seed = function(world,seed) {
 			Knowledge.add( world, { text: name+' '+sec.text, about: [p.id].concat( sec.about ? [sec.about] : [] ), kind: 'secret', scope: 'holders', holders, juice: 0.9, secret: true, by: 'sim' } );
 		});
 	});
-	world.community.derelictList.list.forEach( d => Knowledge.add( world, { text: d.text.title+' ('+d.id+'): '+d.why, about: [d.id], kind: 'place', scope: 'town', by: 'sim' } ) );
+	world.town.derelictList.list.forEach( d => Knowledge.add( world, { text: d.text.title+' ('+d.id+'): '+d.why, about: [d.id], kind: 'place', scope: 'town', by: 'sim' } ) );
 	world.knowledge.day = today;
 	world.knowledge.rounds = {};
 	Object.keys(Knowledge.urgencies).forEach( id => world.knowledge.rounds[id] = minuteNow(world) );
@@ -245,7 +245,7 @@ Knowledge.urgencies = {
 	stir:	{ every: 60,	base: 0.12,	stale: 24*60,	text: 'travels in hours' },				// a quarrel in the market, a stranger at the gate
 	alarm:	{ every: 5,		base: 0.35,	stale: 3*60,	text: 'travels in minutes' }			// the mill burned down, a child is missing
 };
-let minuteNow = world => Math.floor( world.community.clock.time / 60000 );
+let minuteNow = world => Math.floor( world.town.clock.time / 60000 );
 
 // One round of telling, for the facts given: each passes from those who hold it to those they share a
 // circle with, by its juice, the teller's tongue, how they feel about the listener and how fresh it is

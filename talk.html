@@ -12,6 +12,9 @@
   true from then on for everyone (or the speaker's mistake, and its cause). A reply streams in as it is written;
   the answers for its names are written with it, so a tap shows its answer at once (Ken, 11 Dec 2026). Each conversation is kept in this browser
   (localStorage, "talk:<id>"). Serve with node tools/serve.js start, then open http://localhost:8091/talk.html.
+  It opens on the traveller's own menu (Ken, 12 Dec 2026; tools/play.js): where they are and the hour; Talk to,
+  Find, Fight, Travel and Wait; what they carry; their Legacies; and, for now, every quest card the town has.
+  Fights, travel and finding are state the quests read, not a simulation of them.
 -->
 <style>
 :root {
@@ -46,6 +49,27 @@ body {
 .plate h1::after { background: linear-gradient(to right, var(--rule), transparent); }
 .plate .sub { margin-top: 5px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
 
+/* The traveller's menu (tools/play.js): headings that open, each with its choices */
+#menu { flex: 1; overflow-y: auto; margin-top: 14px; text-align: center; }
+#menu .head { display: block; width: 100%; background: none; border: 0; font: inherit; color: var(--ink); font-size: 15px;
+	letter-spacing: .2em; text-transform: uppercase; padding: 10px 0 6px; cursor: pointer; }
+#menu .head .n { color: var(--faint); letter-spacing: .1em; font-size: 11px; margin-left: 6px; }
+#menu .head::after { content: " \25B8"; color: var(--faint); font-size: 11px; }
+#menu .head.open::after { content: " \25BE"; }
+#menu .items { padding-bottom: 6px; }
+#menu .items button { display: block; width: 100%; background: none; border: 0; color: var(--dim); font: inherit; padding: 6px 0; font-size: 16px; letter-spacing: .04em; cursor: pointer; }
+#menu .items button:active, #menu .items button:hover { color: var(--ink); }
+#menu .items .job, #menu .items .note { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-top: 1px; }
+#menu .items .star { color: var(--noun); }
+#menu .items .none { color: var(--faint); font-size: 13px; padding: 4px 0; }
+#menu .items .row { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; }
+#menu .items .row button { width: auto; padding: 6px 12px; font-size: 14px; }
+#menu .items .words { color: var(--ink); font-size: 14px; padding: 4px 18px 8px; font-style: italic; }
+#shows { max-width: 34em; margin: 0.6em auto 0; font-style: italic; opacity: 0.8; text-align: center; }
+#shows:empty { display: none; }
+#menu #people { flex: none; margin-top: 0; overflow: visible; }
+#menu .deed { color: var(--faint); font-size: 12px; padding: 2px 0; }
+
 /* Who to talk to */
 #people { flex: 1; overflow-y: auto; margin-top: 18px; text-align: center; }
 #people button {
@@ -55,6 +79,7 @@ body {
 #people button:active, #people button:hover { color: var(--ink); text-shadow: 0 0 10px rgba(230,207,150,.35); }
 #people button .job { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin-top: 1px; }
 #people button .was { color: var(--noun); opacity: .6; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-left: 6px; }
+#people button:disabled { opacity: .55; cursor: default; }
 
 /* The conversation: earlier lines faded above, the newest bright */
 #lines { flex: 1; overflow-y: auto; padding: 22px 2px 10px; display: flex; flex-direction: column; gap: 14px; }
@@ -86,6 +111,19 @@ body {
 	background: none; border: 0; font: inherit; color: var(--dim); font-size: 15px; letter-spacing: .05em; padding: 6px 12px; cursor: pointer;
 }
 .options button:active, .options button:hover { color: var(--ink); }
+/* The quests' topics the traveller has heard, this person's first (Ken, 12 Dec 2026: "a little topic drop down") */
+#topiclist { text-align: center; padding: 4px 0; }
+#topiclist button { background: none; border: 1px solid rgba(230,207,150,.25); border-radius: 14px; font: inherit; color: var(--noun); font-size: 15px; padding: 4px 12px; margin: 3px; cursor: pointer; }
+#topiclist .none { color: var(--dim); font-size: 14px; font-style: italic; }
+/* Trade: type what to buy, pick what to sell; said, and the price agreed in talk */
+#tradebox { text-align: center; padding: 4px 0; color: var(--dim); font-size: 14px; }
+#tradebox input { background: none; border: 1px solid rgba(230,207,150,.25); border-radius: 14px; font: inherit; color: var(--ink); font-size: 15px; padding: 4px 12px; margin: 4px; width: 60%; }
+#tradebox button { background: none; border: 1px solid rgba(230,207,150,.25); border-radius: 14px; font: inherit; color: var(--ink); font-size: 14px; padding: 4px 10px; margin: 3px; cursor: pointer; }
+#dealt { text-align: center; color: var(--noun); font-size: 14px; padding: 2px 0; }
+/* What the traveller may answer this person (a live quest's step, the Author's replies): taps */
+#replies { text-align: center; padding: 4px 0; }
+#replies button { background: none; border: 1px solid rgba(230,207,150,.4); border-radius: 14px; font: inherit; color: var(--noun); font-size: 15px; padding: 4px 12px; margin: 3px; cursor: pointer; }
+#replies button:disabled { opacity: .35; cursor: default; }
 .say { display: flex; align-items: center; margin-top: 4px; }
 .say input {
 	flex: 1; background: none; border: 0; outline: none; color: var(--ink); font: inherit; font-size: 16px; text-align: center;
@@ -107,17 +145,23 @@ body {
 
 <section id="pick" class="screen on">
 	<button id="lens" type="button" title="Open in Lens, with its Claude beside it">!</button>
-	<div class="plate"><h1 id="town">&nbsp;</h1><div class="sub">Whom will you speak to?</div></div>
-	<div id="people"></div>
+	<div class="plate"><h1 id="town">&nbsp;</h1><div class="sub" id="where">&nbsp;</div><p id="shows"></p></div>
+	<div id="menu"></div>
 </section>
 
 <section id="talk" class="screen">
 	<div class="plate"><h1 id="name"></h1><div class="sub" id="job"></div></div>
 	<div id="lines"></div>
 	<div class="options">
+		<button id="topics" type="button">Topics…</button>
+		<button id="trade" type="button">Trade…</button>
 		<button id="forget" type="button">Start over.</button>
 		<button id="bye" type="button">Goodbye.</button>
 	</div>
+	<div id="topiclist" hidden></div>
+	<div id="tradebox" hidden></div>
+	<div id="dealt" hidden></div>
+	<div id="replies" hidden></div>
 	<form class="say" id="form"><input id="input" autocomplete="off" enterkeyhint="send" placeholder="Say something…"></form>
 	<div id="cost"></div>
 </section>
@@ -135,33 +179,94 @@ const save = () => localStorage.setItem(key(who.id), JSON.stringify(talk));
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // Their words as HTML: [actions] dimmed, {names} tappable. data-key is the name as braced, which the answers are
-// keyed by; data-noun is what the traveller asks about ("the {Lashing Yard}": the Lashing Yard).
+// keyed by; data-noun is what the traveller asks about ("the {Lashing Yard}": the Lashing Yard). {^name}: a name
+// with a page that the server marked where the speaker didn't (tools/chat.js), with no answer written: data-live,
+// said live when tapped.
 const words = text => esc(text)
 	.replace(/\[([^\]]*)\]/g, '<span class="act">$1</span>')
-	.replace(/(\b[Tt]he )?\{([^}]*)\}/g, (m, the, n) => (the || '') + '<span class="noun" data-key="' + n + '" data-noun="' + (the ? 'the ' : '') + n + '">' + n + '</span>');
+	.replace(/(\b[Tt]he )?\{(\^?)([^}]*)\}/g, (m, the, live, n) => (the || '') + '<span class="noun"' + (live ? ' data-live="1"' : '') + ' data-key="' + n + '" data-noun="' + (the ? 'the ' : '') + n + '">' + n + '</span>');
 
 function show(name) {
 	document.querySelectorAll('.screen').forEach( s => s.classList.toggle('on', s.id === name) );
 }
 
+// The traveller's state, as tools/play.js gives it (GET /api/play), and the menu drawn from it.
+let play = null;
+let opened = new Set(['talk', 'company']);	// the headings open; Talk to and Following you, at first
+let fighting = null;	// whom a fight is with, while its outcome is chosen
+let reading = null;	// the carried thing whose words show
+let adding = false;	// the list of Legacies to add, showing
+let getting = null;	// the carried thing whose ways to get it show
 async function start() {
-	const r = await fetch('/api/people');
-	if( !r.ok ) throw new Error('GET /api/people: ' + r.status + ' ' + await r.text());
-	const town = await r.json();
-	people = town.people;
-	$('town').textContent = town.town;
+	const r = await fetch('/api/play');
+	if( !r.ok ) throw new Error('GET /api/play: ' + r.status + ' ' + await r.text());
+	play = await r.json();
+	pickList();
+}
+// The menu redrawn from play; the screen it is on is shown by whoever goes there (Goodbye, the first load).
+async function act(q) {
+	const r = await fetch('/api/act', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) });
+	if( !r.ok ) throw new Error('POST /api/act: ' + r.status + ' ' + await r.text());
+	play = await r.json();
+	fighting = null;
 	pickList();
 }
 
-function pickList() {
-	$('people').innerHTML = people.map( p =>
-		'<button data-id="' + esc(p.id) + '">' + esc(p.name) + (load(p.id).length ? '<span class="was">· again</span>' : '') +
-		'<span class="job">' + esc(p.job) + ', ' + p.age + '</span></button>' ).join('');
-	show('pick');
+const hh = t => 'day ' + t.day + ', ' + String(t.hour).padStart(2, '0') + ':00';
+function pickList(error) {
+	people = play.talk;
+	const L = play.location;
+	$('town').textContent = L.name;
+	// An Area's kind, and the region it opens off; a region is its own hub.
+	$('where').textContent = (L.kind === 'region' ? 'a region' : L.kind + ', off ' + L.region) + ' · ' + hh(play.time) + (play.company.length ? ' · with ' + play.company.map( p => p.name ).join(', ') : '');
+	$('shows').textContent = L.shows || '';	// what one finds on arriving in a quest's Area, as its story has it
+	const none = text => '<div class="none">' + esc(text) + '</div>';
+	const sec = (id, title, n, body) => '<button class="head' + (opened.has(id) ? ' open' : '') + '" data-head="' + id + '">' + esc(title) + (n !== null ? '<span class="n">' + n + '</span>' : '') + '</button>' +
+		(opened.has(id) ? '<div class="items"' + (id === 'talk' ? ' id="people"' : '') + '>' + body + '</div>' : '');
+	// Someone of another settlement is there to see, not yet to talk with (the Areas plan, step 5).
+	const talkBody = people.length ? people.map( p => '<button data-id="' + esc(p.id) + '"' + (p.away ? ' disabled title="Talking with people of other settlements comes next (the Areas plan, step 5)"' : '') + '>' + esc(p.name) + (load(p.id).length ? '<span class="was">· again</span>' : '') + '<span class="job">' + esc(p.job) + ', ' + p.age + '</span></button>' ).join('') : none('No one to talk to here.');
+	// A thing someone carries: carried by whom, and the ways to get it (asking is talk).
+	const findBody = play.find.length ? play.find.map( t => t.carriedBy
+		? '<button data-get="' + t.id + '">' + esc(t.is) + '<span class="job">carried by ' + esc(t.carriedBy) + (t.quest ? ' · ' + esc(t.quest) : '') + '</span></button>' +
+			(getting === t.id ? '<div class="row">' + play.ways.map( w => '<button data-how="' + w.id + '" title="' + esc(w.is + (w.needs ? '; needs ' + w.needs : '')) + '">' + esc(w.id) + '</button>' ).join('') + '</div><div class="note">or in talk with them: ' + play.talkWays.join(', ') + '</div>' : '')
+		: '<button data-take="' + t.id + '">' + esc(t.is) + (t.quest ? '<span class="job">' + esc(t.quest) + '</span>' : '') + '</button>' ).join('') : none('Nothing here to find.');	// quest: null for a thing no quest put there (one bought, sold, dropped)
+	// Plot armour: no killing someone a quest still needs (tools/play.js); they may still be beaten.
+	const fightBody = (play.fight.length ? play.fight.map( f => '<button data-fight="' + esc(f.id) + '">' + esc(f.name) + '<span class="job">' + esc(f.job) + (f.plays ? ' · ' + esc(f.plays) : '') + (f.plot ? ' · plot: ' + esc(f.plot) : '') + '</span></button>' +
+		(fighting === f.id ? '<div class="row">' + play.outcomes.filter( o => !(f.plot && o === 'kill') ).map( o => '<button data-outcome="' + o + '">' + o + '</button>' ).join('') + '</div>' : '') ).join('') : none('No one to fight here.')) +
+		play.dead.map( d => '<div class="row"><button disabled>' + esc(d.name) + '</button><button data-raise="' + esc(d.id) + '">raise</button></div>' ).join('');
+	const travelBody = play.travel.map( p => '<button data-to="' + esc(p.id) + '">' + (p.quest ? '<span class="star">* </span>' : '') + esc(p.name) +
+		'<span class="job">' + esc(p.kind) + (p.kind !== 'region' ? ', off ' + esc(p.region) : '') + ' · ' + p.hours + ' hours</span></button>' ).join('');
+	const waitBody = '<div class="row">' + [1, 4, 8].map( h => '<button data-wait="' + h + '">' + h + (h === 1 ? ' hour' : ' hours') + '</button>' ).join('') + '</div>';
+	const carryBody = play.carrying.length ? play.carrying.map( t => '<button data-read="' + t.id + '">' + esc(t.is) + '</button>' +
+		(reading === t.id ? '<div class="words">' + esc(t.words === null ? 'Its words aren\'t written yet: the town\'s story writes them.' : t.words) + '</div><div class="row"><button data-drop="' + t.id + '">drop it</button></div>' : '') ).join('') : none('Nothing.');
+	// A Legacy is taken up at level 1 (the verb gainLegacy); − and + set its level, a test's verb (setLegacyLevel), − at 1 taking it away.
+	const legBody = play.legacies.map( l => '<div class="row"><button disabled>' + esc(l.name) + ' · level ' + l.level + '</button><button title="test: one level down" data-lvl="' + l.id + ':' + (l.level - 1) + '">−</button><button title="test: one level up" data-lvl="' + l.id + ':' + (l.level + 1) + '">+</button></div>' ).join('') +
+		'<div class="row"><button data-adding="1">' + (adding ? 'close' : '+ add a Legacy') + '</button></div>' +
+		(adding ? '<div class="row">' + play.allLegacies.filter( l => !play.legacies.some( m => m.id === l.id ) ).map( l => '<button data-legacy="' + l.id + '">' + esc(l.name) + '</button>' ).join('') + '</div>' : '');
+	// A live quest shows its step (tools/live.js): what is happening now, or that the Author is writing the next.
+	const stepOf = l => !l ? '' : l.error ? '<span class="job" style="color:#e88">the Author failed: ' + esc(l.error) + '</span>' : l.writing ? '<span class="job">the Author is writing step ' + (l.steps + 1) + '…</span>' :
+		'<span class="job">step ' + l.steps + ': ' + esc(l.step.done ? 'done: ' + l.step.done : l.step.now) + '</span>';
+	const questBody = play.quests.map( q => '<button data-done="' + q.card + '">' + (q.done ? '✓ ' : '') + esc(q.type) + ', about ' + esc(q.about) + '<span class="job">' + esc(q.slot === 'concern' ? 'the town concern' : q.slot === 'arc' ? 'the world arc' : 'other') + ' · given by ' + esc(q.giver) + ' · tap to mark ' + (q.done ? 'not done' : 'done') + '</span>' + stepOf(q.live) + '</button>' ).join('');
+	// Those following the traveller (the verb follow, agreed in talk), wherever they are; a tap talks with them, and asked
+	// to, they go home (resume).
+	const companyBody = play.company.map( p => '<button data-id="' + esc(p.id) + '">' + esc(p.name) + '<span class="job">' + esc(p.job) + ' · following you</span></button>' ).join('');
+	$('menu').innerHTML = (error ? '<div class="line error">' + esc(error) + '</div>' : '') +
+		(play.company.length ? sec('company', 'Following you', play.company.length, companyBody) : '') +
+		sec('talk', 'Talk to', people.length, talkBody) + sec('find', 'Find', play.find.length, findBody) + sec('fight', 'Fight', play.fight.length, fightBody) +
+		sec('travel', 'Travel', play.travel.length, travelBody) + sec('wait', 'Wait', null, waitBody) +
+		sec('carry', 'Carrying', play.carrying.length, carryBody) + sec('legacies', 'Legacies', play.legacies.length, legBody) +
+		sec('quests', 'Quests (all, for testing)', play.quests.length, questBody) +
+		(play.deeds.length ? play.deeds.slice().reverse().map( d => '<div class="deed">' + esc(hh(d) + ': ' + d.text) + '</div>' ).join('') : '');
 }
 
 function open(id) {
 	who = people.find( p => p.id === id );
+	$('topiclist').hidden = true;	// the last person's lists
+	$('tradebox').hidden = true;
+	$('dealt').hidden = true;
+	$('replies').hidden = true;
+	offered = [];
+	withheld = [];
 	if( !who ) throw new Error('no one "' + id + '" in the town');
 	talk = load(id);
 	// The answers written for the last line's names aren't kept: the moment they were written for has passed (Ken,
@@ -174,8 +279,32 @@ function open(id) {
 	spent = 0;
 	draw();
 	show('talk');
-	if( !talk.length ) then( () => say('Hello there.') );
+	then( () => say(null) );	// they speak first, new or returned to (Ken, 13 Dec 2026: "player should never have to say hello")
 }
+// What the traveller may answer this person now, as taps (tools/chat.js, replies): those they offered with their
+// last line, gone with the next; then the standing ones of a quest's step (tools/live.js, the Author's). One the
+// sim would refuse now (does: an act; you don't carry the thing) is grey. Anything else can still be typed.
+let offered = [];	// the replies offered with the last line: [{ say, does, refused }]
+let withheld = [];	// the Author's standing replies the person set aside with the last line, as not fitting it (tools/chat.js dropped)
+let shownReplies = [];
+async function replies() {
+	const r = await fetch('/api/play');
+	if( !r.ok ) throw new Error('GET /api/play: ' + r.status + ' ' + await r.text());
+	play = await r.json();
+	// The Author's standing replies, and the person's for this line; the person is told the Author's (tools/chat.js
+	// standing), and one the same in words is shown once.
+	const standing = play.replies.filter( x => x.person === who.id && !withheld.includes(x.say) ), same = t => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').trim();
+	shownReplies = offered.filter( x => !standing.some( y => same(y.say) === same(x.say) ) ).concat( standing );
+	$('replies').innerHTML = shownReplies.map( (x, i) => '<button data-i="' + i + '"' + (x.refused ? ' disabled title="' + esc(x.refused) + '"' : '') + '>' + esc(x.say) + '</button>' ).join('');
+	$('replies').hidden = !shownReplies.length;
+}
+$('replies').addEventListener('click', e => {
+	const b = e.target.closest('button');
+	if( !b || b.disabled || busy() ) return;
+	const x = shownReplies[Number(b.dataset.i)];
+	$('replies').hidden = true;
+	then( () => say(x.say, x.does) );
+});
 
 // The conversation as drawn: partial is their reply so far, while it streams in (undefined otherwise).
 let partial;
@@ -212,15 +341,18 @@ let chain = Promise.resolve();
 const then = f => { chain = chain.then(f).catch( e => draw(e.message) ); };
 const busy = () => partial !== undefined || waiting !== null;
 
-async function say(text) {
+// text: null when the traveller comes to them, and they speak first (a greeting: tools/chat.js greet).
+async function say(text, does) {	// does: a reply's act, done as it's said
 	taps = null;
+	offered = [];
+	withheld = [];
 	resumed = false;
 	const before = talk.slice();
-	talk.push({ who: 'traveller', text });
+	if( text !== null ) talk.push({ who: 'traveller', text });
 	partial = '';
 	draw();
 	try {
-		const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk: before, say: text }) });
+		const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(text === null ? { person: who.id, talk: before, greet: true } : { person: who.id, talk: before, say: text, does }) });
 		if( !r.ok ) throw new Error('POST /api/talk: ' + r.status + ' ' + await r.text());
 		// Lines of JSON: { text } as the reply is written, then { done } or { error }.
 		const reader = r.body.getReader(), decoder = new TextDecoder();
@@ -241,15 +373,21 @@ async function say(text) {
 		if( !done ) throw new Error('POST /api/talk: the reply ended without its last line');
 		partial = undefined;
 		talk.push({ who: 'them', text: done.text });
-		taps = done.taps;
+		if( done.correction ) talk.push({ who: 'them', text: done.correction });	// an act the world refused, set right
+		taps = done.correction ? {} : done.taps;	// the line with the names is no longer the last
+		offered = done.replies;
+		withheld = done.dropped;
 		save();
 		spent += done.cost;
 		draw();
 		showKeeping(done.keeping, costLine(done));
+		if( done.acts.length || done.refused ) await enacted(done);
+		await replies();
 	}
 	catch( e ) {
 		partial = undefined;
 		talk = before;
+		if( text === null ) resumed = talk.length > 0;	// no greeting came: the last line's names are said live, as before it
 		throw e;
 	}
 }
@@ -261,6 +399,7 @@ const spoken = n => n.dataset.noun[0].toUpperCase() + n.dataset.noun.slice(1);	/
 let waiting = null;	// the tap waiting for its answer: { key, text, spin }
 function tap(n) {
 	if( waiting ) return;	// one tap at a time; the first is on its way
+	if( n.dataset.live ) { const text = spoken(n); waiting = { key: n.dataset.key, text, spin: false }; return then( () => { waiting = null; return say(text); } ); }
 	waiting = { key: n.dataset.key, text: spoken(n), spin: false };
 	const spinner = setTimeout( () => { if( waiting ) { waiting.spin = true; draw(); } }, 1000 );
 	then( async () => {
@@ -273,6 +412,9 @@ function tap(n) {
 		const before = talk.slice();
 		talk.push({ who: 'traveller', text: w.text }, { who: 'them', text: answer });
 		taps = null;
+		offered = [];	// the replies were to the line before
+		withheld = [];
+		$('replies').hidden = true;
 		draw();
 		const r = await fetch('/api/chose', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk: before, name: w.text, answer }) });
 		if( !r.ok ) throw new Error('POST /api/chose: ' + r.status + ' ' + await r.text());
@@ -285,14 +427,98 @@ function tap(n) {
 	});
 }
 
-$('people').addEventListener('click', e => { const b = e.target.closest('button'); if( b ) open(b.dataset.id); });
+// The menu: a heading opens or closes; a choice acts (POST /api/act) or opens a conversation.
+const failed = e => pickList(e.message);
+$('menu').addEventListener('click', e => {
+	const b = e.target.closest('button');
+	if( !b || b.disabled ) return;
+	const d = b.dataset;
+	if( d.head ) { opened.has(d.head) ? opened.delete(d.head) : opened.add(d.head); return pickList(); }
+	if( d.id ) return open(d.id);
+	if( d.fight ) { fighting = fighting === d.fight ? null : d.fight; return pickList(); }
+	if( d.read ) { reading = reading === d.read ? null : d.read; return pickList(); }
+	if( d.adding ) { adding = !adding; return pickList(); }
+	if( d.get ) { getting = getting === d.get ? null : d.get; return pickList(); }
+	const q = d.take ? { act: 'take', thing: d.take } : d.outcome ? { act: 'fight', target: fighting, outcome: d.outcome } : d.to ? { act: 'travel', to: d.to } :
+		d.wait ? { act: 'wait', hours: Number(d.wait) } : d.drop ? { act: 'drop', thing: d.drop } : d.legacy ? { act: 'legacy', add: d.legacy } : d.lvl ? { act: 'legacyLevel', legacy: d.lvl.split(':')[0], level: Number(d.lvl.split(':')[1]) } :
+		d.how ? { act: 'acquire', thing: getting, how: d.how } : d.raise ? { act: 'raise', who: d.raise } : d.done ? { act: 'done', card: Number(d.done) } : null;
+	if( !q ) throw new Error('a menu button that does nothing: ' + JSON.stringify(d));
+	act(q).catch(failed);
+});
 $('lines').addEventListener('click', e => {
 	const n = e.target.closest('.noun');
 	if( n && !n.closest('.old') ) tap(n);
 });
 $('form').addEventListener('submit', e => { e.preventDefault(); const t = $('input').value.trim(); $('input').value = ''; if( t ) then( () => say(t) ); });
-$('bye').addEventListener('click', () => { if( !busy() ) pickList(); });
-$('forget').addEventListener('click', () => { if( busy() ) return; localStorage.removeItem(key(who.id)); talk = []; taps = null; draw(); then( () => say('Hello there.') ); });
+$('bye').addEventListener('click', () => { if( busy() ) return; show('pick'); start().catch(failed); });
+// Topics: the quests' topics heard so far (tools/play.js, learned from what the traveller saw said), the ones on
+// this person's mind first, starred. A tap asks after it.
+$('topics').addEventListener('click', async () => {
+	const list = $('topiclist');
+	if( !list.hidden ) { list.hidden = true; return; }
+	$('tradebox').hidden = true;
+	const r = await fetch('/api/play');
+	if( !r.ok ) return draw('GET /api/play: ' + r.status + ' ' + await r.text());
+	play = await r.json();
+	const mine = t => t.people.includes(who.id);
+	const sorted = play.topics.slice().sort( (a, b) => mine(b) - mine(a) );
+	list.innerHTML = sorted.length ? sorted.map( t => '<button data-topic="' + esc(t.topic) + '">' + (mine(t) ? '★ ' : '') + esc(t.topic) + '</button>' ).join('')
+		: '<div class="none">No talk of anything yet. What people mention, you can come back to here.</div>';
+	list.hidden = false;
+});
+// Trade: the traveller types what to buy, or picks what of theirs to sell; it is said in the conversation, the person
+// decides as who they are and names a price, and what is agreed and done comes back as the turn's acts (enacted).
+$('trade').addEventListener('click', async () => {
+	const box = $('tradebox');
+	if( !box.hidden ) { box.hidden = true; return; }
+	$('topiclist').hidden = true;
+	const r = await fetch('/api/play');
+	if( !r.ok ) return draw('GET /api/play: ' + r.status + ' ' + await r.text());
+	play = await r.json();
+	box.innerHTML = 'You have ' + play.salt + ' salt.' +
+		'<form id="buyform"><input id="buy" autocomplete="off" enterkeyhint="send" placeholder="Buy what?"></form>' +
+		(play.carrying.length ? 'Sell: ' + play.carrying.map( g => '<button data-sell="' + esc(g.id) + '" data-is="' + esc(g.is) + '">' + esc(g.is) + '</button>' ).join('') : '');
+	box.hidden = false;
+	$('buyform').addEventListener('submit', e => {
+		e.preventDefault();
+		const words = $('buy').value.trim();
+		if( !words || busy() ) return;
+		box.hidden = true;
+		then( () => say("I'd like to buy " + words + '.') );
+	});
+});
+$('tradebox').addEventListener('click', e => {
+	const b = e.target.closest('[data-sell]');
+	if( !b || busy() ) return;
+	$('tradebox').hidden = true;
+	then( () => say('Would you buy ' + b.dataset.is + ' [' + b.dataset.sell + '] from me?') );	// its id, for the person's acts (context.js chatRules)
+});
+// What a turn did in the world (tools/play.js enact), shown under the talk; a fight it started opens its outcomes, the
+// player's to pick (Ken, 13 Dec 2026: "if I talk fight, it also starts a fight, but only with a present entity").
+async function enacted(done) {
+	const r = await fetch('/api/play');
+	if( !r.ok ) throw new Error('GET /api/play: ' + r.status + ' ' + await r.text());
+	play = await r.json();
+	const f = done.fight && play.fight.find( x => x.id === done.fight );
+	if( done.fight && !f ) throw new Error('a fight with ' + done.fight + ', who is not in Fight');
+	$('dealt').innerHTML = esc( done.acts.map( a => a[0].toUpperCase() + a.slice(1) + '.' ).join(' ') + (done.refused ? ' Refused: ' + done.refused + '.' : '') + ' You have ' + play.salt + ' salt.' ) +
+		(f ? '<div class="row">' + play.outcomes.filter( o => !(f.plot && o === 'kill') ).map( o => '<button data-fought="' + o + '" data-with="' + esc(f.id) + '">' + o + '</button>' ).join('') + '</div>' : '');
+	$('dealt').hidden = false;
+}
+$('dealt').addEventListener('click', e => {
+	const b = e.target.closest('[data-fought]');
+	if( !b || busy() ) return;
+	act({ act: 'fight', target: b.dataset.with, outcome: b.dataset.fought }).then( () => {
+		$('dealt').textContent = play.deeds[play.deeds.length - 1].text;
+	}).catch( e => { $('dealt').textContent = e.message; } );
+});
+$('topiclist').addEventListener('click', e => {
+	const b = e.target.closest('[data-topic]');
+	if( !b || busy() ) return;
+	$('topiclist').hidden = true;
+	then( () => say('What about ' + b.dataset.topic + '?') );
+});
+$('forget').addEventListener('click', () => { if( busy() ) return; localStorage.removeItem(key(who.id)); talk = []; taps = null; draw(); then( () => say(null) ); });
 
 // Inside Lens (or any app's WebView, Ocular included) there is nothing to open it in: no "!". Lens's pages name the
 // phone AiTasks in their user agent (LensPage.userAgent), and every WebView's says "; wv)"; Chrome's says neither.
@@ -303,10 +529,10 @@ $('lens').addEventListener('click', async () => {
 		if( !r.ok ) throw new Error('GET /api/lens-link: ' + r.status + ' ' + await r.text());
 		location.href = (await r.json()).link;	// Android opens Lens for it (its app link)
 	}
-	catch( e ) { $('people').insertAdjacentHTML('afterbegin', '<div class="line error">' + esc(e.message) + '</div>'); }
+	catch( e ) { failed(e); }
 });
 
-start().catch( e => { $('people').innerHTML = '<div class="line error">' + esc(e.message) + '</div>'; } );
+start().catch( e => { $('menu').innerHTML = '<div class="line error">' + esc(e.message) + '</div>'; } );
 </script>
 </body>
 </html>

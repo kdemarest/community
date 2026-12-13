@@ -93,6 +93,16 @@ function test() {
     // Things: a mug made for the test, since the quests run and the lamp is theirs (questData.js)
     check("make: Jagna carries the new mug", w.has("jagna", "mug"));
     refuses("make what exists", () => w.make("mug", "player"), "something already has the id \"mug\"");
+    // A thing in an Area beyond town (tools/play.js): only someone in that Area reaches it; dropped there, it stays.
+    w.make("oldBell", undefined, "the old bell", "drownedChapel");
+    check("make: a named thing lying in an Area beyond town", w.whereIs("oldBell") === "drownedChapel" && world.find("oldBell").name === "the old bell");
+    refuses("make: neither holder nor area", () => w.make("nowhere"), "one of them");
+    refuses("take what lies in an Area the player isn't in", () => w.take("player", "oldBell"), "go to them first");
+    world.player.area = "drownedChapel";
+    w.take("player", "oldBell");
+    w.drop("player", "oldBell");
+    check("taken and dropped in that Area, it lies there", w.whereIs("oldBell") === "drownedChapel" && !world.find("oldBell").holder);
+    world.player.area = null;
     refuses("has: an id no thing has and no quest makes", () => w.has("player", "excaliburr"), "no quest makes it");
     const questMake = new context.VerbHandle(world, { role: "author", quest: "theKeepersSecret" });
     refuses("a quest makes only what its makes lists", () => questMake.make("trinket", "jagna"), "add makes: ['trinket']");
@@ -117,10 +127,10 @@ function test() {
 
     // Gold
     const jagnaSalt = w.salt("jagna");
-    check("the player starts with 50 salt", w.salt("player") === 50);
+    check("the player starts with 40 salt", w.salt("player") === 40);
     w.pay("player", "jagna", 10);
-    check("pay: 10 salt moves", w.salt("player") === 40 && w.salt("jagna") === jagnaSalt + 10);
-    refuses("pay more than you have", () => w.pay("player", "jagna", 1000), "player carries 40 ");
+    check("pay: 10 salt moves", w.salt("player") === 30 && w.salt("jagna") === jagnaSalt + 10);
+    refuses("pay more than you have", () => w.pay("player", "jagna", 1000), "player carries 30 salt, ");
     refuses("pay nothing", () => w.pay("player", "jagna", 0), "an amount is a whole number of measures of salt");
     refuses("pay part of a measure", () => w.pay("player", "jagna", 2.5), "an amount is a whole number of measures of salt");
 
@@ -231,17 +241,102 @@ function test() {
     check("help('give') for an actor leaves the actor out", d.help("give").startsWith("give(to: PersonId, thing: ThingId): void") && d.help("give").includes("You are from."));
     refuses("help on nothing", () => w.help("flying"), "no help topic \"flying\"");
     const dts = Verbs.declarations("author");
-    check("verbs.d.ts declares every verb", Object.keys(Verbs.hash).every(id => dts.includes(`    ${id}(`)));
+    check("verbs.d.ts declares every verb of the author's", Object.values(Verbs.hash).filter(x => x.callers.includes("author")).every(x => dts.includes(`    ${x.id}(`)));
     check("the actor's file leaves the actor out", Verbs.declarations("actor").includes("give(to: PersonId, thing: ThingId): void;"));
     const giveTool = Verbs.toolSchemas("actor").find(tool => tool.name === "give");
     check("the actor's give tool takes to and thing", JSON.stringify(giveTool.input_schema.required) === JSON.stringify(["to", "thing"]));
+
+    // A second settlement, in an Area of its own (World, Sim.settle): a camp of a culture with a kit. Its people are
+    // found from the town, are out of the town's reach, die and rise in their own settlement; it ticks only when it
+    // is the current Area or the last.
+    const { Canon, SettlementKindHash } = context;
+    const camp = sim.settle("testCamp", { culture: "saltmeadow", kind: "camp", population: 12, fortune: Canon.fortunes[0], seed: 7 });
+    const campers = camp.personList.list;
+    check(`a camp built in its own Area (${campers.length} people, minds rolled), the town still current`, campers.length >= 8 && campers.every(p => p.mind && p.mind.traits.length) && world.community !== camp && world.ticking.length === 1);
+    check("the camp has only a camp's workplaces", camp.venueList.list.every(x => SettlementKindHash.camp.venues.includes(x.type.id)));
+    const camper = campers.find(p => !p.isMinor);
+    check("someone in the camp is found from anywhere, and is out of the town's reach", world.find(camper.id) === camper && !w.inReach("jagna", camper.id));
+    world.kill(camper.id, "a test");
+    check("killed in the camp: among the camp's dead", camp.ancestorList.find(p => p === camper) && !w.isAlive(camper.id));
+    world.raise(camper.id);
+    world.currentArea = "testCamp";
+    world.lastArea = "town";
+    check("raised; with the camp current and the town last, both tick", w.isAlive(camper.id) && world.community === camp && world.ticking.length === 2);
+    for (let i = 0; i < 6; i++) sim.step(60 * 1000);
+    world.currentArea = "town";
+    world.lastArea = null;
 
     // The record, and save and load
     const log = world.verbLog;
     check(`every action and refusal is recorded (${log.length} entries)`, log.some(e => e.verb === "give" && !e.refused) && log.some(e => e.by === "jagna" && e.refused === "you can only give as yourself"));
     const text = sim.save();
     const loaded = Sim.load(text);
-    check("save and load keep who carries what, the salt and the record", loaded.world.verbs.has("jagna", "mug") && loaded.world.verbs.salt("player") === 40 && loaded.world.verbLog.length === log.length && loaded.save() === text);
+    check("save and load keep who carries what, the salt and the record", loaded.world.verbs.has("jagna", "mug") && loaded.world.verbs.salt("player") === 30 && loaded.world.verbLog.length === log.length && loaded.save() === text);
+
+    // The menu's acts as verbs (Ken, 13 Dec 2026: "nothing on the menu seems like it is not a verb"), and a test's
+    // verbs, which happen unilaterally. Areas for travel: the town and a test wilds, with a stand-in foe there.
+    const pv = world.verbsFor({ role: "actor", person: "player" }), test = world.verbsFor({ role: "test" });
+    const jv = world.verbsFor({ role: "actor", person: "jagna" });
+    world.areaHash.town = { id: "town", name: "the town", kind: "town", region: "testRegion", shows: null, card: null, settlement: null };
+    world.areaHash.testWilds = { id: "testWilds", name: "the test wilds", kind: "cave", region: null, shows: null, card: null, settlement: null };
+    world.standInHash["f1-beast"] = { id: "f1-beast", role: "beast", at: "testWilds", card: 0, beaten: false };
+    const hour = () => { const t = w.time(); return t.day * 24 + t.hour; };
+    let h = hour();
+    pv.wait(2);
+    check("wait: two hours pass", hour() === h + 2);
+    refuses("someone else can't make time pass", () => jv.wait(1), "only the traveller makes time pass");
+    standBy("jagna");
+    jv.follow("player");
+    check("follow: Jagna goes along with the traveller", world.find("jagna").following === "player");
+    refuses("follow twice", () => w.follow("jagna", "player"), "already follows");
+    refuses("fight a stand-in foe from another Area", () => pv.fight("f1-beast", "kill"), "not here");
+    h = hour();
+    pv.travel("testWilds");
+    check("travel: the traveller and Jagna are in the wilds, its 8 hours passed, the wilds current and the town last", world.currentArea === "testWilds" && world.lastArea === "town" && world.player.area === "testWilds" && world.find("jagna").area === "testWilds" && hour() === h + 8);
+    refuses("travel where one is", () => pv.travel("testWilds"), "already at the test wilds");
+    refuses("only the traveller travels", () => jv.travel("town"), "only the traveller travels");
+    check("in the wilds, Jagna is still in the traveller's reach", w.inReach("player", "jagna"));
+    pv.fight("f1-beast", "subdue");
+    check("fight: the stand-in foe there, subdued, is beaten", world.standInHash["f1-beast"].beaten);
+    refuses("fight a beaten foe", () => pv.fight("f1-beast", "kill"), "beaten already");
+    pv.travel("town");
+    w.resume("jagna");
+    check("travelled back, and resume: Jagna home, following no one", world.currentArea === "town" && !world.player.area && !world.find("jagna").area && !world.find("jagna").following);
+    // Things: craft, trade, acquire.
+    standBy("jagna");
+    jv.craft("crowbar", "an iron crowbar");
+    check("craft: Jagna holds the crowbar she made", w.has("jagna", "crowbar") && world.find("crowbar").name === "an iron crowbar");
+    refuses("sell what one doesn't carry", () => pv.trade("jagna", 4, undefined, "crowbar"), "doesn't carry crowbar");
+    let salt = w.salt("player"), hers = w.salt("jagna");
+    pv.acquire("crowbar", "buy");
+    check("acquire: the traveller gets the crowbar from Jagna (bought, as chosen)", w.has("player", "crowbar"));
+    pv.trade("jagna", 4, undefined, "crowbar");
+    check("trade: sold back to her for the 4 agreed", w.has("jagna", "crowbar") && w.salt("player") === salt + 4 && w.salt("jagna") === hers - 4);
+    pv.trade("jagna", 2, "a wooden spoon");
+    const spoon = world.itemList.list.find(t => t.name === "a wooden spoon");
+    check("trade: bought what she makes, for 2: made, and carried", spoon && spoon.holder === world.player && w.salt("player") === salt + 2);
+    refuses("buy for more than one has", () => pv.trade("jagna", 1000, "a house"), "carries");
+    // Fights with people: plot armour is the sim's (World.plot); the dead rise.
+    const foe = community.personList.list.find(o => o.isAlive && o !== world.player && !o.isMinor && !world.plot().get(o.id) && o.id !== "jagna");
+    standBy(foe.id);
+    pv.fight(foe.id, "kill");
+    check(`fight: ${foe.id} killed by the traveller`, !w.isAlive(foe.id) && world.find(foe.id).death === "killed by player");
+    refuses("fight the dead", () => pv.fight(foe.id, "subdue"), "is dead");
+    refuses("the traveller can't raise the dead, without a test", () => pv.raise(foe.id), "not a verb for an actor");
+    test.raise(foe.id);
+    check("a test raises them", w.isAlive(foe.id));
+    // Legacies: taken up at level 1; a test sets the level, 0 taking it away.
+    w.gainLegacy("player", "airMage");
+    check("gainLegacy: the traveller is an air mage, at level 1", w.legacyLevel("player", "airMage") === 1);
+    refuses("gainLegacy twice", () => w.gainLegacy("player", "airMage"), "already airMage");
+    refuses("setLegacyLevel is a test's only", () => w.setLegacyLevel("player", "airMage", 3), "not a verb for the sim");
+    test.setLegacyLevel("player", "airMage", 3);
+    check("a test sets the level to 3", w.legacyLevel("player", "airMage") === 3);
+    test.setLegacyLevel("player", "airMage", 0);
+    check("and 0 takes it away", w.legacyLevel("player", "airMage") === 0 && !world.playerRecord.legacies.airMage);
+    // A test's verb happens unilaterally: its check is skipped.
+    test.give("jagna", "player", "crowbar");
+    check("a test's give happens even out of reach and unasked", w.has("player", "crowbar"));
 
     console.log(`Verb test passed: ${checks} checks on ${Object.keys(Verbs.hash).length} verbs.`);
 }

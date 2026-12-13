@@ -6,7 +6,10 @@
 //   node tools/talkcheck.js
 // What it checks: the list of people; a reply that streams in; its names tappable once their answers come; a tap
 // answered at once, then the next answers; a tap before its answer came, waiting with a spinner; what was kept, shown; answers retried when they come back broken; a
-// failure shown loudly; a conversation picked up again, its names said live; no console errors.
+// failure shown loudly; a name with a page the speaker didn't brace, marked and said live; a conversation picked up
+// again, its names said live; a live quest judged in talk with no retry; the traveller's menu (travel, a fight, a
+// Legacy; Find showing only what someone has said where it is, then a thing found and one bought); trade; no
+// console errors.
 const { execFileSync } = require("child_process");
 const path = require("path");
 
@@ -21,7 +24,25 @@ const until = (expr, seconds = 30) => drive("wait", expr, String(seconds));
 let checks = 0;
 const must = (what, ok) => { if (!ok) throw new Error("talkcheck: " + what); checks++; console.log("ok   " + what); };
 
+// The places the fake models name: the canon town's own (tools/fakeModels.js), whichever town it is.
+const N = require("./fakeModels.js").names, FIRST = N.first, TAPPED = N.cap(N.first), THIRD = N.third, Q = JSON.stringify;
 const serve = args => run("node", [path.join(__dirname, "serve.js"), ...args, "--port", String(PORT)]);
+// Where the town's quest things are, said as someone might (tools/play.js puts them there from the cards): for Find,
+// which shows only what the traveller has been told of. Those with someone beyond town are seen there, not told.
+const TOLD = (() => {
+    const M = require("./model.js").load(), v = M.Sim.ofTown().world.verbs, { cards, stories } = M.Canon.Data.quests;
+    const parts = cards.flatMap((c, i) => c.things.map(t => {
+        const name = stories[i].things.find(x => x.is === t.is).name, holder = t.with && c.roles[t.with] && c.roles[t.with].person;
+        return t.with ? (holder ? `${v.name(holder)} has ${name}` : null) : `${name} lies about`;
+    })).filter(Boolean);
+    return `Word is: ${parts.join("; ")}.`;
+})();
+// A new Area its story says people hold, with a foe among them if any has one (canonData.js, stories' settlements):
+// Travel builds its settlement (tools/play.js; the Areas plan, step 4). Not every draw has one.
+const SETTLED = (() => {
+    const all = require("./model.js").load().Canon.Data.quests.stories.flatMap(st => st.settlements).filter(x => x.kind !== "none");
+    return all.find(x => x.foe !== "none") || all[0] || null;
+})();
 try {
     serve(["stop"]);
     serve(["start", "--fake"]);
@@ -38,23 +59,24 @@ try {
         .observe(document.getElementById("lines"), { childList: true, subtree: true }); document.querySelector("#people button").click(), 1`);
     until('taps && document.querySelector(".line.them:not(.old) .noun")');
     must(`the greeting streamed in (redrawn ${js("window.grew")} times as it came)`, js("window.grew") >= 3);
-    must("its names and their answers came", js('document.querySelectorAll(".line.them:not(.old) .noun").length === 2 && Object.keys(taps).length === 2'));
+    must("they spoke first, as to a stranger; the traveller said nothing to begin", js('!document.querySelector(".line.you") && document.querySelector(".line.them").innerText.includes("Welcome, stranger")'));
+    must("its names and their answers came", js('document.querySelectorAll(".line.them:not(.old) .noun:not([data-live])").length === 2 && Object.keys(taps).length === 2'));
     until('document.getElementById("cost").innerText.includes("now true")');
-    must("what it said was kept, and shown", js('document.getElementById("cost").innerText').includes("the Landing: now true"));
+    must("what it said was kept, and shown", js('document.getElementById("cost").innerText').includes(`${FIRST}: now true`));
 
     // A tap: the answer at once, in the same moment as the tap; then the answers for its own names.
     js(`(() => { window.tappedAt = Date.now(); window.answeredAt = null;
-        new MutationObserver((m, o) => { const you = document.querySelector(".line.you:not(.old)"); if (you && you.innerText === "The Landing") { window.answeredAt = Date.now(); o.disconnect(); } })
+        new MutationObserver((m, o) => { const you = document.querySelector(".line.you:not(.old)"); if (you && you.innerText === ${Q(TAPPED)}) { window.answeredAt = Date.now(); o.disconnect(); } })
             .observe(document.getElementById("lines"), { childList: true, subtree: true });
         document.querySelector(".line.them:not(.old) .noun").click(); return 1; })()`);
     until("window.answeredAt", 5);
     const shown = js('[document.querySelector(".line.you:not(.old)").innerText, document.querySelector(".line.them:not(.old)").innerText, window.answeredAt - window.tappedAt]');
-    must(`a tap says just the name ("${shown[0]}") and is answered at once (${shown[2]} ms)`, shown[0] === "The Landing" && shown[1].startsWith("nods The Landing, yes") && shown[2] < 100);
+    must(`a tap says just the name ("${shown[0]}") and is answered at once (${shown[2]} ms)`, shown[0] === TAPPED && shown[1].startsWith(`nods ${TAPPED}, yes`) && shown[2] < 100);
     until('taps && document.querySelector(".line.them:not(.old) .noun")');
-    must("then its own names became tappable", js('document.querySelector(".line.them:not(.old) .noun").dataset.key') === "the Waiting Post");
+    must("then its own names became tappable", js('document.querySelector(".line.them:not(.old) .noun").dataset.key') === THIRD);
 
     // Tapped while the reply is still coming: it waits, with a spinner after a second, then is answered.
-    js('document.getElementById("input").value = "tap early", document.getElementById("form").requestSubmit(), 1');
+    js('document.getElementById("input").value = "tap early, slowly", document.getElementById("form").requestSubmit(), 1');
     until('partial && document.querySelector(".line.them:not(.old) .noun")');
     must("a name in a reply still streaming is tappable", js(`(() => { window.spunAt = null; const t = Date.now();
         new MutationObserver((m, o) => { if (document.querySelector(".noun.spin")) { window.spunAt = Date.now() - t; o.disconnect(); } })
@@ -62,26 +84,196 @@ try {
         document.querySelector(".line.them:not(.old) .noun").click(); return partial !== undefined; })()`));
     until("window.spunAt", 10);
     must(`after a second's wait, a spinner shows on it (at ${js("window.spunAt")} ms)`, js("window.spunAt") >= 1000);
-    until('!document.querySelector(".noun.spin") && document.querySelector(".line.you:not(.old)").innerText === "The Landing"');
-    must("then its answer shows, and the spinner is gone", js('document.querySelector(".line.them:not(.old)").innerText').startsWith("nods The Landing, yes"));
+    until(`!document.querySelector(".noun.spin") && document.querySelector(".line.you:not(.old)").innerText === ${Q(TAPPED)}`, 30);
+    must("then its answer shows, and the spinner is gone", js('document.querySelector(".line.them:not(.old)").innerText').startsWith(`nods ${TAPPED}, yes`));
     until('document.querySelector(".line.them:not(.old) .noun") && taps');
+
+    // A name with a page the speaker didn't brace is marked by the server, and a tap on it is said live.
+    js('document.getElementById("input").value = "Tell me of Viviu", document.getElementById("form").requestSubmit(), 1');
+    until('taps && document.querySelector(".line.them:not(.old) .noun[data-live]")');
+    must("a name with a page, unbraced, is marked tappable, with no answer written", js('(() => { const n = document.querySelector(".line.them:not(.old) .noun[data-live]"); return n.dataset.key === "Viviu" && !(n.dataset.key in taps); })()'));
+    js('document.querySelector(".line.them:not(.old) .noun[data-live]").click(), 1');
+    until('document.querySelector(".line.you:not(.old)").innerText === "Viviu" && partial === undefined && taps && document.querySelector(".line.them:not(.old)").innerText.includes("You said \\"Viviu\\"")');
+    must("its tap was said live, and answered", true);
 
     // Typed: broken answers are retried; a failure shows.
     js('document.getElementById("input").value = "break the answers", document.getElementById("form").requestSubmit(), 1');
     until('document.querySelector(".line.you:not(.old)") && document.querySelector(".line.you:not(.old)").innerText === "break the answers" && taps && document.querySelector(".line.them:not(.old) .noun")');
-    must("answers that came back broken were retried, and work", js('document.querySelectorAll(".line.them:not(.old) .noun").length') === 2 && !js('!!document.querySelector(".line.error")'));
+    must("answers that came back broken were retried, and work", js('document.querySelectorAll(".line.them:not(.old) .noun:not([data-live])").length') === 2 && !js('!!document.querySelector(".line.error")'));
     js('document.getElementById("input").value = "fail now", document.getElementById("form").requestSubmit(), 1');
     until('document.querySelector(".line.error")');
     must("a failure is shown loudly", js('document.querySelector(".line.error").innerText').includes("fake actor: failing"));
 
-    // Picked up again: no answers kept from before, so a tap is said live, and streams.
+    // Come back to: they speak first again, knowing how long it has been, and the talk before is kept (Ken, 13 Dec
+    // 2026: "player should never have to say hello").
+    const lines = js("talk.length");
     js('document.getElementById("bye").click(), document.querySelector("#people button").click(), 1');
-    must("a conversation picked up again has its names, with no answers kept from before", js('document.querySelectorAll(".line.them:not(.old) .noun").length > 0 && taps === null && resumed'));
-    js('document.querySelector(".line.them:not(.old) .noun").click(), 1');
-    until('document.querySelector(".line.you:not(.old)").innerText === "The Landing" && partial === undefined && document.querySelector(".line.them:not(.old)").innerText.includes("You said \\"The Landing\\"")');
-    must("its tap was said live, and answered", true);
+    until(`partial === undefined && taps && talk.length === ${lines + 1}`);
+    must("come back to, they greet the traveller first, knowing it has been only minutes, the talk before kept", js(`talk[talk.length - 1].who === "them" && talk[talk.length - 1].text.includes("Back again, after only minutes") && talk[${lines - 1}].who !== undefined`));
+
+    // Topics: a quest's topic, said in passing, is heard, and the Topics list offers it; a tap asks after it.
+    js('document.getElementById("topics").click(), 1');
+    until(`!document.getElementById("topiclist").hidden && [...document.querySelectorAll("#topiclist [data-topic]")].some(b => b.dataset.topic === ${Q(N.topic)})`);
+    must(`a quest's topic heard in passing ("${N.topic}") is in the Topics list`, true);
+    js(`[...document.querySelectorAll("#topiclist [data-topic]")].find(b => b.dataset.topic === ${Q(N.topic)}).click(), 1`);
+    until(`document.querySelector(".line.you:not(.old)").innerText === ${Q("What about " + N.topic + "?")} && partial === undefined`);
+    must("and tapped, it is asked after", true);
+
+    // Heard, the quest has a live step (the fake Author's), judged in talk with someone in it: the turn says what it
+    // moved ("moved", beside the answers for taps), and the answers need no retry for it.
+    let lp = null;
+    for (let i = 0; i < 20 && !(lp && lp.quests.some(q => q.live && q.live.step)); i++) { js("window.lp = null, fetch('/api/play').then(r => r.json()).then(p => window.lp = p), 1"); until("window.lp"); lp = js("window.lp"); }
+    const liveQuest = lp.quests.find(q => q.live && q.live.step);
+    if (!liveQuest) throw new Error("talkcheck: hearing a quest's topic began no live step (tools/live.js begin, the fake Author)");
+    const inIt = lp.topics.find(t => t.card === liveQuest.card).people[0];
+    js(`window.judged = null, fetch('/api/talk', { method: 'POST', body: JSON.stringify({ person: ${Q(inIt)}, talk: [], say: 'Hello.' }) }).then(r => r.text()).then(t => window.judged = t.trim().split('\\n').pop()), 1`);
+    until("window.judged");
+    const judged = JSON.parse(js("window.judged")).done;
+    must(`a turn with a live quest to judge says what it moved (${judged && JSON.stringify(judged.moved)}), with no retry for its answers`, judged && Array.isArray(judged.moved) && judged.retries === 0);
+
+    // The traveller's menu (tools/play.js): where they are and when; travel takes time; a fight's outcome is a
+    // deed; a Legacy added; something a quest put somewhere, found and carried. Holds for any town's draw.
+    js('document.getElementById("bye").click(), 1');
+    until('document.getElementById("pick").classList.contains("on") && play && document.getElementById("where").textContent.includes("day")');
+    must("the menu shows where the traveller is, and when", js('document.getElementById("town").textContent === play.location.name'));
+    const click = sel => js(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return false; b.click(); return true; })()`);
+    const before = js("play.time.day * 24 + play.time.hour");
+    click('[data-head="travel"]');
+    const dest = js('play.travel.find(p => p.quest) || null');
+    must("Travel lists the places quests go first, starred", dest && js('play.travel[0].quest && !!document.querySelector("#menu .star")'));
+    click(`[data-to="${dest.id}"]`);
+    until(`play.location.id === ${JSON.stringify(dest.id)}`);
+    must(`travelling there took its ${dest.hours} hours`, js("play.time.day * 24 + play.time.hour") - before === dest.hours);
+    // A settlement in an Area: its people there on arrival, each at a job; seen in Talk to, not yet talked with
+    // (step 5); fought, those the story makes the card's foe marked so; the dead raised there.
+    if (!SETTLED) console.log("  (not checked: a settlement beyond town; no story in this draw says anyone lives in its Areas)");
+    else {
+        if (js("play.location.id") !== SETTLED.area) { click(`[data-to="${SETTLED.area}"]`); until(`play.location.id === ${Q(SETTLED.area)}`); }
+        must(`at ${js("play.location.name")}, its ${SETTLED.kind}'s people are there (${js("play.talk.length")}), each with a job`, js("play.talk.length") >= 3 && js("play.talk.every(p => p.away && p.job)"));
+        must("Talk to shows them, not yet to talk with", js('[...document.querySelectorAll("#people button")].length === play.talk.length && [...document.querySelectorAll("#people button")].every(b => b.disabled)'));
+        click('[data-head="fight"]');
+        if (SETTLED.foe !== "none") must(`Fight marks its ${SETTLED.foe}s as the card's foe, with no stand-in`, js(`play.fight.some(f => f.plays) && play.fight.every(f => !f.plays || f.job === ${Q(SETTLED.foe)}) && play.fight.every(f => play.talk.some(p => p.id === f.id))`));
+        const them = js("play.fight.find(f => f.plays) || play.fight[0]");
+        click(`[data-fight="${them.id}"]`);
+        click('[data-outcome="kill"]');
+        until(`play.dead.some(d => d.id === ${Q(them.id)})`);
+        must(`${them.name} killed there: a deed, gone from Fight`, js(`play.deeds[play.deeds.length - 1].text.includes(${Q(them.name)}) && !play.fight.some(f => f.id === ${Q(them.id)})`));
+        click(`[data-raise="${them.id}"]`);
+        until(`play.fight.some(f => f.id === ${Q(them.id)})`);
+        must("and raised there", !js("play.dead.length"));
+        click('[data-head="fight"]');
+    }
+    click('[data-to="town"]');
+    until('play.location.id === "town"');
+    click('[data-head="fight"]');
+    const foe = js("play.fight[0]");
+    click(`[data-fight="${foe.id}"]`);
+    click('[data-outcome="subdue"]');
+    until(`play.deeds.length && play.deeds[play.deeds.length - 1].text.includes(${JSON.stringify(foe.name)})`);
+    must("a fight's outcome is a deed, shown", js('document.querySelector("#menu .deed").innerText').includes(foe.name));
+    // Plot armour: someone a quest still needs can't be killed; anyone else can, and be raised again.
+    const armoured = js("play.fight.find(f => f.plot) || null");
+    if (!armoured) throw new Error("talkcheck: no one in town is plot, though every card's giver is while its quest isn't done");
+    click(`[data-fight="${armoured.id}"]`);
+    must(`${armoured.name} is plot (${armoured.plot}), and Fight offers no kill`, !js('document.querySelector("[data-outcome=kill]")') && !!js('document.querySelector("[data-outcome=subdue]")'));
+    const victim = js("play.fight.find(f => !f.plot)");
+    click(`[data-fight="${victim.id}"]`);
+    click('[data-outcome="kill"]');
+    until(`play.dead.some(d => d.id === ${JSON.stringify(victim.id)})`);
+    must(`${victim.name} killed: dead, gone from Talk to`, !js(`play.talk.some(p => p.id === ${JSON.stringify(victim.id)})`));
+    click(`[data-raise="${victim.id}"]`);
+    until(`play.talk.some(p => p.id === ${JSON.stringify(victim.id)})`);
+    must(`and raised: back in Talk to`, !js("play.dead.length"));
+    click('[data-head="legacies"]');
+    click('[data-adding="1"]');
+    const leg = js("play.allLegacies[0]");
+    click(`[data-legacy="${leg.id}"]`);
+    until(`play.legacies.some(l => l.id === ${JSON.stringify(leg.id)})`);
+    must("a Legacy added", true);
+    // Find shows only what the traveller has been told of (Ken, 13 Dec 2026, d1): nothing anyone carries, until
+    // someone's words say where the quests' things are (the fake actor says back what it is told).
+    must("before anyone says where, Find lists nothing a person carries", !js("play.find.some(t => t.carriedBy)"));
+    js('document.querySelector("#people button").click(), 1');
+    until('document.getElementById("talk").classList.contains("on") && talk.length > 0 && partial === undefined');
+    js(`document.getElementById("input").value = ${Q(TOLD)}, document.getElementById("form").requestSubmit(), 1`);
+    until(`document.querySelector(".line.you:not(.old)") && document.querySelector(".line.you:not(.old)").innerText === ${Q(TOLD)} && partial === undefined && taps`);
+    js('document.getElementById("bye").click(), 1');
+    until('document.getElementById("pick").classList.contains("on") && play && play.find');
+    // Something a quest put somewhere: here, or at one of the places quests go.
+    click('[data-head="find"]');
+    for (const p of [null, ...js("play.travel.filter(p => p.quest).map(p => p.id)")]) {
+        if (js("play.find.length")) break;
+        click(`[data-to="${p}"]`);
+        until(`play.location.id === ${JSON.stringify(p)}`);
+    }
+    const found = js("play.find.find(t => !t.carriedBy) || null");
+    if (!found) throw new Error("talkcheck: no quest put anything to find in town or at any place quests go: the draw (play.cards) has none lying anywhere");
+    click(`[data-take="${found.id}"]`);
+    until(`play.carrying.some(t => t.id === ${JSON.stringify(found.id)})`);
+    must(`what a quest put there (${found.is}) is found, and carried`, !js(`play.find.some(t => t.id === ${JSON.stringify(found.id)})`));
+    // Something a person carries: Find says who, and offers the ways to get it. Not every draw has one.
+    const held = js("play.find.find(t => t.carriedBy) || null");
+    if (!held) console.log("  (not checked: getting a thing someone carries; nothing here is carried by anyone in this draw)");
+    else {
+        click(`[data-get="${held.id}"]`);
+        click('[data-how="buy"]');
+        until(`play.carrying.some(t => t.id === ${JSON.stringify(held.id)})`);
+        must(`${held.is}, carried by ${held.carriedBy}, bought`, true);
+    }
+
+    // Trade (Ken, 12 Dec 2026): typed, said, and decided by the person at a price they name (the test actor always
+    // agrees, for 1 salt), done by the turn's acts; then sold back from what the traveller carries.
+    if (js("play.location.id") !== "town") { js("act({ act: 'travel', to: 'town' }), 1"); until('play.location.id === "town" && document.querySelector("#people button")'); }
+    const salt = js("play.salt");
+    js('document.querySelector("#people button").click(), 1');
+    until('document.getElementById("talk").classList.contains("on") && talk.length > 0 && partial === undefined'); // greeted, or a conversation picked up
+    click("#trade");
+    until('!document.getElementById("tradebox").hidden && document.getElementById("buy")');
+    js('document.getElementById("buy").value = "a wooden spoon", document.getElementById("buyform").requestSubmit(), 1');
+    until('!document.getElementById("dealt").hidden');
+    must(`bought a wooden spoon, said in talk ("I'd like to buy..."), for 1 salt: ${salt} to ${js("play.salt")}, and carried`,
+        js("play.salt") === salt - 1 && js('play.carrying.some(g => g.is === "a wooden spoon")') && js('talk.some(t => t.text === "I\'d like to buy a wooden spoon.")'));
+    js('document.getElementById("dealt").hidden = true, 1');
+    click("#trade");
+    until('!document.getElementById("tradebox").hidden && document.querySelector("#tradebox [data-sell]")');
+    js('[...document.querySelectorAll("#tradebox [data-sell]")].find(b => b.dataset.is === "a wooden spoon").click(), 1');
+    until('!document.getElementById("dealt").hidden');
+    must(`and sold back from what the traveller carries, for 1 salt (${js('document.getElementById("dealt").innerText')})`, js("play.salt") === salt && js('!play.carrying.some(g => g.is === "a wooden spoon")') && /You gave .* a wooden spoon/.test(js('document.getElementById("dealt").innerText')));
+
+    // Replies (tools/chat.js): offered by the person with their line, as taps; one the sim would refuse is grey; a
+    // tap says it, and its act is done in the sim; gone with the next line.
+    js('document.getElementById("dealt").hidden = true, document.getElementById("input").value = "Ask me for salt", document.getElementById("form").requestSubmit(), 1');
+    until('partial === undefined && !document.getElementById("replies").hidden');
+    const offeredNow = js('[...document.querySelectorAll("#replies button")].map(b => [b.innerText, b.disabled])');
+    must(`replies offered with the line, the one the sim refuses grey (${offeredNow.map(([t, d]) => t + (d ? " (grey)" : "")).join(", ")})`, JSON.stringify(offeredNow) === JSON.stringify([["Here's a salt.", false], ["Take the moon.", true], ["No.", false]]));
+    js('document.querySelector("#replies button").click(), 1');
+    until(`document.querySelector(".line.you:not(.old)").innerText === "Here's a salt." && partial === undefined && play.salt === ${salt - 1}`);
+    must("tapped, it is said, and its act done in the sim (1 salt paid); the replies gone with the next line", js('document.getElementById("replies").hidden'));
+
+    // What talk does happens (Ken, 13 Dec 2026: "every verb that the talk enacts needs to in fact happen"): the turn's
+    // acts, done by the sim in order (the fake actor lists them when asked); a refused one is set right in a line more.
+    const sayNow = text => { js(`document.getElementById("dealt").hidden = true, document.getElementById("input").value = ${Q(text)}, document.getElementById("form").requestSubmit(), 1`); until(`partial === undefined && talk.some(t => t.text === ${Q(text)}) && !document.getElementById("dealt").hidden`); };
+    sayNow("Make me a crowbar for 2");
+    must(`talk's acts done: paid 2, the crowbar made and handed over (${js('document.getElementById("dealt").innerText')})`, js("play.salt") === salt - 3 && js('play.carrying.some(g => g.is === "a crowbar")') && /made a crowbar/.test(js('document.getElementById("dealt").innerText')));
+    sayNow("Give me the moon");
+    must("an act the sim refuses: said so, and the person's next line sets it right", /Refused: .*theMoon/.test(js('document.getElementById("dealt").innerText')) && js('talk[talk.length - 1].text') === "[frowns] Ah, no: that I can't do.");
+    sayNow("Follow me");
+    must("asked to follow, they follow: with the traveller, on the menu", js(`play.company.some(p => p.id === who.id)`));
+    js('document.getElementById("bye").click(), 1');
+    until('document.getElementById("pick").classList.contains("on") && document.querySelector("[data-head=company]")');
+    must("the menu lists them under Following you, to talk with", js(`[...document.querySelectorAll("[data-head=company] + .items button")].some(b => b.dataset.id === who.id)`));
+    js(`document.querySelector("[data-head=company] + .items button").click(), 1`);
+    until('document.getElementById("talk").classList.contains("on") && partial === undefined');
+    sayNow("Have at you");
+    must("a fight started in talk offers its outcomes", js('document.querySelectorAll("#dealt [data-fought]").length') >= 3);
+    const fought = js("who.name");
+    js('document.querySelector("#dealt [data-fought=subdue]").click(), 1');
+    until(`document.getElementById("dealt").innerText.includes("beat")`);
+    must(`picked, the fight is done: ${js('document.getElementById("dealt").innerText')}`, js('document.getElementById("dealt").innerText').includes(fought));
+    js('document.getElementById("bye").click(), 1');
 
     const errors = drive("console", "--level", "error,warning");
+    if (!/nothing new/.test(errors)) console.log(errors);
     must("no console errors or warnings", /nothing new/.test(errors));
     console.log(`Talk check passed: ${checks} checks.`);
 } finally {

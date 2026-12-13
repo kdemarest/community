@@ -16,13 +16,19 @@ Module.add( 'verbs', ()=>{
 // tests read it (Plan.md, phase 10).
 //
 // Callers (NPC Minds.md, the writer tags): 'sim' (the sim's own code and tests), 'author' (quests
-// and the author model, offline) and 'actor' (an NPC's mind, in the moment). An actor acts only as
+// and the author model, offline), 'actor' (an NPC's mind, in the moment, or the traveller, as the player plays) and
+// 'test': a test makes any verb happen unilaterally (Ken, 13 Dec 2026: "every verb should probably have a mode [where] a
+// test can cause the verb to fire unilaterally"): every verb is a test's, and its check is skipped; a few verbs are only a
+// test's (setLegacyLevel, markQuestDone). Every act on the talk simulator's menu is a verb (Ken: "nothing on the menu
+// seems like it is not a verb"): travel, wait, take, drop, acquire, fight, raise, trade, gainLegacy; and so is
+// every act talk enacts (tools/play.js enact). An actor acts only as
 // its own person: the argument a verb names in actorAs is filled with the actor, and can't be anyone
 // else. Knowledge (knowledge.js, phase 8) holds who knows what; until the context builder (phase 9)
 // gives the actor recall in their place, an actor's queries here see the whole world.
 //
-// Not checked yet: whether people are together (give, pay, take). The player doesn't move in the
-// 2D town, so a rule about distance would refuse every trade with them; vox's positions will allow it.
+// Handing over, paying, taking and talking need reach (inReach): the same Area, and in town, near enough. The player
+// doesn't walk the 2D town, so the talk simulator (tools/play.js before) stands them before whoever they deal with,
+// until vox's positions say where they are.
 
 let Verbs = {};
 
@@ -35,7 +41,7 @@ class VerbRefused extends Error {
 	}
 }
 
-Verbs.callerRoleList = ['sim','author','actor'];
+Verbs.callerRoleList = ['sim','author','actor','test'];
 
 // Who is calling: { role:'sim' }, { role:'author' }, or { role:'actor', person:<PersonId> }. A quest's
 // functions call as { role:'author', quest:<QuestId> }, so the record says which quest acted.
@@ -47,13 +53,24 @@ function assertCaller(caller) {
 // ---- Where things are ------------------------------------------------------------------------
 
 function personById(world,id) {
-	let community = world.community;
-	return community.personList.find( p => p.id === id ) || community.ancestorList.find( p => p.id === id );
+	return world.personAnywhere(id,true);	// in any Area (World), living or dead
 }
 function placeById(world,id) {
-	return world.venueList.find( v => v.id === id ) || world.siteList.find( s => s.id === id ) || world.householdList.find( h => h.id === id );
+	return world.siteList.find( s => s.id === id ) || world.communities.reduce( (found,c) => found || c.venueList.find( v => v.id === id ) || c.householdList.find( h => h.id === id ), undefined );	// in any settlement
 }
 // The circle a person or thing is at: a carried thing is where its holder is.
+// The Area beyond town a person or thing is in (Item.area, the player's area; tools/play.js), or null in town. A
+// person of another settlement is in its Area (World.addSettlement: community.areaId). The sim has no map of those
+// Areas yet: everyone and everything there is in reach of whoever is in the same Area.
+function areaOf(entity) {
+	let e = entity.holder || entity;
+	return e.area || (e.community && e.community.areaId !== 'town' ? e.community.areaId : null);
+}
+// The settlement a person, or what they carry, is in; null for a thing no one carries (it lies in the town's map,
+// until things lying in other settlements' Areas are placed: step 4 of the Areas plan).
+function communityOf(entity) {
+	return (entity.holder || entity).community || null;
+}
 function positionOf(entity) {
 	let circle = entity.holder ? entity.holder.circle : entity.circle;
 	console.assert( circle, 'Verbs: '+entity.id+' has no position' );
@@ -71,13 +88,15 @@ function isWithin(entity,place) {
 // or in a big place). A unit is the town's unit circle, a small home's size.
 const BUILDING_UNITS = 2.5;
 function inReach(world,a,b) {
-	let unit = world.community.unitCircle.radius;
+	if( areaOf(a) || areaOf(b) ) return areaOf(a) === areaOf(b);
+	if( communityOf(a) && communityOf(b) && communityOf(a) !== communityOf(b) ) return false;	// in different settlements' Areas
+	let unit = communityOf(a) ? communityOf(a).unitCircle.radius : world.town.unitCircle.radius;	// a thing lying loose: the town's map
 	let pa = positionOf(a);
 	let pb = positionOf(b);
 	if( Distance.within( pa.x-pb.x, pa.y-pb.y, unit ) ) return true;
 	let most = BUILDING_UNITS*unit;
 	// Plain loops that stop at the first shared place: the automatic playthrough asks this thousands of times.
-	for( let list of [world.siteList.list, world.householdList.list, world.venueList.list] ) {
+	for( let list of [world.siteList.list, world.town.householdList.list, world.town.venueList.list] ) {	// both in town (areaOf, above)
 		for( let place of list ) {
 			let c = place.circle;
 			if( c && c.radius <= most && Distance.within( pa.x-c.x, pa.y-c.y, c.radius ) && Distance.within( pb.x-c.x, pb.y-c.y, c.radius ) ) return true;
@@ -89,18 +108,19 @@ Verbs.inReach = inReach;	// for the quest runtime: talking needs reach too
 // The refusal when b is out of a's reach, saying where each is; null when within reach.
 function reach(world,a,b) {
 	if( inReach(world,a,b) ) return null;
-	let where = e => { let p = placeOf(world,e); return p ? 'at '+p.id : 'outdoors'; };
+	let where = e => { let p = placeOf(world,e); return areaOf(e) ? 'in '+areaOf(e) : p ? 'at '+p.id : 'outdoors'; };
 	return b.id+' is out of '+a.id+'\'s reach ('+a.id+' is '+where(a)+', '+b.id+' '+where(b)+'): go to them first';
 }
 // The smallest place around the entity (a site in a venue before the venue), or null when outside.
 function placeOf(world,entity) {
+	if( areaOf(entity) ) return null;	// beyond town: whereIs says its Area
 	let best = null;
 	let consider = place => {
 		if( place.circle && isWithin(entity,place) && (!best || place.circle.radius < best.circle.radius) ) best = place;
 	};
 	world.siteList.traverse( consider );
-	world.venueList.traverse( consider );
-	world.householdList.traverse( consider );
+	world.town.venueList.traverse( consider );	// in town (areaOf, above)
+	world.town.householdList.traverse( consider );
 	return best;
 }
 
@@ -220,6 +240,76 @@ Verbs.typeHash = {
 		schema: { type: 'integer', minimum: 0, maximum: 100 },
 		resolve: (world,v) => Number.isInteger(v) && v >= 0 && v <= 100 ? ok(v) : no( 'a difficulty is a whole number from 0 to 100, not '+JSON.stringify(v) )
 	},
+	area: {
+		ts: 'AreaId',
+		doc: 'An Area\'s id: "town", one of the world\'s places ("ebbingMere"), or a quest\'s new Area ("area8a").',
+		schema: { type: 'string' },
+		resolve: (world,v) => typeof v === 'string' && world.areaHash[v] ? ok(world.areaHash[v]) : no( 'no Area has the id '+JSON.stringify(v)+' (the Areas: '+Object.keys(world.areaHash).join(', ')+')' )
+	},
+	// A foe a card put where no one lives yet (world.standInHash), until everyone met there is someone.
+	foe: {
+		ts: 'FoeId',
+		doc: 'A stand-in foe\'s id, such as "f3-evil": one a quest put in an Area where no one lives yet.',
+		schema: { type: 'string' },
+		resolve: (world,v) => typeof v === 'string' && world.standInHash[v] ? ok(world.standInHash[v]) : no( 'no stand-in foe has the id '+JSON.stringify(v) )
+	},
+	// Whom a fight is with: a person, or a stand-in foe.
+	opponent: {
+		ts: 'PersonId | FoeId',
+		doc: 'A person\'s id, or a stand-in foe\'s ("f3-evil"): one a quest put where no one lives yet.',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'whom to fight is an id (a string), not '+JSON.stringify(v) );
+			let e = personById(world,v) || world.standInHash[v];
+			return e ? ok(e) : no( 'no person or stand-in foe has the id "'+v+'"' );
+		}
+	},
+	outcome: {
+		ts: '\'kill\' | \'subdue\' | \'flee\' | \'lose\'',
+		doc: 'How a fight ends, for who: kill, subdue (beat them), flee, or lose. Chosen, until the game has combat (Ken, 12 Dec 2026, d1).',
+		schema: { type: 'string', enum: ['kill','subdue','flee','lose'] },
+		resolve: (world,v) => ['kill','subdue','flee','lose'].includes(v) ? ok(v) : no( 'a fight ends kill, subdue, flee or lose, not '+JSON.stringify(v) )
+	},
+	hours: {
+		ts: 'number',
+		doc: 'Whole hours, 1 to 24.',
+		schema: { type: 'integer', minimum: 1, maximum: 24 },
+		resolve: (world,v) => Number.isInteger(v) && v >= 1 && v <= 24 ? ok(v) : no( 'hours are a whole number from 1 to 24, not '+JSON.stringify(v) )
+	},
+	legacy: {
+		ts: 'LegacyId',
+		doc: 'A Legacy\'s id, such as "airMage" (Canon.legacies).',
+		schema: { type: 'string' },
+		resolve: (world,v) => typeof v === 'string' && Canon.legacies[v] ? ok(v) : no( 'no Legacy "'+v+'" (they are '+Object.keys(Canon.legacies).join(', ')+')' )
+	},
+	level: {
+		ts: 'number',
+		doc: 'A Legacy\'s level, a whole number from 0 (none) up.',
+		schema: { type: 'integer', minimum: 0 },
+		resolve: (world,v) => Number.isInteger(v) && v >= 0 ? ok(v) : no( 'a level is a whole number, 0 or more, not '+JSON.stringify(v) )
+	},
+	// A way to get a thing someone has, done rather than said (QuestTypes.routes; Ken, 12 Dec 2026).
+	way: {
+		ts: 'string',
+		doc: 'A way to get a thing someone has, done: buy, bribe, intimidate, service, gift, steal, force, legacy (QuestTypes.routes).',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			let ways = Object.keys(QuestTypes.routes).filter( id => QuestTypes.routes[id].item && ['deed','both','legacy'].includes(QuestTypes.routes[id].by) );
+			return ways.includes(v) ? ok(v) : no( 'a way is one of '+ways.join(', ')+', not '+JSON.stringify(v) );
+		}
+	},
+	card: {
+		ts: 'number',
+		doc: 'A quest card\'s number, from 0, in the town\'s cards.',
+		schema: { type: 'integer', minimum: 0 },
+		resolve: (world,v) => Number.isInteger(v) && world.cards && world.cards[v] ? ok(v) : no( 'no quest card '+JSON.stringify(v) )
+	},
+	price: {
+		ts: 'number',
+		doc: 'A whole number of measures of salt, 0 or more: what was agreed.',
+		schema: { type: 'integer', minimum: 0 },
+		resolve: (world,v) => Number.isInteger(v) && v >= 0 ? ok(v) : no( 'a price is a whole number of measures of salt, 0 or more, not '+JSON.stringify(v) )
+	},
 	topic: {
 		ts: 'string',
 		doc: 'A help topic: a verb\'s name, or one of the topics help() lists.',
@@ -248,6 +338,17 @@ Verbs.returnTypeHash = {
 //       rolls (an action that rolls the dice returns what it rolled, which is recorded with it) }
 
 let alive = (p,what) => p.isAlive ? null : p.id+' is dead'+(what ? ', and can\'t '+what : '');
+// A new thing, named, carried by holder: its id the stem and the first number free (bought1, bought2...).
+function newItem(world,stem,name,holder) {
+	let n = 1;
+	while( world.find(stem+n) ) n++;
+	let item = new Item( stem+n, new Circle( stem+n, holder.circle.x, holder.circle.y, holder.circle.radius ) );
+	item.name = name;
+	world.itemList.push( item );
+	holder.inventory.add( item );
+	item.holder = holder;
+	return item;
+}
 
 Verbs.hash = {
 
@@ -282,12 +383,13 @@ Verbs.hash = {
 	},
 	whereIs: {
 		kind: 'query',
-		summary: 'The place a person or thing is in: the smallest one around them, or null when outdoors.',
+		summary: 'The place a person or thing is in: the smallest one around them, or null when outdoors; for one in an Area beyond town, the Area\'s id.',
 		args: [ { id: 'who', type: 'located' } ],
 		returns: { ts: 'PlaceId | null' },
 		callers: ['sim','author','actor'],
 		example: 'w.whereIs(\'jarosz\')',
 		run: (world,a) => {
+			if( areaOf(a.who) ) return areaOf(a.who);
 			let place = placeOf(world,a.who);
 			return place ? place.id : null;
 		}
@@ -329,7 +431,7 @@ Verbs.hash = {
 			}
 			let d = p.habit.doing;	// null before their first step
 			if( !d ) {
-				let clock = world.community.clock;
+				let clock = world.clock;
 				let now = Routine.at( p, clock.day, clock.hour );
 				return { activity: now.pkg.do, at: null, until: now.pkg.to };
 			}
@@ -349,7 +451,7 @@ Verbs.hash = {
 	},
 	job: {
 		kind: 'query',
-		summary: 'A person\'s job, in words: "farmer", "farm hand", "priest"; a child\'s is "baby", "toddler" or "child".',
+		summary: 'A person\'s job, in words: "farmer", "farm hand", "priest"; a minor\'s is "baby" (under 2), "toddler" (2 and 3), "child" (to 12) or "teen".',
 		args: [ { id: 'who', type: 'person' } ],
 		returns: { ts: 'string' },
 		callers: ['sim','author','actor'],
@@ -358,7 +460,7 @@ Verbs.hash = {
 	},
 	measure: {
 		kind: 'query',
-		summary: 'An amount of salt said in the town\'s measure, as people say it: "1 brzana", "10 brzany". Use it in any line that names a price.',
+		summary: 'An amount of salt, as it is said: "1 salt", "10 salt". Use it in any line that names a price.',
 		args: [ { id: 'amount', type: 'amount' } ],
 		returns: { ts: 'string' },
 		callers: ['sim','author','actor'],
@@ -453,7 +555,7 @@ Verbs.hash = {
 		callers: ['sim','author','actor'],
 		example: 'w.time().hour >= 20',
 		run: (world) => {
-			let clock = world.community.clock;
+			let clock = world.clock;
 			return { day: clock.day, hour: clock.hour, minute: clock.minute };
 		}
 	},
@@ -467,6 +569,16 @@ Verbs.hash = {
 		example: 'w.help(\'give\')',
 		check: (world,a,caller) => a.topic === undefined || Verbs.helpText(a.topic,caller.role) !== null ? null : 'there is no help topic "'+a.topic+'"; help() lists them',
 		run: (world,a,caller) => Verbs.helpText(a.topic === undefined ? 'topics' : a.topic, caller.role)
+	},
+
+	legacyLevel: {
+		kind: 'query',
+		summary: 'The level of one of the traveller\'s Legacies: 0 when they haven\'t it, else 1 and up.',
+		args: [ { id: 'who', type: 'person' }, { id: 'legacy', type: 'legacy' } ],
+		returns: { ts: 'number' },
+		callers: ['sim','author','actor'],
+		example: 'w.legacyLevel(\'player\', \'airMage\') >= 1',
+		run: (world,a) => a.who === world.player ? (world.playerRecord.legacies[a.legacy] || 0) : 0	// only the traveller has Legacies, for now
 	},
 
 	// -- actions --
@@ -487,7 +599,7 @@ Verbs.hash = {
 			a.from.inventory.remove( t => t === a.thing );
 			a.to.inventory.add( a.thing );
 			a.thing.holder = a.to;
-			if( a.from === world.player && !caller.quest ) Influence.gift(world,a.to.id,a.thing.id);	// outside a quest, a gift (influence.js)
+			if( a.from === world.player && !caller.quest && !caller.trade ) Influence.gift(world,a.to.id,a.thing.id);	// outside a quest or a trade (tools/play.js), a gift (influence.js)
 		}
 	},
 	pay: {
@@ -505,7 +617,7 @@ Verbs.hash = {
 		run: (world,a,caller) => {
 			a.from.salt -= a.amount;
 			a.to.salt += a.amount;
-			if( a.from === world.player && !caller.quest ) Influence.gift(world,a.to.id,Canon.salt(a.amount));	// outside a quest's trade, a gift (influence.js)
+			if( a.from === world.player && !caller.quest && !caller.trade ) Influence.gift(world,a.to.id,Canon.salt(a.amount));	// outside a quest or a trade (tools/play.js), a gift (influence.js)
 		}
 	},
 	take: {
@@ -538,7 +650,8 @@ Verbs.hash = {
 			let at = a.who.circle;
 			a.who.inventory.remove( t => t === a.thing );
 			a.thing.holder = null;
-			a.thing.circle = new Circle( a.thing.id, at.x, at.y, at.radius );
+			a.thing.area = a.who.area || null;	// in an Area beyond town, it lies there (tools/play.js)
+			a.thing.circle = a.thing.area ? null : new Circle( a.thing.id, at.x, at.y, at.radius );
 		}
 	},
 	goTo: {
@@ -560,15 +673,17 @@ Verbs.hash = {
 	},
 	resume: {
 		kind: 'action',
-		summary: 'Go back to the daily routine after goTo().',
+		summary: 'Go back to the daily routine after goTo() or follow(); one following the traveller beyond town goes home.',
 		args: [ { id: 'who', type: 'person' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
 		refuses: [ 'who is dead', 'who is already following their routine' ],
 		example: 'w.resume(\'jagna\')',
-		check: (world,a) => alive(a.who) || (a.who.destination ? null : a.who.id+' is already following their routine'),
+		check: (world,a) => alive(a.who) || (a.who.destination || a.who.following ? null : a.who.id+' is already following their routine'),
 		run: (world,a) => {
 			a.who.destination = null;
+			a.who.following = null;
+			a.who.area = null;	// home at once, for now: the sim has no journeys but the traveller's
 		}
 	},
 	open: {
@@ -622,19 +737,195 @@ Verbs.hash = {
 			return ok;
 		}
 	},
+	follow: {
+		kind: 'action',
+		summary: 'Go along with the traveller: where they travel, who goes too, until resume().',
+		args: [ { id: 'who', type: 'person' }, { id: 'leader', type: 'person' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'either is dead', 'leader isn\'t the traveller (only the traveller is followed, for now)', 'who is the traveller', 'who isn\'t of the town (for now)', 'who already follows them', 'leader is out of who\'s reach (inReach)' ],
+		example: 'w.follow(\'jagna\', \'player\')',
+		check: (world,a) => alive(a.who,'go anywhere') || alive(a.leader,'lead') ||
+			(a.leader !== world.player ? 'only the traveller is followed, for now' : null) ||
+			(a.who === world.player ? 'the traveller leads' : null) ||
+			(a.who.community !== world.town ? a.who.id+' isn\'t of the town: only townsfolk follow, for now' : null) ||
+			(a.who.following === a.leader.id ? a.who.id+' already follows '+a.leader.id : null) ||
+			reach(world,a.who,a.leader),
+		run: (world,a) => {
+			a.who.following = a.leader.id;
+		}
+	},
+	wait: {
+		kind: 'action',
+		summary: 'Let time pass, in hours: the traveller waits, and the world goes on.',
+		args: [ { id: 'hours', type: 'hours' } ],
+		callers: ['sim','author','actor'],
+		actorAs: false,	// the check reads the caller: only the traveller waits
+		refuses: [ 'an actor other than the traveller (only the traveller makes time pass)' ],
+		example: 'w.wait(2)',
+		check: (world,a,caller) => caller.role === 'actor' && caller.person !== world.player.id ? 'only the traveller makes time pass' : null,
+		run: (world,a) => {
+			world.sim.advance(a.hours);
+		}
+	},
+	travel: {
+		kind: 'action',
+		summary: 'The traveller goes to an Area, and those following them go too; the journey takes hours (2 within a region, 8 to another). A settlement there is built when first come to.',
+		args: [ { id: 'who', type: 'person' }, { id: 'to', type: 'area' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'who isn\'t the traveller (others follow them)', 'who is there already', 'the settlement there isn\'t built and its culture has no kit yet (tools/kit.js needKit writes it)' ],
+		example: 'w.travel(\'player\', \'area8a\')',
+		check: (world,a) => alive(a.who,'travel') ||
+			(a.who !== world.player ? 'only the traveller travels; others follow them (follow)' : null) ||
+			(world.currentArea === a.to.id ? 'already at '+a.to.name : null) ||
+			(a.to.settlement && !world.communityHash[a.to.id] && !Canon.World.kits[a.to.settlement.culture] ? a.to.name+' is held by '+a.to.settlement.culture+', who have no kit yet: tools/kit.js needKit writes it first' : null),
+		run: (world,a) => {
+			world.sim.travel(a.to.id);
+		}
+	},
+	fight: {
+		kind: 'action',
+		summary: 'Fight someone, or a foe a quest put where no one lives yet; outcome says how it ends (chosen, until the game has combat). Killed, a person is dead (raise() brings them back); a foe killed or subdued is beaten.',
+		args: [ { id: 'who', type: 'person' }, { id: 'target', type: 'opponent' }, { id: 'outcome', type: 'outcome' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'either is dead, or the foe is beaten', 'who is the target', 'the target is out of who\'s reach (inReach; a foe, in another Area)', 'kill, and the target is plot: a quest needs them (World.plot)' ],
+		example: 'w.fight(\'player\', \'jarosz\', \'subdue\')',
+		check: (world,a) => alive(a.who,'fight') || (a.target.role ? (a.target.beaten ? 'the '+a.target.role+' is beaten already' : null) : alive(a.target,'be fought')) ||
+			(a.target === a.who ? 'fighting oneself' : null) ||
+			(a.target.role ? (areaOf(a.who) !== a.target.at ? 'the '+a.target.role+' is in '+a.target.at+', not here' : null) : reach(world,a.who,a.target)) ||
+			(a.outcome === 'kill' && !a.target.role && world.plot().get(a.target.id) ? a.target.id+' is plot, and can\'t be killed while '+world.plot().get(a.target.id) : null),
+		run: (world,a) => {
+			if( a.target.role ) { if( a.outcome === 'kill' || a.outcome === 'subdue' ) a.target.beaten = true; return; }
+			if( a.outcome === 'kill' ) world.kill( a.target.id, 'killed by '+a.who.id );
+		}
+	},
+	raise: {
+		kind: 'action',
+		summary: 'Bring someone dead back to life, with their household, work, kin and mind (Ken, 12 Dec 2026: "we might raise them at any moment!").',
+		args: [ { id: 'who', type: 'person' } ],
+		callers: ['sim','author'],
+		refuses: [ 'who isn\'t dead' ],
+		example: 'w.raise(\'jarosz\')',
+		check: (world,a) => a.who.isAlive ? a.who.id+' isn\'t dead' : null,
+		run: (world,a) => {
+			world.raise(a.who.id);
+		}
+	},
+	acquire: {
+		kind: 'action',
+		summary: 'Get a thing someone has, by a way done rather than said (buy, bribe, steal, force...): it works, as chosen (Ken, 12 Dec 2026, d1). Someone of the world hands it over; from the outsider it lies with beyond town, it is taken.',
+		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' }, { id: 'how', type: 'way' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'who has it already', 'no one has it (take it)', 'its holder is dead', 'it is out of who\'s reach (inReach)' ],
+		example: 'w.acquire(\'player\', \'t1a\', \'buy\')',
+		check: (world,a) => alive(a.who,'get anything') ||
+			(a.thing.holder === a.who ? a.who.id+' has '+a.thing.id+' already' : null) ||
+			(!a.thing.holder && !a.thing.withRole ? 'no one has '+a.thing.id+': take it' : null) ||
+			(a.thing.holder ? alive(a.thing.holder,'hand it over') || reach(world,a.who,a.thing.holder) : reach(world,a.who,a.thing)),
+		run: (world,a) => {
+			if( a.thing.holder ) a.thing.holder.inventory.remove( t => t === a.thing );
+			else a.thing.withRole = null;
+			a.who.inventory.add( a.thing );
+			a.thing.holder = a.who;
+			a.thing.area = null;
+		}
+	},
+	trade: {
+		kind: 'action',
+		summary: 'A trade agreed: who buys something partner makes for the price (it is made), or sells with a thing they carry for it. No gift: salt and thing change hands.',
+		args: [ { id: 'who', type: 'person' }, { id: 'partner', type: 'person' }, { id: 'price', type: 'price' }, { id: 'buy', type: 'text', optional: true }, { id: 'sell', type: 'thing', optional: true } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'either is dead', 'who trades with themselves', 'neither or both of buy and sell', 'the buyer carries less salt than the price', 'who doesn\'t carry what they sell', 'partner is out of who\'s reach (inReach)' ],
+		example: 'w.trade(\'player\', \'Rudó.blacksmith.w\', 4, \'a crowbar\')',
+		check: (world,a) => alive(a.who,'trade') || alive(a.partner,'trade') ||
+			(a.who === a.partner ? 'trading with oneself' : null) ||
+			(!a.buy === !a.sell ? 'a trade buys (buy: what) or sells (sell: a thing carried): one of them' : null) ||
+			(a.buy && a.who.salt < a.price ? a.who.id+' carries '+Canon.salt(a.who.salt)+', not '+Canon.salt(a.price) : null) ||
+			(a.sell && a.sell.holder !== a.who ? a.who.id+' doesn\'t carry '+a.sell.id : null) ||
+			(a.sell && a.partner.salt < a.price ? a.partner.id+' carries '+Canon.salt(a.partner.salt)+', not '+Canon.salt(a.price) : null) ||
+			reach(world,a.who,a.partner),
+		run: (world,a) => {
+			let [buyer,seller] = a.buy ? [a.who,a.partner] : [a.partner,a.who];
+			buyer.salt -= a.price;
+			seller.salt += a.price;
+			let thing = a.sell || newItem(world,'bought',a.buy,seller);
+			seller.inventory.remove( t => t === thing );
+			buyer.inventory.add( thing );
+			thing.holder = buyer;
+		}
+	},
+	craft: {
+		kind: 'action',
+		summary: 'Make a thing of your own work, at once, into your hands (a stand-in until making takes time at a workplace: the Activities kit). thing is its new id; name, what it is called.',
+		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'newThing' }, { id: 'name', type: 'text' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'something already has the id' ],
+		example: 'w.craft(\'Rudó.blacksmith.w\', \'crowbar\', \'an iron crowbar\')',
+		check: (world,a) => alive(a.who,'make anything'),
+		run: (world,a) => {
+			let item = new Item( a.thing, new Circle( a.thing, a.who.circle.x, a.who.circle.y, a.who.circle.radius ) );
+			item.name = a.name;
+			world.itemList.push( item );
+			a.who.inventory.add( item );
+			item.holder = a.who;
+		}
+	},
+	gainLegacy: {
+		kind: 'action',
+		summary: 'The traveller takes up a Legacy, at its first level.',
+		args: [ { id: 'who', type: 'person' }, { id: 'legacy', type: 'legacy' } ],
+		callers: ['sim','author'],
+		refuses: [ 'who isn\'t the traveller (only the traveller has Legacies, for now)', 'they have it already' ],
+		example: 'w.gainLegacy(\'player\', \'airMage\')',
+		check: (world,a) => (a.who !== world.player ? 'only the traveller has Legacies, for now' : null) ||
+			(world.playerRecord.legacies[a.legacy] ? 'the traveller is already '+a.legacy+' (level '+world.playerRecord.legacies[a.legacy]+')' : null),
+		run: (world,a) => {
+			world.playerRecord.legacies[a.legacy] = 1;
+		}
+	},
+	setLegacyLevel: {
+		kind: 'action',
+		summary: 'For a test: set one of the traveller\'s Legacies to a level; 0 takes it away.',
+		args: [ { id: 'who', type: 'person' }, { id: 'legacy', type: 'legacy' }, { id: 'level', type: 'level' } ],
+		callers: ['test'],
+		example: 'w.setLegacyLevel(\'player\', \'airMage\', 3)',
+		run: (world,a) => {
+			if( a.who !== world.player ) throw new Error( 'setLegacyLevel: only the traveller has Legacies, for now, not '+a.who.id );
+			if( a.level ) world.playerRecord.legacies[a.legacy] = a.level;
+			else delete world.playerRecord.legacies[a.legacy];
+		}
+	},
+	markQuestDone: {
+		kind: 'action',
+		summary: 'For a test: mark a quest card done, or not done again (it lifts its plot armour).',
+		args: [ { id: 'card', type: 'card' } ],
+		callers: ['test'],
+		example: 'w.markQuestDone(0)',
+		run: (world,a) => {
+			world.questsDone = world.questsDone.includes(a.card) ? world.questsDone.filter( x => x !== a.card ) : world.questsDone.concat([a.card]);
+		}
+	},
 	make: {
 		kind: 'action',
-		summary: 'Make a new thing, carried by someone: what a quest needs that the world doesn\'t have.',
-		args: [ { id: 'thing', type: 'newThing' }, { id: 'holder', type: 'person' } ],
+		summary: 'Make a new thing, carried by someone, or lying in an Area beyond town: what a quest needs that the world doesn\'t have. name is what it is called, when its id won\'t do.',
+		args: [ { id: 'thing', type: 'newThing' }, { id: 'holder', type: 'person', optional: true }, { id: 'name', type: 'text', optional: true }, { id: 'area', type: 'text', optional: true } ],
 		callers: ['sim','author'],
-		refuses: [ 'something already has the id', 'the holder is dead', 'a quest makes a thing its makes doesn\'t list' ],
+		refuses: [ 'something already has the id', 'neither or both of holder and area', 'the holder is dead', 'a quest makes a thing its makes doesn\'t list' ],
 		example: 'w.make(\'smokedEel\', \'Dawson.child.Q\')',
-		check: (world,a,caller) => alive(a.holder,'carry it') ||
+		check: (world,a,caller) => (!a.holder === !a.area ? 'a new thing is carried by someone (holder) or lies in an Area beyond town (area): one of them' : null) ||
+			(a.holder ? alive(a.holder,'carry it') : null) ||
 			(caller.quest && !(Quest.Data[caller.quest].makes || []).includes(a.thing) ? 'quest '+caller.quest+' makes "'+a.thing+'" without listing it: add makes: [\''+a.thing+'\'] to the quest' : null),
 		run: (world,a) => {
-			let at = a.holder.circle;
-			let item = new Item( a.thing, new Circle( a.thing, at.x, at.y, at.radius ) );
+			let at = a.holder ? a.holder.circle : null;
+			let item = new Item( a.thing, at ? new Circle( a.thing, at.x, at.y, at.radius ) : null );
+			item.name = a.name || null;
 			world.itemList.push( item );
+			if( a.area ) { item.area = a.area; return; }
 			a.holder.inventory.add( item );
 			item.holder = a.holder;
 		}
@@ -662,7 +953,7 @@ Verbs.hash = {
 		example: 'w.say(\'jagna\', \'Welcome to the Pod Stropnikiem.\', \'player\')',
 		check: (world,a) => alive(a.who,'speak') || (a.to && alive(a.to,'hear')) || (a.to === a.who ? 'talking to oneself: leave out to' : null),
 		run: (world,a) => {
-			world.community.events.emit( 'said', { who: a.who.id, to: a.to ? a.to.id : null, text: a.text } );
+			world.events.emit( 'said', { who: a.who.id, to: a.to ? a.to.id : null, text: a.text } );
 		}
 	}
 };
@@ -697,7 +988,7 @@ function argsFor(verb,role) {
 }
 
 function record(world,caller,verbId,args,refused,result) {
-	let clock = world.community.clock;
+	let clock = world.clock;
 	let by = caller.role === 'actor' ? caller.person : caller.quest ? 'quest:'+caller.quest : caller.role;
 	let entry = { time: clock.time, by: by, verb: verbId, args: args && typeof args === 'object' ? Object.assign( Array.isArray(args) ? [] : {}, args ) : args };
 	if( refused ) entry.refused = refused;
@@ -709,10 +1000,10 @@ function record(world,caller,verbId,args,refused,result) {
 // { verb, a } or { refused }. args is an object of the verb's arguments by name.
 function prepare(world,verbId,args,caller) {
 	assertCaller(caller);
-	console.assert( world && world.community, 'Verbs: needs the world' );
+	console.assert( world && world.clock, 'Verbs: needs the world (a Sim\'s: world.clock)' );
 	let verb = Verbs.hash[verbId];
 	if( !verb ) return { refused: 'there is no verb "'+verbId+'"; help(\'verbs\') lists them' };
-	if( !verb.callers.includes(caller.role) ) return { verb, refused: verbId+' is not a verb for '+(caller.role === 'actor' ? 'an actor' : 'the '+caller.role) };
+	if( !verb.callers.includes(caller.role) && caller.role !== 'test' ) return { verb, refused: verbId+' is not a verb for '+(caller.role === 'actor' ? 'an actor' : 'the '+caller.role) };
 	if( args === null || typeof args !== 'object' || Array.isArray(args) ) return { verb, refused: verbId+' takes its arguments by name, as an object' };
 	let given = Object.assign( {}, args );
 	if( caller.role === 'actor' && verb.actorAs ) {
@@ -737,7 +1028,7 @@ function prepare(world,verbId,args,caller) {
 		if( r.refused ) return { verb, refused: verbId+': '+arg.id+': '+r.refused };
 		a[arg.id] = r.value;
 	}
-	let refused = verb.check ? verb.check(world,a,caller) : null;
+	let refused = verb.check && caller.role !== 'test' ? verb.check(world,a,caller) : null;	// a test's verb happens unilaterally
 	if( refused ) return { verb, refused: verbId+': '+refused };
 	return { verb, a };
 }

@@ -123,6 +123,9 @@ Habit.Manager = class {
 		// reach (a topic may hand things over, and that needs reach: verbs.js, inReach).
 		let talk = this.person.world.talk;
 		if( talk && (talk.person === this.person.id || this.person === this.person.world.player) ) return;
+		// Away from town (following the traveller: the verb follow), they aren't walking its streets; their round
+		// waits where they left it, until they come home (travel back, or resume).
+		if( this.person.area ) return;
 		this.checkBreak();
 		if( this.person.noHabits ) {
 			// The player has no routine: they stand where they are, or walk where they goTo.
