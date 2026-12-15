@@ -161,6 +161,17 @@ Verbs.typeHash = {
 			return place ? ok(place) : no( 'no place has the id "'+v+'"' );
 		}
 	},
+	placeOrArea: {
+		ts: 'PlaceId | AreaId',
+		doc: 'A place\'s id (a venue, a home, a spot within one), or an Area\'s, such as "area8a" or "town".',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'a place or an Area is named by its id (a string), not '+JSON.stringify(v) );
+			let place = placeById(world,v);
+			if( place ) return ok(place);
+			return world.areaHash[v] ? ok( Object.assign( { isArea: true }, world.areaHash[v] ) ) : no( 'no place or Area has the id "'+v+'"' );
+		}
+	},
 	located: {
 		ts: 'PersonId | ThingId',
 		doc: 'A person\'s or a thing\'s id.',
@@ -298,6 +309,12 @@ Verbs.typeHash = {
 			return ways.includes(v) ? ok(v) : no( 'a way is one of '+ways.join(', ')+', not '+JSON.stringify(v) );
 		}
 	},
+	itemKind: {
+		ts: 'ItemKindId',
+		doc: 'An item kind\'s id, such as "crowbar": the specific thing, whose use is its broad class (itemKinds.json; vox holds the master table).',
+		schema: { type: 'string' },
+		resolve: (world,v) => typeof v === 'string' && world.itemKinds[v] ? ok(world.itemKinds[v]) : no( 'no item kind "'+v+'" (the sim knows '+(Object.keys(world.itemKinds).join(', ') || 'none yet')+')' )
+	},
 	card: {
 		ts: 'number',
 		doc: 'A quest card\'s number, from 0, in the town\'s cards.',
@@ -309,6 +326,51 @@ Verbs.typeHash = {
 		doc: 'A whole number of measures of salt, 0 or more: what was agreed.',
 		schema: { type: 'integer', minimum: 0 },
 		resolve: (world,v) => Number.isInteger(v) && v >= 0 ? ok(v) : no( 'a price is a whole number of measures of salt, 0 or more, not '+JSON.stringify(v) )
+	},
+	delta: {
+		ts: 'number',
+		doc: 'A change, a whole number from -100 to 100, not 0: up warms, down cools.',
+		schema: { type: 'integer', minimum: -100, maximum: 100 },
+		resolve: (world,v) => Number.isInteger(v) && v !== 0 && v >= -100 && v <= 100 ? ok(v) : no( 'a change is a whole number from -100 to 100, not 0, not '+JSON.stringify(v) )
+	},
+	mindPart: {
+		ts: '\'opinions\' | \'goals\' | \'limits\' | \'fear\'',
+		get doc() { return 'A part of a mind that is only what they think: opinions (topic: stance), goals, limits (what they won\'t do), their one fear (one of: '+MindTables.fears.join(', ')+').'; },	// mindTables.js loads after this
+		schema: { type: 'string', enum: ['opinions','goals','limits','fear'] },
+		resolve: (world,v) => ['opinions','goals','limits','fear'].includes(v) ? ok(v) : no( 'a part of the mind is opinions, goals, limits or fear, not '+JSON.stringify(v) )
+	},
+	job: {
+		ts: 'JobId',
+		doc: 'A job\'s id, as the sim knows jobs (dataAspect.js), such as "fisher" or "miner".',
+		schema: { type: 'string' },
+		resolve: (world,v) => typeof v === 'string' && JobTypeHash[v] && JobTypeHash[v].isJobType ? ok(JobTypeHash[v]) : no( 'no job "'+v+'" (the jobs: '+Object.keys(JobTypeHash).filter( id => JobTypeHash[id].isJobType && !JobTypeHash[id].isChild ).join(', ')+')' )
+	},
+	office: {
+		ts: 'string',
+		doc: 'An office of the town, by its name, such as "headman" (the town\'s offices: World.officeHash).',
+		schema: { type: 'string' },
+		resolve: (world,v) => typeof v === 'string' && v in world.officeHash ? ok(v) : no( 'the town has no office "'+v+'" (its offices: '+(Object.keys(world.officeHash).join(', ') || 'none')+')' )
+	},
+	habit: {
+		ts: '\'drink\' | \'pray\' | \'visit\' | \'shop\' | \'play\' | \'beg\'',
+		doc: 'A habit, as an activity of the day: drink (at the tavern), pray (at the temple), visit (kin), shop, play, beg.',
+		schema: { type: 'string', enum: ['drink','pray','visit','shop','play','beg'] },
+		resolve: (world,v) => Routine.habits.includes(v) ? ok(v) : no( 'a habit is one of '+Routine.habits.join(', ')+', not '+JSON.stringify(v) )
+	},
+	guild: {
+		ts: 'GuildId',
+		doc: 'A guild\'s id, from the world\'s canon (its guilds).',
+		schema: { type: 'string' },
+		resolve: (world,v) => typeof v === 'string' && Canon.World.guilds.some( g => g.id === v ) ? ok( Canon.World.guilds.find( g => g.id === v ) ) : no( 'no guild "'+v+'" (the world\'s: '+Canon.World.guilds.map( g => g.id ).join(', ')+')' )
+	},
+	household: {
+		ts: 'PlaceId',
+		doc: 'A home\'s id, such as "Waller-21".',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			let h = typeof v === 'string' && world.communities.reduce( (found,c) => found || c.householdList.find( x => x.id === v ), undefined );
+			return h ? ok(h) : no( 'no home has the id '+JSON.stringify(v) );
+		}
 	},
 	topic: {
 		ts: 'string',
@@ -338,6 +400,44 @@ Verbs.returnTypeHash = {
 //       rolls (an action that rolls the dice returns what it rolled, which is recorded with it) }
 
 let alive = (p,what) => p.isAlive ? null : p.id+' is dead'+(what ? ', and can\'t '+what : '');
+// What is wrong with changing a fear (changeMind), or null: one at most, of the fears the world knows (MindTables.fears).
+function fearProblem(a) {
+	let has = a.who.mind.fear;
+	if( a.remove && a.remove !== has ) return a.who.id+(has ? ' fears '+has+', not '+a.remove : ' fears nothing');
+	if( a.add && !MindTables.fears.includes(a.add) ) return 'a fear is one the world knows: '+MindTables.fears.join(', ')+'; not "'+a.add+'"';
+	if( a.add && has && !a.remove ) return a.who.id+' fears '+has+' already (one fear at most): remove it too';
+	return null;
+}
+// The topic of one of a person's opinions, named by its topic or as it is shown, "topic: stance" (changeMind); null for none.
+function opinionTopic(p,named) {
+	if( named in p.mind.opinions ) return named;
+	let topic = named.split(': ')[0];
+	return topic in p.mind.opinions && named === topic+': '+p.mind.opinions[topic] ? topic : null;
+}
+// The settlement a home is in.
+function homeCommunity(world,home) {
+	let c = world.communities.find( x => x.householdList.find( h => h === home ) );
+	if( !c ) throw new Error( 'Verbs: the home '+home.id+' is in no settlement' );
+	return c;
+}
+// A person leaves their settlement for another (moveIn): its people's list, its workplace for their job, its map.
+function moveSettlement(world,p,there,job) {
+	p.community.personList.remove( x => x === p );
+	if( p.venue ) delete p.venue.workerHash.hash[p.id];
+	p.venue = null;
+	p.community = there;
+	there.personList.add(p);
+	p.following = null;
+	p.area = null;
+	p.destination = null;
+	world.changeJob(p,job);
+}
+// A person moves from their home to another (the verbs marry and moveIn); both homes keep their ids.
+function moveHome(p,home) {
+	if( p.household ) p.household.remove(p);
+	home.freezeId();
+	home.add(p);
+}
 // A new thing, named, carried by holder: its id the stem and the first number free (bought1, bought2...).
 function newItem(world,stem,name,holder) {
 	let n = 1;
@@ -374,12 +474,12 @@ Verbs.hash = {
 	},
 	isAt: {
 		kind: 'query',
-		summary: 'Whether a person or thing is in a place (a carried thing is where its holder is).',
-		args: [ { id: 'who', type: 'located' }, { id: 'place', type: 'place' } ],
+		summary: 'Whether a person or thing is in a place, or in an Area (a carried thing is where its holder is).',
+		args: [ { id: 'who', type: 'located' }, { id: 'place', type: 'placeOrArea' } ],
 		returns: { ts: 'boolean' },
 		callers: ['sim','author','actor'],
-		example: 'w.isAt(\'jagna\', \'innBedroom\')',
-		run: (world,a) => isWithin(a.who,a.place)
+		example: 'w.isAt(\'jagna\', \'innBedroom\') || w.isAt(\'player\', \'area8a\')',
+		run: (world,a) => a.place.isArea ? (areaOf(a.who) || 'town') === a.place.id : !areaOf(a.who) && isWithin(a.who,a.place)	// a place is in town: one beyond it is in none
 	},
 	whereIs: {
 		kind: 'query',
@@ -546,6 +646,33 @@ Verbs.hash = {
 			if( p.venue && p.venue === o.venue ) return 'coworker';
 			return null;
 		}
+	},
+	feeling: {
+		kind: 'query',
+		summary: 'How who feels about other, from -100 (hatred) to 100 (love); 0 when they have no feelings about them.',
+		args: [ { id: 'who', type: 'person' }, { id: 'other', type: 'person' } ],
+		returns: { ts: 'number' },
+		callers: ['sim','author','actor'],
+		example: 'w.feeling(\'jagna\', \'jarosz\') < 0',
+		run: (world,a) => (a.who.mind.relationships[a.other.id] || { value: 0 }).value	// no feelings yet: 0, as the summary says
+	},
+	members: {
+		kind: 'query',
+		summary: 'Who belongs to a guild.',
+		args: [ { id: 'guild', type: 'guild' } ],
+		returns: { ts: 'PersonId[]' },
+		callers: ['sim','author','actor'],
+		example: 'w.members(\'openHandsLodge\').includes(\'player\')',
+		run: (world,a) => (world.guildHash[a.guild.id] || []).slice()	// none have joined yet: no one
+	},
+	officeHolder: {
+		kind: 'query',
+		summary: 'Who holds an office of the town now, or null when no one does.',
+		args: [ { id: 'office', type: 'office' } ],
+		returns: { ts: 'PersonId | null' },
+		callers: ['sim','author','actor'],
+		example: 'w.officeHolder(\'headman\') === \'player\'',
+		run: (world,a) => world.officeHolder(a.office)
 	},
 	time: {
 		kind: 'query',
@@ -770,7 +897,7 @@ Verbs.hash = {
 	},
 	travel: {
 		kind: 'action',
-		summary: 'The traveller goes to an Area, and those following them go too; the journey takes hours (2 within a region, 8 to another). A settlement there is built when first come to.',
+		summary: 'The traveller goes to an Area, and those following them go too. The journey takes hours (2 within a region, 8 to another). A settlement there is built when first come to.',
 		args: [ { id: 'who', type: 'person' }, { id: 'to', type: 'area' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
@@ -860,8 +987,8 @@ Verbs.hash = {
 	},
 	craft: {
 		kind: 'action',
-		summary: 'Make a thing of your own work, at once, into your hands (a stand-in until making takes time at a workplace: the Activities kit). thing is its new id; name, what it is called.',
-		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'newThing' }, { id: 'name', type: 'text' } ],
+		summary: 'Make a thing of your own work, at once, into your hands (a stand-in until making takes time at a workplace: the Activities kit). thing is its new id; name, what it is called; kind, its item kind, once judged (tools/things.js).',
+		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'newThing' }, { id: 'name', type: 'text' }, { id: 'kind', type: 'itemKind', optional: true } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
 		refuses: [ 'who is dead', 'something already has the id' ],
@@ -870,9 +997,207 @@ Verbs.hash = {
 		run: (world,a) => {
 			let item = new Item( a.thing, new Circle( a.thing, a.who.circle.x, a.who.circle.y, a.who.circle.radius ) );
 			item.name = a.name;
+			item.kind = a.kind ? a.kind.id : null;	// optional: the sim's own tests make things with no kind
 			world.itemList.push( item );
 			a.who.inventory.add( item );
 			item.holder = a.who;
+		}
+	},
+	// The deeds a quest may need someone brought round to do (QuestTypes.deeds; Ken, 15 Dec 2026: "fix so those verbs
+	// are supported"): a change of feeling, of mind, of job, of office, of household and of home.
+	feel: {
+		kind: 'action',
+		summary: 'Change how you feel about someone, with why: forgive (up), make peace (up), take a side (up for one, down for the other), fall out (down). by is the change, from -100 to 100.',
+		args: [ { id: 'who', type: 'person' }, { id: 'about', type: 'person' }, { id: 'by', type: 'delta' }, { id: 'why', type: 'text' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'about is who', 'who is the traveller (the player\'s feelings are their own)' ],
+		example: 'w.feel(\'jagna\', \'jarosz\', 30, \'he said sorry for the fence\')',
+		check: (world,a) => alive(a.who,'feel anything') || (a.about === a.who ? 'feeling about oneself isn\'t a feeling about someone' : null) ||
+			(a.who === world.player ? 'the traveller\'s feelings are the player\'s own' : null),
+		run: (world,a) => {
+			let rel = Object.assign( {}, a.who.mind.relationships );
+			let was = rel[a.about.id];
+			let r = was ? Object.assign( {}, was, { reasons: was.reasons.slice() } ) : { value: 0, reasons: [] };	// no feelings yet: from 0
+			r.value = Math.max( -100, Math.min( 100, r.value+a.by ) );
+			r.reasons.push( a.why );
+			rel[a.about.id] = r;
+			a.who.mind.write( 'relationships', rel, 'verb' );
+		}
+	},
+	changeMind: {
+		kind: 'action',
+		summary: 'Change your own mind: add or drop an opinion (add "topic: stance"; remove the topic, or the opinion as it stands), a goal or a limit (what you won\'t do), its words as they are; or your fear: overcome it (remove it), or come to fear something (one of the fears the world knows; one at most).',
+		args: [ { id: 'who', type: 'person' }, { id: 'part', type: 'mindPart' }, { id: 'add', type: 'text', optional: true }, { id: 'remove', type: 'text', optional: true } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead, or the traveller', 'neither add nor remove', 'an opinion added without "topic: stance"', 'removing what isn\'t there' ],
+		example: 'w.changeMind(\'jagna\', \'goals\', \'see the Underlake\', \'marry\')',
+		check: (world,a) => alive(a.who,'change their mind') || (a.who === world.player ? 'the traveller\'s mind is the player\'s own' : null) ||
+			(!a.add && !a.remove ? 'say what to add, what to remove, or both' : null) ||
+			(a.part === 'opinions' && a.add && !/^[^:]+: \S/.test(a.add) ? 'an opinion is added as "topic: stance", not "'+a.add+'"' : null) ||
+			(a.part === 'fear' ? fearProblem(a) : null) ||
+			(a.part !== 'fear' && a.remove && !(a.part === 'opinions' ? opinionTopic(a.who,a.remove) : a.who.mind[a.part].includes(a.remove)) ?
+				a.who.id+' has no '+(a.part === 'opinions' ? 'opinion on' : a.part.slice(0,-1))+' "'+a.remove+'" (theirs: '+(a.part === 'opinions' ? Object.keys(a.who.mind.opinions) : a.who.mind[a.part]).join('; ')+')' : null),
+		run: (world,a) => {
+			let m = a.who.mind;
+			if( a.part === 'fear' ) { m.write( 'fear', a.add || null, 'verb' ); return; }
+			if( a.part === 'opinions' ) {
+				let o = Object.assign( {}, m.opinions );
+				if( a.remove ) delete o[opinionTopic(a.who,a.remove)];
+				if( a.add ) { let i = a.add.indexOf(': '); o[a.add.slice(0,i)] = a.add.slice(i+2); }
+				m.write( 'opinions', o, 'verb' );
+				return;
+			}
+			let list = m[a.part].filter( x => x !== a.remove );
+			if( a.add && !list.includes(a.add) ) list.push(a.add);
+			m.write( a.part, list, 'verb' );
+		}
+	},
+	takeUpJob: {
+		kind: 'action',
+		summary: 'Take up a job, giving up the one you had, at the workplace for it in your settlement; your day follows the new job.',
+		args: [ { id: 'who', type: 'person' }, { id: 'job', type: 'job' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead, the traveller or a child', 'a child\'s job', 'it is their job already', 'their settlement has no workplace for it' ],
+		example: 'w.takeUpJob(\'jagna\', \'fisher\')',
+		check: (world,a) => alive(a.who,'work') || (a.who === world.player ? 'the traveller has no job in the sim' : null) ||
+			(a.who.isMinor || a.job.isChild ? 'children don\'t take up jobs' : null) ||
+			(a.who.jobType === a.job ? a.who.id+' is a '+a.job.id+' already' : null) ||
+			(!a.who.community.venueList.find( v => v.type === a.job.venueType ) ? a.who.id+'\'s settlement has no '+a.job.venueType.id+' to be a '+a.job.id+' at' : null),
+		run: (world,a) => {
+			world.changeJob(a.who,a.job);
+		}
+	},
+	appoint: {
+		kind: 'action',
+		summary: 'Name someone to an office of the town: they hold it from now on, in place of whoever held it. by is who names them; how one comes to the office is the town\'s (its offices\' how).',
+		args: [ { id: 'by', type: 'person' }, { id: 'who', type: 'person' }, { id: 'office', type: 'office' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'by',
+		refuses: [ 'by or who is dead', 'who holds it already', 'who is a child' ],
+		example: 'w.appoint(\'jagna\', \'player\', \'headman\')',
+		check: (world,a) => alive(a.by,'name anyone') || alive(a.who,'hold an office') ||
+			(world.officeHolder(a.office) === a.who.id ? a.who.id+' holds '+a.office+' already' : null) ||
+			(a.who.isMinor ? a.who.id+' is a child' : null),
+		run: (world,a) => {
+			world.officeHash[a.office] = a.who.id;
+		}
+	},
+	marry: {
+		kind: 'action',
+		summary: 'Marry someone: to moves into who\'s home.',
+		args: [ { id: 'who', type: 'person' }, { id: 'to', type: 'person' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'either is dead, or the traveller (who has no home in the sim yet)', 'either is under the marrying age', 'either is married (a widow or widower may marry again)', 'they are kin', 'they live in different settlements' ],
+		example: 'w.marry(\'jagna\', \'jarosz\')',
+		check: (world,a) => alive(a.who,'marry') || alive(a.to,'marry') ||
+			(a.who === world.player || a.to === world.player ? 'the traveller has no home in the sim to marry into, yet' : null) ||
+			(a.who === a.to ? 'marrying oneself isn\'t a marriage' : null) ||
+			([a.who,a.to].find( p => p.age < p.culture.marryingAge ) ? [a.who,a.to].find( p => p.age < p.culture.marryingAge ).id+' is under the marrying age' : null) ||
+			([a.who,a.to].find( p => p.spouse && p.spouse.isAlive ) ? [a.who,a.to].find( p => p.spouse && p.spouse.isAlive ).id+' is married' : null) ||
+			(a.who.mother === a.to || a.to.mother === a.who || a.who.father === a.to || a.to.father === a.who || a.who.isSiblingOf(a.to) ? 'they are kin' : null) ||
+			(a.who.community !== a.to.community ? 'they live in different settlements' : null),
+		run: (world,a) => {
+			[a.who,a.to].forEach( p => { if( p.spouse ) p.spouse._spouse = null; p._spouse = null; } );	// a widow's or widower's late spouse: a marriage ended by death (fathers are kept apart: Person.father)
+			a.who.spouse = a.to;
+			if( a.to.household !== a.who.household ) moveHome(a.to,a.who.household);
+		}
+	},
+	separate: {
+		kind: 'action',
+		summary: 'End your marriage: you are no longer married. Where each lives is theirs to change (moveIn); children keep their parents.',
+		args: [ { id: 'who', type: 'person' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'who isn\'t married (a late spouse\'s death ended it already)' ],
+		example: 'w.separate(\'jagna\')',
+		check: (world,a) => alive(a.who,'end a marriage') || (!a.who.spouse || !a.who.spouse.isAlive ? a.who.id+' isn\'t married' : null),
+		run: (world,a) => {
+			a.who.spouse._spouse = null;
+			a.who._spouse = null;
+		}
+	},
+	takeUpHabit: {
+		kind: 'action',
+		summary: 'Take up a habit: drinking, praying, visiting kin, shopping, playing, begging. It fills the hours you took your ease.',
+		args: [ { id: 'who', type: 'person' }, { id: 'habit', type: 'habit' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead, or the traveller', 'they have taken it up already' ],
+		example: 'w.takeUpHabit(\'jagna\', \'pray\')',
+		check: (world,a) => alive(a.who,'take up anything') || (a.who === world.player ? 'the traveller\'s days are the player\'s' : null) ||
+			(a.who.habits.takenUp.includes(a.habit) ? a.who.id+' has taken up '+a.habit+' already' : null),
+		run: (world,a) => {
+			a.who.habits = { givenUp: a.who.habits.givenUp.filter( x => x !== a.habit ), takenUp: [ a.habit, ...a.who.habits.takenUp ] };
+		}
+	},
+	giveUpHabit: {
+		kind: 'action',
+		summary: 'Give up a habit: drinking, praying, visiting kin, shopping, playing, begging. Those hours you take your ease at home instead.',
+		args: [ { id: 'who', type: 'person' }, { id: 'habit', type: 'habit' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead, or the traveller', 'they have given it up already' ],
+		example: 'w.giveUpHabit(\'jagna\', \'drink\')',
+		check: (world,a) => alive(a.who,'give up anything') || (a.who === world.player ? 'the traveller\'s days are the player\'s' : null) ||
+			(a.who.habits.givenUp.includes(a.habit) ? a.who.id+' has given up '+a.habit+' already' : null),
+		run: (world,a) => {
+			a.who.habits = { givenUp: [ a.habit, ...a.who.habits.givenUp ], takenUp: a.who.habits.takenUp.filter( x => x !== a.habit ) };
+		}
+	},
+	joinGuild: {
+		kind: 'action',
+		summary: 'Join a guild of the world: you are its member from now on.',
+		args: [ { id: 'who', type: 'person' }, { id: 'guild', type: 'guild' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'they belong to it already' ],
+		example: 'w.joinGuild(\'player\', \'openHandsLodge\')',
+		check: (world,a) => alive(a.who,'join anything') || ((world.guildHash[a.guild.id] || []).includes(a.who.id) ? a.who.id+' belongs to '+a.guild.name+' already' : null),
+		run: (world,a) => {
+			world.guildHash[a.guild.id] = [ ...(world.guildHash[a.guild.id] || []), a.who.id ];	// its first member: a list begun
+		}
+	},
+	leaveGuild: {
+		kind: 'action',
+		summary: 'Leave a guild you belong to, or be put out of it.',
+		args: [ { id: 'who', type: 'person' }, { id: 'guild', type: 'guild' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead', 'they don\'t belong to it' ],
+		example: 'w.leaveGuild(\'player\', \'openHandsLodge\')',
+		check: (world,a) => alive(a.who,'leave anything') || (!(world.guildHash[a.guild.id] || []).includes(a.who.id) ? a.who.id+' doesn\'t belong to '+a.guild.name : null),
+		run: (world,a) => {
+			world.guildHash[a.guild.id] = world.guildHash[a.guild.id].filter( id => id !== a.who.id );
+		}
+	},
+	moveIn: {
+		kind: 'action',
+		summary: 'Move into another home: come home, move in with someone, leave your family\'s house; or leave for another settlement, to live in a home there. One who moves to another settlement works there: their job, if it has a workplace for it, or job.',
+		args: [ { id: 'who', type: 'person' }, { id: 'home', type: 'household' }, { id: 'job', type: 'job', optional: true } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'who',
+		refuses: [ 'who is dead, or the traveller', 'it is their home already', 'another settlement with no workplace for their job, and no job given that it has', 'a child moving alone to another settlement' ],
+		example: 'w.moveIn(\'jagna\', \'Waller-21\')',
+		check: (world,a) => {
+			if( alive(a.who,'move') ) return alive(a.who,'move');
+			if( a.who === world.player ) return 'the traveller has no home in the sim yet';
+			if( a.who.household === a.home ) return a.home.id+' is '+a.who.id+'\'s home already';
+			let there = homeCommunity(world,a.home);
+			if( there === a.who.community ) return a.job ? 'a job is given only for a move to another settlement: takeUpJob changes it here' : null;
+			if( a.who.isMinor ) return a.who.id+' is a child: a child moves with a grown-up, not alone';
+			let job = a.job || a.who.jobType;
+			return there.venueList.find( v => v.type === job.venueType ) ? null : a.home.id+'\'s settlement has no '+job.venueType.id+' for a '+job.id+': give a job it has work for';
+		},
+		run: (world,a) => {
+			let there = homeCommunity(world,a.home);
+			let away = there !== a.who.community;
+			if( away ) moveSettlement(world,a.who,there,a.job || a.who.jobType);
+			moveHome(a.who,a.home);
+			if( away && a.home.circle ) { a.who.circle.x = a.home.circle.x; a.who.circle.y = a.home.circle.y; }	// at their new door; the routine walks them from there
 		}
 	},
 	gainLegacy: {
@@ -1046,6 +1371,7 @@ Verbs.call = function(world,verbId,args,caller) {
 	if( isAction ) {
 		console.assert( (value === undefined) === !p.verb.rolls, 'Verbs: the action '+verbId+(p.verb.rolls ? ' rolls, and must return the roll' : ' returned a value; actions return nothing') );
 		record(world,caller,verbId,args,null,value);
+		Object.values(p.a).forEach( x => { if( x && x.isPerson ) Generate.goalsMet(world,x); } );	// a goal it made come true (MindTables.goals, met)
 	}
 	return { ok: true, value: value };
 };

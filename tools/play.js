@@ -15,6 +15,9 @@
 //                                              legacy { add }, legacyLevel { legacy, level } (a test's), done { card }
 //                                              (a test's); returns a promise of view() (travel may build a settlement first)
 //   play.enact(person, acts)                   what a turn of talk did (tools/chat.js "acts"), done by the sim in order
+//   play.commands(person), play.command(line, person)  slash commands: the hint list, and one done (in talk with person)
+//   play.mark(), await play.undo(mark)         /undo: everything as it was before a turn of talk
+//   play.note({ kind, text, person, talk, ... })  /note and /undo's journal: notes.jsonl, and the sim's save beside it
 // Trade (Ken, 12 Dec 2026: "goods are typed in by the player during the buy sell process. KISS"; 13 Dec: the price is
 // whatever is agreed in talk): the player types what to buy, or picks what to sell from what they carry, and says
 // it; the person decides as who they are, names a price, and what is agreed is the turn's acts (pay, craft, give).
@@ -45,6 +48,7 @@
 // is the card's foe there are that foe, in place of a stand-in.
 const { Live } = require("./live.js");
 const { needKit } = require("./kit.js");
+const { Things } = require("./things.js");
 const claude = require("./claude.js");
 
 // Every act here is a verb of the sim's (verbs.js; Ken, 13 Dec 2026: "nothing on the menu seems like it is not a
@@ -64,6 +68,20 @@ function Play(chat) {
     const pv = world.verbsFor({ role: "actor", person: world.player.id }); // the traveller's acts
     const test = world.verbsFor({ role: "test" }); // what only a test may do
     const index = Canon.refIndex(Canon.World);
+    // Things made or bought, judged first: could it exist in Delkus, and which item kind is it (tools/things.js; Ken,
+    // 14 Dec 2026: every new thing, the traveller's or a person's). The sim knows the kinds judged (world.itemKinds).
+    const judge = Things({ ask: chat.ask, world: M.Context.chatWorldText(), file: chat.kindsFile });
+    Object.assign(world.itemKinds, judge.kinds());
+    // An argument a command fills itself: a new thing's id when the verb names it, and its item kind (judged).
+    const made = (x, a) => (a.type === "newThing" && x.args.some(b => b.id === "name")) || a.type === "itemKind";
+    async function judged(words) {
+        const j = await judge.judge(words);
+        if (j.cost) console.log(`${new Date().toISOString()} judged "${words}": ${j.ok ? (j.fresh ? "a new item kind, " : "the item kind ") + j.kind.id : "couldn't exist: " + j.why}; $${j.cost.toFixed(4)} at API prices`);
+        if (j.ok) world.itemKinds[j.kind.id] = j.kind;
+        return j;
+    }
+    // A new thing's id, from its name: its last word, and a number when that is taken (lantern, lantern2…).
+    const idFor = name => { const stem = (name.toLowerCase().match(/[a-z]+/g) || ["thing"]).pop(); let id = stem, n = 1; while (world.find(id)) id = `${stem}${++n}`; return id; };
     const fake = chat.ask !== claude.ask; // the test's stand-in models (tools/fakeModels.js): no kit is written for real
     const state = { dead: [], visited: ["town"], deeds: [], learned: [], topics: [], known: [] };
     const here = () => world.currentArea;
@@ -129,7 +147,7 @@ function Play(chat) {
     });
     const questThing = id => things.find(x => x.id === id) || null;
     // Live quests (tools/live.js): the Author's steps. A new step changes minds: the actor starts over with them.
-    const live = Live({ world, model: M, ask: chat.ask, cards, stories, things, deeds: () => state.deeds.slice(-6).map(d => d.text), onChange: (card, step) => {
+    const live = Live({ world, model: M, ask: chat.ask, cards, stories, things, turn: chat.turnNo, deeds: () => state.deeds.slice(-6).map(d => d.text), onChange: (card, step) => {
         chat.fresh();
         if (step.done && !world.questsDone.includes(card)) world.questsDone.push(card);
     } });
@@ -168,6 +186,9 @@ function Play(chat) {
     const clock = () => { const t = v.time(); return { day: t.day, hour: t.hour }; };
     const hereNow = () => areaOf(here());
     const regionName = id => id ? areaOf(id).name : "no region yet";
+    // What was done in the world in this visit's talk with each person (enact, does), told to what the talk leaves
+    // behind at Goodbye (visited), so they don't mean to do again what is done.
+    const visit = {};
     const deed = (text, page) => { state.deeds.push({ text, where: here(), ...clock() }); if (page) chat.deed(page, text); };
     const legacies = () => Object.entries(world.playerRecord.legacies).map(([id, level]) => ({ id, level })); // rubric.js
 
@@ -194,7 +215,7 @@ function Play(chat) {
             location: { id: here.id, name: here.name, kind: here.kind || "an Area", region: here.kind === "region" ? null : regionName(here.region), shows: here.shows || null },
             time: clock(),
             company: world.town.personList.list.filter(p => p.isAlive && p.following === world.player.id).map(p => ({ id: p.id, name: v.name(p.id), job: v.job(p.id) })), // following the traveller (the verb follow)
-            // Beyond town, a settlement's people are listed (away: talking with them is step 5 of the Areas plan).
+            // Beyond town, a settlement's people are listed (away: of that settlement, talking from its context: the Areas plan, step 5).
             // and those of the town following the traveller, to talk with anywhere.
             talk: atTown ? chat.people() : chat.people().filter(p => world.find(p.id).following === world.player.id).concat(folk(here.id).map(p => ({ id: p.id, name: v.name(p.id), age: p.age, job: v.job(p.id), away: true }))),
             find: findable.map(t => ({ id: t.id, is: t.name, quest: questThing(t.id) ? typeOf(cards[questThing(t.id).card]).name : null, carriedBy: holderOf(t) })),
@@ -320,6 +341,7 @@ function Play(chat) {
             if (!r.ok) throw new Error(`play: the sim refuses: ${r.refused}`);
             const what = `${verb} (${Object.entries(args).map(([k, x]) => `${k}: ${told(x)}`).join(", ")})`;
             deed(`The traveller, talking with ${v.name(id)}, did ${what}.`);
+            (visit[id] = visit[id] || []).push(`the traveller did ${what}`);
             live.check();
             return `(As they say it, the traveller does it in the world: ${what}. It is done.)`;
         },
@@ -327,7 +349,7 @@ function Play(chat) {
         // as the traveller standing before them; the first the sim refuses stops the rest. A fight isn't done here: its
         // outcome is the player's to pick (fight: whom with). A turn where salt or things go both ways is a trade, no gift.
         // Returns { done: [what happened, in words], refused: "<the act>: <why>" | null, fight: an id | null }.
-        enact(id, acts) {
+        async enact(id, acts) {
             const p = chat.find(id), name = v.name(id);
             const out = { done: [], refused: null, fight: null };
             if (!acts.length) return out;
@@ -344,31 +366,145 @@ function Play(chat) {
                 if (a.verb === "give") args = { to: other, thing };
                 else if (a.verb === "pay") args = { to: other, amount: a.amount };
                 else if (a.verb === "craft") {
+                    const j = await judged(a.name);
+                    if (!j.ok) { out.refused = `${name} craft ${a.name}: such a thing couldn't exist in this world (${j.why})`; break; }
                     let n = 1, fresh = thing;
                     while (world.find(fresh)) fresh = `${thing}${++n}`;
                     renamed[a.thing] = fresh;
-                    args = { thing: fresh, name: a.name };
+                    args = { thing: fresh, name: a.name, kind: j.kind.id };
                 }
                 else if (a.verb === "follow") args = { leader: world.player.id };
+                else if (a.verb === "feel") args = { about: a.about, by: a.change, why: a.why };
+                else if (a.verb === "changeMind") args = { part: a.part, add: a.add, remove: a.remove };
+                else if (a.verb === "takeUpJob") args = { job: a.job };
+                else if (a.verb === "appoint") args = { who: a.who === "traveller" ? world.player.id : a.who, office: a.office };
+                else if (a.verb === "marry") args = { to: a.to };
+                else if (a.verb === "moveIn") args = { home: a.home, job: a.job };
+                else if (a.verb === "takeUpHabit" || a.verb === "giveUpHabit") args = { habit: a.habit };
+                else if (a.verb === "joinGuild" || a.verb === "leaveGuild") args = { guild: a.guild };
                 else args = {};
                 const r = M.Verbs.call(world, a.verb, args, { ...(mine ? { role: "actor", person: id } : asTraveller), trade });
                 const what = { give: () => mine ? `${name} gave you ${nameOf(item(thing))}` : `you gave ${name} ${nameOf(item(thing))}`,
                     pay: () => mine ? `${name} paid you ${Canon.salt(a.amount)}` : `you paid ${name} ${Canon.salt(a.amount)}`,
-                    craft: () => `${name} made ${a.name} [${args.thing}]`, follow: () => `${name} will follow you`, resume: () => `${name} goes back to their day` }[a.verb];
+                    craft: () => `${name} made ${a.name} [${args.thing}]`, follow: () => `${name} will follow you`, resume: () => `${name} goes back to their day`,
+                    feel: () => `${name} feels ${a.change > 0 ? "warmer" : "colder"} toward ${v.name(a.about)}: ${a.why}`,
+                    changeMind: () => `${name} changes their mind${a.remove ? `, dropping "${a.remove}"` : ""}${a.add ? `, now: "${a.add}"` : ""}`,
+                    takeUpJob: () => `${name} takes up work as a ${a.job}`, appoint: () => `${name} names ${v.name(args.who)} ${a.office}`,
+                    marry: () => `${name} marries ${v.name(a.to)}`, moveIn: () => `${name} moves into ${a.home}${a.job ? `, to work as a ${a.job}` : ""}`,
+                    separate: () => `${name} ends their marriage`, takeUpHabit: () => `${name} takes up the habit: ${a.habit}`, giveUpHabit: () => `${name} gives up the habit: ${a.habit}`,
+                    joinGuild: () => `${name} joins ${a.guild}`, leaveGuild: () => `${name} leaves ${a.guild}` }[a.verb];
                 if (!r.ok) { out.refused = `${a.by === "you" ? name : "the traveller"} ${a.verb} (${JSON.stringify(args)}): ${r.refused}`; break; }
                 out.done.push(what());
+                (visit[id] = visit[id] || []).push(what().replace(/\byou\b/g, "the traveller"));
                 deed(`Talking with ${name}: ${what().replace(/\byou\b/g, "the traveller")}.`);
             }
             remember();
             live.check();
             return out;
         },
+        // Goodbye: what was done in the world in this visit's talk with them, and a new visit begins.
+        visited(id) { const done = visit[id] || []; delete visit[id]; return done; },
         watching: id => live.watching(id),
         // The Author's standing replies to someone (tools/live.js, a step's replies): shown as taps beside theirs, so the
         // person is told them, and offers none the same (Ken, 13 Dec 2026: "doubled up statements").
         standing: id => cards.map((c, i) => live.current(i)).filter(s => s && !s.done).flatMap(s => s.replies).filter(r => r.person === id).map(r => r.say),
         moved: (card, id, said, reply) => live.moved(card, id, said, reply),
         idle: () => live.idle(),
+        // /undo (Plan.md 10.5; Ken, 14 Dec 2026): mark() before each turn of talk keeps the sim and the traveller as
+        // they are (40 ms); undo(mark), once what that turn set going is done (what is kept of what was said, the
+        // Author's steps), puts it all back: the sim in place (Save.snapshot), the traveller's state, what was kept, and
+        // the live quests. Returns how many facts kept were taken back.
+        // The journal (Plan.md 10.4, /note; Ken, 14 Dec 2026): a line of notes.jsonl in chat.notesDir (.cache/notes) for
+        // each note: when, the game time, what Ken said, whom he was talking with, the talk, their whole context as the
+        // actor had it, the menu, and the sim's save by its hash (saves/<hash>.json, written once). An undo is a note
+        // too, with the answer taken back. Returns where it went.
+        note(entry) {
+            const fs = require("fs"), path = require("path"), crypto = require("crypto");
+            const dir = chat.notesDir, saves = path.join(dir, "saves");
+            fs.mkdirSync(saves, { recursive: true });
+            const text = M.Save.write(world.sim), hash = crypto.createHash("sha1").update(text).digest("hex").slice(0, 12);
+            const file = path.join(saves, hash + ".json");
+            if (!fs.existsSync(file)) fs.writeFileSync(file, text);
+            const p = entry.person || null;
+            const line = { at: new Date().toISOString(), game: v.time(), ...entry, person: p, name: p && v.name(p), context: p && chat.system(p), menu: view(), save: hash };
+            fs.appendFileSync(path.join(dir, "notes.jsonl"), JSON.stringify(line) + "\n");
+            return { notes: path.join(dir, "notes.jsonl"), save: file };
+        },
+        mark() { return { turn: chat.mark(), world: M.Save.snapshot(world.sim), state: JSON.stringify(state) }; },
+        async undo(mark) {
+            const facts = await chat.undo(mark.turn);
+            await live.undo(mark.turn);
+            mark.world.restore();
+            const was = JSON.parse(mark.state);
+            Object.keys(state).forEach(k => { state[k] = was[k]; });
+            // A step begun before the mark and written since stays; a quest it ended stays done.
+            cards.forEach((c, i) => { const st = live.current(i); if (st && st.done && !world.questsDone.includes(i)) world.questsDone.push(i); });
+            chat.fresh();
+            return facts;
+        },
+        // Slash commands (Ken, 13 Dec 2026: "slash commands. when I type slash, a hint list comes up"): every action
+        // the traveller may do, as `/verb arg arg…`, and with `/test verb arg…` any action at all, done unilaterally
+        // (the test caller). Written from verbs.js's table, so a new verb is a command at once.
+        // commands(person): what the hint list shows; in talk with someone (person), a `to` that is a person is them, and left out.
+        commands(person) {
+            const shown = (x, test) => x.args.filter(a => test || (a.id !== x.actorAs && !(person && a.id === "to" && a.type === "person") && !made(x, a)));
+            const actions = Object.entries(M.Verbs.hash).filter(([, x]) => x.kind === "action");
+            const mine = actions.filter(([, x]) => x.callers.includes("actor") && (x.actorAs || x.actorAs === false));
+            return mine.map(([id, x]) => ({ command: id, args: shown(x, false).map(a => a.optional ? `[${a.id}]` : a.id), summary: x.summary }))
+                .concat(actions.map(([id, x]) => ({ command: `test ${id}`, args: shown(x, true).map(a => a.optional ? `[${a.id}]` : a.id), summary: `${x.summary} (a test's: done unilaterally)` })));
+        },
+        // A new thing's id and its item kind aren't typed when it has a name (/craft a lantern): made from the name, and judged.
+        // A command line, read: { verb, args, test }. Arguments in order; the last that is text takes the rest of the
+        // line; "me" is the traveller. Loud for anything it can't read.
+        parse(line, person) {
+            const m = /^\/(test\s+)?(\S+)\s*(.*)$/.exec(line.trim());
+            if (!m) throw new Error(`play: a command is /verb and its arguments (or /test verb …), not "${line}"`);
+            const test = !!m[1], verb = m[2], x = M.Verbs.hash[verb];
+            if (!x || x.kind !== "action") throw new Error(`play: no action "${verb}" (type / for the list)`);
+            if (!test && !x.callers.includes("actor")) throw new Error(`play: ${verb} isn't the traveller's to do; /test ${verb} does it unilaterally`);
+            const toThem = a => person && a.id === "to" && a.type === "person"; // handed to the one spoken with
+            const wanted = x.args.filter(a => test || (a.id !== x.actorAs && !toThem(a) && !made(x, a)));
+            const words = m[3] ? m[3].split(/\s+/) : [];
+            const args = {};
+            const NUMBERS = ["amount", "hours", "level", "price", "card"];
+            wanted.forEach((a, i) => {
+                if (!words.length) { if (!a.optional) throw new Error(`play: /${test ? "test " : ""}${verb} needs ${wanted.slice(i).filter(b => !b.optional).map(b => b.id).join(", ")}`); return; }
+                const last = i === wanted.length - 1 || a.type === "text" && wanted.slice(i + 1).every(b => b.optional);
+                const word = a.type === "text" && last ? words.splice(0).join(" ") : words.shift();
+                args[a.id] = NUMBERS.includes(a.type) ? Number(word) : word === "me" ? world.player.id : word;
+                if (NUMBERS.includes(a.type) && !Number.isInteger(args[a.id])) throw new Error(`play: ${a.id} is a whole number, not "${word}"`);
+            });
+            if (words.length) throw new Error(`play: /${verb} takes ${wanted.map(a => a.id).join(", ")}; "${words.join(" ")}" is left over`);
+            if (x.args.some(toThem) && !test) args.to = person;
+            if (x.actorAs && !test) args[x.actorAs] = world.player.id;
+            if (!test && x.args.some(a => a.type === "newThing") && args.name) args[x.args.find(a => a.type === "newThing").id] = idFor(args.name);
+            return { verb, args, test };
+        },
+        // A command done: by the menu's own act where there is one (travel, wait, take, drop, acquire, fight, raise: its
+        // bookkeeping and deed), else the verb itself, as the traveller or, with /test, the test caller. In talk with
+        // someone (person), the traveller stands before them, and it returns what they are told, as a reply's act.
+        async command(line, person) {
+            const { verb, args, test } = this.parse(line, person);
+            const own = M.Verbs.hash[verb].actorAs;
+            if (verb === "craft" && !test) { // judged first: could it exist here, and its item kind
+                const j = await judged(args.name);
+                if (!j.ok) throw new Error(`play: ${args.name} couldn't exist in this world: ${j.why}`);
+                args.kind = j.kind.id;
+            }
+            const plain = Object.fromEntries(Object.entries(args).filter(([k]) => test || k !== own));
+            if (person) before(chat.find(person));
+            remember();
+            if (acts[verb] && !test && verb !== "legacy" && verb !== "done") await acts[verb](plain);
+            else {
+                const r = M.Verbs.call(world, verb, args, test ? { role: "test" } : asTraveller);
+                if (!r.ok) throw new Error(`play: the sim refuses: ${r.refused}`);
+            }
+            const what = `${verb} (${Object.entries(plain).map(([k, x]) => `${k}: ${told(x)}`).join(", ")})`;
+            if (!acts[verb] || test) deed(`The traveller did ${what}${test ? ", by a test" : ""}.`);
+            remember();
+            live.check();
+            return `(The traveller does it in the world: ${what}. It is done.)`;
+        },
         async act(q) { // travel may build a settlement, and write its culture's kit first
             const f = acts[q.act];
             if (!f) throw new Error(`play: no act "${q.act}" (the acts: ${Object.keys(acts).join(", ")})`);

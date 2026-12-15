@@ -108,7 +108,7 @@ Happen.kinds = {
 		text: c => c.name+' needs a pair of hands at work, and would teach the trade to whoever helps',
 		activities: ['learn','make','gather','standing'],
 		ways: [ { text: 'work alongside them and learn the trade', activities: ['learn','make'] } ] },
-	escort:		{ scope: 'person', w: 1, fit: p => grown(p) && p.mind.goals.some( g => /leave|pilgrimage|see the world/.test(g) ), urgency: 'news', juice: 0.4, lasts: 20,
+	escort:		{ scope: 'person', w: 1, fit: p => grown(p) && p.mind.goals.some( g => /leave|pilgrimage|see the world|someone bold|out in the dark|good companion/.test(g) ), urgency: 'news', juice: 0.4, lasts: 20,
 		text: c => c.name+' means to set out on the road, and fears to go alone',
 		activities: ['protect','explore','carry'],
 		ways: [ { text: 'go with them', activities: ['protect','explore'] }, { text: 'talk them out of it', activities: ['persuade'] } ] },
@@ -206,15 +206,19 @@ Happen.goalActivities = [
 	{ test: /^save /, activities: ['trade','carry','gather'] },
 	{ test: /children settled/, activities: ['persuade','standing'] },
 	{ test: /^marry/, activities: ['persuade','carry'] },
-	{ test: /best .* in town/, activities: ['gather','find','make'] },
+	{ test: /best .* in /, activities: ['gather','find','make'] },
 	{ test: /pilgrimage|see the world|leave /, activities: ['protect','explore'] },
-	{ test: /say in how the town/, activities: ['standing','persuade'] },
+	{ test: /say in how /, activities: ['standing','persuade'] },
 	{ test: /library/, activities: ['find','learn','explore'] },
 	{ test: /pay off a debt/, activities: ['trade','persuade'] },
 	{ test: /old wrong/, activities: ['solve','persuade','choose'] },
 	{ test: /quietly and safely/, activities: ['protect'] },
 	{ test: /life they have left/, activities: ['carry','find'] },
 	{ test: /old ways/, activities: ['learn','standing','persuade'] },
+	{ test: /^join /, activities: ['standing','persuade','learn'] },
+	{ test: /give up drink/, activities: ['persuade','protect'] },
+	{ test: /take up work as/, activities: ['persuade','learn','standing'] },
+	{ test: /someone bold|worth out in the dark|good companion/, activities: ['explore','protect'] },
 	// a child's (MindTables.childGoals)
 	{ test: /grow up to be|never have to beg/, activities: ['learn','standing'] },
 	{ test: /keep hens/, activities: ['trade','carry'] },
@@ -242,7 +246,7 @@ Happen.checkTables = function() {
 		n.who.forEach( g => { if( !MindTables.jobGroups[g] ) errors.push('needs.'+id+': no job group "'+g+'"'); } );
 		n.activities.forEach( a => { if( !Happen.activities[a] ) errors.push('needs.'+id+': no activity "'+a+'"'); } );
 	});
-	MindTables.goals.map( g => g.text ).concat( MindTables.childGoals, ['never have to beg'] ).forEach( g => { if( !Happen.goalActivities.some( x => x.test.test(g) ) ) errors.push('no activities for the goal "'+g+'"'); } );
+	MindTables.goals.map( g => g.text ).concat( MindTables.childGoals, MindTables.followerGoals, ['never have to beg'] ).forEach( g => { if( !Happen.goalActivities.some( x => x.test.test(g) ) ) errors.push('no activities for the goal "'+g+'"'); } );
 	return errors;
 };
 

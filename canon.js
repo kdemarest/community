@@ -774,15 +774,16 @@ Canon.kit = function(cultureId) {
 };
 Canon.townKit = () => Canon.kit( Canon.Data.town.culture );
 
-// What a job and a kind of place are in this town, from its culture's kit (the sim keeps its own ids; models are given these).
-Canon.trade = function(jobId) {
-	let t = Canon.townKit().trades[jobId];
-	console.assert( t, 'Canon.trade: the town\'s culture has no trade for the job "'+jobId+'" (canonWorld.js, its kit)' );
+// What a job and a kind of place are in this town, from its culture's kit (the sim keeps its own ids; models are given these);
+// cultureId: a settlement's of another culture (a community's cultureId: the Areas plan, step 5), the town's when not given.
+Canon.trade = function(jobId,cultureId = Canon.Data.town.culture) {
+	let t = Canon.kit(cultureId).trades[jobId];
+	console.assert( t, 'Canon.trade: the culture '+cultureId+' has no trade for the job "'+jobId+'" (canonWorld.js, its kit)' );
 	return t;
 };
-Canon.place = function(venueTypeId) {
-	let t = Canon.townKit().places[venueTypeId];
-	console.assert( t, 'Canon.place: the town\'s culture has no place for "'+venueTypeId+'" (canonWorld.js, its kit)' );
+Canon.place = function(venueTypeId,cultureId = Canon.Data.town.culture) {
+	let t = Canon.kit(cultureId).places[venueTypeId];
+	console.assert( t, 'Canon.place: the culture '+cultureId+' has no place for "'+venueTypeId+'" (canonWorld.js, its kit)' );
 	return t;
 };
 

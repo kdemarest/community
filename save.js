@@ -17,6 +17,7 @@ Module.add( 'save', ()=>{
 // own fields. Each class must be exported by some module, or the save names it as unknown.
 //
 //   Save.write(root) -> JSON text      Save.read(text) -> root
+//   Save.snapshot(root) -> { restore() }: the sim as it is now, kept in memory, put back later in place (/undo, below)
 //   Format: { format, version, rng, uid, objects: [ {c:'Class', f:{...}} | {f:{...}} | {a:[...]} ] }
 //   A value is a number, string, boolean or null, or a marker: {r:n} an object, {s:'path'} static
 //   data, {u:1} undefined, {n:'NaN'} a number JSON can't hold.
@@ -94,7 +95,8 @@ function transientOf(obj) {
 	return list || [];
 }
 
-Save.write = function(root) {
+// Every object reachable from root, encoded: { objects (the entries), queue (the live objects, in the same order) }.
+function encodeGraph(root) {
 	console.assert( root && typeof root === 'object', 'Save.write needs an object' );
 	let cat = catalog();
 	let indexOf = new Map();
@@ -154,14 +156,53 @@ Save.write = function(root) {
 		entry.f = fields;
 		objects[i] = entry;
 	}
+	return { objects, queue };
+}
 
+Save.write = function(root) {
 	return JSON.stringify({
 		format: FORMAT,
 		version: VERSION,
 		rng: Math.rngState(),
 		uid: Date.makeUid.getCount(),
-		objects: objects
+		objects: encodeGraph(root).objects
 	});
+};
+
+// The sim as it is now, to put back later in place (Plan.md 10.5, /undo; Ken, 14 Dec 2026): each object reachable
+// now gets its own fields back, and stays the same object, so whatever holds it (the talk simulator's closures, a
+// Person found before) still holds the sim. Objects made since are dropped wherever the sim held them; transient
+// fields are left as they are (world.questSteps: tools/live.js undoes its own).
+Save.snapshot = function(root) {
+	let { objects, queue } = encodeGraph(root);
+	let rng = JSON.stringify(Math.rngState());
+	let uid = Date.makeUid.getCount();
+	let cat = catalog();
+	let decode = value => {
+		if( value === null || typeof value !== 'object' ) return value;
+		if( value.r !== undefined ) return queue[value.r];
+		if( value.s !== undefined ) return cat.staticByPath[value.s];
+		if( value.u ) return undefined;
+		return Number(value.n);
+	};
+	return {
+		restore() {
+			objects.forEach( (entry,i) => {
+				let obj = queue[i];
+				if( entry.a ) { obj.length = 0; entry.a.forEach( v => obj.push(decode(v)) ); return; }
+				let skip = transientOf(obj);
+				for( let key of Object.keys(obj) ) if( !skip.includes(key) ) delete obj[key];
+				let setters = settersOf(obj);
+				for( let key in entry.f ) {
+					let value = decode(entry.f[key]);
+					if( setters.has(key) || key === '__proto__' ) Object.defineProperty( obj, key, { value: value, writable: true, enumerable: true, configurable: true } );
+					else obj[key] = value;
+				}
+			});
+			Math.rngRestore(JSON.parse(rng));
+			Date.makeUid.setCount(uid);
+		}
+	};
 };
 
 // The names with a setter (or a getter alone, which assignment can't pass) anywhere on an object's

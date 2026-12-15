@@ -235,12 +235,8 @@ Cards.apply = function(world,cards) {
 		let p = world.personList.find( q => q.id === x.person );
 		let job = JobTypeHash[x.becomes];
 		if( !job ) throw new Error( 'Cards.apply: '+x.person+' becomes a '+x.becomes+', a job the sim lacks (dataAspect.js)' );
-		let venue = world.venueList.find( v => v.type === job.venueType );
-		if( !venue ) throw new Error( 'Cards.apply: '+x.person+' becomes a '+x.becomes+', and the town has no '+job.venueType.id+' (Cards.venues should have built one)' );
-		if( p.venue ) delete p.venue.workerHash.hash[p.id];
-		p.jobType = job;
-		p.venue = venue;
-		venue.workerAdd(p);
+		if( !world.venueList.find( v => v.type === job.venueType ) ) throw new Error( 'Cards.apply: '+x.person+' becomes a '+x.becomes+', and the town has no '+job.venueType.id+' (Cards.venues should have built one)' );
+		world.changeJob(p,job);
 	}) );
 };
 

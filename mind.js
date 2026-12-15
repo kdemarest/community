@@ -5,6 +5,7 @@ Module.add('mind',function() {
 //   sim: facts, which only the simulation changes (who they are, their job, what they carry).
 //   author: canon and the starting mind, written once (phase 6 rolls them, then the author model writes
 //     the prose).
+//   verb: the verbs (verbs.js), the one way the world outside the sim's tick changes a mind (feel, changeMind).
 //   actor: the mind's own subjective notes, written as the person lives (beliefs, thoughts' causes,
 //     opinions, plans, memory). An actor never changes a fact: its writes go only to these parts.
 // Some parts are read from the sim whenever asked (derived), so they can never disagree with it: the
@@ -30,22 +31,23 @@ Mind.partList = [
 	{ id: 'm7',  key: 'needs',         title: 'Needs',         writers: ['sim'] },
 	{ id: 'm8',  key: 'mood',          title: 'Mood',          writers: [],                 derived: true },
 	{ id: 'm9',  key: 'thoughts',      title: 'Thoughts',      writers: ['sim','actor'] },
-	{ id: 'm10', key: 'relationships', title: 'Relationships', writers: ['sim','author'] },
-	{ id: 'm11', key: 'opinions',      title: 'Opinions',      writers: ['author','actor'] },
+	{ id: 'm10', key: 'relationships', title: 'Relationships', writers: ['sim','author','verb'] },
+	{ id: 'm11', key: 'opinions',      title: 'Opinions',      writers: ['author','actor','verb'] },
 	{ id: 'm12', key: 'knowledge',     title: 'Knowledge',     writers: ['sim'],            phase: 8 },
 	{ id: 'm13', key: 'beliefs',       title: 'Beliefs',       writers: ['actor'],          phase: 10 },
 	{ id: 'm14', key: 'secrets',       title: 'Secrets',       writers: ['author'] },
-	{ id: 'm15', key: 'goals',         title: 'Goals',         writers: ['author'] },
+	{ id: 'm15', key: 'goals',         title: 'Goals',         writers: ['author','verb'] },
 	{ id: 'm16', key: 'plans',         title: 'Plans',         writers: ['actor'],          phase: 11 },
 	{ id: 'm17', key: 'habits',        title: 'Habits',        writers: [],                 derived: true },
 	{ id: 'm18', key: 'behaviors',     title: 'Behaviors',     writers: ['author'],         phase: 12 },
 	{ id: 'm19', key: 'quirks',        title: 'Quirks',        writers: ['author'] },
 	{ id: 'm20', key: 'speech',        title: 'Speech',        writers: ['author'] },
 	{ id: 'm21', key: 'perception',    title: 'Perception',    writers: ['author'],         phase: 7 },
-	{ id: 'm22', key: 'memory',        title: 'Memory',        writers: ['actor'],          phase: 10 },
-	{ id: 'm23', key: 'limits',        title: 'Limits',        writers: ['author'] },
+	{ id: 'm22', key: 'memory',        title: 'Memory',        writers: ['actor','verb'],          phase: 10 },
+	{ id: 'm23', key: 'limits',        title: 'Limits',        writers: ['author','verb'] },
 	{ id: 'm24', key: 'possessions',   title: 'Possessions',   writers: [],                 derived: true },
-	{ id: 'm25', key: 'home',          title: 'Home',          writers: [],                 derived: true }
+	{ id: 'm25', key: 'home',          title: 'Home',          writers: [],                 derived: true },
+	{ id: 'm26', key: 'fear',          title: 'Fear',          writers: ['author','verb'] }	// one the world can see them meet, or null (MindTables.fears)
 ];
 Mind.partHash = {};
 Mind.partList.forEach( part => { Mind.partHash[part.key] = part; Mind.partHash[part.id] = part; } );
@@ -103,6 +105,7 @@ class MindData {
 		this.perception = { notices: [], misses: [] };
 		this.memory = [];
 		this.limits = [];
+		this.fear = null;			// m26: one of MindTables.fears, or none
 		this.exceptions = [];		// limits that clash with their job, and how it's lived with (generate.js): { id, how, by }
 		this.belongings = [];		// m24, besides what they carry: what they own at home (rolled; not world things yet)
 		this.hourDone = null;		// the last whole game hour the needs were reckoned (tick)
@@ -232,9 +235,10 @@ Mind.sheet = function(person,keep = Mind.sheetParts) {
 		if( p.key === 'relationships' ) value = Object.entries(value).map( ([id,r]) => v.name(id)+' ('+(id === 'player' ? 'the player' : v.isAlive(id) ? v.job(id) : 'dead')+'): '+(r.value > 0 ? '+' : '')+r.value+(r.reasons.length ? ', '+r.reasons.join('; ') : '')+(r.knot ? '. A knot: '+r.knot.text : '') );
 		if( p.key === 'speech' ) value = { tics: value.style, samples: value.samples.length ? value.samples : undefined };
 		// The town's words for the job and the place (canonData.js); the sim's own two (child, adventurer) it doesn't name.
-		if( p.key === 'role' && value ) value = Object.assign( {}, value, { trade: ['child','adventurer'].includes(person.jobType.id) ? undefined : Canon.trade(person.jobType.id), salt: Canon.salt(value.salt), workplace: person.venue ? person.venue.text.name+': '+Canon.place(person.venue.type.id) : null, coworkers: value.coworkers.map( id => v.name(id) ) } );
+		if( p.key === 'role' && value ) value = Object.assign( {}, value, { trade: ['child','adventurer'].includes(person.jobType.id) ? undefined : Canon.trade(person.jobType.id,person.community.cultureId), salt: Canon.salt(value.salt), workplace: person.venue ? person.venue.text.name+': '+Canon.place(person.venue.type.id,person.community.cultureId) : null, coworkers: value.coworkers.map( id => v.name(id) ) } );
 		if( p.key === 'possessions' ) value = Object.assign( {}, value, { salt: Canon.salt(value.salt) } );
 		if( p.key === 'limits' ) value = [ ...value, ...person.mind.exceptions.map( x => 'an exception: '+x.how+(x.by ? ', with '+v.name(x.by) : '')+' (they hold the limit, though their job asks otherwise)' ) ];
+		if( p.key === 'goals' && value.length ) value = { 'most of all': value[0], also: value.length > 1 ? value.slice(1) : undefined };	// the first is what they want most (MindTables.goals)
 		if( p.key === 'home' ) value = value ? value.with.map( w => w.relation+': '+v.name(w.id) ) : null;
 		if( p.key === 'mood' ) value = value.mood+', '+value.word;
 		if( p.key === 'thoughts' ) value = value.map( t => t.text+' ('+(t.mood > 0 ? '+' : '')+t.mood+')' );

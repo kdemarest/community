@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Serves community's page, and the author's bridge it calls (Insight, insight.js): the model through
 // claude -p on Ken's subscription (tools/claude.js). Runs detached, as dev/CLAUDE.md asks of test servers.
-//   node tools/serve.js start [--port 8091] [--fake]   starts it in the background; prints the URL. --fake: the
+//   node tools/serve.js start [--port 8091] [--fake] [--apart <dir>]   starts it in the background; prints the URL. --apart: real
+//                                             models, but the talk kept, the journal and item kinds in <dir>: a playtest's. --fake: the
 //                                             models stood in for (tools/fakeModels.js), for tools/talkcheck.js
 //   node tools/serve.js stop                  stops it
 //   node tools/serve.js status                says whether it runs, and where
@@ -13,6 +14,11 @@
 // POST /api/chose { person, talk, name, answer } -> { taps, cost, seconds, keeping: id }: a tap, answered already.
 // GET /api/kept?id=<id> -> { kept, cost, seconds } when what was said is kept.
 // GET /api/play -> the traveller's menu (tools/play.js view); POST /api/act { act, ... } -> the same, after the act.
+// GET /api/commands[?person=<id>] -> the slash commands, for the hint list; POST /api/command { line } -> the menu, after it.
+// POST /api/note { text, person?, talk? } -> { notes, save }: /note, in the journal (tools/play.js note).
+// POST /api/undo { person, answer, reason } -> { facts }: /undo, the last turn of talk taken back, and nothing more (Plan.md
+// 10.5; Ken, 14 Dec 2026: "undo should stop after the thing is undone"); the next turn, { ..., undone: { answer, reason } },
+// tells them what was taken back, and why.
 // GET /api/lens-link?url=<address> -> { link }: Open in Lens, Lens's Claude in the Community folder (lens/link.js). The town is built once, run to 11.
 // The log and the pid file are in ~/.cache/community/.
 const fs = require("fs");
@@ -32,6 +38,7 @@ const PORT = portArg < 0 ? 8091 : Number(argv[portArg + 1]); // 8091: Layout has
 const DIR = path.join(os.homedir(), ".cache", "community");
 const PID = path.join(DIR, PORT === 8091 ? "serve.pid" : `serve-${PORT}.pid`); // one server per port: a test's beside the real one
 const LOG = path.join(DIR, PORT === 8091 ? "serve.log" : `serve-${PORT}.log`);
+const SAVES = argv.indexOf("--apart") < 0 ? null : argv[argv.indexOf("--apart") + 1]; // --apart <dir>: a playtest's own talk kept, journal and item kinds, there, never the town's (real models, apart from Ken's play)
 const FAKE = argv.includes("--fake"); // for tests (tools/talkcheck.js): the models stood in for by tools/fakeModels.js, nothing spent
 
 const running = () => {
@@ -50,10 +57,18 @@ function serve() {
     const kinds = { insight: { system: () => context.Insight.system(), model: context.Insight.model } };
     const HOUR = 11; // late morning: most people at work, where a traveller would find them
     let chat = null; // built at the first talk, so the page alone never waits for it
-    const theChat = () => chat || (chat = FAKE ? Chat(HOUR, require("./fakeModels.js")) : Chat(HOUR));
+    const apart = () => { fs.mkdirSync(SAVES, { recursive: true }); const k = path.join(SAVES, "itemKinds.json"); if (!fs.existsSync(k)) fs.copyFileSync(require("./things.js").FILE, k); /* a playtest starts from the kinds judged so far */ return { Actor: require("./actor.js").Actor, ask: require("./claude.js").ask, said: path.join(SAVES, "said.json"), notes: path.join(SAVES, "notes"), kinds: path.join(SAVES, "itemKinds.json") }; };
+    const theChat = () => chat || (chat = FAKE ? Chat(HOUR, require("./fakeModels.js")) : SAVES ? Chat(HOUR, apart()) : Chat(HOUR));
     // The traveller's state (tools/play.js), beside the chat; in a test, in a file of its own, never the town's.
     let play = null;
     const thePlay = () => play || (play = Play(theChat())); // in memory: a restart starts the traveller over
+    // The last turn of talk, for /undo: { person, mark } (tools/play.js mark); anything done since (an act, a command) ends it.
+    let lastTurn = null;
+    // The page's own commands, beside the verbs': /note anywhere, /undo in talk (Plan.md 10.4, 10.5; Ken, 14 Dec 2026).
+    const PAGE_COMMANDS = [
+        { command: "note", args: ["text"], summary: "Save a note on this moment in the journal (.cache/notes): what you say, the talk, their whole context, and the sim." },
+        { command: "undo", args: ["[why]"], summary: "Take back their last answer and everything it did, and ask again; they are told it was unacceptable, and why. Kept as a note.", talk: true }
+    ];
     const keepings = { last: 0 }; // what each reply said, being kept: a promise each, until the page asks for it
     const json = (res, value) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(value)); };
     const server = http.createServer((req, res) => {
@@ -112,31 +127,81 @@ function serve() {
         if (req.method === "GET" && req.url === "/api/play") {
             try { return json(res, thePlay().view()); } catch (e) { return fail(500, e.message); }
         }
+        // Slash commands (tools/play.js commands): the hint list, and one done from the menu.
+        if (req.method === "GET" && req.url.startsWith("/api/commands")) {
+            const person = new URL(req.url, "http://x").searchParams.get("person");
+            try { json(res, [...PAGE_COMMANDS.filter(c => person || !c.talk).map(({ talk, ...c }) => c), ...thePlay().commands(person)]); } catch (e) { fail(500, e.message); }
+            return;
+        }
+        if (req.method === "POST" && req.url === "/api/command") {
+            lastTurn = null;
+            body(q => thePlay().command(q.line, null).then(() => json(res, thePlay().view()), e => fail(e.message.startsWith("play:") ? 400 : 500, e.message)));
+            return;
+        }
+        if (req.method === "POST" && req.url === "/api/note") {
+            body(q => {
+                if (typeof q.text !== "string" || !q.text.trim()) return fail(400, "/note needs what to note: /note <text>");
+                try { const n = thePlay().note({ kind: "note", text: q.text.trim(), person: q.person || null, talk: q.talk || null }); console.log(`${new Date().toISOString()} noted: ${q.text.trim().slice(0, 80)}`); json(res, n); } catch (e) { fail(500, e.message); }
+            });
+            return;
+        }
+        if (req.method === "POST" && req.url === "/api/undo") {
+            body(async q => {
+                if (!lastTurn || lastTurn.person !== q.person) return fail(400, "/undo takes back only the last answer, in this talk, before anything else is done (the menu, a command, another undo, the server restarted)");
+                if (typeof q.answer !== "string" || !q.answer) return fail(400, "/undo needs the answer taken back");
+                try {
+                    const facts = await thePlay().undo(lastTurn.mark);
+                    lastTurn = null;
+                    thePlay().note({ kind: "undo", text: q.reason || null, person: q.person, talk: q.talk || null, said: q.said || null, answer: q.answer });
+                    console.log(`${new Date().toISOString()} UNDO with ${q.person}${q.reason ? ` (${q.reason})` : ""}: the sim put back, ${facts} fact(s) kept taken back`);
+                    json(res, { facts });
+                } catch (e) { fail(500, e.message); }
+            });
+            return;
+        }
+        // Goodbye (talk.html): what the visit's talk leaves behind in them (tools/chat.js leave).
+        if (req.method === "POST" && req.url === "/api/bye") {
+            lastTurn = null;
+            body(q => {
+                if (typeof q.person !== "string" || !Array.isArray(q.talk)) return fail(400, "/api/bye needs { person, talk }: the visit's talk");
+                let job;
+                try { job = theChat().leave(q.person, q.talk, thePlay().visited(q.person)); } catch (e) { return fail(400, e.message); }
+                job.then(r => json(res, r), e => { console.log(`${new Date().toISOString()} what the talk with ${q.person} leaves behind FAILED: ${e.message}`); fail(500, e.message); });
+            });
+            return;
+        }
         if (req.method === "POST" && req.url === "/api/act") {
+            lastTurn = null;
             body(q => thePlay().act(q).then(view => json(res, view), e => fail(e.message.startsWith("play:") ? 400 : 500, e.message)));
             return;
         }
         if (req.method === "POST" && req.url === "/api/talk") {
-            body(q => {
+            body(async q => {
                 res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" });
                 const line = x => res.write(JSON.stringify(x) + "\n");
                 // A reply's act, done as it is said (q.does: { verb, ... }, tools/chat.js REPLY_VERBS; talk.html's replies).
                 // A trade is said, and done by the turn's acts (enact, below).
+                // A slash command typed in talk (q.command, tools/play.js command): done first, and the person told, as a reply's act.
+                lastTurn = { person: q.person, mark: thePlay().mark() };
+                // An answer of theirs /undo took back (POST /api/undo), told with this turn, whatever the traveller says now.
+                if (q.undone && (typeof q.undone.answer !== "string" || !q.undone.answer)) { line({ error: "undone needs the answer taken back" }); return res.end(); }
+                const undone = q.undone ? { answer: q.undone.answer, reason: q.undone.reason || null } : undefined;
                 let note;
                 try {
                     note = q.does ? thePlay().does(q.person, q.does) : null;
+                    if (q.command) note = await thePlay().command(q.command, q.person);
                 } catch (e) { line({ error: e.message }); return res.end(); }
                 const quests = thePlay().watching(q.person); // live quests talk with them would move on, for them to judge
                 const standing = thePlay().standing(q.person); // the Author's replies, already taps: not to be offered again
                 // q.greet: the traveller comes to them, and they speak first (chat.greet); else what the traveller says.
-                (q.greet ? theChat().greet(q.person, q.talk, text => line({ text }), { quests, standing })
-                    : theChat().turn(q.person, q.talk, q.say, text => line({ text }), { note, quests, standing })).then(async a => {
+                (q.greet ? theChat().greet(q.person, q.talk, text => line({ text }), { quests, standing, undone })
+                    : theChat().turn(q.person, q.talk, q.say, text => line({ text }), { note, quests, standing, undone })).then(async a => {
                     a.moved.forEach(card => { console.log(`${new Date().toISOString()} ${q.person} moved quest ${card} on`); thePlay().moved(card, q.person, q.greet ? null : q.say, a.text); });
                     // The Author's standing replies the person set aside, as not fitting this moment (chat.js "dropped"): the
                     // page hides them with this line only.
                     if (a.dropped.length) console.log(`${new Date().toISOString()} ${q.person} set aside standing replies for this line: ${a.dropped.map(x => JSON.stringify(x)).join(", ")}`);
                     // What the turn did in the world (chat.js "acts"), done by the sim; a refusal is set right in one more line.
-                    const e = thePlay().enact(q.person, a.acts);
+                    const e = await thePlay().enact(q.person, a.acts);
                     if (e.done.length) console.log(`${new Date().toISOString()} talk with ${q.person} did: ${e.done.join("; ")}`);
                     let correction = null;
                     if (e.refused) {
@@ -185,7 +250,7 @@ else if (command === "start") {
     if (now) { console.log(`serve: already running, pid ${now.pid}, http://localhost:${now.port}/`); process.exit(0); }
     fs.mkdirSync(DIR, { recursive: true });
     const out = fs.openSync(LOG, "a");
-    const child = spawn(process.execPath, [__filename, "run", "--port", String(PORT), ...(FAKE ? ["--fake"] : [])], { detached: true, stdio: ["ignore", out, out] });
+    const child = spawn(process.execPath, [__filename, "run", "--port", String(PORT), ...(FAKE ? ["--fake"] : []), ...(SAVES ? ["--apart", SAVES] : [])], { detached: true, stdio: ["ignore", out, out] });
     fs.writeFileSync(PID, JSON.stringify({ pid: child.pid, port: PORT }));
     child.unref();
     console.log(`serve: started, pid ${child.pid}, http://localhost:${PORT}/ (log ${LOG})`);

@@ -87,11 +87,46 @@ function pickSome(rng,entries,n,weightFn) {
 
 // A name without "The late": the event happened in their life.
 let nameOf = (world,id) => world.verbs.name(id).replace( /^the late /i, '' );
+// Their settlement in words: "the town", or a settlement beyond it by its kind ("the camp", Sim.makeSettlement).
+let homeOf = ctx => {
+	if( ctx.community === ctx.world.town ) return 'the town';
+	if( !ctx.community.kind ) throw new Error( 'Generate: the settlement at '+ctx.community.areaId+' has no kind (Sim.makeSettlement)' );
+	return 'the '+ctx.community.kind;
+};
 let fill = (text,ctx,withId) => text
 	.replace( /\{with\}/g, withId ? nameOf(ctx.world,withId) : '' )
 	.replace( /\{job\}/g, ctx.person.text.job )
+	.replace( /\{home\}/g, homeOf(ctx) )
 	.replace( /\{salt:(\d+)\}/g, (m,n) => Canon.salt(Number(n)) )
-	.replace( /\{fear\}/g, ctx.fear || 'the dark' );
+	.replace( /\{guild\}/g, () => ctx.rng.one(Canon.World.guilds).name )
+	.replace( /\{otherJob\}/g, () => otherJob(ctx) )
+	.replace( /\{fear\}/g, () => { if( !ctx.fear ) throw new Error( 'Generate: "'+text+'" names a fear, and '+ctx.person.id+' has none rolled (ctx.fear)' ); return ctx.fear; } );
+
+// A job the person might take up instead of theirs: one their settlement has a workplace for, held by grown-ups.
+function otherJob(ctx) {
+	let p = ctx.person;
+	let jobs = [...new Set( ctx.community.venueList.list.flatMap( v => Object.keys(v.type.jobTypeHash || {}) ) )]
+		.filter( j => j !== p.jobType.id && !JobTypeHash[j].isChild && !MindTables.jobGroups.poor.includes(j) );
+	if( !jobs.length ) throw new Error( 'Generate: '+p.id+'\'s settlement has no other work to want (take up work as a {otherJob}): the goal\'s filter should have left it out' );
+	return JobTypeHash[ ctx.rng.one(jobs) ].name;
+}
+let hasOtherWork = ctx => ctx.community.venueList.list.some( v => Object.keys(v.type.jobTypeHash || {}).some( j => j !== ctx.person.jobType.id && !JobTypeHash[j].isChild && !MindTables.jobGroups.poor.includes(j) ) );
+let drinks = person => Routine.Data[Routine.idFor(person)].some( pkg => pkg.do === 'drink' );
+
+// The goals a grown person may roll now (MindTables.goals), as a person is now.
+function goalFitsFor(ctx,owes) {
+	let person = ctx.person;
+	if( person.isMinor ) return [];
+	return MindTables.goals.filter( g =>
+		(!g.hasChildren || person.childList.some( c => c.isAlive )) &&
+		(!g.single || !person.spouse || person.spouse.isDead) &&
+		(!g.debt || owes) &&
+		(!g.drinks || drinks(person)) &&
+		(!g.text.includes('{otherJob}') || hasOtherWork(ctx)) &&
+		(!g.text.includes('{guild}') || Canon.World.guilds.length) &&
+		(!g.met || g.text.includes('{') || !g.met(person,ctx.world,g.text)) &&	// not come true already (one whose words are filled in later may be: Generate.goalsMet draws again)
+		(!g.from || person.age >= g.from) );
+}
 
 // ---- Who an event can involve ------------------------------------------------------------------------
 
@@ -309,10 +344,15 @@ function rollSecond(ctx) {
 	let mind = person.mind;
 	let isLearned = ctx.groups.some( g => g === 'learned' || g === 'clergy' );
 
+	// m26 fear: one at most, held by about one in six (MindTables.fearRate): an event's (nearly drowned), if it left one,
+	// or one drawn; the rest came through what befell them unafraid.
+	ctx.fear = rng.chance(MindTables.fearRate) ? ctx.fear || rng.one(MindTables.fears) : null;
+	mind.write( 'fear', ctx.fear, 'author' );
+
 	// m14 secrets: the events', and maybe one more; a child under 13 gets none from the grown-ups' table
 	let secrets = ctx.eventSecrets.slice();
 	if( person.age >= 13 && rng.chance(0.5) ) {
-		let s = pick( rng, MindTables.secrets.filter( x => !(x.learned === false && isLearned) ), x => weightOf( x, ctx ) );
+		let s = pick( rng, MindTables.secrets.filter( x => !(x.learned === false && isLearned) && (ctx.fear || !x.text.includes('{fear}')) ), x => weightOf( x, ctx ) );
 		if( s ) {
 			let about = null;
 			if( s.text.includes('{with}') ) {
@@ -320,7 +360,6 @@ function rollSecond(ctx) {
 				if( list.length ) about = rng.one(list).id;
 			}
 			if( !s.text.includes('{with}') || about ) {
-				if( s.text.includes('{fear}') && !ctx.fear ) ctx.fear = rng.one(MindTables.fears);
 				secrets.push({ text: fill(s.text,ctx,about), about });
 				if( about && s.text.startsWith('is in love') ) relate( mind, about, 30, null );
 			}
@@ -333,24 +372,20 @@ function rollSecond(ctx) {
 	let topics = Object.keys(MindTables.opinions).filter( t => MindTables.opinions[t].some(holds) );
 	let opinions = {};
 	pickSome( rng, topics, Math.min( topics.length, rng.int(2,4) ), () => 1 ).forEach( t => {
-		opinions[t] = rng.one( MindTables.opinions[t].filter(holds) ).text;
+		opinions[t] = fill( rng.one( MindTables.opinions[t].filter(holds) ).text, ctx, null );
 	});
 	if( !person.isMinor ) mind.write( 'opinions', opinions, 'author' );
 
 	// m15 goals: one or two
 	let owes = ctx.owing.has(person.id) || secrets.some( s => /owes/.test(s.text) );
-	let goalFits = MindTables.goals.filter( g =>
-		(!g.hasChildren || person.childList.some( c => c.isAlive )) &&
-		(!g.single || !person.spouse || person.spouse.isDead) &&
-		(!g.debt || owes) &&
-		(!g.from || person.age >= g.from) && !person.isMinor );
-	let goals = pickSome( rng, goalFits, rng.int(1,2), g => g.debt ? 3 : weightOf( g, ctx ) ).map( g => fill(g.text,ctx,null) );
+	let goals = pickSome( rng, goalFitsFor(ctx,owes), rng.int(1,2), g => g.debt ? 3 : weightOf( g, ctx ) ).map( g => fill(g.text,ctx,null) );
+	if( !person.isMinor && rng.chance(MindTables.followerRate) ) goals.unshift( fill( rng.one(MindTables.followerGoals), ctx, null ) );	// what they want most
 	if( person.isMinor ) {
 		let motherJob = !person.mother ? 'trader' : MindTables.jobGroups.poor.includes(person.mother.jobType.id) ? null : person.mother.text.job;	// optional: a foundling has no mother to follow
-		goals = [ rng.one(MindTables.childGoals).replace( 'grow up to be a {motherJob}', motherJob ? 'grow up to be a '+motherJob : 'never have to beg' ) ];
+		goals = [ fill( rng.one(MindTables.childGoals).replace( 'grow up to be a {motherJob}', motherJob ? 'grow up to be a '+motherJob : 'never have to beg' ), ctx, null ) ];
 	}
 	// A hard town's people mean to leave it (Canon.fortunes, leaving).
-	if( !person.isMinor && rng.chance( ctx.fortune.leaving ) ) goals.push( 'leave '+Canon.Data.settlement.name+' for somewhere still worth living' );
+	if( !person.isMinor && rng.chance( ctx.fortune.leaving ) ) goals.push( 'leave '+(ctx.community === ctx.world.town ? Canon.Data.settlement.name : homeOf(ctx))+' for somewhere still worth living' );
 	mind.write( 'goals', goals, 'author' );
 
 	// m19 quirks: one or two
@@ -430,6 +465,7 @@ Generate.check = function(world,community) {
 			else m.traits.forEach( u => { if( MindTables.traits[t].excludes.includes(u) ) errors.push( where+t+' and '+u+' exclude each other' ); } );
 		});
 		m.values.forEach( v => { if( !MindTables.values[v] ) errors.push( where+'no value "'+v+'"' ); } );
+		[ ...m.goals, ...Object.values(m.opinions || {}) /* a child has none */, ...m.backstory.events.map( e => e.text ) ].forEach( t => { if( /\{\w*\}/.test(t) ) errors.push( where+'"'+t+'" was never filled in (fill)' ); } );
 		let last = -1;
 		m.backstory.events.forEach( e => {
 			if( e.age < last ) errors.push( where+'events out of age order at "'+e.text+'"' );
@@ -490,6 +526,28 @@ Generate.town = function(world,community,seed,leans,fortune) {
 	ctxs.forEach( rollExceptions );
 	let errors = Generate.check(world,community);
 	if( errors.length ) throw new Error( 'The rolled minds have errors:\n  '+errors.join('\n  ') );
+};
+
+// A goal of the table that has come true (MindTables.goals, met), or null: the entry whose words, filled, are these.
+Generate.goalEntry = function(text) {
+	return MindTables.goals.find( g => new RegExp( '^'+g.text.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{[^}]+\}/g,'.+')+'$' ).test(text) ) || null;
+};
+// After an act of the sim's: each goal of this person's that has come true is remembered, and another drawn in its
+// place, as they are now (Ken, 15 Dec 2026, d1). The draw is seeded by the person and the goal, so it repeats.
+Generate.goalsMet = function(world,person) {
+	let m = person.mind;
+	if( !m || person.isMinor || !person.isAlive ) return;	// a mind: the traveller and the dead have no goals to meet
+	let met = m.goals.filter( t => { let g = Generate.goalEntry(t); return g && g.met && g.met(person,world,t); } );
+	if( !met.length ) return;
+	let day = world.verbs.time().day;
+	met.forEach( t => {
+		let ctx = { world, community: person.community, person, rng: generatorFor( person.id+':'+t ), groups: groupsOf(person),
+			traits: m.traits.slice(), values: m.values.slice(), fear: m.fear };
+		let fits = goalFitsFor(ctx,false).filter( g => !m.goals.some( x => Generate.goalEntry(x) === g ) );
+		let next = pick( ctx.rng, fits, g => weightOf(g,ctx) );
+		m.write( 'memory', [ ...m.memory, { with: null, day, text: 'What you wanted came true: to '+t+'.' } ], 'verb' );
+		m.write( 'goals', m.goals.map( x => x !== t ? x : next ? fill(next.text,ctx,null) : null ).filter( x => x !== null ), 'verb' );
+	});
 };
 
 Generate.generatorFor = generatorFor;	// a seeded generator of its own, for other rolls that mustn't move the sim's (knowledge.js)

@@ -17,8 +17,20 @@ class Household extends StructureHolder {
 	}
 
 //-------------------------
+	// Kept once someone moves in or out (freezeId; the verbs marry and moveIn), so a home keeps its id when its head
+	// changes or it stands empty.
 	get id() {
-		return this.head.surname+'-'+this.uid;
+		return this._id || this.head.surname+'-'+this.uid;
+	}
+	freezeId() {
+		this._id = this.id;
+	}
+	remove(person) {
+		this.freezeId();
+		let i = this.memberList.indexOf(person);
+		if( i < 0 ) throw new Error( 'Household.remove: '+person.id+' doesn\'t live in '+this.id );
+		this.memberList.splice(i,1);
+		person._household = null;
 	}
 	get preferredDistrictId() {
 		return 'residential';

@@ -221,19 +221,26 @@ MindTables.secrets = [
 	{ w: 1, text: 'can\'t read, and hides it', jobs: { laborers: 2, poor: 2 }, learned: false },
 	{ w: 1, text: 'takes a little from their workplace now and then', traits: { greedy: 3, liar: 2, honest: 0 } }
 ];
-MindTables.fears = [ 'deep water', 'the dark', 'fire', 'heights', 'the mine', 'the Squall', 'sickness', 'dying alone', 'the dead' ];
+// A fear is one the world can see them meet, so the game can show them react (Ken, 15 Dec 2026: "there's no point in
+// having fears if the player never experiences" them; "maybe 1 in 6 has a fear"). One at most each. Of these, the
+// dark is met now: in the dark, one who fears it is too frightened to talk as they would (Context.fearNow), and nothing
+// stops the player (Ken, 15 Dec 2026: "we don't want real inconvenience"). The rest wait for the world to say where
+// water, fire, heights, the dead and closed-in places are (vox).
+MindTables.fears = [ 'the dark', 'deep water', 'fire', 'heights', 'the dead', 'closed-in places' ];
+MindTables.fearRate = 1/6;	// the share of people with a fear (generate.js), an event's (nearly drowned) among them
 
-// ---- m11 Opinions: where they stand on what the town talks about --------------------------------
+// ---- m11 Opinions: where they stand on what their settlement talks about --------------------------------
 // Topics in general words; the actor says them in the canon's (the faith is the Ostrel's Sołar and
 // the Twelve in Lanternfall). A stance is held by those with one of its traits or values (by: either kind of id).
+// {home}: their settlement, "the town" or "the camp" (generate.js, fill), here and in the goals.
 MindTables.opinions = {
-	'the faith':		[ { by: ['pious','faith'], text: 'the faith holds the town together' }, { by: ['skeptic'], text: 'goes for appearances; doubts most of it' }, { by: ['tradition'], text: 'the rites matter more than what anyone believes' } ],
+	'the faith':		[ { by: ['pious','faith'], text: 'the faith holds {home} together' }, { by: ['skeptic'], text: 'goes for appearances; doubts most of it' }, { by: ['tradition'], text: 'the rites matter more than what anyone believes' } ],
 	'the ruler':		[ { by: ['loyal','tradition'], text: 'sound, and owed obedience' }, { by: ['ambitious','power'], text: 'could be doing far better, and someone should' }, { by: ['justice','hotTempered'], text: 'favors the rich over the rest' }, { by: ['cynical'], text: 'no worse than any other' } ],
 	'taxes':			[ { by: ['greedy','frugal','wealth'], text: 'robbery, plain and simple' }, { by: ['loyal','safety'], text: 'the price of peace and mended roads' } ],
 	'strangers':		[ { by: ['cautious','cowardly','safety'], text: 'not to be trusted till they\'ve proven themselves' }, { by: ['curious','gregarious','freedom'], text: 'welcome: they bring news' }, { by: ['greedy','sellers'], text: 'good for trade, if they pay' }, { by: ['kind','faith'], text: 'owed a light and a place by the fire' } ],
 	'magic':			[ { by: ['pious'], text: 'a gift not to be sold' }, { by: ['curious','knowledge'], text: 'wants to understand it' }, { by: ['skeptic','cynical'], text: 'mostly fakery' }, { by: ['cowardly','cautious'], text: 'best left alone' } ],
 	'the old ways':		[ { by: ['tradition','content'], text: 'worth keeping, every one' }, { by: ['freedom','ambitious','reckless'], text: 'a cage for the young' } ],
-	'the young':		[ { by: ['gloomy','proud'], text: 'soft and idle, not like before' }, { by: ['kind','cheerful','family'], text: 'the town\'s best hope' } ],
+	'the young':		[ { by: ['gloomy','proud'], text: 'soft and idle, not like before' }, { by: ['kind','cheerful','family'], text: '{home}\'s best hope' } ],
 	'drink':			[ { by: ['pious','cautious'], text: 'the ruin of good people' }, { by: ['pleasure','cheerful','gregarious'], text: 'one of life\'s few comforts' } ],
 	'the rich':			[ { by: ['justice','humble','poor'], text: 'got there on others\' backs' }, { by: ['ambitious','wealth'], text: 'earned it, and so will I' } ],
 	'work':				[ { by: ['industrious','craft'], text: 'what a person is for' }, { by: ['lazy','pleasure'], text: 'a thing to get through' } ]
@@ -241,16 +248,37 @@ MindTables.opinions = {
 
 // ---- m15 Goals: from values, traits and role --------------------------------------------------------
 // A child's one goal ({motherJob}: their mother's trade; a beggar's child would rather never beg). generate.js.
-MindTables.childGoals = [ 'grow up to be a {motherJob}', 'keep hens of their own', 'be the fastest runner in town', 'see the Underlake' ];
+// The guild a goal names (join {guild}), by its name in the words.
+MindTables.guildIn = function(text) {
+	let g = Canon.World.guilds.find( x => text.includes(x.name) );
+	if( !g ) throw new Error( 'MindTables: the goal "'+text+'" names none of the world\'s guilds' );
+	return g;
+};
 
+// One adult in eight wants to go adventuring, and would follow a traveller who seemed able (Ken, 15 Dec 2026, d3):
+// the actor offers to come along. Their first goal, so it is what they want most.
+MindTables.followerGoals = [ 'see what lies below, at the side of someone bold', 'prove their worth out in the dark', 'find a fortune beyond {home}, with a good companion' ];
+MindTables.followerRate = 1/8;
+
+MindTables.childGoals = [ 'grow up to be a {motherJob}', 'keep hens of their own', 'be the fastest runner in {home}', 'see the Underlake' ];
+
+// The first of a person's goals is what they want most (Ken, 15 Dec 2026: "knowing one beforehand likely improves their
+// dialog"). met, where the sim can tell: the goal has come true (person, world, the goal's words), checked after each act
+// of the sim's (Verbs.call); then it is remembered, and another drawn in its place (Generate.nextGoal). A goal with no
+// met is judged in talk, and changed there (changeMind).
 MindTables.goals = [
 	{ text: 'save {salt:200}', values: { wealth: 4 }, traits: { frugal: 2 } },
 	{ text: 'see their children settled well', values: { family: 4 }, hasChildren: true },
-	{ text: 'marry', values: { love: 4, family: 2 }, single: true },
-	{ text: 'become the best {job} in town', values: { craft: 4 }, traits: { proud: 2, ambitious: 2 } },
+	{ text: 'marry', values: { love: 4, family: 2 }, single: true, met: p => !!(p.spouse && p.spouse.isAlive) },
+	{ text: 'become the best {job} in {home}', values: { craft: 4 }, traits: { proud: 2, ambitious: 2 } },
 	{ text: 'make a pilgrimage', values: { faith: 4 } },
-	{ text: 'gain a say in how the town is run', values: { power: 4 }, traits: { ambitious: 3 } },
-	{ text: 'leave town and see the world', values: { freedom: 4 }, traits: { reckless: 2 } },
+	{ text: 'gain a say in how {home} is run', values: { power: 4 }, traits: { ambitious: 3 }, met: (p,world) => Object.values(world.officeHash).includes(p.id) },
+	{ text: 'leave {home} and see the world', values: { freedom: 4 }, traits: { reckless: 2 } },
+	{ text: 'join {guild}', values: { craft: 2, power: 2, knowledge: 2, faith: 2 }, traits: { ambitious: 1.5 },
+		met: (p,world,text) => (world.guildHash[MindTables.guildIn(text).id] || []).includes(p.id) },
+	{ text: 'give up drink', values: { family: 2, faith: 2, safety: 2 }, drinks: true, met: p => p.habits.givenUp.includes('drink') },
+	{ text: 'take up work as a {otherJob}', values: { freedom: 3, wealth: 2, craft: 2 }, traits: { ambitious: 1.5 },
+		met: (p,world,text) => text.endsWith(' as a '+p.jobType.name) },
 	{ text: 'learn everything the library holds', values: { knowledge: 4 } },
 	{ text: 'pay off a debt', debt: true },
 	{ text: 'set right an old wrong', values: { justice: 4, honor: 2 } },

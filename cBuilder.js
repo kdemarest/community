@@ -77,6 +77,7 @@ class CommunityBuilder {
 			}
 		});
 
+		this.combinedList.traverse( person => { if( person.mother ) person._father = person.mother.spouse; } );	// each father, kept apart from the marriage (Person.father)
 		this.combinedList.traverse( person => {
 			console.assert( person.dead || (person.mother && person.father) );
 		});

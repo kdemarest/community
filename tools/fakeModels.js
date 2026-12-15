@@ -8,6 +8,7 @@
 // Anything else: a reply naming two of the town's places, streamed a few letters at a time, with an answer for each
 // name, each naming a third. What it keeps goes in its own file, never the town's. The places are the canon town's
 // first three (canonData.js), whichever town it is; names says which, for tools/talkcheck.js.
+const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { Canon } = require("./model.js").load();
@@ -36,7 +37,8 @@ function Actor() {
             if (!greeting && !says) throw new Error(`fake actor: neither a greeting nor anything the traveller says in: ${text.slice(-300)}`);
             const said = greeting ? "" : says[1];
             if (/fail/i.test(said)) throw new Error("fake actor: failing, as asked");
-            const reply = `[looks up] ${greeting || `You said "${said}".`} Ask me about {${first.name}}, or {${second.name}}. Folk talk of ${topic}.`;
+            const redo = /took back your last answer/.test(text); // /undo: asked again (chat.js undoneText)
+            const reply = `${redo ? "[thinks again]" : "[looks up]"} ${greeting || `You said "${said}".`} Ask me about {${first.name}}, or {${second.name}}. Folk talk of ${topic}.`;
             const deal = /add "moved"/.test(text) ? { moved: [] } : {}; // live quests: none moved
             // A trade said: always agreed, for 1 salt, as acts (a thing bought is made, then handed over).
             const buying = said.match(/I'd like to buy (?:a |an )?(.+)\.$/), selling = said.match(/Would you buy .* \[(\w+)\] from me\?/);
@@ -48,6 +50,8 @@ function Actor() {
             if (making) deal.acts = [{ by: "traveller", verb: "pay", amount: Number(making[2]) }, { by: "you", verb: "craft", thing: making[1], name: `a ${making[1]}` }, { by: "you", verb: "give", thing: making[1] }];
             if (/give me the moon/i.test(said)) deal.acts = [{ by: "you", verb: "give", thing: "theMoon" }]; // refused by the sim
             if (/follow me/i.test(said)) deal.acts = [{ by: "you", verb: "follow" }];
+            const work = said.match(/take up work as an? (\w+)/i);
+            if (work) deal.acts = [{ by: "you", verb: "takeUpJob", job: work[1] }];
             if (/have at you/i.test(said)) deal.acts = [{ by: "traveller", verb: "fight" }];
             if (/ask me for salt/i.test(said)) deal.replies = [{ say: "Here's a salt.", does: { verb: "pay", amount: 1 } }, { say: "Take the moon.", does: { verb: "give", thing: "theMoon" } }, { say: "No.", does: null }];
             const full = reply + (/break/i.test(said) ? `\n\n{"${first.name}": ` : "\n---\n" + answers(named(reply), deal)); // broken: JSON cut off, no --- line
@@ -64,9 +68,26 @@ function Actor() {
 const step = { now: "The fake Author's step.", minds: [], replies: [], next: { said: "the traveller says the fake words", check: "false", means: "never" }, done: null };
 // The keeper: one fact on the town's first place, each time; the far check, never needed for it.
 async function ask(model, system, user, meta) {
+    // The judge of things made (tools/things.js): a cyclotron couldn't exist; anything else is a new item kind, named by
+    // its last word, or the kind already made for that word.
+    if (meta && meta.reason === "judge a thing made or bought") {
+        const words = JSON.parse(user).thing, id = words.toLowerCase().match(/[a-z]+/g).pop();
+        if (/cyclotron/i.test(words)) return { text: JSON.stringify({ exists: false, why: "no one in Delkus could build such a machine" }), cost: 0.001, seconds: 0.1 };
+        return { text: JSON.stringify(system.includes(`\n${id}: `) ? { exists: true, kind: id } : { exists: true, newKind: { id, name: id, brief: `a ${id}`, carried: true, use: "tool" } }), cost: 0.001, seconds: 0.1 };
+    }
+    // The keeper's far check (tools/chat.js RECHECK): every fact stands.
+    if (meta && meta.reason === "check what was said beyond the town") return { text: JSON.stringify(user.split("\n").filter(l => /^\d+\. /.test(l)).map(() => null)), cost: 0.001, seconds: 0.1 };
+    // What a talk leaves behind, at Goodbye (tools/chat.js LEAVE).
+    if (meta && meta.reason === "what a talk leaves behind") return { text: JSON.stringify({ memory: "You talked with a traveller, who asked about the town.", feeling: { change: 5, why: "pleasant enough" }, mind: [], plans: [] }), cost: 0.001, seconds: 0.1 };
+    // A settlement's background, on first talk there (tools/chat.js BACKGROUND).
+    if (meta && meta.reason === "a settlement's background") return { text: JSON.stringify({ name: "Stand-in Camp", summary: "A few folk camped here, getting by.", aspiration: "To lay in enough food for the cold months.", light: "dim" }), cost: 0.002, seconds: 0.1 };
     if (meta && meta.role === "author") { await wait(200); return { text: "```json\n" + JSON.stringify(step) + "\n```", cost: 0.01, seconds: 0.2 }; }
     await wait(200);
     return { text: JSON.stringify([{ about: first.id, fact: `The traveller has heard of ${first.name}.`, mistaken: null }]), cost: 0.001, seconds: 0.2 };
 }
 
-module.exports = { Actor, ask, names: { first: first.name, second: second.name, third: third.name, topic, cap }, said: path.join(os.tmpdir(), `community-said-fake-${process.pid}.json`) };
+// Item kinds (tools/things.js): a file of the test's own, empty, never the real itemKinds.json.
+const kinds = path.join(os.tmpdir(), `community-kinds-fake-${process.pid}.json`);
+fs.writeFileSync(kinds, "[]\n");
+
+module.exports = { Actor, ask, kinds, notes: path.join(os.tmpdir(), `community-notes-fake-${process.pid}`), names: { first: first.name, second: second.name, third: third.name, topic, cap }, said: path.join(os.tmpdir(), `community-said-fake-${process.pid}.json`) };

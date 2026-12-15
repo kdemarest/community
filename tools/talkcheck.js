@@ -144,13 +144,23 @@ try {
     click(`[data-to="${dest.id}"]`);
     until(`play.location.id === ${JSON.stringify(dest.id)}`);
     must(`travelling there took its ${dest.hours} hours`, js("play.time.day * 24 + play.time.hour") - before === dest.hours);
-    // A settlement in an Area: its people there on arrival, each at a job; seen in Talk to, not yet talked with
-    // (step 5); fought, those the story makes the card's foe marked so; the dead raised there.
+    // A settlement in an Area: its people there on arrival, each at a job; talked with, from their own settlement; fought, those the story makes the card's foe marked so; the dead raised there.
     if (!SETTLED) console.log("  (not checked: a settlement beyond town; no story in this draw says anyone lives in its Areas)");
     else {
         if (js("play.location.id") !== SETTLED.area) { click(`[data-to="${SETTLED.area}"]`); until(`play.location.id === ${Q(SETTLED.area)}`); }
         must(`at ${js("play.location.name")}, its ${SETTLED.kind}'s people are there (${js("play.talk.length")}), each with a job`, js("play.talk.length") >= 3 && js("play.talk.every(p => p.away && p.job)"));
-        must("Talk to shows them, not yet to talk with", js('[...document.querySelectorAll("#people button")].length === play.talk.length && [...document.querySelectorAll("#people button")].every(b => b.disabled)'));
+        // Talked with, from their own settlement and culture, its background written on first talk (the Areas plan, step 5).
+        js('document.querySelector("#people button").click(), 1');
+        until('document.getElementById("talk").classList.contains("on") && talk.length > 0 && partial === undefined');
+        js('document.getElementById("input").value = "/note at the settlement", document.getElementById("form").requestSubmit(), 1');
+        until('/Noted/.test(document.getElementById("cost").innerText)');
+        const there = require("fs").readFileSync(js('document.getElementById("cost").innerText').match(/(\/\S+notes\.jsonl)/)[1], "utf8").trim().split("\n").map(l => JSON.parse(l)).pop();
+        must(`${there.name} greets the traveller, and speaks as one of the ${SETTLED.culture}'s ${SETTLED.kind} (its background written: "${(there.context.match(/## t4[^#]*?name: (.*)/) || [])[1]}"), not as the town's`,
+            new RegExp(`## t4 Your ${SETTLED.kind}`).test(there.context) && /summary: /.test(there.context) && /## t3 Your people: /.test(there.context) && !/## t4 Your town/.test(there.context));
+        must(`their light is the background's ("${(there.context.match(/The light: (\w+)/) || [])[1]}"), not the town's sun, and their mind's words name their ${SETTLED.kind}, not the town`,
+            /The light: dim\./.test(there.context) && !/the town's best hope|holds the town together|in town\b|how the town is run|leave town/.test(there.context));
+        js('document.getElementById("bye").click(), 1');
+        until('document.getElementById("pick").classList.contains("on")');
         click('[data-head="fight"]');
         if (SETTLED.foe !== "none") must(`Fight marks its ${SETTLED.foe}s as the card's foe, with no stand-in`, js(`play.fight.some(f => f.plays) && play.fight.every(f => !f.plays || f.job === ${Q(SETTLED.foe)}) && play.fight.every(f => play.talk.some(p => p.id === f.id))`));
         const them = js("play.fight.find(f => f.plays) || play.fight[0]");
@@ -245,6 +255,7 @@ try {
     js('document.getElementById("dealt").hidden = true, document.getElementById("input").value = "Ask me for salt", document.getElementById("form").requestSubmit(), 1');
     until('partial === undefined && !document.getElementById("replies").hidden');
     const offeredNow = js('[...document.querySelectorAll("#replies button")].map(b => [b.innerText, b.disabled])');
+    must("with the replies up, the talk still shows its last line", js('(l => l.scrollHeight - l.scrollTop - l.clientHeight < 8)(document.getElementById("lines"))'));
     must(`replies offered with the line, the one the sim refuses grey (${offeredNow.map(([t, d]) => t + (d ? " (grey)" : "")).join(", ")})`, JSON.stringify(offeredNow) === JSON.stringify([["Here's a salt.", false], ["Take the moon.", true], ["No.", false]]));
     js('document.querySelector("#replies button").click(), 1');
     until(`document.querySelector(".line.you:not(.old)").innerText === "Here's a salt." && partial === undefined && play.salt === ${salt - 1}`);
@@ -255,22 +266,67 @@ try {
     const sayNow = text => { js(`document.getElementById("dealt").hidden = true, document.getElementById("input").value = ${Q(text)}, document.getElementById("form").requestSubmit(), 1`); until(`partial === undefined && talk.some(t => t.text === ${Q(text)}) && !document.getElementById("dealt").hidden`); };
     sayNow("Make me a crowbar for 2");
     must(`talk's acts done: paid 2, the crowbar made and handed over (${js('document.getElementById("dealt").innerText')})`, js("play.salt") === salt - 3 && js('play.carrying.some(g => g.is === "a crowbar")') && /made a crowbar/.test(js('document.getElementById("dealt").innerText')));
+    // /undo (Plan.md 10.5; Ken, 14 Dec 2026): the answer and all it did taken back, and there it stops: the line back in
+    // the box, to send again or not; sent, they are told what was taken back.
+    js('document.getElementById("input").value = "/undo too eager", document.getElementById("form").requestSubmit(), 1');
+    until('document.getElementById("input").value === "Make me a crowbar for 2"');
+    must(`/undo: the answer and the sale taken back (salt ${js("play.salt")}, no crowbar), the line back in the box, nothing asked`,
+        !js('talk.some(t => t.text === "Make me a crowbar for 2")') && js("play.salt") === salt - 1 && !js('play.carrying.some(g => g.is === "a crowbar")') && js("partial === undefined"));
+    js('document.getElementById("form").requestSubmit(), 1');
+    until('partial === undefined && talk[talk.length - 1].text.startsWith("[thinks again]")');
+    must(`sent again, they are told it was taken back, and the sale is done once (salt ${js("play.salt")}, ${js('play.carrying.filter(g => g.is === "a crowbar").length')} crowbar)`,
+        js('talk.filter(t => t.text === "Make me a crowbar for 2").length') === 1 && js("play.salt") === salt - 3 && js('play.carrying.filter(g => g.is === "a crowbar").length') === 1);
+    js('document.getElementById("input").value = "/note the crowbar sale reads well", document.getElementById("form").requestSubmit(), 1');
+    until('/Noted/.test(document.getElementById("cost").innerText)');
+    const notesFile = js('document.getElementById("cost").innerText').match(/(\/\S+notes\.jsonl)/)[1];
+    const notes = require("fs").readFileSync(notesFile, "utf8").trim().split("\n").map(l => JSON.parse(l));
+    const [u, n] = notes.slice(-2);
+    must(`the journal has the undo (why: ${u.text}) and the note, each with the talk, their context and the sim's save`, u.kind === "undo" && u.text === "too eager" && /crowbar/.test(u.answer + u.said) && n.kind === "note" && n.context && n.talk.length > 1 &&
+        require("fs").existsSync(require("path").join(require("path").dirname(notesFile), "saves", n.save + ".json")));
     sayNow("Give me the moon");
     must("an act the sim refuses: said so, and the person's next line sets it right", /Refused: .*theMoon/.test(js('document.getElementById("dealt").innerText')) && js('talk[talk.length - 1].text') === "[frowns] Ah, no: that I can't do.");
+    sayNow("Take up work as a fisher");
+    must(`a change of life in talk is done by the sim: ${js('document.getElementById("dealt").innerText')}`, /takes up work as a fisher|is a fisher already/.test(js('document.getElementById("dealt").innerText')));
     sayNow("Follow me");
     must("asked to follow, they follow: with the traveller, on the menu", js(`play.company.some(p => p.id === who.id)`));
     js('document.getElementById("bye").click(), 1');
-    until('document.getElementById("pick").classList.contains("on") && document.querySelector("[data-head=company]")');
+    until('document.getElementById("pick").classList.contains("on") && document.querySelector("[data-head=company]") && document.getElementById("remembered")');
+    must(`Goodbye: what the talk leaves behind is written to their mind and shown: ${js('document.getElementById("remembered").innerText')}`, /remembers: You talked with a traveller/.test(js('document.getElementById("remembered").innerText')));
     must("the menu lists them under Following you, to talk with", js(`[...document.querySelectorAll("[data-head=company] + .items button")].some(b => b.dataset.id === who.id)`));
     js(`document.querySelector("[data-head=company] + .items button").click(), 1`);
     until('document.getElementById("talk").classList.contains("on") && partial === undefined');
     sayNow("Have at you");
     must("a fight started in talk offers its outcomes", js('document.querySelectorAll("#dealt [data-fought]").length') >= 3);
+    // Slash commands (Ken, 13 Dec 2026): "/" brings the hint list; a command in talk is done, and said as [it].
+    js('document.getElementById("input").value = "/cr", document.getElementById("input").dispatchEvent(new Event("input")), 1');
+    until('!document.getElementById("hints").hidden && document.querySelector("#hints [data-fill]")');
+    must(`typing "/cr" lists ${js('[...document.querySelectorAll("#hints [data-fill]")].map(b => b.dataset.fill.trim()).join(", ")')}`, js('[...document.querySelectorAll("#hints [data-fill]")].every(b => b.dataset.fill.startsWith("/cr"))'));
+    js('document.getElementById("input").value = "/craft a tin lantern", document.getElementById("form").requestSubmit(), 1');
+    until('partial === undefined && talk.some(t => t.text === "[craft a tin lantern]") && play.carrying.some(g => g.is === "a tin lantern")');
+    must("/craft in talk: the traveller made a tin lantern (judged: could exist), said as [craft a tin lantern], and the person answered", js('talk[talk.length - 1].who') === "them" && js('document.getElementById("hints").hidden'));
+    js('document.getElementById("input").value = "/craft a cyclotron", document.getElementById("form").requestSubmit(), 1');
+    until('document.querySelector("#lines .error")');
+    must(`what couldn't exist in this world isn't made: ${js('document.querySelector("#lines .error").innerText')}`, /couldn't exist in this world/.test(js('document.querySelector("#lines .error").innerText')) && !js('play.carrying.some(g => /cyclotron/.test(g.is))'));
     const fought = js("who.name");
     js('document.querySelector("#dealt [data-fought=subdue]").click(), 1');
     until(`document.getElementById("dealt").innerText.includes("beat")`);
     must(`picked, the fight is done: ${js('document.getElementById("dealt").innerText')}`, js('document.getElementById("dealt").innerText').includes(fought));
     js('document.getElementById("bye").click(), 1');
+
+    // Slash commands from the menu: a verb of the traveller's, and a test's, done unilaterally.
+    until('document.getElementById("pick").classList.contains("on")');
+    const hour = js("play.time.hour");
+    js('document.getElementById("cmd").value = "/wait 2", document.getElementById("cmdform").requestSubmit(), 1');
+    until(`play.time.hour === ${(hour + 2) % 24}`);
+    js('document.getElementById("cmd").value = "/test setLegacyLevel me airMage 2", document.getElementById("cmdform").requestSubmit(), 1');
+    until('play.legacies.some(l => l.id === "airMage" && l.level === 2)');
+    must("from the menu: /wait 2 passed two hours, and /test setLegacyLevel set a Legacy's level", true);
+    js('document.getElementById("cmd").value = "/note from the menu", document.getElementById("cmdform").requestSubmit(), 1');
+    until('/Noted/.test(document.getElementById("cmd").placeholder)');
+    must("/note from the menu is kept", true);
+    js('document.getElementById("cmd").value = "/fly", document.getElementById("cmdform").requestSubmit(), 1');
+    until('document.querySelector("#menu .error")');
+    must(`an unknown command says so: ${js('document.querySelector("#menu .error").innerText')}`, /no action "fly"/.test(js('document.querySelector("#menu .error").innerText')));
 
     const errors = drive("console", "--level", "error,warning");
     if (!/nothing new/.test(errors)) console.log(errors);

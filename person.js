@@ -6,6 +6,7 @@ class Person {
 		console.assert( culture.isCulture && community.isCommunity && jobType.isJobType && (!venue || venue.isVenue) );
 
 		this.isPerson	= true;
+		this._father	= null;	// set once the builder has married the mothers (CommunityBuilder.build)
 		this.culture	= culture;
 		this.community	= community;
 		this.jobType	= jobType;
@@ -34,7 +35,8 @@ class Person {
 		this.salt		= culture.purseFor(jobType);	// salt carried, in whole measures: money (the verbs pay and salt)
 		this.destination = null;	// a place's circle while goTo() overrides the routine
 		this.area		= null;	// the Area beyond town they are in, with the traveller (the verbs travel and follow); null at home
-		this.following	= null;	// whom they follow (the verb follow; only the traveller, for now), until resume()
+		this.following	= null;
+		this.habits		= { givenUp: [], takenUp: [] };	// their own habits over their routine's (Routine.habitual; the verbs takeUpHabit, giveUpHabit)	// whom they follow (the verb follow; only the traveller, for now), until resume()
 
 		this.wounded	= false;
 		this.diseased	= false;
@@ -101,8 +103,10 @@ class Person {
 	get mother() {
 		return this._mother;
 	}
+	// Kept apart from the mother's spouse once the town is built (CommunityBuilder.build), so a marriage can end
+	// or a widow remarry without changing anyone's father (the verbs separate and marry).
 	get father() {
-		return this._mother ? this._mother.spouse : null;
+		return this._father;
 	}
 	set spouse(person) {
 		console.assert( person instanceof Person );

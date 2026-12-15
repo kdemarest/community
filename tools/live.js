@@ -8,12 +8,13 @@
 //     back based on the conditional like player acquired object X").
 // The first step is written when the traveller first hears of the quest. All of it is behind the talk: the
 // Author's next step is in place for the next turn. Kept in memory, as the talk simulator's state is.
-//   const live = Live({ world, model, ask, cards, stories, things, onChange })
+//   const live = Live({ world, model, ask, cards, stories, things, onChange, turn })   turn(): the talk's turn now (chat.turnNo)
 //   live.begin(card, why)               the first step, written behind
 //   live.watching(person)               [{ card, said }]: what in talk with them would move a quest on (chat.turn)
 //   live.moved(card, person, said, reply)  the actor says this turn did: the Author writes the next step
 //   live.check()                        the steps' checks, after an act
 //   live.now(card)                      { step, writing, error, steps } or null, for the menu
+//   await live.undo(mark)               what turns from mark on began, taken back once written (/undo: tools/play.js)
 const AUTHOR = "opus"; // the best model writes the story (Ken, 12 Dec 2026)
 const { replyProblem } = require("./chat.js"); // a reply's shape: the actor's and the Author's are one
 
@@ -28,19 +29,21 @@ Write the quest's next step (or its first, or its end) as one \`\`\`json block:
   "done": null | "<how it ended>"
 }
 - minds: everyone whose mind this step changes, and only them; the others keep what they had. opens "yes": they bring it up when the traveller comes to them; "no": they keep it to themselves unless asked straight.
-- replies: when this step has someone put a question or a request to the traveller, the few natural answers, offered to the player as taps while talking with them; the player can always say anything else, so leave out refusals that need no button. Short, in the traveller's voice: "I'll find it.", "I'll keep it quiet.", "Who took it?". A reply that does something in the world as it is said names it in does, as the traveller: { "verb": "give", "thing": "<id>" } hands the person a thing (to is the person, unless named); { "verb": "pay", "amount": <salt> }; { "verb": "take", "thing": "<id>" } picks up a thing no one carries; { "verb": "drop", "thing": "<id>" }. The game greys it while it couldn't be done (the traveller doesn't carry the thing). When someone wants a thing from the traveller, they ask for it ("Do you have it for me?"), and the replies are "Here it is." (giving it) and "Not yet." Their line should say what they ask. [] when no one asks anything. These are standing replies, offered whenever the traveller talks with that person during this step; the person playing them offers their own in a turn too.
-- next: at least one of said and check, unless done. said is judged in each turn of talk with someone in the quest, by the one playing them, so write it as what would be said ("the traveller tells Sambor who has the bit"). check is a JS expression over w, the world's queries, true when the step is past: w.has("sambor", "t1a"), with means saying it in words ("Sambor has his bit back").
+- replies: when this step has someone put a question or a request to the traveller, the few natural answers, offered to the player as taps while talking with them; the player can always say anything else, so leave out refusals that need no button. Short, in the traveller's voice: "I'll find it.", "I'll keep it quiet.", "Who took it?". Every reply has does: null when saying it does nothing in the world. A reply that does something in the world as it is said names it in does, as the traveller: { "verb": "give", "thing": "<id>" } hands the person a thing (to is the person, unless named); { "verb": "pay", "amount": <salt> }; { "verb": "take", "thing": "<id>" } picks up a thing no one carries; { "verb": "drop", "thing": "<id>" }. The game greys it while it couldn't be done (the traveller doesn't carry the thing). When someone wants a thing from the traveller, they ask for it ("Do you have it for me?"), and the replies are "Here it is." (giving it) and "Not yet." Their line should say what they ask. [] when no one asks anything. These are standing replies, offered whenever the traveller talks with that person during this step; the person playing them offers their own in a turn too.
+- next: at least one of said and check, unless done. said is judged in each turn of talk with someone in the quest, by the one playing them, so write it as what would be said ("the traveller tells Sambor who has the bit"). check is a JS expression over w, the world's queries, true when the step is past: w.has("sambor", "t1a"), with means saying it in words ("Sambor has his bit back"). The traveller's id is "player": w.isAt("player", "area8a").
+- The traveller is the player's, never yours: now tells what others did and what came of what the traveller did, never a deed of the traveller's that isn't in what you are given (they hauled stone, they searched all night). A step that wants the traveller to do something is next: a check, when the world has a query for it (has, isAt, ...), or else said: the traveller offers it in talk ("the traveller offers Ilka a hand with the wall"), and the one playing that person judges it. Arriving somewhere is only arriving: what is to be done there is the step after.
 - Now (at the end of what you are given) is what just happened. The next step follows from it: if it settles the quest, end it.
 - done: the quest is over, however it went; then next is null, and minds says how those in it feel now (thanks, grudges).
 - An id in words people may say or see (now, a mind's line, a reply's say) is always in square brackets, [t1a], never bare: the game will hide such text. In does and check, ids are plain.
 Keep each step small: the next thing the player could do, not the whole road.`;
 
-function Live({ world, model, ask, cards, stories, things, deeds, onChange }) {
+function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn }) {
     const { Verbs, VerbHandle, QuestTypes } = model;
     const v = world.verbs;
     const w = new VerbHandle(world, { role: "author" }, true); // a step's check may ask, not act
     const queries = Object.values(Verbs.hash).filter(x => x.kind === "query").map(x => `  w.${x.id}(${x.args.map(a => a.id + (a.optional ? "?" : "")).join(", ")}): ${x.summary}`).join("\n");
-    const live = new Map(); // card -> { steps: [{ step, why, cost }], writing: promise | null, error: string | null }
+    const live = new Map(); // card -> { steps: [{ step, why, cost, turn }], writing: promise | null, error: string | null, errorTurn, turn }
+    // turn: the talk's turn a step (or a quest's start, or a failure) was begun in, for /undo
     world.questSteps = live; // context.js t12: the current step's minds over the story's
 
     const current = card => { const l = live.get(card); return l && l.steps.length ? l.steps[l.steps.length - 1].step : null; };
@@ -98,18 +101,30 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange }) {
 
     // The Author called for the next step, behind; one at a time for a quest.
     function write(card, why) {
-        const l = live.get(card) || { steps: [], writing: null, error: null };
+        const started = turn();
+        const l = live.get(card) || { steps: [], writing: null, error: null, errorTurn: null, turn: started };
         live.set(card, l);
         if (l.writing || (current(card) && current(card).done)) return l.writing;
         l.error = null;
-        l.writing = ask(AUTHOR, SYSTEM, brief(card, why), { role: "author", reason: l.steps.length ? "a quest's next step" : "a quest's first step", quest: stories[card].title }).then(a => {
-            const { jsonBlock } = require("./claude.js");
-            const step = checked(jsonBlock(a.text, "live: the Author's step"), card);
-            l.steps.push({ step, why, cost: a.cost });
+        const meta = { role: "author", reason: l.steps.length ? "a quest's next step" : "a quest's first step", quest: stories[card].title };
+        const { jsonBlock } = require("./claude.js");
+        // A step that fails its check is asked for again once, with what was wrong (as a turn's broken answers are,
+        // tools/chat.js); a second failure is shown on the menu.
+        const attempt = async () => {
+            const a = await ask(AUTHOR, SYSTEM, brief(card, why), meta);
+            try { return { a, step: checked(jsonBlock(a.text, "live: the Author's step"), card) }; } catch (e) {
+                console.log(`${new Date().toISOString()} quest "${stories[card].title}" step REFUSED, asked again: ${e.message.slice(0, 300)}`);
+                const b = await ask(AUTHOR, SYSTEM, `${brief(card, why)}\n\nYour last answer for this step was refused: ${e.message}\nWrite the step again, whole, with that set right.`, { ...meta, reason: meta.reason + ", again" });
+                return { a: { ...b, cost: a.cost + b.cost, seconds: a.seconds + b.seconds }, step: checked(jsonBlock(b.text, "live: the Author's step"), card) };
+            }
+        };
+        l.writing = attempt().then(({ a, step }) => {
+            l.steps.push({ step, why, cost: a.cost, turn: started });
             console.log(`${new Date().toISOString()} quest "${stories[card].title}" step ${l.steps.length}: ${step.done ? "DONE: " + step.done : step.now} (${a.seconds.toFixed(0)} s, $${a.cost.toFixed(3)})`);
             onChange(card, step);
-        }, e => {
+        }).catch(e => { // the call's failure, or a step that fails its check: shown on the menu, never a crash
             l.error = e.message;
+            l.errorTurn = started;
             console.log(`${new Date().toISOString()} quest "${stories[card].title}" STEP FAILED: ${e.message}`);
         }).finally(() => { l.writing = null; });
         return l.writing;
@@ -134,7 +149,17 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange }) {
             return l ? { step: current(card), writing: !!l.writing, error: l.error, steps: l.steps.length } : null;
         },
         current,
-        idle: () => Promise.all([...live.values()].map(l => l.writing).filter(Boolean)) // for a test: the Author's steps written
+        idle: () => Promise.all([...live.values()].map(l => l.writing).filter(Boolean)), // for a test: the Author's steps written
+        // /undo: once the Author's steps in hand are written, what turns from mark on began is taken back (a step is
+        // dropped even when written later, and a quest first heard of then is unheard of).
+        async undo(mark) {
+            await this.idle();
+            live.forEach((l, card) => {
+                if (l.turn >= mark) return live.delete(card);
+                l.steps = l.steps.filter(x => x.turn < mark);
+                if (l.errorTurn !== null && l.errorTurn >= mark) { l.error = null; l.errorTurn = null; }
+            });
+        }
     };
 }
 

@@ -34,7 +34,9 @@ function replyProblem(r) {
 // What talk may enact (Context.chatRules "acts"; Ken, 13 Dec 2026: "every verb that the talk enacts needs to in fact
 // happen"): by whom, each verb and the arguments it is given; tools/play.js enact fills in the rest and does them.
 const TALK_ACTS = {
-    you: { give: ["thing"], pay: ["amount"], craft: ["thing", "name"], follow: [], resume: [], fight: [] },
+    you: { give: ["thing"], pay: ["amount"], craft: ["thing", "name"], follow: [], resume: [], fight: [],
+        feel: ["about", "change", "why"], changeMind: ["part"], takeUpJob: ["job"], appoint: ["who", "office"], marry: ["to"], moveIn: ["home"],
+        separate: [], takeUpHabit: ["habit"], giveUpHabit: ["habit"], joinGuild: ["guild"], leaveGuild: ["guild"] },
     traveller: { give: ["thing"], pay: ["amount"], fight: [] }
 };
 function actProblem(a) {
@@ -61,6 +63,25 @@ or, for a mistake: "mistaken": {"truth": "<what is really so>", "source": "<who 
 
 `;
 
+// Someone of a settlement beyond town is first talked with (Quests.md, the Areas plan, step 5; Ken, 14 Dec 2026): its
+// background is written once, kept as its page (kind "settlement") with the town's talk, and given to all its people.
+const BACKGROUND_MODEL = "sonnet";
+const BACKGROUND = `You write for a fantasy game set in Delkus. A small settlement stands in a place with a story of its own, where a traveller may find adventure. Its people have intents of their own, and the settlement has its own purpose. Write its background, true from now on: its name, as its people call it, and its story in three to five plain sentences, told in the third person: who they are, why they are here and what the settlement is for, how they live, what they want now, and what stirs among them. Every one of its people is given it as what all of them know, so leave out whatever they don't know. It must fit everything given: the quest's story is true, and so is the settlement's part in it (if its people are the quest's foe, they stand on the other side of it, with their own reasons). The quest's truth is given so that the background fits it, not to be told: tell only what its people know of it. Their culture is given: keep to it. Then say the one thing the settlement as a whole wants now, which its people work toward together, in a sentence: something a traveller could help with, or stand in the way of. Then say how lit the settlement is where its people live, from its place and their light: "bright", "dim" or "dark".
+
+Answer with JSON only, no other words: {"name": "...", "summary": "...", "aspiration": "...", "light": "bright" | "dim" | "dark"}`;
+
+// What a talk leaves behind (Plan.md 10.6; Ken, 15 Dec 2026): when the traveller says goodbye, one cheap call turns the
+// talk into the person's memory of it, and any change it made in how they feel about the traveller, in their mind
+// (the verbs feel and changeMind) and in what they mean to do (plans).
+const LEAVE_MODEL = "haiku";
+const LEAVE = `You keep the mind of a person in a fantasy game. They have just finished talking with a traveller. Write what the talk leaves behind in them, as they would carry it. Who they are, how they stand, and the talk follow. Call the traveller "the traveller" or "they": the talk doesn't say who they are.
+
+Answer with JSON only, no other words:
+{"memory": "<one to three plain sentences, to them as 'you': what they will remember of this talk: what was asked, told, agreed or promised, and how it went>",
+ "feeling": {"change": <a whole number from -30 to 30, not 0>, "why": "<a few words>"} or null if the talk didn't change how they feel about the traveller,
+ "mind": [{"part": "opinions" | "goals" | "limits", "add": "<words; an opinion as topic: stance>", "remove": "<one of theirs, exactly as it stands>"}], only where the talk truly changed their mind (most talks: []),
+ "plans": ["<what they now mean to do because of it, with when, if it was said>"] (most talks: [])}`;
+
 const RECHECK = `You keep a fantasy world consistent. A resident has told a traveller these facts about things beyond their own town. Check each against what the world says of it, below. If it fits, or a small reading makes it fit, it stands. If it plainly contradicts it and cannot be squared, it is the resident's mistake: say what is really so, and how they came to believe it, a believable cause in their past that a traveller could follow up (not who could set them right). For example: Fred says all the goblins died of a plague, but their village is fine; a salesman selling a plague cure told him so.
 
 Answer with JSON only, no other words: a list with one answer per fact, in order: null if it stands, or {"truth": "<what is really so>", "source": "<who or what misled them>"}.
@@ -77,14 +98,18 @@ const isMistake = m => m === null || m && typeof m.truth === "string" && typeof 
 // real ones, the same in shape, and a file of their own for what is kept; without it, the real claude.
 function Chat(hour, models = { Actor, ask }) {
     const context = model.load(); // the one model the server runs: play.js and live.js use it too, never a copy of their own
-    const { Sim, Context, Canon } = context;
+    const { Sim, Context, Canon, Verbs } = context;
     const sim = Sim.ofTown();
     while (sim.world.verbs.time().hour < hour) sim.step(60 * 1000); // a step of 60000 is an hour of game time
     const world = sim.world, v = world.verbs;
     const people = world.community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4); // a baby has nothing to say
+    // Everyone to talk with: the town's, and the people of the settlements beyond it built so far (Sim.settle, as the
+    // traveller travels; the Areas plan, step 5).
+    const everyone = () => [...people, ...Object.values(world.communityHash).filter(c => c !== world.town).flatMap(c => c.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4))];
     const find = who => {
-        const p = people.find(x => x.id === who) || people.find(x => x.text.nameFirst.toLowerCase() === String(who).toLowerCase());
-        if (!p) throw new Error(`chat: no one "${who}" in ${people.length} residents (ids or first names: ${people.map(x => x.text.nameFirst).join(", ")})`);
+        const all = everyone();
+        const p = all.find(x => x.id === who) || people.find(x => x.text.nameFirst.toLowerCase() === String(who).toLowerCase());
+        if (!p) throw new Error(`chat: no one "${who}" among ${all.length} people (ids, or the town's first names: ${people.map(x => x.text.nameFirst).join(", ")})`);
         return p;
     };
     const SAID = models.said || path.join(model.ROOT, ".cache", "said", Canon.Data.town.seed + ".json");
@@ -95,7 +120,7 @@ function Chat(hour, models = { Actor, ask }) {
     // residents, and the pages talk has made. Each { id, name, kind, text }.
     const canon = Object.values(Canon.refIndex(Canon.World, Canon.Data)).filter(x => !["legacies", "professions"].includes(x.list))
         .map(x => ({ id: x.entry.id, name: x.entry.name, kind: x.list, text: x.entry.text || x.entry.seed || x.entry.summary || x.entry.what || "" }));
-    const residents = people.map(p => ({ id: p.id, name: v.name(p.id), kind: "person", text: `${v.name(p.id)}, ${p.age}, ${v.job(p.id)}` }));
+    const residents = () => everyone().map(p => ({ id: p.id, name: v.name(p.id), kind: "person", text: `${v.name(p.id)}, ${p.age}, ${v.job(p.id)}` }));
     // Homes, as the town says it (Ken, 11 Dec 2026: "everyone will call the Jones house the Jones house"): the
     // family's house; where two homes share a family, the eldest's. A home a town place already is, is that place.
     const placed = new Set(world.story ? Canon.Data.settlement.places.flatMap(p => p.is) : []);
@@ -106,16 +131,71 @@ function Chat(hour, models = { Actor, ask }) {
         const shared = lived.filter(x => family(x) === family(h)).length > 1;
         return { id: h.id, name: shared ? `${v.name(eldest.id)}'s house` : `the ${family(h)} house`, kind: "home", text: "home of " + h.memberList.filter(p => p.isAlive).map(p => v.name(p.id)).join(", ") };
     });
-    const pages = () => [...canon, ...residents, ...homes, ...said.pages];
+    const pages = () => [...canon, ...residents(), ...homes, ...said.pages];
     const page = id => pages().find(p => p.id === id);
     const reach = Context.chatReach(world);
-    said.pages.forEach(p => reach.add(p.id)); // a page talk made here is this town's
+    // A settlement beyond town has a reach of its own: its background's page, its culture and region, its people, and
+    // the pages talk there made (each page made there says its area).
+    const reaches = {};
+    const homeOf = person => Context.homeOf(world, person);
+    const reachOf = person => {
+        const home = homeOf(person);
+        if (!home) return reach;
+        const id = home.area.id;
+        return reaches[id] || (reaches[id] = new Set([home.culture.id, home.region, ...said.pages.filter(p => p.area === id).map(p => p.id)]));
+    };
+    const folkReach = person => { const r = reachOf(person); if (homeOf(person)) homeOf(person).community.personList.list.forEach(p => r.add(p.id)); return r; };
+    said.pages.filter(p => !p.area).forEach(p => reach.add(p.id)); // a page talk made in town is the town's
+    said.pages.filter(p => p.kind === "settlement").forEach(p => world.lightArea(p.area, p.light)); // backgrounds written before light the Areas they hold
     homes.forEach(h => reach.add(h.id));
+    // Its background ({ name, summary }), written on first talk there (BACKGROUND); its light goes to its Area; null for the town's own.
+    const toldOf = person => {
+        const home = homeOf(person);
+        if (!home) return null;
+        const p = said.pages.find(x => x.kind === "settlement" && x.area === home.area.id);
+        if (!p) throw new Error(`chat: ${home.area.name}'s background isn't written yet (chat.background, before talk there)`);
+        if (!p.aspiration) throw new Error(`chat: ${home.area.name}'s background was written before settlements had an aspiration: remove its page (${p.id}) from said.json, and it is written again on the next talk there`);
+        return { name: p.name, summary: p.text, aspiration: p.aspiration };
+    };
+    // Written for the settlement where the person talked with is: their own, or the one a follower of the traveller
+    // stands in (whose light is theirs there too).
+    async function background(person) {
+        const at = person.area || person.community.areaId, place = world.area(at);
+        if (!place.settlement || said.pages.some(x => x.kind === "settlement" && x.area === at)) return 0;
+        const built = world.communityHash[at];
+        if (!built) throw new Error(`chat: ${place.name}'s settlement isn't built yet (Sim.settle, on entering it)`);
+        const home = { area: place, settlement: place.settlement, culture: Canon.culture(built.cultureId) };
+        const id = home.area.id, s = home.settlement;
+        const i = Canon.Data.quests.stories.findIndex(st => st.settlements.some(x => x.area === id));
+        if (i < 0) throw new Error(`chat: no story says who lives in ${home.area.name} (${id})`);
+        const st = Canon.Data.quests.stories[i], area = st.areas.find(a => a.area === id), c = home.culture;
+        const brief = [
+            `The quest: ${st.title}. What people see: ${st.surface} The truth: ${st.truth}`,
+            `The place: ${area ? area.name : home.area.name}${area && area.shows ? `. What one finds there: ${area.shows}` : ""}`,
+            `The settlement: a ${s.kind} of ${s.population} ${Context.bare(c.name)}, ${s.fortune}.${s.foe !== "none" ? ` Its ${s.foe}s are the quest's foe there.` : ""}`,
+            `Their culture: ${c.name}, ${c.people}. Their home: ${c.home}\nTheir light: ${c.light}`,
+            `The town nearby: ${Canon.Data.settlement.name}, of ${Canon.townCulture().name}.`
+        ].join("\n\n");
+        const a = await models.ask(BACKGROUND_MODEL, BACKGROUND, brief, { role: "author", reason: "a settlement's background", quest: st.title });
+        const b = json("the background's writer", a.text);
+        if (!b || typeof b.name !== "string" || !b.name.trim() || typeof b.summary !== "string" || !b.summary.trim() || typeof b.aspiration !== "string" || !b.aspiration.trim() || !["bright", "dim", "dark"].includes(b.light)) throw new Error(`chat: the background isn't { name, summary, aspiration, light: bright, dim or dark }: ${a.text.slice(0, 300)}`);
+        let pid = id + "Settlement";
+        while (page(pid)) pid += "x";
+        const p = { id: pid, name: b.name.trim(), kind: "settlement", text: b.summary.trim(), aspiration: b.aspiration.trim(), light: b.light, by: "author", area: id };
+        said.pages.push(p);
+        world.lightArea(id, b.light);
+        keptLog.push({ turn: turnNo, facts: [], pages: [p] }); // written in this turn: /undo takes it back with the world it lit
+        if (reaches[id]) reaches[id].add(pid); // its people's reach; one made later takes it up from its area (reachOf)
+        writeSaid();
+        console.log(`${new Date().toISOString()} background of ${home.area.name}: ${b.name} (${b.light}): ${b.summary} It wants: ${b.aspiration} (${a.seconds.toFixed(0)} s, $${a.cost.toFixed(4)} at API prices)`);
+        return a.cost;
+    }
 
     // What one person has: facts on pages in reach, what they said themselves, their own mistakes.
-    const hasOf = person => said.facts.filter(f => f.mistaken ? f.by === person.id : reach.has(f.page) || f.by === person.id)
+    const hasOf = person => said.facts.filter(f => f.mistaken ? f.by === person.id : folkReach(person).has(f.page) || f.by === person.id)
         .map(f => ({ page: page(f.page).name, fact: f.fact, by: f.by, mistaken: f.mistaken }));
-    const system = id => Context.text(Context.chat(world, find(id).id, hasOf(find(id))));
+    const contextOf = person => Context.chat(world, person.id, hasOf(person), toldOf(person));
+    const system = id => Context.text(contextOf(find(id)));
 
     // A page for something talk named that no page had: an id of its own, from its name.
     function newPage(name, person) {
@@ -124,9 +204,10 @@ function Chat(hour, models = { Actor, ask }) {
         if (!/^[a-z][a-zA-Z0-9]*$/.test(base)) throw new Error(`chat: no id can be made from the new page's name "${name}"`);
         let id = base, n = 2;
         while (page(id)) id = base + n++;
-        const p = { id, name, kind: "said", text: "", by: person.id };
+        const home = homeOf(person);
+        const p = { id, name, kind: "said", text: "", by: person.id, ...(home ? { area: home.area.id } : {}) };
         said.pages.push(p);
-        reach.add(id);
+        reachOf(person).add(id);
         return p;
     }
 
@@ -135,7 +216,7 @@ function Chat(hour, models = { Actor, ask }) {
     function keepPrompt(person, reply) {
         const list = "\n\nThe pages (id: name, page kind):\n" + pages().map(p => `${p.id}: ${p.name} (${p.kind})`).join("\n") + "\n\n------\n";
         // Their context without the actor's own rules (t1: "Speak as that person…"), which made the keeper answer as them.
-        const given = Context.text(Context.chat(world, person.id, hasOf(person)).filter(p => p.id !== "t1"));
+        const given = Context.text(contextOf(person).filter(p => p.id !== "t1"));
         const said = { speaker: v.name(person.id), said: plain(reply), answer: "the JSON list of new facts, as your instructions say; [] if nothing new" };
         return { system: `${KEEP}${list}What ${v.name(person.id)} was given, written to them:\n\n${given}`, user: JSON.stringify(said), said };
     }
@@ -158,8 +239,12 @@ function Chat(hour, models = { Actor, ask }) {
             user = JSON.stringify({ ...sent.said, yourLastAnswer: a.text.slice(0, 200), wrong: "it wasn't the JSON list: you are the keeper, not the speaker. Answer with the JSON list only, [] if nothing new" });
         }
     }
-    async function keep(person, reply) {
+    // What each turn kept (its facts and the pages it made), for /undo: [{ turn, facts, pages }].
+    const keptLog = [];
+    let turnNo = 0; // the talk's turns, counted by mark (tools/play.js mark, before each turn of talk)
+    async function keep(person, reply, turn = turnNo) {
         const a = await keepAsk(person, reply);
+        const pagesBefore = said.pages.length;
         const facts = a.facts;
         const kept = facts.map(f => {
             const named = f.about.startsWith("new:") ? f.about.slice(4).trim() : null;
@@ -169,7 +254,7 @@ function Chat(hour, models = { Actor, ask }) {
         });
         // A fact about a page beyond the speaker's reach, which their context didn't hold: checked against it too.
         let cost = a.cost, seconds = a.seconds;
-        const far = kept.filter(f => !f.mistaken && !reach.has(f.page) && page(f.page).text);
+        const far = kept.filter(f => !f.mistaken && !folkReach(person).has(f.page) && page(f.page).text);
         if (far.length) {
             const claims = far.map((f, i) => `${i + 1}. ${f.fact}\n   What the world says of ${page(f.page).name}: ${page(f.page).text}`).join("\n");
             const b = await models.ask(KEEPER, RECHECK, claims, { role: "tool", reason: "check what was said beyond the town", person: person.id });
@@ -181,8 +266,8 @@ function Chat(hour, models = { Actor, ask }) {
             seconds += b.seconds;
         }
         said.facts.push(...kept);
-        fs.mkdirSync(path.dirname(SAID), { recursive: true });
-        fs.writeFileSync(SAID, JSON.stringify(said, null, 1));
+        keptLog.push({ turn, facts: kept, pages: said.pages.slice(pagesBefore) });
+        writeSaid();
         return { kept: kept.map(f => ({ ...f, page: page(f.page).name, pageId: f.page })), cost, seconds };
     }
 
@@ -191,18 +276,26 @@ function Chat(hour, models = { Actor, ask }) {
     // The one running actor (tools/actor.js): the town's shared context as its system prompt; each person's own as
     // the first message of a conversation, cleared for the next. at: whom its conversation is with, and how many
     // lines of the talk it holds; a talk that doesn't match (another person, a page reloaded) starts it over.
-    const shared = Context.text(Context.chat(world, people[0].id, []).filter(p => p.cache === "everyone"));
+    // The shared context is a settlement's: the town's, or one beyond it (the Areas plan, step 5); talk with someone of
+    // another starts the actor over with theirs.
+    const sharedOf = person => Context.text(contextOf(person).filter(p => p.cache === "everyone"));
+    let shared = sharedOf(people[0]);
     let actor = null;
     let at = { person: null, lines: 0 };
     const theActor = () => actor || (actor = models.Actor(MODEL, shared, { role: "actor", reason: "talk" }));
     // The traveller as they stand now (tools/play.js: where they are, what they carry, their Legacies), given with
     // each person's own context; a conversation whose traveller has changed starts over, so the person sees it.
     let traveller = () => "";
-    const own = person => [Context.text(Context.chat(world, person.id, hasOf(person)).filter(p => p.cache !== "everyone")), traveller()].filter(Boolean).join("\n\n");
+    const own = person => [Context.text(contextOf(person).filter(p => p.cache !== "everyone")), traveller()].filter(Boolean).join("\n\n");
     const said_ = t => `${t.who === "traveller" ? "The traveller" : "You"}: ${unmarked(t.text)}`;
     // What to send: the new line alone, if the actor's conversation is this talk so far; else the talk anew.
+    let leaving = null; // what the last talk is leaving behind (leave), awaited before the next
     async function opening(person, talk, line) {
         if (!person.isAlive) throw new Error(`chat: ${v.name(person.id)} is dead`);
+        await leaving;
+        await background(person); // a settlement beyond town: its background, written on first talk there
+        const theirs = sharedOf(person);
+        if (theirs !== shared) { if (actor) actor.close(); actor = null; shared = theirs; at = { person: null, lines: 0 }; }
         const now = traveller();
         if (at.person === person.id && at.lines === talk.length && at.traveller === now) return line;
         if (at.person) await theActor().clear();
@@ -294,7 +387,7 @@ function Chat(hour, models = { Actor, ask }) {
     let markers = null, markersFor = 0;
     function mark(text, person, asked) {
         if (!markers || markersFor !== pages().length) {
-            const firsts = residents.map(r => r.name.split(" ")[0]);
+            const firsts = residents().map(r => r.name.split(" ")[0]);
             const forms = pages().flatMap(p => {
                 const all = [p.name, ...(p.kind === "person" && firsts.filter(f => f === p.name.split(" ")[0]).length === 1 ? [p.name.split(" ")[0]] : [])];
                 return all.map(n => ({ id: p.id, n: n.replace(/^(the|a|an) /i, ""), way: p.kind === "ways" }));
@@ -323,11 +416,22 @@ function Chat(hour, models = { Actor, ask }) {
         }
         return text;
     }
+    // An answer taken back by /undo: the person is told it was unacceptable, and why if Ken said (Plan.md 10.5).
+    function undoneText(u) {
+        if (!u) return "";
+        if (typeof u.answer !== "string" || !u.answer) throw new Error("chat: undone needs the answer taken back");
+        return `(The game's maker took back your last answer, as unacceptable${u.reason ? `: ${u.reason}` : ", saying no more"}. It was: "${plain(u.answer)}". It never happened, nor anything done with it. Don't answer so again.)\n`;
+    }
     const marked = (got, person) => ({ ...got, taps: Object.fromEntries(Object.entries(got.taps).map(([k, x]) => [k, mark(x, person, k)])) });
     const unmarked = text => text.replace(/\{\^([^}]*)\}/g, "$1");
+    function writeSaid() {
+        fs.mkdirSync(path.dirname(SAID), { recursive: true });
+        fs.writeFileSync(SAID, JSON.stringify(said, null, 1));
+    }
     function keepBehind(person, text) {
         lastSpeaker = person.id;
-        const keeping = settled.then(() => keep(person, text));
+        const turn = turnNo;
+        const keeping = settled.then(() => keep(person, text, turn));
         // Its failure is the caller's to show (talk.js, /api/kept); this turn's successor needn't fail for it.
         settled = keeping.then(() => null, e => e);
         return keeping;
@@ -341,6 +445,8 @@ function Chat(hour, models = { Actor, ask }) {
     return {
         world,
         sim,
+        notesDir: models.notes || path.join(model.ROOT, ".cache", "notes"), // /note and /undo's journal (tools/play.js note): a test's own, or the real one
+        kindsFile: models.kinds || require("./things.js").FILE, // item kinds (tools/things.js): a test's copy, or the real one
         model: context, // the sim's own (each model.load() is a context of its own: a kit written for the sim goes into it)
         find,
         said,
@@ -351,9 +457,25 @@ function Chat(hour, models = { Actor, ask }) {
         // What everyone in town saw the traveller do (a fight): a fact on its page, true for all whose reach holds it.
         deed: (pageId, fact) => {
             if (!page(pageId)) throw new Error(`chat: a deed on "${pageId}", no page's id`);
-            said.facts.push({ page: pageId, fact, by: "seen", mistaken: null });
-            fs.mkdirSync(path.dirname(SAID), { recursive: true });
-            fs.writeFileSync(SAID, JSON.stringify(said, null, 1));
+            const f = { page: pageId, fact, by: "seen", mistaken: null };
+            said.facts.push(f);
+            keptLog.push({ turn: turnNo, facts: [f], pages: [] });
+            writeSaid();
+        },
+        // /undo (Plan.md 10.5): mark() before a turn of talk gives its number; undo(mark), once the keeping in hand is
+        // done, takes back what turns from mark on kept, the facts and the pages they made.
+        mark: () => ++turnNo,
+        turnNo: () => turnNo,
+        async undo(mark) {
+            await settled;
+            const gone = keptLog.filter(k => k.turn >= mark);
+            const facts = new Set(gone.flatMap(k => k.facts)), made = new Set(gone.flatMap(k => k.pages));
+            said.facts = said.facts.filter(f => !facts.has(f));
+            said.pages = said.pages.filter(p => !made.has(p));
+            made.forEach(p => { reach.delete(p.id); Object.values(reaches).forEach(r => r.delete(p.id)); });
+            keptLog.splice(0, keptLog.length, ...keptLog.filter(k => k.turn < mark));
+            if (gone.length) writeSaid();
+            return facts.size;
         },
         town: Canon.Data.settlement.name,
         people: () => people.filter(p => p.isAlive).map(p => ({ id: p.id, name: v.name(p.id), age: p.age, job: v.job(p.id) })),
@@ -372,10 +494,11 @@ function Chat(hour, models = { Actor, ask }) {
         //   judges whether this turn did, and the turn returns moved: the cards it moved.
         //   standing: the Author's replies to them, shown as taps already (tools/play.js standing): not offered again.
         // Every turn returns replies: those the person offers the traveller ([] most turns; REPLY_VERBS, above).
+        //   undone: { answer, reason }: their last answer, taken back by /undo (Plan.md 10.5), and why.
         async turn(id, talk, say, onText, opts = {}) {
             if (typeof say !== "string" || !say.trim()) throw new Error("chat: the traveller says nothing");
             const { note } = opts;
-            return speak(id, talk, (note ? note + " " : "") + `The traveller says: "${say.trim()}"`, 2, onText, opts);
+            return speak(id, talk, undoneText(opts.undone) + (note ? note + " " : "") + `The traveller says: "${say.trim()}"`, 2, onText, opts);
         },
         // The person speaks first, when the traveller comes to them (Ken, 13 Dec 2026: "when I return to a person, they
         // need to greet me in the context of whatever time has passed, whether we have an ongoing interaction, and so
@@ -391,7 +514,7 @@ function Chat(hour, models = { Actor, ask }) {
             // ago is unknown): said so, rather than a time made up.
             const line = !talk.length ? "Speak first, as you would to a stranger who walks up to you: greet them, and open with what is on your mind if you would."
                 : `The traveller comes back to you, ${words === null ? "some while (how long, you can't say)" : words} after you last spoke (the conversation above). Speak first, as you would to them now: greet them as the time apart calls for, and pick up whatever is unfinished between you, if anything is. Don't repeat what you already said.`;
-            return speak(id, talk, line, 1, onText, opts);
+            return speak(id, talk, undoneText(opts.undone) + line, 1, onText, opts);
         },
         // The world refused an act of the turn just said (tools/play.js enact): the person is told, and says one line that
         // sets their words right. talk: the conversation, their last line in it. Returns { text, cost, seconds }.
@@ -403,6 +526,40 @@ function Chat(hour, models = { Actor, ask }) {
             const a = await sent(message, null, { person: person.id, reason: "talk: correction" });
             at.lines = talk.length + 1;
             return { text: plain(a.text.split(/\n-{3,}/)[0]).trim(), cost: a.cost, seconds: a.seconds };
+        },
+        // The traveller said goodbye (POST /api/bye): what the talk leaves behind in them (LEAVE), written to their mind:
+        // memory (m22), their feeling about the traveller and their mind through the verbs, plans (m16). talk: the whole
+        // conversation. Returns { memory, feeling, mind: [{ ...change, refused }], plans, cost, seconds }.
+        leave(id, talk, done = []) { // done: what was done in the world during it (tools/play.js visited); none in a talk that did nothing
+            const person = find(id);
+            checkTalk(talk);
+            if (!talk.length) throw new Error(`chat: leave needs the talk with ${v.name(id)}, not an empty one`);
+            const m = person.mind, me = { role: "actor", person: person.id };
+            const brief = [
+                `Them: ${v.name(person.id)}, ${person.age}, ${v.job(person.id)}. Traits: ${m.traits.join(", ")}. Values: ${m.values.join(", ")}.`,
+                `How they feel about the traveller: ${m.relationships.player ? `${m.relationships.player.value}, ${m.relationships.player.reasons.join("; ")}` : "no feeling yet"}.`,
+                `Their opinions: ${Object.entries(m.opinions).map(([t, s]) => `${t}: ${s}`).join("; ") || "none"}`,
+                `Their goals: ${m.goals.join("; ") || "none"}`,
+                `Their limits: ${m.limits.join("; ") || "none"}`,
+                `Their plans: ${m.plans.join("; ") || "none"}`,
+                `What they remember of earlier talks with the traveller: ${m.memory.filter(x => x.with === "player").map(x => x.text).join(" ") || "nothing"}`,
+                `What was done in the world during the talk (done, and kept already: never a plan to do it again): ${done.join("; ") || "nothing"}`,
+                `The talk:\n${talk.map(t => `${t.who === "traveller" ? "The traveller" : v.name(person.id)}: ${unmarked(t.text)}`).join("\n")}`
+            ].join("\n\n");
+            const job = (async () => {
+                const a = await models.ask(LEAVE_MODEL, LEAVE, brief, { role: "actor", reason: "what a talk leaves behind", person: person.id });
+                const b = json("the keeper of what a talk leaves behind", a.text);
+                if (!b || typeof b.memory !== "string" || !b.memory.trim() || !Array.isArray(b.mind) || !Array.isArray(b.plans) || (b.feeling !== null && (typeof b.feeling !== "object" || !Number.isInteger(b.feeling.change) || typeof b.feeling.why !== "string")))
+                    throw new Error(`chat: what a talk leaves behind isn't { memory, feeling: { change, why } | null, mind: [], plans: [] }: ${a.text.slice(0, 300)}`);
+                m.write("memory", [...m.memory, { with: "player", day: v.time().day, text: b.memory.trim() }], "actor");
+                const feeling = b.feeling && b.feeling.change ? Verbs.call(world, "feel", { about: world.player.id, by: Math.max(-30, Math.min(30, b.feeling.change)), why: b.feeling.why }, me) : null;
+                const mind = b.mind.map(c => ({ ...c, refused: Verbs.call(world, "changeMind", { part: c.part, add: c.add || undefined, remove: c.remove || undefined }, me).refused || null }));
+                if (b.plans.length) m.write("plans", [...m.plans, ...b.plans.filter(x => typeof x === "string" && x.trim())], "actor");
+                console.log(`${new Date().toISOString()} ${v.name(person.id)} remembers: ${b.memory.trim()}${b.feeling ? ` Feeling ${b.feeling.change > 0 ? "+" : ""}${b.feeling.change} (${b.feeling.why})${feeling && !feeling.ok ? ` REFUSED: ${feeling.refused}` : ""}.` : ""}${mind.map(c => ` Mind: ${JSON.stringify(c)}.`).join("")}${b.plans.length ? ` Plans: ${b.plans.join("; ")}.` : ""} ($${a.cost.toFixed(4)} at API prices)`);
+                return { memory: b.memory.trim(), feeling: b.feeling, mind, plans: b.plans, cost: a.cost, seconds: a.seconds };
+            })();
+            leaving = job.catch(() => null); // the next talk waits for it (opening); its failure is the caller's to show
+            return job;
         },
         // A tap: the traveller said one of the names (Ken, 11 Dec 2026: "just saying the word seems like enough"), and
         // was answered with what was written for it. The

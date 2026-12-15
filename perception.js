@@ -221,12 +221,20 @@ function around(world,circle) {
 	return world.town.householdList.find(inside) || world.town.venueList.find(inside) || null;	// the town's: a scene is in town, until vox's Areas
 }
 
-// Light by the hour (the sun is hoisted at the dawn wind, about 6, and lowered at dusk, about 20);
-// in a home it is lamplight, dim at any hour. Venues lie under the sun, as the town does.
+// The light where someone is. In town it is by the hour (the sun is hoisted at the dawn wind, about 6, and lowered at
+// dusk, about 20); in a home it is lamplight, dim at any hour; venues lie under the sun, as the town does. Anywhere
+// else it is the Area's own (world.areaHash, light), whoever stands there: the town's people following the traveller
+// see by the place they are in.
 Perception.lightAt = function(world,personId) {
 	let hour = world.verbs.time().hour;
 	let me = world.find(personId);
-	if( !me.area && world.town.householdList.list.includes( around(world,me.holder ? me.holder.circle : me.circle) ) ) return 'dim';	// beyond town (following the traveller), under the sky
+	let areaId = me.area || me.community.areaId;	// where they are: an Area they followed the traveller to, or their own settlement's
+	if( areaId !== 'town' ) {
+		let a = world.area(areaId);
+		if( !a.light ) throw new Error( 'Perception.lightAt: '+a.name+'\'s light isn\'t known yet: its settlement\'s background gives it (tools/chat.js, background)' );
+		return a.light;
+	}
+	if( world.town.householdList.list.includes( around(world,me.holder ? me.holder.circle : me.circle) ) ) return 'dim';
 	return hour >= 7 && hour < 19 ? 'bright' : hour >= 6 && hour < 21 ? 'dim' : 'dark';
 };
 
@@ -308,10 +316,11 @@ Perception.sceneOf = function(world,personId) {
 
 // A place in words: a venue by its name and what it is in this town (canonData.js), a home by its
 // household's title, a quest's room (a site) by its words.
-Perception.placeWords = function(world,id) {
-	let venue = world.town.venueList.find( x => x.id === id );	// the town's places: a scene is in town, until vox's Areas
-	if( venue ) return venue.text.name+', '+Canon.place(venue.type.id);
-	let home = world.town.householdList.find( x => x.id === id );
+// community: where the place is (a settlement beyond town); the town's when not given.
+Perception.placeWords = function(world,id,community = world.town) {
+	let venue = community.venueList.find( x => x.id === id );	// the town's places: a scene is in town, until vox's Areas
+	if( venue ) return venue.text.name+', '+Canon.place(venue.type.id,community.cultureId);
+	let home = community.householdList.find( x => x.id === id );
 	if( home ) return home.text.title+' home'+(home.structure.state === 'kept' ? '' : ', '+Household.buildingStates[home.structure.state].words);
 	let site = world.siteList.find( x => x.id === id );
 	if( site ) return site.words;

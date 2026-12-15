@@ -138,6 +138,12 @@ body {
 #lens[hidden] { display: none; }
 #lens:active, #lens:hover { color: var(--ink); border-color: var(--dim); }
 #cost .kept { letter-spacing: .03em; color: rgba(230,207,150,.45); margin-bottom: 3px; }	/* what the keeper kept from the reply (tools/chat.js) */
+/* Slash commands (tools/play.js commands): the hint list under what is typed */
+.hints { max-height: 40vh; overflow-y: auto; text-align: left; padding: 2px 6px; }
+.hints button { display: block; width: 100%; background: none; border: 0; font: inherit; color: var(--ink); font-size: 14px; text-align: left; padding: 4px 2px; cursor: pointer; }
+.hints .args { color: var(--noun); }
+.hints .what { display: block; font-size: 11px; color: var(--faint); }
+.hints .none { color: var(--faint); font-size: 13px; padding: 4px 2px; }
 #cost { text-align: center; font-size: 10px; letter-spacing: .1em; color: var(--faint); margin-top: 6px; min-height: 12px; }
 </style>
 </head>
@@ -146,6 +152,8 @@ body {
 <section id="pick" class="screen on">
 	<button id="lens" type="button" title="Open in Lens, with its Claude beside it">!</button>
 	<div class="plate"><h1 id="town">&nbsp;</h1><div class="sub" id="where">&nbsp;</div><p id="shows"></p></div>
+	<form class="say" id="cmdform"><input id="cmd" autocomplete="off" enterkeyhint="send" placeholder="/ a command…"></form>
+	<div class="hints" id="cmdhints" hidden></div>
 	<div id="menu"></div>
 </section>
 
@@ -162,7 +170,8 @@ body {
 	<div id="tradebox" hidden></div>
 	<div id="dealt" hidden></div>
 	<div id="replies" hidden></div>
-	<form class="say" id="form"><input id="input" autocomplete="off" enterkeyhint="send" placeholder="Say something…"></form>
+	<div class="hints" id="hints" hidden></div>
+	<form class="say" id="form"><input id="input" autocomplete="off" enterkeyhint="send" placeholder="Say something, or / for a command…"></form>
 	<div id="cost"></div>
 </section>
 
@@ -170,6 +179,9 @@ body {
 'use strict';
 const $ = id => document.getElementById(id);
 let people = [], who = null, talk = [], spent = 0;
+// What a talk leaves behind (tools/chat.js leave; Ken, 15 Dec 2026): from where this visit's talk began, sent at Goodbye;
+// what they will remember is shown on the menu.
+let visitFrom = 0, remembered = '';
 let taps = null;	// the answers for the latest line's names, { name: answer }, written with it (tools/chat.js); null until they come
 let resumed = false;	// a conversation picked up again: its last line has no answers written, so its names are said live
 
@@ -223,8 +235,8 @@ function pickList(error) {
 	const none = text => '<div class="none">' + esc(text) + '</div>';
 	const sec = (id, title, n, body) => '<button class="head' + (opened.has(id) ? ' open' : '') + '" data-head="' + id + '">' + esc(title) + (n !== null ? '<span class="n">' + n + '</span>' : '') + '</button>' +
 		(opened.has(id) ? '<div class="items"' + (id === 'talk' ? ' id="people"' : '') + '>' + body + '</div>' : '');
-	// Someone of another settlement is there to see, not yet to talk with (the Areas plan, step 5).
-	const talkBody = people.length ? people.map( p => '<button data-id="' + esc(p.id) + '"' + (p.away ? ' disabled title="Talking with people of other settlements comes next (the Areas plan, step 5)"' : '') + '>' + esc(p.name) + (load(p.id).length ? '<span class="was">· again</span>' : '') + '<span class="job">' + esc(p.job) + ', ' + p.age + '</span></button>' ).join('') : none('No one to talk to here.');
+	// Someone of another settlement (away) talks from their own settlement and culture (the Areas plan, step 5).
+	const talkBody = people.length ? people.map( p => '<button data-id="' + esc(p.id) + '">' + esc(p.name) + (load(p.id).length ? '<span class="was">· again</span>' : '') + '<span class="job">' + esc(p.job) + ', ' + p.age + '</span></button>' ).join('') : none('No one to talk to here.');
 	// A thing someone carries: carried by whom, and the ways to get it (asking is talk).
 	const findBody = play.find.length ? play.find.map( t => t.carriedBy
 		? '<button data-get="' + t.id + '">' + esc(t.is) + '<span class="job">carried by ' + esc(t.carriedBy) + (t.quest ? ' · ' + esc(t.quest) : '') + '</span></button>' +
@@ -250,7 +262,7 @@ function pickList(error) {
 	// Those following the traveller (the verb follow, agreed in talk), wherever they are; a tap talks with them, and asked
 	// to, they go home (resume).
 	const companyBody = play.company.map( p => '<button data-id="' + esc(p.id) + '">' + esc(p.name) + '<span class="job">' + esc(p.job) + ' · following you</span></button>' ).join('');
-	$('menu').innerHTML = (error ? '<div class="line error">' + esc(error) + '</div>' : '') +
+	$('menu').innerHTML = (error ? '<div class="line error">' + esc(error) + '</div>' : '') + (remembered ? '<div class="none" id="remembered">' + esc(remembered) + '</div>' : '') +
 		(play.company.length ? sec('company', 'Following you', play.company.length, companyBody) : '') +
 		sec('talk', 'Talk to', people.length, talkBody) + sec('find', 'Find', play.find.length, findBody) + sec('fight', 'Fight', play.fight.length, fightBody) +
 		sec('travel', 'Travel', play.travel.length, travelBody) + sec('wait', 'Wait', null, waitBody) +
@@ -269,6 +281,7 @@ function open(id) {
 	withheld = [];
 	if( !who ) throw new Error('no one "' + id + '" in the town');
 	talk = load(id);
+	visitFrom = talk.length;
 	// The answers written for the last line's names aren't kept: the moment they were written for has passed (Ken,
 	// 11 Dec 2026: what the traveller wears or carries, what is near, may have changed). A name tapped now is said.
 	taps = null;
@@ -342,7 +355,11 @@ const then = f => { chain = chain.then(f).catch( e => draw(e.message) ); };
 const busy = () => partial !== undefined || waiting !== null;
 
 // text: null when the traveller comes to them, and they speak first (a greeting: tools/chat.js greet).
-async function say(text, does) {	// does: a reply's act, done as it's said
+// The last turn of talk, for /undo: what was sent, the answer, and what was offered before it (to offer again).
+// undone: an answer /undo took back, told with the next turn, whatever is said then.
+let lastAsk = null, lastAnswer = null, undone = null;
+async function say(text, does, command) {	// does: a reply's act, done as it's said; command: a slash command, done first
+	const prior0 = { offered, withheld, taps };
 	taps = null;
 	offered = [];
 	withheld = [];
@@ -352,7 +369,10 @@ async function say(text, does) {	// does: a reply's act, done as it's said
 	partial = '';
 	draw();
 	try {
-		const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(text === null ? { person: who.id, talk: before, greet: true } : { person: who.id, talk: before, say: text, does }) });
+		const ask = text === null ? { person: who.id, talk: before, greet: true } : { person: who.id, talk: before, say: text, does, command };
+		const told = undone && undone.person === who.id ? { answer: undone.answer, reason: undone.reason } : null;
+		lastAsk = null;
+		const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(told ? { ...ask, undone: told } : ask) });
 		if( !r.ok ) throw new Error('POST /api/talk: ' + r.status + ' ' + await r.text());
 		// Lines of JSON: { text } as the reply is written, then { done } or { error }.
 		const reader = r.body.getReader(), decoder = new TextDecoder();
@@ -372,6 +392,9 @@ async function say(text, does) {	// does: a reply's act, done as it's said
 		}
 		if( !done ) throw new Error('POST /api/talk: the reply ended without its last line');
 		partial = undefined;
+		lastAsk = { ...ask, prior: prior0 };
+		lastAnswer = done.text;
+		undone = null;
 		talk.push({ who: 'them', text: done.text });
 		if( done.correction ) talk.push({ who: 'them', text: done.correction });	// an act the world refused, set right
 		taps = done.correction ? {} : done.taps;	// the line with the names is no longer the last
@@ -449,8 +472,111 @@ $('lines').addEventListener('click', e => {
 	const n = e.target.closest('.noun');
 	if( n && !n.closest('.old') ) tap(n);
 });
-$('form').addEventListener('submit', e => { e.preventDefault(); const t = $('input').value.trim(); $('input').value = ''; if( t ) then( () => say(t) ); });
-$('bye').addEventListener('click', () => { if( busy() ) return; show('pick'); start().catch(failed); });
+// A slash command in talk is done as the traveller stands before them, and they see it: said as [the command].
+$('form').addEventListener('submit', e => {
+	e.preventDefault();
+	const t = $('input').value.trim();
+	$('input').value = '';
+	$('hints').hidden = true;
+	if( !t ) return;
+	const page = t.match(/^\/(note|undo)\b\s*(.*)$/);	// the page's own commands (tools/serve.js PAGE_COMMANDS)
+	if( page ) return then( () => page[1] === 'note' ? note(page[2], true) : undoLast(page[2]) );
+	then( () => t.startsWith('/') ? say('[' + t.slice(1) + ']', null, t) : say(t) );
+});
+// /undo (Plan.md 10.5; Ken, 14 Dec 2026: "undo should stop after the thing is undone, then i have options to submit the
+// same thing or not"): their last answer, and everything it did, taken back; the talk and its replies as they were before
+// it, and what the traveller said back in the box, to send again or not. The next turn tells them what was taken back.
+async function undoLast(reason) {
+	if( !lastAsk || lastAsk.person !== who.id ) throw new Error('/undo: no answer of theirs to take back (it takes back only the last, in this talk)');
+	const was = lastAsk;
+	const r = await fetch('/api/undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, answer: lastAnswer, reason: reason || null, talk: was.talk, said: was.greet ? null : was.say }) });
+	if( !r.ok ) throw new Error('/undo: ' + r.status + ' ' + await r.text());
+	undone = { person: who.id, answer: lastAnswer, reason: reason || null };
+	lastAsk = null;
+	talk = was.talk.slice();
+	({ offered, withheld, taps } = was.prior);
+	save();
+	$('input').value = was.greet ? '' : was.command || was.say;
+	$('input').placeholder = was.greet ? 'Their greeting was taken back. Say something…' : 'Say something, or / for a command…';
+	$('cost').innerHTML = '<div class="kept">Taken back' + (reason ? ' (' + esc(reason) + ')' : '') + '. They will be told with what you say next.</div>';
+	draw();
+	await replies();
+}
+// /note: this moment, in the journal (tools/play.js note), with the talk when in one.
+async function note(text, inTalk) {
+	if( !text.trim() ) throw new Error('/note needs what to note: /note <text>');
+	const r = await fetch('/api/note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(inTalk ? { text, person: who.id, talk } : { text }) });
+	if( !r.ok ) throw new Error('/note: ' + r.status + ' ' + await r.text());
+	const n = await r.json();
+	if( inTalk ) $('cost').innerHTML = '<div class="kept">Noted, with the talk and the sim: ' + esc(n.notes) + '</div>';
+	return n;
+}
+// The hint list (Ken, 13 Dec 2026: "when I type slash, a hint list comes up so I know what is available"): the
+// commands whose name begins as typed; the test's only once "/t" is typed. A tap puts the command in the box.
+let commandList = { for: undefined, list: null };
+async function commandsFor(person) {
+	if( commandList.for === person && commandList.list ) return commandList.list;
+	const r = await fetch('/api/commands' + (person ? '?person=' + encodeURIComponent(person) : ''));
+	if( !r.ok ) throw new Error('GET /api/commands: ' + r.status + ' ' + await r.text());
+	commandList = { for: person, list: await r.json() };
+	return commandList.list;
+}
+function hinting(input, box, person) {
+	input.addEventListener('input', async () => {
+		const v = input.value;
+		if( !v.startsWith('/') ) { box.hidden = true; return; }
+		const typed = v.slice(1).toLowerCase().replace(/\s+/g, ' ');
+		const list = (await commandsFor(person())).filter( c => (typed.startsWith('t') || !c.command.startsWith('test ')) &&
+			(c.command.toLowerCase().startsWith(typed.trimEnd()) || typed.startsWith(c.command.toLowerCase() + ' ')) );
+		box.innerHTML = list.slice(0, 40).map( c => '<button type="button" data-fill="/' + esc(c.command) + ' ">/' + esc(c.command) + ' <span class="args">' + esc(c.args.join(' ')) + '</span><span class="what">' + esc(c.summary) + '</span></button>' ).join('') ||
+			'<div class="none">No command begins "' + esc(v) + '".</div>';
+		box.hidden = false;
+	});
+	box.addEventListener('click', e => {
+		const b = e.target.closest('[data-fill]');
+		if( !b ) return;
+		input.value = b.dataset.fill;
+		input.focus();
+		input.dispatchEvent(new Event('input'));
+	});
+}
+hinting( $('input'), $('hints'), () => who.id );
+hinting( $('cmd'), $('cmdhints'), () => null );
+// A command from the menu: done, and the menu drawn anew.
+$('cmdform').addEventListener('submit', e => {
+	e.preventDefault();
+	const line = $('cmd').value.trim();
+	if( !line ) return;
+	if( !line.startsWith('/') ) return pickList('A command begins with /: type / for the list.');
+	$('cmdhints').hidden = true;
+	if( /^\/undo\b/.test(line) ) return pickList('/undo takes back an answer in talk: type it there.');
+	const n = line.match(/^\/note\b\s*(.*)$/);
+	if( n ) return note(n[1], false).then( () => { $('cmd').value = ''; $('cmd').placeholder = 'Noted, with the sim. / a command…'; }, failed );
+	fetch('/api/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ line }) }).then( async r => {
+		if( !r.ok ) throw new Error(await r.text());
+		play = await r.json();
+		$('cmd').value = '';
+		pickList();
+	}).catch(failed);
+});
+// The talk stays pinned to its last line when the box shrinks (Ken, 13 Dec 2026: when replies come up, "the same text
+// that was already visible at the bottom continues to be visible"): replies, hints, a trade or what was done.
+let pinned = true;
+$('lines').addEventListener('scroll', () => { const l = $('lines'); pinned = l.scrollHeight - l.scrollTop - l.clientHeight < 8; });
+new ResizeObserver( () => { if( pinned ) $('lines').scrollTop = $('lines').scrollHeight; } ).observe($('lines'));
+$('bye').addEventListener('click', () => { if( busy() ) return; leave(who, talk.slice(visitFrom)); show('pick'); start().catch(failed); });
+// Goodbye: what this visit's talk leaves behind in them, written while the traveller goes on; a visit where the traveller
+// said nothing leaves nothing.
+function leave(them, part) {
+	if( !part.some( t => t.who === 'traveller' ) ) return;
+	remembered = '';
+	fetch('/api/bye', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: them.id, talk: part }) }).then( async r => {
+		if( !r.ok ) throw new Error(r.status + ' ' + await r.text());
+		const b = await r.json();
+		remembered = them.name + ' remembers: ' + b.memory + (b.feeling ? ' (feels ' + (b.feeling.change > 0 ? '+' : '') + b.feeling.change + ': ' + b.feeling.why + ')' : '') + ' · $' + b.cost.toFixed(4);
+		if( $('pick').classList.contains('on') ) pickList();
+	}).catch( e => { remembered = ''; if( $('pick').classList.contains('on') ) pickList('What the talk with ' + them.name + ' leaves behind failed: ' + e.message); } );
+}
 // Topics: the quests' topics heard so far (tools/play.js, learned from what the traveller saw said), the ones on
 // this person's mind first, starred. A tap asks after it.
 $('topics').addEventListener('click', async () => {

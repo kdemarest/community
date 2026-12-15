@@ -245,9 +245,20 @@ Routine.at = function(person,day,hour) {
 		if( !covers(pkg,hour) ) continue;
 		let startDay = pkg.from > pkg.to && hour < pkg.to ? day-1 : day;
 		if( !holds(pkg,person,startDay) ) continue;
-		return { routineId, index: i, pkg, startDay };
+		return { routineId, index: i, pkg: Routine.habitual(person,pkg), startDay };
 	}
 	throw new Error( 'Routine: '+routineId+' has no package for '+hour+':00 that holds for '+person.id );
+};
+
+// A person's own habits over their routine's (the verbs takeUpHabit and giveUpHabit; person.habits): a habit given up
+// is time taken at their ease at home; time at their ease goes to a habit taken up.
+Routine.habits = ['drink','pray','visit','shop','play','beg'];
+Routine.habitual = function(person,pkg) {
+	let h = person.habits;
+	if( !h.givenUp.length && !h.takenUp.length ) return pkg;
+	if( h.givenUp.includes(pkg.do) ) return { from: pkg.from, to: pkg.to, do: 'rest', at: 'home' };
+	if( pkg.do === 'rest' && h.takenUp.length ) return { from: pkg.from, to: pkg.to, do: h.takenUp[0] };
+	return pkg;
 };
 
 // Where to go for a package: picks among weighted kinds of place, then the place.

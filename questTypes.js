@@ -347,12 +347,12 @@ QuestTypes.routes = {
 // Each is a change the sim can see: verb, the actor's verb that does it (verbs.js), or null where the sim has
 // none yet (the real actions still to build: wants says what it would be).
 QuestTypes.deeds = {
-	takeUpTrade:	{ is: 'take up a trade or a habit, or give one up: fishing, drinking', verb: null, wants: 'a change of job or routine' },
-	grantStatus:	{ is: 'grant a status or office: name one Pope, headman, a member', verb: null, wants: 'a change of who holds an office' },
+	takeUpTrade:	{ is: 'take up a trade or a habit, or give one up: fishing, drinking', verb: 'takeUpJob', also: ['takeUpHabit','giveUpHabit'] },
+	grantStatus:	{ is: 'grant a status or office: name one Pope, headman, a member', verb: 'appoint', also: ['joinGuild','leaveGuild'] },
 	tell:			{ is: 'tell someone something, true or a lie: Bill to Janet', verb: 'say', wants: 'what the hearer then believes, kept (knowledge.js)' },
-	reconcile:		{ is: 'forgive, make peace, or take a side', verb: null, wants: 'a change in how they feel about someone' },
-	match:			{ is: 'marry, break it off, or allow a match', verb: null, wants: 'a change of household' },
-	moveHome:		{ is: 'leave town, stay, or come home', verb: 'goTo', wants: 'a change of home' },
+	reconcile:		{ is: 'forgive, make peace, or take a side', verb: 'feel' },
+	match:			{ is: 'marry, break it off, or allow a match', verb: 'marry', also: ['separate'] },
+	moveHome:		{ is: 'leave town, stay, or come home', verb: 'moveIn' },
 	testify:		{ is: 'testify, or withdraw an accusation', verb: 'say', wants: 'what the office-holder then believes' },
 	handOver:		{ is: 'give or sell something to someone else', verb: 'give' },
 	secret:			{ is: 'keep a secret, or reveal it', verb: 'say', wants: 'who knows the secret' },

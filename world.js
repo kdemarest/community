@@ -40,12 +40,47 @@ class World {
 		this.questList = [];	// each quest's run: where it stands (quest.js)
 		this.talk = null;		// the player's conversation, while one is open (quest.js)
 		// The Areas the traveller may go (Sim.addStoryAreas, from the story: the town, the world's places, the cards' new
-		// Areas): id -> { id, name, kind, region, shows, card, settlement: { culture, kind, population, fortune, foe } | null }.
+		// Areas): id -> { id, name, kind, region, shows, card, settlement: { culture, kind, population, fortune, foe } | null, light }.
+		// light (Ken, 15 Dec 2026: "a light level per location, just as a temporary value to help our sim until we
+		// integrate" with vox): bright, dim or dark. Where no one lives it is dark: Delkus has no sun, and no one lights it.
+		// A settlement's is its background's (tools/chat.js, lightArea), null until that is written; the town's is
+		// null, since its sun is hoisted by the hour (Perception.lightAt).
 		this.areaHash = {};
 		// The foes a card puts in an Area where no one lives yet (Sim.addStoryAreas): id -> { id, role, at, card, beaten }.
 		// The verb fight fights them as it does people, until everyone met there is someone (Quests.md, "Everyone is from somewhere").
 		this.standInHash = {};
+		// Who holds each of the town's offices (the verb appoint): office name -> person id. Filled from the town's canon
+		// (Canon.Data.settlement.offices) when its story is laid over it; empty without one.
+		this.officeHash = {};
+		// Who belongs to each of the world's guilds (the verbs joinGuild and leaveGuild): guild id -> [person id].
+		this.guildHash = {};
+		// Item kinds known to the sim, id -> { id, name, brief, carried, use, ... } (tools/things.js fills it from itemKinds.json
+		// as the talk simulator judges things made; vox holds the master table). Empty in a sim without the talk simulator.
+		this.itemKinds = {};
 		this.questsDone = [];	// the cards whose quests are done (tools/live.js; the verb markQuestDone, for tests)
+	}
+	// A person takes up a job (the verb takeUpJob, Cards.apply): at the workplace of its kind in their settlement with
+	// the fewest workers. Their routine follows the job (Routine.forJob).
+	changeJob(p,job) {
+		let venue = p.community.venueList.list.filter( v => v.type === job.venueType ).sort( (a,b) => a.workerCount - b.workerCount )[0];
+		if( !venue ) throw new Error( 'World.changeJob: '+p.id+' becomes a '+job.id+', and their settlement has no '+job.venueType.id );
+		if( p.venue ) delete p.venue.workerHash.hash[p.id];
+		p.jobType = job;
+		p.jobFocus = job;
+		p.venue = venue;
+		venue.workerAdd(p);
+	}
+	// Who holds an office of the town (officeHash), or null when no one does.
+	officeHolder(office) {
+		if( !(office in this.officeHash) ) throw new Error( 'World: the town has no office "'+office+'" (its offices: '+Object.keys(this.officeHash).join(', ')+')' );
+		return this.officeHash[office];
+	}
+	// An Area's light, from a settlement's background (tools/chat.js): bright, dim or dark.
+	lightArea(id,light) {
+		if( !['bright','dim','dark'].includes(light) ) throw new Error( 'World.lightArea: '+id+'\'s light is bright, dim or dark, not '+light );
+		let a = this.area(id);
+		if( !a.settlement ) throw new Error( 'World.lightArea: no one lives in '+a.name+' to light it' );
+		a.light = light;
 	}
 	area(id) {
 		let a = this.areaHash[id];
@@ -165,6 +200,8 @@ class World {
 	}
 }
 
+// The talk simulator's live quests (tools/live.js), kept in memory: not the sim's, so never saved, and undone by live itself.
+World.saveTransient = ['questSteps'];
 World.NEAR = 2;	// hours, to an Area off the same region
 World.FAR = 8;	// to another region, or to or from one off no region yet
 
@@ -185,6 +222,7 @@ class Item {
 		this.isOpen = null;		// a door, chest or the like: true or false; null for things that don't open
 		this.name = null;		// what it is called ("Sambor's mare's brass bit"); null for things known by their id
 		this.area = null;		// the Area beyond town it lies in (tools/play.js), until vox's Areas are in the sim; null in town
+		this.kind = null;		// its item kind's id (world.itemKinds; tools/things.js): null for things from before item kinds
 		this.withRole = null;	// lying in an Area beyond town, the quest role who has it there, someone not of the world yet (tools/play.js); acquire takes it
 	}
 }
@@ -320,6 +358,7 @@ class Sim {
 			Cards.check( world, cards );
 		}
 		Generate.town(world,community,seed,cards ? Cards.leans(cards) : new Map(),Canon.fortune());
+		if( story ) Canon.Data.settlement.offices.forEach( o => { world.officeHash[o.office] = o.holder; } );
 		if( cards ) Cards.apply( world, cards );	// everyone's mind, rolled from the tables (generate.js), not from the sim's random numbers
 		if( story ) {
 			let sims = {
@@ -377,15 +416,15 @@ class Sim {
 		if( !homePlace ) throw new Error( 'Sim: the town\'s place "'+Canon.Data.town.place+'" is no place of the world' );
 		let home = Canon.regionOf(homePlace);
 		if( !home ) throw new Error( 'Sim: the town\'s place, '+homePlace.name+', is off no region (its region, canonWorld.js)' );
-		world.areaHash.town = { id: 'town', name: Canon.Data.settlement.name, kind: 'town', region: home.id, shows: null, card: null, settlement: null };
-		Canon.World.places.forEach( p => { let r = Canon.regionOf(p); world.areaHash[p.id] = { id: p.id, name: p.name, kind: p.areaKind, region: r ? r.id : null, shows: null, card: null, settlement: null }; } );
+		world.areaHash.town = { id: 'town', name: Canon.Data.settlement.name, kind: 'town', region: home.id, shows: null, card: null, settlement: null, light: null };
+		Canon.World.places.forEach( p => { let r = Canon.regionOf(p); world.areaHash[p.id] = { id: p.id, name: p.name, kind: p.areaKind, region: r ? r.id : null, shows: null, card: null, settlement: null, light: 'dark' }; } );
 		cards.forEach( (c,i) => c.away.forEach( a => {
 			if( world.areaHash[a.area] ) return;
 			let story = stories[i].areas.find( x => x.area === a.area );
 			if( !story ) throw new Error( 'Sim: the story of card '+(i+1)+' ('+c.type+') doesn\'t name its new Area '+a.area );
 			let held = stories[i].settlements.find( x => x.area === a.area );
 			if( !held ) throw new Error( 'Sim: the story of card '+(i+1)+' ('+c.type+') doesn\'t say who lives in '+a.area+' (settlements: node tools/canon.js --fill)' );
-			world.areaHash[a.area] = { id: a.area, name: story.name, kind: story.kind, region: a.region, shows: story.shows, card: i, settlement: held.kind === 'none' ? null : held };
+			world.areaHash[a.area] = { id: a.area, name: story.name, kind: story.kind, region: a.region, shows: story.shows, card: i, settlement: held.kind === 'none' ? null : held, light: held.kind === 'none' ? 'dark' : null };
 		}));
 		cards.forEach( (c,i) => c.foes.filter( f => f.at ).forEach( f => {
 			let s = world.area(f.at).settlement;

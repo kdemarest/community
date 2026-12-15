@@ -18,6 +18,12 @@ type AreaId = string;
 type FoeId = string;
 /** A Legacy's id, such as "airMage" (Canon.legacies). */
 type LegacyId = string;
+/** An item kind's id, such as "crowbar": the specific thing, whose use is its broad class (itemKinds.json; vox holds the master table). */
+type ItemKindId = string;
+/** A job's id, as the sim knows jobs (dataAspect.js), such as "fisher" or "miner". */
+type JobId = string;
+/** A guild's id, from the world's canon (its guilds). */
+type GuildId = string;
 type Relation = 'self' | 'spouse' | 'mother' | 'father' | 'child' | 'twin' | 'sibling' | 'household' | 'coworker';
 type GameTime = { day: number, hour: number, minute: number };
 type QuestState = { stage: number | null, status: 'waiting' | 'running' | 'complete' | 'failed' };
@@ -43,10 +49,10 @@ interface World {
     salt(who: PersonId): number;
 
     /**
-     * Whether a person or thing is in a place (a carried thing is where its holder is).
-     * @example w.isAt('jagna', 'innBedroom')
+     * Whether a person or thing is in a place, or in an Area (a carried thing is where its holder is).
+     * @example w.isAt('jagna', 'innBedroom') || w.isAt('player', 'area8a')
      */
-    isAt(who: PersonId | ThingId, place: PlaceId): boolean;
+    isAt(who: PersonId | ThingId, place: PlaceId | AreaId): boolean;
 
     /**
      * The place a person or thing is in: the smallest one around them, or null when outdoors; for one in an Area beyond town, the Area's id.
@@ -135,6 +141,24 @@ interface World {
      * @example w.relation('player', 'jagna')
      */
     relation(who: PersonId, other: PersonId): Relation | null;
+
+    /**
+     * How who feels about other, from -100 (hatred) to 100 (love); 0 when they have no feelings about them.
+     * @example w.feeling('jagna', 'jarosz') < 0
+     */
+    feeling(who: PersonId, other: PersonId): number;
+
+    /**
+     * Who belongs to a guild.
+     * @example w.members('openHandsLodge').includes('player')
+     */
+    members(guild: GuildId): PersonId[];
+
+    /**
+     * Who holds an office of the town now, or null when no one does.
+     * @example w.officeHolder('headman') === 'player'
+     */
+    officeHolder(office: string): PersonId | null;
 
     /**
      * The game's day (from 0) and time of day.
@@ -235,7 +259,7 @@ interface World {
     wait(hours: number): void;
 
     /**
-     * The traveller goes to an Area, and those following them go too; the journey takes hours (2 within a region, 8 to another). A settlement there is built when first come to.
+     * The traveller goes to an Area, and those following them go too. The journey takes hours (2 within a region, 8 to another). A settlement there is built when first come to.
      * Refused when: who is dead; who isn't the traveller (others follow them); who is there already; the settlement there isn't built and its culture has no kit yet (tools/kit.js needKit writes it).
      * @example w.travel('player', 'area8a')
      */
@@ -270,11 +294,88 @@ interface World {
     trade(who: PersonId, partner: PersonId, price: number, buy?: string, sell?: ThingId): void;
 
     /**
-     * Make a thing of your own work, at once, into your hands (a stand-in until making takes time at a workplace: the Activities kit). thing is its new id; name, what it is called.
+     * Make a thing of your own work, at once, into your hands (a stand-in until making takes time at a workplace: the Activities kit). thing is its new id; name, what it is called; kind, its item kind, once judged (tools/things.js).
      * Refused when: who is dead; something already has the id.
      * @example w.craft('Rudó.blacksmith.w', 'crowbar', 'an iron crowbar')
      */
-    craft(who: PersonId, thing: ThingId, name: string): void;
+    craft(who: PersonId, thing: ThingId, name: string, kind?: ItemKindId): void;
+
+    /**
+     * Change how you feel about someone, with why: forgive (up), make peace (up), take a side (up for one, down for the other), fall out (down). by is the change, from -100 to 100.
+     * Refused when: who is dead; about is who; who is the traveller (the player's feelings are their own).
+     * @example w.feel('jagna', 'jarosz', 30, 'he said sorry for the fence')
+     */
+    feel(who: PersonId, about: PersonId, by: number, why: string): void;
+
+    /**
+     * Change your own mind: add or drop an opinion (add "topic: stance"; remove the topic, or the opinion as it stands), a goal or a limit (what you won't do), its words as they are; or your fear: overcome it (remove it), or come to fear something (one of the fears the world knows; one at most).
+     * Refused when: who is dead, or the traveller; neither add nor remove; an opinion added without "topic: stance"; removing what isn't there.
+     * @example w.changeMind('jagna', 'goals', 'see the Underlake', 'marry')
+     */
+    changeMind(who: PersonId, part: 'opinions' | 'goals' | 'limits' | 'fear', add?: string, remove?: string): void;
+
+    /**
+     * Take up a job, giving up the one you had, at the workplace for it in your settlement; your day follows the new job.
+     * Refused when: who is dead, the traveller or a child; a child's job; it is their job already; their settlement has no workplace for it.
+     * @example w.takeUpJob('jagna', 'fisher')
+     */
+    takeUpJob(who: PersonId, job: JobId): void;
+
+    /**
+     * Name someone to an office of the town: they hold it from now on, in place of whoever held it. by is who names them; how one comes to the office is the town's (its offices' how).
+     * Refused when: by or who is dead; who holds it already; who is a child.
+     * @example w.appoint('jagna', 'player', 'headman')
+     */
+    appoint(by: PersonId, who: PersonId, office: string): void;
+
+    /**
+     * Marry someone: to moves into who's home.
+     * Refused when: either is dead, or the traveller (who has no home in the sim yet); either is under the marrying age; either is married (a widow or widower may marry again); they are kin; they live in different settlements.
+     * @example w.marry('jagna', 'jarosz')
+     */
+    marry(who: PersonId, to: PersonId): void;
+
+    /**
+     * End your marriage: you are no longer married. Where each lives is theirs to change (moveIn); children keep their parents.
+     * Refused when: who is dead; who isn't married (a late spouse's death ended it already).
+     * @example w.separate('jagna')
+     */
+    separate(who: PersonId): void;
+
+    /**
+     * Take up a habit: drinking, praying, visiting kin, shopping, playing, begging. It fills the hours you took your ease.
+     * Refused when: who is dead, or the traveller; they have taken it up already.
+     * @example w.takeUpHabit('jagna', 'pray')
+     */
+    takeUpHabit(who: PersonId, habit: 'drink' | 'pray' | 'visit' | 'shop' | 'play' | 'beg'): void;
+
+    /**
+     * Give up a habit: drinking, praying, visiting kin, shopping, playing, begging. Those hours you take your ease at home instead.
+     * Refused when: who is dead, or the traveller; they have given it up already.
+     * @example w.giveUpHabit('jagna', 'drink')
+     */
+    giveUpHabit(who: PersonId, habit: 'drink' | 'pray' | 'visit' | 'shop' | 'play' | 'beg'): void;
+
+    /**
+     * Join a guild of the world: you are its member from now on.
+     * Refused when: who is dead; they belong to it already.
+     * @example w.joinGuild('player', 'openHandsLodge')
+     */
+    joinGuild(who: PersonId, guild: GuildId): void;
+
+    /**
+     * Leave a guild you belong to, or be put out of it.
+     * Refused when: who is dead; they don't belong to it.
+     * @example w.leaveGuild('player', 'openHandsLodge')
+     */
+    leaveGuild(who: PersonId, guild: GuildId): void;
+
+    /**
+     * Move into another home: come home, move in with someone, leave your family's house; or leave for another settlement, to live in a home there. One who moves to another settlement works there: their job, if it has a workplace for it, or job.
+     * Refused when: who is dead, or the traveller; it is their home already; another settlement with no workplace for their job, and no job given that it has; a child moving alone to another settlement.
+     * @example w.moveIn('jagna', 'Waller-21')
+     */
+    moveIn(who: PersonId, home: PlaceId, job?: JobId): void;
 
     /**
      * The traveller takes up a Legacy, at its first level.

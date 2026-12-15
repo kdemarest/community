@@ -49,7 +49,8 @@ if (argv.includes("--write")) {
 }
 
 function test() {
-    const { Sim, VerbRefused, Quest } = context;
+    const { Sim, VerbRefused, Quest, JobTypeHash } = context;
+    const Routine_ = context.Routine, Canon_ = context.Canon;
     const sim = new Sim({ population: 30, clockRate: 1.0, seed: 42, story: false });
     const world = sim.world;
     sim.step(1000); // the first minute: before it, everyone stands at the middle of town
@@ -262,6 +263,12 @@ function test() {
     world.currentArea = "testCamp";
     world.lastArea = "town";
     check("raised; with the camp current and the town last, both tick", w.isAlive(camper.id) && world.community === camp && world.ticking.length === 2);
+    // Moving between settlements (moveIn to a home in another): a townsman goes to live in the camp, at a job it has.
+    const mover = community.personList.list.find(o => o.isAlive && o !== world.player && !o.isMinor && !o.spouse && o.id !== "jagna" && !world.plot().get(o.id));
+    const campHome = camp.householdList.list[0], campJob = Object.keys(camp.venueList.list.find(x => x.type.jobTypeHash).type.jobTypeHash).find(j => !JobTypeHash[j].isChild);
+    refuses("a job the camp has no work for", () => w.moveIn(mover.id, campHome.id, Object.keys(JobTypeHash).find(j => JobTypeHash[j].isJobType && !JobTypeHash[j].isChild && !camp.venueList.find(x => x.type === JobTypeHash[j].venueType))), "has no");
+    w.moveIn(mover.id, campHome.id, campJob);
+    check(`moveIn to another settlement: ${mover.id} lives in the camp, a ${campJob} at its ${mover.venue.type.id}, one of its people and none of the town's`, mover.community === camp && camp.personList.find(o => o === mover) && !community.personList.find(o => o === mover) && mover.household === campHome && mover.venue && camp.venueList.find(x => x === mover.venue));
     for (let i = 0; i < 6; i++) sim.step(60 * 1000);
     world.currentArea = "town";
     world.lastArea = null;
@@ -278,7 +285,7 @@ function test() {
     const pv = world.verbsFor({ role: "actor", person: "player" }), test = world.verbsFor({ role: "test" });
     const jv = world.verbsFor({ role: "actor", person: "jagna" });
     world.areaHash.town = { id: "town", name: "the town", kind: "town", region: "testRegion", shows: null, card: null, settlement: null };
-    world.areaHash.testWilds = { id: "testWilds", name: "the test wilds", kind: "cave", region: null, shows: null, card: null, settlement: null };
+    world.areaHash.testWilds = { id: "testWilds", name: "the test wilds", kind: "cave", region: null, shows: null, card: null, settlement: null, light: "dark" };
     world.standInHash["f1-beast"] = { id: "f1-beast", role: "beast", at: "testWilds", card: 0, beaten: false };
     const hour = () => { const t = w.time(); return t.day * 24 + t.hour; };
     let h = hour();
@@ -298,10 +305,24 @@ function test() {
     check("in the wilds, Jagna is still in the traveller's reach", w.inReach("player", "jagna"));
     pv.fight("f1-beast", "subdue");
     check("fight: the stand-in foe there, subdued, is beaten", world.standInHash["f1-beast"].beaten);
+    check("isAt an Area: the traveller is in it, and in no place of the town", w.isAt("player", world.currentArea) && !w.isAt("player", "town") && !w.isAt("player", community.venueList.list[0].id));
     refuses("fight a beaten foe", () => pv.fight("f1-beast", "kill"), "beaten already");
     pv.travel("town");
     w.resume("jagna");
     check("travelled back, and resume: Jagna home, following no one", world.currentArea === "town" && !world.player.area && !world.find("jagna").area && !world.find("jagna").following);
+    // A fear the world can see met: in the dark, one who fears it is too frightened to talk as they would (MindTables.fears).
+    const hadFear = world.find("jagna").mind.fear;
+    if (hadFear) w.changeMind("jagna", "fear", undefined, hadFear);
+    w.changeMind("jagna", "fear", "the dark");
+    refuses("one fear at most", () => w.changeMind("jagna", "fear", "fire"), "one fear at most");
+    refuses("a fear the world doesn't know", () => w.changeMind("jagna", "fear", "spiders", "the dark"), "the world knows");
+    jv.follow("player");
+    pv.travel("testWilds");
+    check("travel: Jagna, who fears the dark, follows into the dark wilds, and there is too frightened to talk as she would", world.find("jagna").area === "testWilds" && /too frightened/.test(context.Context.fearNow(world, world.find("jagna"))));
+    pv.travel("town");
+    w.resume("jagna");
+    w.changeMind("jagna", "fear", undefined, "the dark");
+    check("changeMind: Jagna overcomes her fear", world.find("jagna").mind.fear === null);
     // Things: craft, trade, acquire.
     standBy("jagna");
     jv.craft("crowbar", "an iron crowbar");
@@ -334,9 +355,90 @@ function test() {
     check("a test sets the level to 3", w.legacyLevel("player", "airMage") === 3);
     test.setLegacyLevel("player", "airMage", 0);
     check("and 0 takes it away", w.legacyLevel("player", "airMage") === 0 && !world.playerRecord.legacies.airMage);
+    // The deeds a quest may need (QuestTypes.deeds): a feeling, a mind, a job, an office, a marriage, a home.
+    const grown = community.personList.list.filter(o => o.isAlive && o !== world.player && !o.isMinor);
+    const [fa, fb] = grown.filter(o => o.id !== "jagna");
+    const before = w.feeling(fa.id, fb.id);
+    w.feel(fa.id, fb.id, -40, "took my side of the field");
+    check(`feel: ${fa.id} feels 40 colder about ${fb.id}, with why`, w.feeling(fa.id, fb.id) === Math.max(-100, before - 40) && fa.mind.relationships[fb.id].reasons.includes("took my side of the field"));
+    refuses("feel about oneself", () => w.feel(fa.id, fa.id, 10, "pride"), "about oneself");
+    refuses("feel by nothing", () => w.feel(fa.id, fb.id, 0, "nothing"), "not 0");
+    refuses("the traveller's feelings are the player's", () => w.feel("player", fa.id, 10, "fond"), "player's own");
+    w.changeMind(fa.id, "opinions", "the sea: a road, not a wall");
+    check("changeMind: an opinion added", fa.mind.opinions["the sea"] === "a road, not a wall");
+    w.changeMind(fa.id, "opinions", undefined, "the sea");
+    check("changeMind: and dropped", !("the sea" in fa.mind.opinions));
+    w.changeMind(fa.id, "opinions", "the sea: a wall");
+    w.changeMind(fa.id, "opinions", undefined, "the sea: a wall");
+    check("changeMind: an opinion dropped as it is shown, topic: stance", !("the sea" in fa.mind.opinions));
+    w.changeMind(fa.id, "goals", "see the Underlake");
+    check("changeMind: a goal added", fa.mind.goals.includes("see the Underlake"));
+    w.changeMind(fa.id, "limits", "won't fish on a feast day", undefined);
+    check("changeMind: a limit added", fa.mind.limits.includes("won't fish on a feast day"));
+    refuses("changeMind with nothing", () => w.changeMind(fa.id, "goals"), "add, what to remove");
+    refuses("changeMind dropping what isn't there", () => w.changeMind(fa.id, "goals", undefined, "fly"), "has no goal \"fly\"");
+    refuses("an opinion without its topic", () => w.changeMind(fa.id, "opinions", "it's fine"), "topic: stance");
+    refuses("a mind's facts aren't changeMind's", () => w.changeMind(fa.id, "traits", "brave"), "opinions, goals, limits or fear");
+    const jobs = [...new Set(community.venueList.list.flatMap(ven => Object.keys(ven.type.jobTypeHash || {})))].filter(j => !JobTypeHash[j].isChild && j !== fa.jobType.id);
+    const was = fa.venue;
+    w.takeUpJob(fa.id, jobs[0]);
+    check(`takeUpJob: ${fa.id} is now a ${jobs[0]}, at a ${fa.venue.type.id}, and works at the old place no more`, w.job(fa.id).length && fa.jobType.id === jobs[0] && fa.venue.workerHash.hash[fa.id] && (!was || was === fa.venue || !was.workerHash.hash[fa.id]));
+    refuses("takeUpJob twice", () => w.takeUpJob(fa.id, jobs[0]), "already");
+    refuses("a job no settlement here has a place for", () => w.takeUpJob(fa.id, Object.keys(JobTypeHash).find(j => JobTypeHash[j].isJobType && !JobTypeHash[j].isChild && !community.venueList.find(ven => ven.type === JobTypeHash[j].venueType))), "has no");
+    refuses("no such job", () => w.takeUpJob(fa.id, "astronaut"), "no job");
+    world.officeHash.headman = null; // a town without its story has no offices: a test gives it one
+    w.appoint(fb.id, fa.id, "headman");
+    check(`appoint: ${fa.id} is headman, and the town's words say so`, w.officeHolder("headman") === fa.id);
+    refuses("appoint twice", () => w.appoint(fb.id, fa.id, "headman"), "already");
+    refuses("no such office", () => w.appoint(fb.id, fa.id, "pope"), "no office");
+    const single = grown.filter(o => !o.spouse && o.age >= o.culture.marryingAge);
+    const pair = single.flatMap(x => single.filter(y => y !== x && x.mother !== y && y.mother !== x && !x.isSiblingOf(y)).map(y => [x, y]))[0];
+    if (!pair) throw new Error("verbs test: seed 42's town has no two unmarried grown-ups who aren't kin, to marry");
+    const [m1, m2] = pair, home = m1.household, theirs = m2.household, ids = [home.id, theirs.id];
+    w.marry(m1.id, m2.id);
+    check(`marry: ${m1.id} and ${m2.id} are married, and ${m2.id} lives in ${home.id}; both homes keep their ids`, w.relation(m1.id, m2.id) === "spouse" && m2.household === home && home.id === ids[0] && theirs.id === ids[1]);
+    refuses("marry the married", () => w.marry(m2.id, fa.id === m1.id ? fb.id : fa.id), "is married");
+    refuses("the traveller can't marry, yet", () => w.marry("player", m1.id), "traveller");
+    w.moveIn(m2.id, theirs.id);
+    check(`moveIn: ${m2.id} goes back to ${theirs.id}`, m2.household === theirs && !home.memberList.includes(m2));
+    refuses("moveIn where one lives", () => w.moveIn(m2.id, theirs.id), "already");
+    const kids = community.personList.list.filter(o => o.isAlive && o.father && o.father.spouse === o.mother);
+    refuses("marry while married", () => w.marry(m1.id, fa.id === m1.id ? fb.id : fa.id), "is married");
+    w.separate(m1.id);
+    check(`separate: ${m1.id} and ${m2.id} are married no more; children keep their fathers`, !m1.spouse && !m2.spouse && kids.every(k => k.father));
+    refuses("separate the unmarried", () => w.separate(m1.id), "isn't married");
+    w.marry(m1.id, m2.id);
+    check("marry again, after parting", w.relation(m1.id, m2.id) === "spouse");
+    w.giveUpHabit(fa.id, "drink");
+    const drinks = () => [...Array(24).keys()].some(hh => Routine_.at(fa, w.time().day, hh).pkg.do === "drink");
+    check(`giveUpHabit: ${fa.id} never drinks now, in any hour of the day`, !drinks());
+    refuses("give up a habit twice", () => w.giveUpHabit(fa.id, "drink"), "already");
+    w.takeUpHabit(fa.id, "pray");
+    check(`takeUpHabit: ${fa.id} prays when they took their ease`, [...Array(24).keys()].some(hh => Routine_.at(fa, w.time().day, hh).pkg.do === "pray"));
+    refuses("no such habit", () => w.takeUpHabit(fa.id, "juggle"), "a habit is one of");
+    const guild = Canon_.World.guilds[0].id;
+    w.joinGuild("player", guild);
+    check(`joinGuild: the traveller belongs to ${guild}`, w.members(guild).includes("player"));
+    refuses("join twice", () => w.joinGuild("player", guild), "already");
+    w.leaveGuild("player", guild);
+    check("leaveGuild: and leaves it", !w.members(guild).includes("player"));
+    refuses("leave what one isn't in", () => w.leaveGuild("player", guild), "doesn't belong");
+    // A goal the sim can tell has come true (MindTables.goals, met): remembered, and another drawn in its place.
+    const gname = Canon_.World.guilds[0].name, jm = world.find("jagna").mind, had = jm.goals.length;
+    w.changeMind("jagna", "goals", `join ${gname}`);
+    w.joinGuild("jagna", guild);
+    check(`a goal come true: Jagna, who wanted to join ${gname}, remembers it, and wants something else now`, !jm.goals.includes(`join ${gname}`) && jm.goals.length >= had && jm.memory.some(x => x.text.includes(`to join ${gname}`)));
+
+    check(`measure: 10 salt is said "${w.measure(10)}"`, /10/.test(w.measure(10)));
+    refuses("markQuestDone on a town without cards", () => test.markQuestDone(0), "no quest card 0");
+
     // A test's verb happens unilaterally: its check is skipped.
     test.give("jagna", "player", "crowbar");
     check("a test's give happens even out of reach and unasked", w.has("player", "crowbar"));
 
+    // Every verb is tried here (Ken, 15 Dec 2026: "do we have a micro test for each verb?"): each is called in this file.
+    const me = fs.readFileSync(__filename, "utf8");
+    const untried = Object.keys(Verbs.hash).filter(id => !new RegExp(`\\.${id}\\(`).test(me));
+    check(`every verb is tried in this test${untried.length ? `; not: ${untried.join(", ")}` : ""}`, !untried.length);
     console.log(`Verb test passed: ${checks} checks on ${Object.keys(Verbs.hash).length} verbs.`);
 }
