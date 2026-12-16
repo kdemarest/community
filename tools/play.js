@@ -382,6 +382,7 @@ function Play(chat) {
                 else if (a.verb === "moveIn") args = { home: a.home, job: a.job };
                 else if (a.verb === "takeUpHabit" || a.verb === "giveUpHabit") args = { habit: a.habit };
                 else if (a.verb === "joinGuild" || a.verb === "leaveGuild") args = { guild: a.guild };
+                else if (a.verb === "hire" || a.verb === "dismiss") args = { who: id };	// by the traveller, of the one they talk with
                 else args = {};
                 const r = M.Verbs.call(world, a.verb, args, { ...(mine ? { role: "actor", person: id } : asTraveller), trade });
                 const what = { give: () => mine ? `${name} gave you ${nameOf(item(thing))}` : `you gave ${name} ${nameOf(item(thing))}`,
@@ -392,7 +393,8 @@ function Play(chat) {
                     takeUpJob: () => `${name} takes up work as a ${a.job}`, appoint: () => `${name} names ${v.name(args.who)} ${a.office}`,
                     marry: () => `${name} marries ${v.name(a.to)}`, moveIn: () => `${name} moves into ${a.home}${a.job ? `, to work as a ${a.job}` : ""}`,
                     separate: () => `${name} ends their marriage`, takeUpHabit: () => `${name} takes up the habit: ${a.habit}`, giveUpHabit: () => `${name} gives up the habit: ${a.habit}`,
-                    joinGuild: () => `${name} joins ${a.guild}`, leaveGuild: () => `${name} leaves ${a.guild}` }[a.verb];
+                    joinGuild: () => `${name} joins ${a.guild}`, leaveGuild: () => `${name} leaves ${a.guild}`,
+                    hire: () => `you hire ${name} for ${Canon.salt(M.Visitors.hirePrice)}`, dismiss: () => `you dismiss ${name}` }[a.verb];
                 if (!r.ok) { out.refused = `${a.by === "you" ? name : "the traveller"} ${a.verb} (${JSON.stringify(args)}): ${r.refused}`; break; }
                 out.done.push(what());
                 (visit[id] = visit[id] || []).push(what().replace(/\byou\b/g, "the traveller"));

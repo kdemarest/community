@@ -138,6 +138,8 @@ Anyone wronged must shout the grudge aloud at the water at dawn, before Viviu an
 
 *See:* [[Civilizations#Downcome|the Downcome]], Humans, Solarus, Prosperity, Cunning, Viviu, Lapurra, [[Places#Ebbing Mere|the Ebbing Mere]]
 
+**Newcomers among them.** many, of [[Corrani|the Corrani]], [[Outlands#Cinder Isles|the Cinder Isles]], [[Amber Court in Waiting|the Amber Court in Waiting]]
+
 ## Their kit
 
 *What every settlement of theirs shares: names, and what the sim's jobs and places are among them (tools/kit.js).*

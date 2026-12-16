@@ -68,7 +68,7 @@ class CommunityBuilder {
 
 		// Find or make my Husband
 		this.combinedList.traverse( person => {
-			let needsHusband = !person.spouse && person.isFemale && (person.childCount > 0 || person.culture.chanceMarried(person));
+			let needsHusband = !person.spouse && !person.single && person.isFemale && (person.childCount > 0 || person.culture.chanceMarried(person));
 			if( needsHusband ) {
 				let husband = this.combinedList.find( spouse => spouse.canBeHusbandOf(person) );
 				husband = husband || this.makeDeadHusbandOf(person);
@@ -205,10 +205,25 @@ class CommunityBuilder {
 				jobPicker.forbid( pickerJobType => pickerJobType.id == jobType.id );
 			}
 			let venueActual = venue.isFakeVenue ? null : venue;
-			let person = new Person( this.community.culture, this.community, jobType, venueActual, { isBoss: isBoss } );
+			let culture = this.cultureFor(jobType);
+			let inject = { isBoss: isBoss };
+			if( culture !== this.community.culture && !jobType.isChild && Math.rng() < CommunityBuilder.singleShare ) inject.single = true;
+			let person = new Person( culture, this.community, jobType, venueActual, inject );
 			this.combinedList.add( person );
 			--workersRemaining;
 		}
+	}
+
+	// A newcomer's culture or the settlement's own, for one of its people about to be made: newcomers of every hundred,
+	// community.mix.share, each of one of its sources (a culture's id, or an Outland's). Nothing is drawn when it has
+	// none, so a settlement without newcomers is built as before Mixes were (16 Dec 2026).
+	cultureFor(jobType) {
+		let mix = this.community.mix;
+		if( !mix ) throw new Error( 'CommunityBuilder: '+this.community.areaId+' has no mix (World.makeSettlement gives it)' );
+		if( !mix.share || Math.rng()*100 >= mix.share ) return this.community.culture;
+		let id = mix.from[ Math.floor( Math.rng()*mix.from.length ) ];
+		let bases = this.community.newcomerCultures = this.community.newcomerCultures || {};
+		return bases[id] = bases[id] || Sim.cultureBase(id);
 	}
 
 	detectTwins() {
@@ -546,6 +561,9 @@ class CommunityBuilder {
 
 // The youngest who can survive alone, and look after younger ones (createRelatedness).
 CommunityBuilder.aloneAge = 10;
+// Of newcomers of working age, how many came alone (Ken, 16 Dec 2026: "newcomers can arrive single, maybe depending on
+// their profession"): half, whatever their work, for now.
+CommunityBuilder.singleShare = 0.5;
 
 // A district of the town: a cluster of venues and homes. Exported (on CommunityBuilder) so saving knows it.
 CommunityBuilder.District = class District extends Cluster {

@@ -351,7 +351,9 @@ class Sim {
 			cards = Canon.Data.quests.cards;
 		}
 		// The town is a settlement like any other, of its culture (its kit, canonWorld.js; Ken, 5 Dec 2026).
-		let community = this.makeSettlement( 'town', { culture: Canon.Data.town.culture, kind: 'town', population, fortune: Canon.fortune(), venues: cards ? Cards.venues(cards) : [] } );
+		// Its newcomers are the canon's, as many as it says (canonData.js town: newcomers, newcomerShare).
+		let mix = { share: Canon.Data.town.newcomerShare, from: [ Canon.Data.town.newcomers ] };
+		let community = this.makeSettlement( 'town', { culture: Canon.Data.town.culture, kind: 'town', population, fortune: Canon.fortune(), venues: cards ? Cards.venues(cards) : [], mix } );
 		// The builder fills out families, so a few more may live in town than it aimed at (Ken, 5 Dec 2026:
 		// that is fine, and must cause no trouble); Sim.populationFor allows for it.
 
@@ -380,6 +382,7 @@ class Sim {
 		}
 		// Its share of its own people away, backstage (visitors.js): grown children, made now, of no family of the quest test cast.
 		Visitors.backstage( world, community, seed, new Set( community.personList.list.filter( p => p.hardcoded ).map( p => p.id ) ) );
+		Visitors.hirelings( world, community, seed );	// its regular hirelings, lodging at its tavern (visitors.js)
 		Knowledge.seed(world,seed);	// who knows what (knowledge.js): the canon, lives, ailments, secrets
 		world.happenings = Happen.fresh();	// what befalls the town, its places and people (happenings.js), rolled each day
 		world.playerRecord = Rubric.freshRecord(playerLegacies);	// what the player has done and where they've been (rubric.js)
@@ -392,17 +395,20 @@ class Sim {
 	// type, drawn by code from" the kit): culture (a culture's id, with a kit), kind (SettlementKindHash), population,
 	// fortune (Canon.fortunes), venues (the workplaces quests need, [] if none). Its people have no minds yet: the
 	// town rolls them once its quests are cast; another settlement with settle().
-	makeSettlement(areaId,{ culture, kind, population, fortune, venues }) {
+	// mix: its newcomers, { share: of every hundred, from: the ids of the cultures or Outlands they are of }.
+	makeSettlement(areaId,{ culture, kind, population, fortune, venues, mix }) {
 		let k = SettlementKindHash[kind];
 		if( !k ) throw new Error( 'Sim.makeSettlement: no kind of settlement "'+kind+'" (SettlementKindHash: '+Object.keys(SettlementKindHash).join(', ')+')' );
 		if( !Number.isInteger(population) || population < 1 ) throw new Error( 'Sim.makeSettlement: '+areaId+' needs a population, not '+population );
 		if( !fortune || !Canon.fortunes.includes(fortune) ) throw new Error( 'Sim.makeSettlement: '+areaId+' needs a fortune from Canon.fortunes' );
+		if( !mix || !Number.isInteger(mix.share) || !Array.isArray(mix.from) ) throw new Error( 'Sim.makeSettlement: '+areaId+' needs a mix, { share, from } (Sim.rollMix)' );
 		let community = new Community( Sim.cultureBase(culture), this.events );
 		community.clock = this.clock;
 		community.world = this.world;
 		community.cultureId = culture;
 		community.kind = kind;
 		community.fortune = fortune;
+		community.mix = mix;
 		this.world.addSettlement(areaId,community);
 		community.communityBuilder.build(population,fortune,venues,k);
 		return community;
@@ -412,7 +418,7 @@ class Sim {
 	settle(areaId,spec) {
 		if( !Number.isInteger(spec.seed) ) throw new Error( 'Sim.settle: '+areaId+' needs a seed, a whole number' );
 		Math.seedRandom( spec.seed );
-		let community = this.makeSettlement( areaId, Object.assign( { venues: [] }, spec ) );
+		let community = this.makeSettlement( areaId, Object.assign( { venues: [], mix: Sim.rollMix( spec.culture, spec.seed ) }, spec ) );
 		Generate.town( this.world, community, spec.seed, new Map(), spec.fortune );
 		Visitors.backstage( this.world, community, spec.seed, new Set() );	// nothing names its people yet
 		return community;
@@ -526,10 +532,24 @@ class Sim {
 // A culture's people as the builder makes them (CultureBase): names, ages and the rest, from its kit (canonWorld.js);
 // loud when it has no kit yet.
 Sim.cultureBase = function(cultureId) {
+	let o = Canon.outland(cultureId);
+	if( o ) {
+		// An Outland's people (canonWorld.js, outlands): its names for anyone, and known here by where they're from.
+		let c = new CultureBase({ male: o.names, female: o.names }, [ 'of '+o.name ]);
+		c.id = o.id;
+		return c;
+	}
 	let names = Canon.kit(cultureId);
 	let c = new CultureBase({ male: names.men, female: names.women }, names.families.map( f => f[0] ), names.families);
 	c.id = cultureId;	// which of the world's cultures (Canon.culture): a visitor's own, though they stand in another's town
 	return c;
+};
+// A settlement's newcomers, rolled from its culture's Mix (Canon.mix; Ken, 16 Dec 2026): how many of every hundred, within
+// its band, and from where: half the time all from one of its sources, else from all of them. seed: the settlement's.
+Sim.rollMix = function(cultureId,seed) {
+	let rng = Generate.generatorFor( seed+':mix' );
+	let from = Canon.mix(cultureId).from;
+	return { share: Canon.rollShare( cultureId, () => rng.next() ), from: from.length > 1 && rng.chance(0.5) ? [ rng.one(from) ] : from.slice() };
 };
 // The smallest town the quest test cast fits in: below it, some of their jobs may never come up (measured,
 // seeds 1, 2, 3 and 42: every town of 20 fits them, and one of 15 lacked one).

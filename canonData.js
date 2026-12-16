@@ -8,7 +8,8 @@ Canon.Data = {
 		"culture": "saltmeadow",
 		"newcomers": "corrani",
 		"place": "the Ebbing Mere",
-		"seed": 357643312
+		"seed": 357643312,
+		"newcomerShare": 0
 	},
 	"settlement": {
 		"name": "the Ebbing Mere",

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Visitors (visitors.js; Plan.md 9e): who comes to the town, with their kin at home, and goes again; the town's own
-// people who are away (the backstage); the open field.
+// people who are away (the backstage); the open field; hirelings, regular and rare, hired and dismissed; a settlement's
+// newcomers (its Mix).
 //   node tools/visitors.js            a trader comes to the town: who they are, their wares, their kin, their mind, the news they bring
 //   node tools/visitors.js --check    the checks (each says what it checks, as it passes)
 // The canon's town (Sim.ofTown), the size the game is meant to be.
@@ -38,7 +39,7 @@ const must = (what, ok) => { if (!ok) throw new Error("visitors: " + what); chec
 
 // The backstage: the town's own people who are away.
 const gone = away.list.filter(p => p.community === town);
-const here0 = town.personList.list.length;
+const here0 = town.personList.list.filter(p => !p.hireling).length;	// the backstage is made before the hirelings
 must(`the town has ${gone.length} of its own away, about ${Visitors.awayShare * 10} for every 10 of its ${here0} (${gone.map(p => `${v.name(p.id)}, ${p.age}, ${v.relation(p.mother.id, p.id)} of ${v.name(p.mother.id)}`).join("; ")})`,
     gone.length === Math.round(here0 * Visitors.awayShare) && gone.every(p => p.away && !town.personList.find(x => x === p) && town.householdList.find(h => h === p.household) && !p.isMinor && p.mother.household === p.household));
 must("grown children of homes none of the quest test cast lives in, with minds from the same tables, working nowhere", gone.every(p => !p.household.memberList.some(o => o.hardcoded) &&
@@ -167,6 +168,54 @@ const cultures = new Set();
 for (let i = 0; i < 40 && cultures.size < 2; i++) { const o = context.Generate.generatorFor("origins" + i).one(Visitors.origins(kw, kt)); cultures.add(o.culture.id); }
 must(`new visitors may be of any culture living in the world (${[...cultures].join(", ")}...)`, cultures.size >= 2);
 
+// Hirelings (Ken, 16 Dec 2026; Plan.md 9e, step 7).
+const regularsH = kt.personList.list.filter(x => x.hireling && !x.visit);
+const wantH = Math.max(1, Math.floor(Visitors.residents(kt).filter(x => !x.hireling).length / 10));
+must(`the town has its regular hirelings, ${regularsH.length} (one for every 10 of its people, at least one): ${regularsH.map(x => `${kv.name(x.id)}, a ${x.hireling.legacy}`).join("; ")}; single adventurers lodging at its tavern, with minds`,
+    regularsH.length === wantH && regularsH.every(x => x.jobType.id === "adventurer" && x.single && !x.spouse && lodgesAtTavern(x) && Canon.legacies[x.hireling.legacy] && !x.hireling.hired && x.mind.traits.length >= 2 && routineOf(x) === "idle"));
+Visitors.here(kt).filter(x => x.visit.kind === "hireling").forEach(x => Visitors.leave(kw, kt, x));	// the slot's, come with the days run above
+const hr = Visitors.arrive(kw, kt, "hireling", ks.seed + 8);
+const outland = hr && Canon.outland(hr.visit.from);
+must(`a rare hireling comes: ${hr && kv.name(hr.id)}, a ${hr && hr.hireling.legacy} of ${outland && outland.name}, an Outland, alone, for ${Visitors.kinds.hireling.stay[0]} days, at the tavern`,
+    hr && outland && hr.culture.id === outland.id && kv.name(hr.id).endsWith("of " + outland.name) && hr.jobType.id === "adventurer" && !hr.mother && !hr.spouse &&
+    hr.visit.until - hr.visit.since === Visitors.kinds.hireling.stay[0] && lodgesAtTavern(hr) && Visitors.isVisitor(hr));
+must("only one at a time: another can't come while they're here", Visitors.arrive(kw, kt, "hireling", ks.seed + 9) === null);
+const hrTalk = talkOf(hr);
+must(`they talk as an outlander, free to tell of home ("${hrTalk[2].title}"), and as a hireling (${hrTalk[3].text.slice(hrTalk[3].text.indexOf("why you are here"), hrTalk[3].text.indexOf("why you are here") + 60)}...)`,
+    hrTalk[2].title === "Your people: of " + outland.name && hrTalk[2].text.includes(outland.land) && /Tell of it as you like/.test(hrTalk[2].text) && hrTalk[4].text.includes("an adventurer for hire, " + Visitors.legacyWords(hr.hireling.legacy)));
+kw.player.circle.x = hr.circle.x;
+kw.player.circle.y = hr.circle.y;
+kw.player.area = null;
+kw.player.salt = 5;
+kv.hire("player", hr.id);
+must(`hired for ${Canon.salt(Visitors.hirePrice)}: they follow the traveller, and are one of the town's regulars from then on`,
+    kw.player.salt === 5 - Visitors.hirePrice && hr.following === kw.player.id && hr.hireling.hired && !hr.visit && !Visitors.isVisitor(hr) && hr.community === kt && kt.personList.find(x => x === hr) && lodgesAtTavern(hr));
+must("one hired can't be hired again", context.Verbs.can(kw, "hire", { by: "player", who: hr.id }, { role: "sim" }) !== null);
+const refusedTwice = context.Verbs.can(kw, "dismiss", { by: "player", who: regularsH[0].id }, { role: "sim" });
+must(`one not hired can't be dismissed ("${refusedTwice}")`, refusedTwice !== null);
+kv.dismiss("player", hr.id);
+must("dismissed, they go back to the town and their day, for hire again", !hr.following && !hr.hireling.hired && hr.area === null && context.Verbs.can(kw, "hire", { by: "player", who: hr.id }, { role: "sim" }) === null);
+must("hire and dismiss are talk's acts too, the traveller's", /"verb": "hire"/.test(Context.chatRules) && /"verb": "dismiss"/.test(Context.chatRules));
+
+// A settlement's newcomers (its Mix; Ken, 16 Dec 2026): forced to half, of an Outland and another culture.
+const mixArea = Object.values(kw.areaHash).filter(a => a.settlement && a.settlement.kind !== "none" && Canon.World.kits[a.settlement.culture] && !kw.communityHash[a.id]).sort((a, b) => b.settlement.population - a.settlement.population)[0];	// the largest not made yet
+const sources = mixArea && [Canon.World.outlands[0].id, Canon.World.cultures.find(x => x.id !== mixArea.settlement.culture && Canon.World.kits[x.id]).id];
+const rollMix = Sim.rollMix;
+Sim.rollMix = () => ({ share: 50, from: sources });
+const mixed = mixArea && ks.settle(mixArea.id, { culture: mixArea.settlement.culture, kind: mixArea.settlement.kind, population: mixArea.settlement.population, fortune: Canon.fortunes.find(f => f.id === mixArea.settlement.fortune), seed: ks.seedOf(mixArea.id) });
+Sim.rollMix = rollMix;
+const livingThere = mixed ? mixed.personList.list.filter(x => x.isAlive) : [];
+const newcomers = livingThere.filter(x => x.culture.id !== mixed.cultureId);
+must(`${mixArea && mixArea.name} made with half newcomers: ${newcomers.length} of ${livingThere.length} (${[...new Set(newcomers.map(x => x.culture.id))].join(", ")}), each of a source`,
+    mixed && newcomers.length >= livingThere.length * 0.2 && newcomers.every(x => sources.includes(x.culture.id)));
+must(`some came alone (${newcomers.filter(x => x.single).length}), and families are of one culture`,
+    newcomers.some(x => x.single) && livingThere.every(x => (!x.spouse || x.spouse.culture === x.culture) && (!x.mother || x.mother.culture === x.culture) && (!x.single || !x.spouse)));
+const nc = newcomers.find(x => x.mind && !x.isMinor);
+if (mixArea) mixArea.light = "dim";	// its background would give it (tools/chat.js)
+const ncTalk = nc && Context.chat(kw, nc.id, [], { name: mixArea.name, summary: "a settlement", aspiration: "to get by" });
+must(`a newcomer talks as one of their own people living among others ("${ncTalk && ncTalk[2].title}")`, ncTalk && ncTalk[2].cache === "person" && ncTalk[2].text.includes("a newcomer"));
+must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id)));
+
 // They come by themselves: the canon's town over two months.
 const fresh = Sim.ofTown();
 const fw = fresh.world, fv = fw.verbs;
@@ -190,6 +239,9 @@ const distinct = new Set(arrivals.map(x => x.about[0])).size;
 const regulars = (fw.town.regulars.trader || []).length, rares = (fw.rares.trader || []).length;
 must(`over two months: ${arrivals.length} traders came, ${distinct} of them different people (regulars ${regulars} of ${Visitors.regularsSize(fw.town, trader)}, rares ${rares} of ${Visitors.raresSize(fw)}): the same ones come again`,
     arrivals.length > distinct && regulars <= Visitors.regularsSize(fw.town, trader) && rares <= Visitors.raresSize(fw) && distinct === regulars + rares);
+const hirelingsCame = fw.happenings.list.filter(x => x.kind === "hireling").map(x => x.about[0]);
+must(`rare hirelings came one after another: ${hirelingsCame.length} in two months, each new, each gone after their days`,
+    hirelingsCame.length >= DAYS / (Visitors.kinds.hireling.stay[0] + 2) && new Set(hirelingsCame).size === hirelingsCame.length && Visitors.groupHere(fw.town, "hireling").length === 1);
 const kindsCame = [...new Set(fw.happenings.list.filter(x => Object.values(Visitors.kinds).some(k => k.happening === x.kind)).map(x => x.kind))];
 must(`others came too: ${kindsCame.join(", ")}`, kindsCame.length >= 3);
 for (const g of Object.keys(most)) must(`${g}s: on average ${(sum[g] / DAYS).toFixed(1)} at once (aimed at ${Visitors.average(fw.town, g).toFixed(1)}), at most ${most[g]} (cap ${Visitors.cap(fw.town, g)})`, most[g] <= Visitors.cap(fw.town, g) && Math.abs(sum[g] / DAYS - Visitors.average(fw.town, g)) <= 0.4 * Visitors.average(fw.town, g));

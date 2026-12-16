@@ -71,6 +71,9 @@ const SEED = stored ? stored.town.seed : value("--seed") ? Number(value("--seed"
 if (!FORTUNE) throw new Error(`canon: --fortune is one of ${Canon.fortunes.map(f => f.id).join(", ")}`);
 if (!Number.isInteger(RESIDENTS) || RESIDENTS < Sim.castNeeds || RESIDENTS > Canon.maxResidents) throw new Error(`canon: --residents is a whole number from ${Sim.castNeeds} (the quests' test cast needs that many; the page places it) to ${Canon.maxResidents}`);
 town.seed = SEED;
+// Its newcomers, of every hundred: rolled from its culture's Mix, and at least a household's worth, since the town's
+// newcomers are named and written about (Canon.shape.newcomers); a town written before Mixes keeps its 0.
+town.newcomerShare = stored ? stored.town.newcomerShare : Math.max(Canon.mixBands.some[0], Canon.rollShare(town.culture, draw));
 const townErrors = Canon.check(town, Canon.shape.town, "town");
 if (townErrors.length) throw new Error("canon: " + townErrors.join("; "));
 

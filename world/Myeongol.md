@@ -140,6 +140,8 @@ No Myeongol strikes a deal, starts a machine or takes an office without having v
 
 *See:* [[Civilizations#Myeongol Works|the Myeongol Works]], Gnomes, Jerdh, Logiko, Pyutra, Viviu, Boig, [[Places#Hwaro Terraces|the Hwaro Terraces]]
 
+**Newcomers among them.** few, of [[Outlands#Rimewell|Rimewell]], [[Outlands#Cinder Isles|the Cinder Isles]]
+
 ## Their kit
 
 *What every settlement of theirs shares: names, and what the sim's jobs and places are among them (tools/kit.js).*

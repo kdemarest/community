@@ -31,3 +31,4 @@ Thirty-one years after the Spearing, Delkus is a black sky over ice, with a dead
 - [[Guilds and human Ways|Guilds, and the Ways every human culture shares]]
 - [[Treasures|What a player collects]]
 - Cultures: [[Ostravi|the Ostravi]], [[Myeongol|the Myeongol]], [[Dröfnung|the Dröfnung]], [[Corrani|the Corrani]], [[Saltmeadow folk|the Saltmeadow folk]], [[Stillwater Kin|the Stillwater Kin]], [[Amber Court in Waiting|the Amber Court in Waiting]]
+- [[Outlands|The Outlands]]

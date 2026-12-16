@@ -323,6 +323,19 @@ function test() {
     w.resume("jagna");
     w.changeMind("jagna", "fear", undefined, "the dark");
     check("changeMind: Jagna overcomes her fear", world.find("jagna").mind.fear === null);
+    // Hirelings (visitors.js): one of the town's regulars, hired for its price, following, dismissed.
+    const hl = community.personList.list.find(x => x.hireling && !x.visit);
+    standBy(hl.id);
+    world.player.salt = Math.max(world.player.salt, 3);
+    refuses("dismiss one not hired", () => pv.dismiss(hl.id), "isn't a hireling the traveller hired");
+    refuses("hire one who is no hireling", () => pv.hire("jagna"), "is no hireling");
+    const salt0 = world.player.salt;
+    pv.hire(hl.id);
+    check(`hire: ${w.name(hl.id)}, ${context.Visitors.legacyWords(hl.hireling.legacy)}, follows the traveller for ${Canon_.salt(context.Visitors.hirePrice)}`, hl.following === "player" && hl.hireling.hired && world.player.salt === salt0 - context.Visitors.hirePrice);
+    refuses("hire twice", () => pv.hire(hl.id), "hired already");
+    refuses("only the traveller hires", () => jv.hire(hl.id), "only the traveller hires");
+    pv.dismiss(hl.id);
+    check("dismiss: they follow no one, at home in the town, for hire again", !hl.following && !hl.hireling.hired && !hl.area);
     // Things: craft, trade, acquire.
     standBy("jagna");
     jv.craft("crowbar", "an iron crowbar");

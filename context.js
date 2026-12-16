@@ -131,7 +131,8 @@ function selfText(person) {
 	if( person.isMinor ) sheet.role = Object.assign( {}, sheet.role, { job: undefined } );
 	let young = !person.isMinor ? '' : person.age < 13 ? ', a child of '+person.age+', and you talk like one: short words, and only what a child of '+person.age+' knows'
 		: ', '+person.age+' years old, and you talk as someone of '+person.age+' does';
-	return 'You are '+person.text.nameFull+young+'.\n'+Context.lines(sheet);
+	let hired = person.hireling ? 'You are '+Visitors.hirelingWords(person)+'.\n' : '';	// a hireling (visitors.js)
+	return 'You are '+person.text.nameFull+young+'.\n'+hired+Context.lines(sheet);
 }
 
 // c8: their household, family, workmates and feelings about people, by name.
@@ -306,7 +307,7 @@ Answer in two parts. First, what you say and do, nothing else. Then a line with 
 
 When you have just asked the traveller something whose answer matters, a yes or no to a request, or a choice between people or ways, add "replies" to that JSON object: the two to four answers they would most likely give, short, in their voice: "replies": [{"say": "I'll do it.", "does": null}, {"say": "Not me.", "does": null}]. They can always say something else. A reply that does something as it is said names it in does: {"verb": "give", "thing": "<the thing's id>"} hands you a thing they carry; {"verb": "pay", "amount": <salt>} pays you; {"verb": "take", "thing": "<id>"} picks up a thing no one carries; {"verb": "drop", "thing": "<id>"} puts one down. A thing's id is shown in square brackets, as in "a brass bit [t1a]"; write the id in does without them. Anywhere else, an id is always written in its square brackets, [t1a], never bare, even in what you say. Leave replies out of small talk.
 
-What is done in the world as you speak happens only if you list it (Ken, 13 Dec 2026: "every verb that the talk enacts needs to in fact happen"). After the --- line, in the JSON object with your answers, add "acts": what you, or the traveller, do in the world this turn, in the order it happens; leave it out if nothing is done. By you: {"by": "you", "verb": "craft", "thing": "<a short new id, one word>", "name": "<what it is>"} makes a thing of your own work, at once, into your hands; {"by": "you", "verb": "give", "thing": "<id>"} hands the traveller a thing you carry; {"by": "you", "verb": "pay", "amount": <salt>} pays them; {"by": "you", "verb": "follow"} goes along with the traveller wherever they travel next, until {"by": "you", "verb": "resume"}; {"by": "you", "verb": "fight"} attacks them. What your mind or life changes this turn, by your own choice, is an act too: {"by": "you", "verb": "feel", "about": "<a person's id>", "change": <-100 to 100>, "why": "<why>"} changes how you feel about someone (forgiving, making peace, taking a side, falling out); {"by": "you", "verb": "changeMind", "part": "opinions" | "goals" | "limits" | "fear", "add": "<words; an opinion as topic: stance>", "remove": "<one of yours, as it stands>"} changes your mind (overcoming your fear is removing it); {"by": "you", "verb": "takeUpJob", "job": "<a job's id>"} takes up other work; {"by": "you", "verb": "appoint", "who": "<a person's id, or traveller>", "office": "<one of the town's offices>"} names someone to an office, if it is yours to give; {"by": "you", "verb": "marry", "to": "<a person's id>"}; {"by": "you", "verb": "separate"} ends your marriage; {"by": "you", "verb": "moveIn", "home": "<a home's id>", "job": "<a job's id, when the home is in another settlement and your work isn't there>"} moves you into another home; {"by": "you", "verb": "takeUpHabit" | "giveUpHabit", "habit": "drink" | "pray" | "visit" | "shop" | "play" | "beg"}; {"by": "you", "verb": "joinGuild" | "leaveGuild", "guild": "<a guild's id>"}. By the traveller, what their words say they do now ("Here's 4 salt", "I hand you the bit"), never what they only offer or promise: {"by": "traveller", "verb": "pay", "amount": <salt>}, {"by": "traveller", "verb": "give", "thing": "<id>"}, {"by": "traveller", "verb": "fight"}. A price is whatever the two of you agree. An act the conversation says is done already is not listed again; a promise to do something later is no act. The world checks each act, and may refuse one: then you are told why, and set it right.`;
+What is done in the world as you speak happens only if you list it (Ken, 13 Dec 2026: "every verb that the talk enacts needs to in fact happen"). After the --- line, in the JSON object with your answers, add "acts": what you, or the traveller, do in the world this turn, in the order it happens; leave it out if nothing is done. By you: {"by": "you", "verb": "craft", "thing": "<a short new id, one word>", "name": "<what it is>"} makes a thing of your own work, at once, into your hands; {"by": "you", "verb": "give", "thing": "<id>"} hands the traveller a thing you carry; {"by": "you", "verb": "pay", "amount": <salt>} pays them; {"by": "you", "verb": "follow"} goes along with the traveller wherever they travel next, until {"by": "you", "verb": "resume"}; {"by": "you", "verb": "fight"} attacks them. What your mind or life changes this turn, by your own choice, is an act too: {"by": "you", "verb": "feel", "about": "<a person's id>", "change": <-100 to 100>, "why": "<why>"} changes how you feel about someone (forgiving, making peace, taking a side, falling out); {"by": "you", "verb": "changeMind", "part": "opinions" | "goals" | "limits" | "fear", "add": "<words; an opinion as topic: stance>", "remove": "<one of yours, as it stands>"} changes your mind (overcoming your fear is removing it); {"by": "you", "verb": "takeUpJob", "job": "<a job's id>"} takes up other work; {"by": "you", "verb": "appoint", "who": "<a person's id, or traveller>", "office": "<one of the town's offices>"} names someone to an office, if it is yours to give; {"by": "you", "verb": "marry", "to": "<a person's id>"}; {"by": "you", "verb": "separate"} ends your marriage; {"by": "you", "verb": "moveIn", "home": "<a home's id>", "job": "<a job's id, when the home is in another settlement and your work isn't there>"} moves you into another home; {"by": "you", "verb": "takeUpHabit" | "giveUpHabit", "habit": "drink" | "pray" | "visit" | "shop" | "play" | "beg"}; {"by": "you", "verb": "joinGuild" | "leaveGuild", "guild": "<a guild's id>"}. By the traveller, what their words say they do now ("Here's 4 salt", "I hand you the bit"), never what they only offer or promise: {"by": "traveller", "verb": "pay", "amount": <salt>}, {"by": "traveller", "verb": "give", "thing": "<id>"}, {"by": "traveller", "verb": "fight"}; and when you are a hireling, {"by": "traveller", "verb": "hire"} when they hire you (its price is fixed, and paid with it: list no pay), {"by": "traveller", "verb": "dismiss"} when they let you go. A price is whatever the two of you agree. An act the conversation says is done already is not listed again; a promise to do something later is no act. The world checks each act, and may refuse one: then you are told why, and set it right.`;
 
 // The world in brief, and the entries that touch this town: its place and cultures, what they name, and what names them.
 // home: a settlement beyond town (Context.homeOf): its region's place and its culture, in place of the town's.
@@ -315,7 +316,7 @@ function chatTouch(home) {
 	let index = Canon.refIndex(W);
 	let place = home ? W.places.find( p => p.id === home.region ) : W.places.find( p => p.name === town.place );
 	if( !place ) throw new Error( 'Context: no place of the world for '+(home ? home.area.name+'\'s region "'+home.region+'"' : 'the town ("'+town.place+'")') );
-	let near = home ? [ place.id, home.culture.id ] : [ place.id, town.culture, town.newcomers ];
+	let near = home ? [ place.id, ...(home.culture ? [home.culture.id] : []) ] : [ place.id, town.culture, town.newcomers ];	// an outlander's people are of no place here
 	let lists = ['places','civilizations','conflicts','powers','arcs','guilds'];
 	return { place, near, touch: Object.values(index).filter( x => lists.includes(x.list) && x.entry.id !== place.id &&
 		(near.some( id => index[id].entry.refs.includes(x.entry.id) ) || x.entry.refs.some( r => near.includes(r) )) ) };
@@ -343,6 +344,19 @@ function chatWorldText(home) {
 		'the world': W.summary,
 		'near you': touch.map( x => x.entry.name+': '+first( x.entry.text || x.entry.seed || x.entry.summary ) )
 	});
+}
+// Their own people, for one who isn't of the settlement's culture: a newcomer settled there (its Mix), or a visitor. An
+// Outland's (canonWorld.js, outlands) are its two sentences, and leave to tell of it freely: no one will ever check
+// (Ken, 16 Dec 2026: "people from those lands can make up any background they want"). Returns [heading, text].
+function chatPeopleText(cultureId,among) {
+	let o = Canon.outland(cultureId);
+	let living = among ? { 'where you live': 'among '+among.name+', a newcomer: their ways are not yours, though you know them' } : {};
+	if( !o ) {
+		let c = Canon.culture(cultureId);
+		return [ 'Your people: '+c.name, (among ? Context.lines(living)+'\n' : '')+chatCultureText(c) ];
+	}
+	return [ 'Your people: of '+o.name, Context.lines( Object.assign( { 'your land': o.name+': '+o.land, 'your folk': o.people+'. '+o.folk,
+		'telling of home': 'No one here has been to '+o.name+' or ever will. Tell of it as you like, so long as it fits the two lines above, and keep to what you have said.' }, living ) ) ];
 }
 // Their culture: how they talk, what they hold to, what they believe.
 function chatCultureText(c) {
@@ -441,10 +455,12 @@ Context.chat = function(world,personId,said,told = null) {
 	let carried = person.inventory.list.map( t => (t.name || t.id)+' ['+t.id+']' );
 	let state = { mood: m.mood+' ('+m.moodWord+')', thoughts: m.thoughtsNow.map( t => t.text ), ailments: m.body.ailments,
 		carries: carried.length ? carried.join('; ') : 'nothing of note', salt: person.salt };	// what talk's acts may give or pay (chatRules)
+	let theirs = home ? home.culture : Canon.townCulture();
+	let [peopleHeading,peopleText] = person.culture.id === theirs.id ? [ 'Your people: '+theirs.name, chatCultureText(theirs) ] : chatPeopleText(person.culture.id,theirs);	// a newcomer (the settlement's Mix)
 	return [
 		part('t1','How to play','author','everyone',home ? chatRulesFor(home.settlement.kind) : Context.chatRules),
 		part('t2','The world','author','everyone',chatWorldText(home)),
-		part('t3','Your people: '+(home ? home.culture : Canon.townCulture()).name,'author','everyone',chatCultureText(home ? home.culture : Canon.townCulture())),
+		part('t3',peopleHeading,'author',person.culture.id === theirs.id ? 'everyone' : 'person',peopleText),
 		home ? part('t4','Your '+home.settlement.kind,'author','everyone',chatSettlementText(world,home,told)) : part('t4','Your town','author','everyone',chatTownText(world)),
 		part('t5','Self','author','person',selfText(person)),
 		part('t6','Your people around you','sim','person',socialText(person)),
@@ -463,8 +479,10 @@ function visitorChat(world,person,said,told) {
 	if( told ) throw new Error( 'Context.chat: '+person.id+' is visiting; told is only for a settlement\'s own people' );
 	let visit = person.visit;
 	let place = Visitors.homeOf(world,person);	// a place of the world, or a settlement made
-	let culture = Canon.culture(visit.cultureId);
-	let home = { region: place.region.id, culture, area: { name: place.name } };
+	// An outlander's home is far off: near them is only what is near the town they visit.
+	let townRegion = Canon.regionOf( Canon.World.places.find( p => p.name === Canon.Data.town.place ) );
+	let home = place.outland ? { region: townRegion.id, culture: null, area: { name: place.name } } : { region: place.region.id, culture: Canon.culture(visit.cultureId), area: { name: place.name } };
+	let [peopleHeading,peopleText] = chatPeopleText(visit.cultureId,null);
 	let kind = Visitors.kinds[visit.kind];
 	let days = visit.until - world.verbs.time().day;
 	let townWords = 'lives in a town of a fantasy world, talking with a traveller who has just come to town. The world, your people and your town follow here';
@@ -477,7 +495,7 @@ function visitorChat(world,person,said,told) {
 	return [
 		part('t1','How to play','author','everyone',Context.chatRules.replace( townWords, 'is visiting '+s.name+' from '+place.name+', talking with a traveller who has just come to town. The world, your people, your home and the town you visit follow here' )),
 		part('t2','The world','author','everyone',chatWorldText(home)),
-		part('t3','Your people: '+culture.name,'author','everyone',chatCultureText(culture)),
+		part('t3',peopleHeading,'author','everyone',peopleText),
 		part('t4','Your home, and why you are here','author','person',Context.lines({
 			'your home': place.name+': '+place.summary,
 			'who lives there': place.who,

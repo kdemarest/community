@@ -127,7 +127,8 @@ Canon.shape = {
 		culture:	['ref', 'culture', 'the world\'s culture the town belongs to (an id in canonWorld.js)'],
 		newcomers:	['ref', 'culture', 'the culture of the newest arrivals living in town (an id in canonWorld.js)'],
 		place:		['ref', 'place', 'the world\'s place the town is (a name in canonWorld.js\'s places)'],
-		seed:		['number', 'the seed the sim builds this town from: its people, homes and minds, which the story is written over', 1, 2147483647]
+		seed:		['number', 'the seed the sim builds this town from: its people, homes and minds, which the story is written over', 1, 2147483647],
+		newcomerShare:	['number', 'of every hundred the sim builds, how many are newcomers, of the newcomers\' culture (code rolls it from the town culture\'s Mix: Canon.rollShare); 0 for a town built before Mixes (16 Dec 2026), whose story was written over people all of its own culture', 0, 50]
 	},
 	settlement: {
 		name:		['text', 'the town\'s name, as the place gives it'],
@@ -395,6 +396,26 @@ Canon.guildShape = {
 	refs:		Canon.refsDoc
 };
 
+// An Outland (Ken, 16 Dec 2026): a land so far off that no traveller of this game will ever go there, known only from
+// its people who turn up in the world's towns: a hireling passing through, a newcomer settled. Two sentences, so its
+// people may tell anything of home that fits them, since no one can check; and its names, for the sim to name them.
+Canon.outlandShape = {
+	id:		['id', 'a short id, lower camelCase, unique in the world'],
+	name:		['text', 'its name as the world\'s people say it, short, with no "of" in it ("the Ember Isles", "Rimewell", "the Kalvasti Pipelands"): its people are known as "<a name> of <it>" (Ken, 16 Dec 2026: "Eero of Kalvasti, or Eero of the Kalvasti Pipelands", never "of Kalvasti of the Pipes")'],
+	people:		['text', 'its people, one of: '+Canon.peoples.join(', ')+'. They keep that people\'s fixed body (Core Canon.md, Peoples)'],
+	land:		['text', 'the place, one sentence'],
+	folk:		['text', 'its people and how they live, one sentence'],
+	names:		['words', 12, 'twelve or more given names of its people, for anyone, one word each, each different']
+};
+// A culture's Mix (Ken, 16 Dec 2026): how many of its settlements' people are newcomers of another culture, and from
+// where. Each settlement rolls its own within the band (Canon.mixBands): all from one source, or from several.
+Canon.mixBands = { few: [0,5], some: [10,25], many: [25,50] };	// newcomers of every hundred: Japan or Korea; a few households; New York
+Canon.mixShape = {
+	culture:	['text', 'the culture\'s id'],
+	share:		['oneOf', 'how many newcomers live among them: few (a closed or proud people, '+Canon.mixBands.few.join(' to ')+' in a hundred), some ('+Canon.mixBands.some.join(' to ')+'), many (a crossroads, '+Canon.mixBands.many.join(' to ')+')', Object.keys(Canon.mixBands)],
+	from:		['list', 'the ids of the one to three other cultures or Outlands whose people most often settle among them', 1, 3]
+};
+
 // The world of this game (canonWorld.js), generated inside Core Canon.md's bounds (Generation.md).
 Canon.worldShape = {
 	summary:	['text', 'Delkus in this game, a paragraph: what this game\'s world is like, now, in the Going-Under, and what makes it this game\'s'],
@@ -411,6 +432,8 @@ Canon.worldShape = {
 	powers:		['objects', Canon.entryShape, 4, 10, 'the deep powers that prey on the free: slavers, priesthoods, demon cults: who, where, what they take'],
 	places:		['objects', Canon.placeShape, 8, 14],
 	cultures:	['objects', Canon.cultureShape, 5, 8],
+	outlands:	['objects', Canon.outlandShape, 4, 4, 'four Outlands, far lands no traveller of this game will reach'],
+	mixes:		['objects', Canon.mixShape, 5, 8, 'each culture\'s Mix, one each'],
 	kits:		['kits', 'each culture\'s kit (Canon.kitShape), by its id: written by tools/kit.js, a culture at a time, before a town of it is built']
 };
 
@@ -647,9 +670,11 @@ Canon.checkRefs = function(world,town = null,partial = false) {
 	return errors;
 };
 
-// The world's canon: its shape, and Core Canon.md's bounds that a machine can check.
-Canon.validateWorld = function(data) {
-	let errors = Canon.check(data,Canon.worldShape,'world');
+// The world's canon: its shape, and Core Canon.md's bounds that a machine can check. later: the fields not yet written,
+// for tools/world.js's checks before its last layer (optional: a world as loaded has them all).
+Canon.validateWorld = function(data,later = []) {
+	let shape = Object.fromEntries( Object.entries(Canon.worldShape).filter( ([k]) => !later.includes(k) ) );
+	let errors = Canon.check(data,shape,'world');
 	if( errors.length ) return errors;
 	data.history.forEach( (h,i) => { if( !Canon.ages.some( a => h.toLowerCase().startsWith(a.toLowerCase()+':') ) ) errors.push('world.history['+i+']: begins with one of the fixed ages and a colon ('+Canon.ages.join(', ')+'), not "'+h.slice(0,40)+'"'); } );
 	errors.push( ...Canon.checkCivilizations(data.civilizations) );
@@ -663,6 +688,30 @@ Canon.validateWorld = function(data) {
 	});
 	errors.push( ...Canon.checkAreas(data.places) );
 	errors.push( ...Canon.checkRefs(data) );
+	if( !later.includes('outlands') ) errors.push( ...Canon.checkOutlands(data) );
+	return errors;
+};
+
+// The Outlands and the Mixes against the rest of the world: an Outland's id unique and its people one of the peoples;
+// one Mix for each culture, naming only other cultures and Outlands.
+Canon.checkOutlands = function(world) {
+	let errors = [];
+	let taken = new Set([ ...world.cultures.map( c => c.id ), ...world.places.map( p => p.id ) ]);
+	world.outlands.forEach( (o,i) => {
+		let at = 'world.outlands['+i+'] ('+o.id+')';
+		if( taken.has(o.id) ) errors.push(at+'.id: "'+o.id+'" is already the id of a culture, a place or another Outland');
+		taken.add(o.id);
+		if( !Canon.peoples.includes(o.people) ) errors.push(at+'.people: one of '+Canon.peoples.join(', ')+', not "'+o.people+'"');
+		if( /\bof\b/i.test(o.name) ) errors.push(at+'.name: no "of" in it, since its people are "<a name> of '+o.name+'": not "'+o.name+'"');
+	});
+	let sources = [ ...world.cultures.map( c => c.id ), ...world.outlands.map( o => o.id ) ];
+	world.cultures.forEach( c => { if( world.mixes.filter( m => m.culture === c.id ).length !== 1 ) errors.push('world.mixes: one for '+c.id+', not '+world.mixes.filter( m => m.culture === c.id ).length); } );
+	world.mixes.forEach( (m,i) => {
+		let at = 'world.mixes['+i+'] ('+m.culture+')';
+		if( !world.cultures.some( c => c.id === m.culture ) ) errors.push(at+'.culture: no culture "'+m.culture+'"');
+		m.from.forEach( id => { if( id === m.culture || !sources.includes(id) ) errors.push(at+'.from: "'+id+'" is no other culture or Outland ('+sources.filter( x => x !== m.culture ).join(', ')+')'); } );
+		if( new Set(m.from).size !== m.from.length ) errors.push(at+'.from: a source named twice');
+	});
 	return errors;
 };
 
@@ -772,6 +821,20 @@ Canon.culture = function(id) {
 	let c = Canon.World.cultures.find( c => c.id === id );
 	console.assert( c, 'Canon.culture: the world has no culture "'+id+'" (it has '+Canon.World.cultures.map( c => c.id ).join(', ')+')' );
 	return c;
+};
+
+// An Outland of the world, by id; null when it is none (a culture's id).
+Canon.outland = id => Canon.World.outlands.find( o => o.id === id ) || null;
+// A culture's Mix, by its id.
+Canon.mix = function(cultureId) {
+	let m = Canon.World.mixes.find( x => x.culture === cultureId );
+	if( !m ) throw new Error( 'Canon.mix: the culture "'+cultureId+'" has no Mix (canonWorld.js, mixes: node tools/world.js --outlands writes them)' );
+	return m;
+};
+// How many in a hundred of a settlement of the culture are newcomers: rolled within its Mix's band. rand: 0 to 1.
+Canon.rollShare = function(cultureId,rand) {
+	let [lo,hi] = Canon.mixBands[Canon.mix(cultureId).share];
+	return Math.round( lo + rand()*(hi-lo) );
 };
 
 // The town's culture, and the newcomers', from the world (canonWorld.js).

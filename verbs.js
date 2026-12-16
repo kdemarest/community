@@ -882,6 +882,47 @@ Verbs.hash = {
 			a.who.following = a.leader.id;
 		}
 	},
+	// Hirelings (visitors.js; Ken, 16 Dec 2026): 1 salt, until dismissed. Followers are never killed: at no strength
+	// left they can't fight for 30 seconds, then mend as anyone does (Plan.md 9e; for when fighting is the sim's).
+	hire: {
+		kind: 'action',
+		summary: 'The traveller hires a hireling, an adventurer for hire with their Legacy: its price (Visitors.hirePrice, 1 salt), and they follow the traveller until dismissed. A visiting one becomes one of the town\'s own hirelings from then on.',
+		args: [ { id: 'by', type: 'person' }, { id: 'who', type: 'person' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'by',
+		refuses: [ 'either is dead', 'by isn\'t the traveller (only the traveller hires)', 'who is no hireling', 'who is hired already', 'by carries less than the price', 'who is out of by\'s reach (inReach)' ],
+		example: 'w.hire(\'player\', \'jagna\')',
+		check: (world,a) => alive(a.by,'hire anyone') || alive(a.who,'be hired') ||
+			(a.by !== world.player ? 'only the traveller hires' : null) ||
+			(!a.who.hireling ? a.who.id+' is no hireling' : null) ||
+			(a.who.hireling.hired ? a.who.id+' is hired already' : null) ||
+			(a.by.salt < Visitors.hirePrice ? a.by.id+' carries '+Canon.salt(a.by.salt)+', and a hireling costs '+Canon.salt(Visitors.hirePrice) : null) ||
+			reach(world,a.by,a.who),
+		run: (world,a) => {
+			a.by.salt -= Visitors.hirePrice;
+			a.who.salt += Visitors.hirePrice;
+			Visitors.hired(world,a.who);
+			a.who.following = a.by.id;
+		}
+	},
+	dismiss: {
+		kind: 'action',
+		summary: 'The traveller dismisses a hireling they hired: they stop following and go back to their settlement and their day, for hire again.',
+		args: [ { id: 'by', type: 'person' }, { id: 'who', type: 'person' } ],
+		callers: ['sim','author','actor'],
+		actorAs: 'by',
+		refuses: [ 'either is dead', 'by isn\'t the traveller', 'who isn\'t a hireling the traveller hired' ],
+		example: 'w.dismiss(\'player\', \'jagna\')',
+		check: (world,a) => alive(a.by,'dismiss anyone') || alive(a.who,'be dismissed') ||
+			(a.by !== world.player ? 'only the traveller dismisses a hireling' : null) ||
+			(!a.who.hireling || !a.who.hireling.hired ? a.who.id+' isn\'t a hireling the traveller hired' : null),
+		run: (world,a) => {
+			a.who.hireling.hired = false;
+			a.who.following = null;
+			a.who.destination = null;
+			a.who.area = null;	// back to their settlement, the town, at once: the sim has no journeys but the traveller's
+		}
+	},
 	wait: {
 		kind: 'action',
 		summary: 'Let time pass, in hours: the traveller waits, and the world goes on.',

@@ -140,6 +140,8 @@ The Corrani dead are buried face up, as near the sky as the living can carry the
 
 *See:* [[Civilizations#Downcome|the Downcome]], Humans, Solarus, Hope, Mercy, Greed, Viviu, [[Places#Greywater Hollow|Greywater Hollow]]
 
+**Newcomers among them.** few, of [[Outlands#Kalvasti Pipelands|the Kalvasti Pipelands]], [[Amber Court in Waiting|the Amber Court in Waiting]]
+
 ## Their kit
 
 *What every settlement of theirs shares: names, and what the sim's jobs and places are among them (tools/kit.js).*

@@ -158,6 +158,8 @@ class CultureBase {
 		return (
 			person !== kid &&
 			person.isFemale &&
+			!person.single &&
+			person.culture === kid.culture &&	// a newcomer's family is of their own culture (a settlement's Mix)
 			person.age > kid.age+person.culture.marryingAge &&
 			person.age < person.culture.menopauseAge+kid.age &&
 			person.allowAnotherKid
@@ -168,6 +170,8 @@ class CultureBase {
 			wife !== person &&
 			person.gender=='M' &&
 			!person.spouse &&
+			!person.single && !wife.single &&
+			person.culture === wife.culture &&
 			!person.isSiblingOf(wife) &&
 			person.culture.marryable(person) &&
 			person.culture.spouseAgeMatch(person,wife) &&

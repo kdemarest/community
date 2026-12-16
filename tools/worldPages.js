@@ -32,6 +32,7 @@ function writePages(world) {
         links[e.id] = `[[${file}#${heading(e.name)}|${e.name}]]`;
         (e.ways || []).forEach(w => { links[w.id] = `[[${file}#${heading(w.name)}|${w.name}]]`; });
     })));
+    world.outlands.forEach(o => { links[o.id] = `[[Outlands#${heading(o.name)}|${o.name}]]`; });
     world.cultures.forEach(c => {
         links[c.id] = `[[${cultureFile(c)}|${c.name}]]`;
         c.ways.forEach(w => { links[w.id] = `[[${cultureFile(c)}#${heading(w.name)}|${w.name}]]`; });
@@ -49,10 +50,14 @@ function writePages(world) {
         typeof v === "object" ? `**${field(k)}**\n\n${Object.entries(v).map(([a, b]) => `- *${a}:* ${b}`).join("\n")}\n\n` :
         `**${field(k)}.** ${v}\n\n`).join("") + refs(e);
 
+    // A culture's Mix: how many newcomers its settlements hold, and of whom.
+    const mixLine = c => { const m = world.mixes.find(x => x.culture === c.id); return `**Newcomers among them.** ${m.share}, of ${m.from.map(id => links[id] || id).join(", ")}\n\n`; };
     const pages = {};
     const note = "*Written from `canonWorld.js` by `tools/worldPages.js` each time the world is written; edits here are lost.*\n\n";
     pages.World = `# The world\n\n${note}${world.summary}\n\n**The ceiling.** ${world.ceiling}\n\n## History\n\n${world.history.map(x => `- ${x}`).join("\n")}\n\n## Pages\n\n` +
-        PAGES.map(([file, t]) => `- [[${file}|${t}]]`).join("\n") + "\n- Cultures: " + world.cultures.map(c => links[c.id]).join(", ") + "\n";
+        PAGES.map(([file, t]) => `- [[${file}|${t}]]`).join("\n") + "\n- Cultures: " + world.cultures.map(c => links[c.id]).join(", ") + "\n- [[Outlands|The Outlands]]\n";
+    pages.Outlands = `# The Outlands\n\n${note}*Far lands no traveller of this game will reach, known only from their people who turn up in the world's towns; they may tell anything of home that fits these lines.*\n\n` +
+        world.outlands.map(o => `## ${heading(o.name)}\n\n${o.land}\n\n*${title(o.people)}.* ${o.folk}\n\n**Names.** ${o.names.join(", ")}\n\n`).join("");
     PAGES.forEach(([file, t, lists]) => {
         pages[file] = `# ${t}\n\n${note}` + lists.map(list => (lists.length > 1 ? `## ${LIST_TITLES[list]}\n\n` : "") +
             world[list].map(e => `${lists.length > 1 ? "###" : "##"} ${heading(e.name)}\n\n${entry(e, lists.length > 1 ? 3 : 2, ["id", "name"])}`).join("")).join("");
@@ -60,7 +65,7 @@ function writePages(world) {
     world.cultures.forEach(c => {
         const kit = world.kits[c.id];
         pages[cultureFile(c)] = `# ${title(c.name)}\n\n${note}*${title(c.people)}; their salt is counted in ${c.measure.join(" / ")}. [[World|The world]]*\n\n` +
-            entry(c, 1, ["id", "name", "people", "measure"]) +
+            entry(c, 1, ["id", "name", "people", "measure"]) + mixLine(c) +
             (kit ? `## Their kit\n\n*What every settlement of theirs shares: names, and what the sim's jobs and places are among them (tools/kit.js).*\n\n${entry(kit, 2, [])}` : "## Their kit\n\nNone yet: `node tools/kit.js " + c.id + "` writes it.\n\n");
     });
 

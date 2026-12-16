@@ -138,6 +138,8 @@ Nothing is worn around the wrist, the ankle or the neck, and no one is bound the
 
 *See:* [[Civilizations#Ostravi Free Halls|the Ostravi Free Halls]], Dwarves, Jerdh, Logiko, Victri, Solarus, [[Places#Varnita Gate|Varnita Gate]]
 
+**Newcomers among them.** some, of [[Saltmeadow folk|the Saltmeadow folk]], [[Amber Court in Waiting|the Amber Court in Waiting]]
+
 ## Their kit
 
 *What every settlement of theirs shares: names, and what the sim's jobs and places are among them (tools/kit.js).*

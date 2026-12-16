@@ -140,6 +140,8 @@ Any bargain, debt or promise is sealed by both parties licking the same salt-sto
 
 *See:* [[Civilizations#Dröfnung drum-clans|the Dröfnung drum-clans]], Goblins, Jerdh, Pyutra, Balgur, Lapurra, Logiko, [[Places#Drumhollows|the Drumhollows]]
 
+**Newcomers among them.** few, of [[Outlands#Sifting Deep|the Sifting Deep]]
+
 ## Their kit
 
 *What every settlement of theirs shares: names, and what the sim's jobs and places are among them (tools/kit.js).*

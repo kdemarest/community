@@ -138,7 +138,114 @@ Never ask one of the Kin how long their people have lived below, where they came
 
 *See:* Humans, Solarus, Thirteenth, Mercy, Nurture, Viviu, Pyutra, [[Places#Ebbing Mere|the Ebbing Mere]]
 
+**Newcomers among them.** few, of [[Ostravi|the Ostravi]]
+
 ## Their kit
 
-None yet: `node tools/kit.js stillwater` writes it.
+*What every settlement of theirs shares: names, and what the sim's jobs and places are among them (tools/kit.js).*
+
+**Men.** Veli, Ilmari, Kalle, Aarvo, Eelo, Haanu, Ilkko, Joosa, Kaapo, Laari, Mikku, Nuuvo, Ollo, Paavu, Raamo, Sakkeri, Tahvi, Uoti, Valto, Veikku, Arkko, Eskel, Hekki, Isko, Jaakki, Kauno, Lassu, Matvo, Niivo, Ossuli, Pekko, Rihto, Santti, Teppu, Unnu, Vesko, Aatvo, Elkku, Hiskko, Ilppo, Jalvo, Kostu, Laukko, Mauvo, Nikku, Oltto, Pauvo, Reiku, Sulvo, Tuovo, Urkko, Vehto, Askku, Emppu, Harvo, Ilvo, Jouvo, Kimmu, Lehko, Mairo, Neevo, Oivu, Pirtu, Rauvo, Seevo, Taavu, Uunu, Vilppo, Aimu, Erkku, Hilvo, Ivvo, Jussu, Kaarvo, Lennu, Mattu, Nooki, Orvo, Perkko, Raiku, Saavu, Tenhu, Unkko, Vaarni, Allu, Heivo
+
+**Women.** Aino, Sirkka, Ilta, Aili, Eevi, Hilppa, Iiri, Jaana, Kaisu, Leeni, Maaru, Niina, Oili, Pirva, Raila, Saini, Tyyra, Ulla, Vaanu, Aalli, Elvi, Helkka, Inkki, Jooli, Kerva, Liisu, Maila, Noora, Orvi, Peeli, Rinna, Senni, Tiini, Unni, Veeli, Aada, Eila, Hanni, Ilppa, Jertta, Kaarli, Loona, Mirkka, Nelli, Oona, Piia, Riia, Siilu, Tuuva, Uuna, Veeni, Aune, Elsu, Hertta, Irmi, Jonna, Kaimu, Laila, Meeri, Nuuli, Ossa, Pirta, Reeta, Saara, Tellu, Uppa, Vaini, Aija, Eini, Hellu, Ivvi, Jaali, Kiira, Lummi, Merri, Neevi, Oskka, Pauni, Raimi, Siva, Taari, Uilla, Vaula, Ailu, Eela, Hyyti, Inni
+
+**Families.** Uppola / Uppola, Kalvala / Kalvala, Syvänen / Syvänen, Ahvola / Ahvola, Ervola / Ervola, Hiikala / Hiikala, Ilppola / Ilppola, Jaavela / Jaavela, Kaarvio / Kaarvio, Keuvola / Keuvola, Laakkia / Laakkia, Lummela / Lummela, Maavio / Maavio, Niivala / Niivala, Olkkola / Olkkola, Paavio / Paavio, Raamela / Raamela, Saarvela / Saarvela, Tahkala / Tahkala, Uuttila / Uuttila, Vaarnio / Vaarnio, Ahkonen / Ahkonen, Ervänen / Ervänen, Hilvänen / Hilvänen, Ilvonen / Ilvonen, Jaaskonen / Jaaskonen, Kauvonen / Kauvonen, Lehvänen / Lehvänen, Maironen / Maironen, Nuuvonen / Nuuvonen, Orvanen / Orvanen, Pirvonen / Pirvonen, Raiskonen / Raiskonen, Sammela / Sammela, Teppola / Teppola, Ulkkonen / Ulkkonen, Vehtola / Vehtola, Aalvio / Aalvio, Eelonen / Eelonen, Harvola / Harvola, Iivalo / Iivalo, Joovanen / Joovanen, Kiivala / Kiivala, Laskio / Laskio, Meeltola / Meeltola, Noukkala / Noukkala, Ovvala / Ovvala, Peevola / Peevola, Riikala / Riikala, Sulvola / Sulvola, Tuovinen / Tuovinen, Untola / Untola, Viiskala / Viiskala, Aatsola / Aatsola, Haakkio / Haakkio, Kurvela / Kurvela, Lavvonen / Lavvonen, Maarvela / Maarvela, Paarvio / Paarvio, Reikkola / Reikkola, Seevänen / Seevänen, Taavela / Taavela, Uhkola / Uhkola, Veikkola / Veikkola, Arvela / Arvela, Keivola / Keivola, Huuvala / Huuvala, Jyrvänen / Jyrvänen, Kovvala / Kovvala, Mellänen / Mellänen, Näävälä / Näävälä, Rytvola / Rytvola, Säävälä / Säävälä, Tuuvio / Tuuvio, Yrvola / Yrvola
+
+**Trades**
+
+- *farmer:* tends fungus on floating rafts in the still shallows
+- *farmHand:* poles and turns the fungus rafts, scrapes brine-moss
+- *shepherd:* keeps the few bought chickens in stilt coops, quietly shamed for it
+- *hunter:* snares cave game along the shore with cord traps
+- *fisher:* works the eel weirs and crayfish pots from muffled boats
+- *foodTrader:* rows smoked eel across to the one Ostravi salt-pan keeper
+- *botanist:* grows brine-moss and coaxes pale shoots by the seep-light
+- *beeKeeper:* keeps blue-striped cave bees in the founders' stone walls, for burial wicks
+- *grocer:* keeps a household's eel smokes and moss cakes, given out by its eldest woman
+- *mason:* sets stone seep-wells and hoods, cuts burial weights
+- *carpenter:* builds stilts, walkways and sluice-boards of stalk
+- *captain:* a boat-master, named by the Eldest to lead the boats
+- *guard:* a channel tender, soot on the brow, watching the wade-in
+- *medic:* a grandmother who binds wounds and boils brine poultices
+- *artist:* a knotter of lineage cords and message knots
+- *bartender:* the seep-house woman who ladles hot brine broth to guests
+- *bard:* a singer of the low rounds on the water, silences and all
+- *server:* a young Kin carrying broth and moss cakes at the seep
+- *director:* the elder who leads the rounds on the Lighting Down
+- *actor:* a voice in the rounds, or a reciter of lineage cords on rest days
+- *ruler:* the Eldest, keeper of the first seep, with the white cord
+- *planner:* the channel-master who decides where the brine is cut
+- *functionary:* a tender who witnesses salt knots untied between cords
+- *servant:* a married-in husband or child fetching drip-water and oil
+- *noble:* the heir with the white cord, and the first seep's household
+- *trader:* a Kin who deals with outsiders on the outer bank, saying little
+- *peddler:* a lone boat working the Mere's edges with eel and cord
+- *smelterForeman:* oversees the Pitch-rendering for boat-sealing
+- *smelter:* boils down Pitch in clay pots to seal hulls and hides
+- *brewer:* brews sour moss ale and the hot brine broth
+- *clothier:* keeps the household's store of cured eel-skin
+- *tailor:* sews close-fitting oiled eel-skin hoods and suits
+- *haberdasher:* twists salt-cords and the soot-dark cords of tenders
+- *cobbler:* makes soft eel-skin wading boots
+- *armorer:* layers hardened eel-skin into channel coats
+- *gaunter:* sews oiled eel-skin weir gloves
+- *bowyer:* makes eel spears and stalk spear-throwers
+- *fletcher:* files bone barbs for spears and weir hooks
+- *jeweler:* makes cord-beads of bone and shell, never metal
+- *lapidary:* polishes shore stones for burial weights
+- *glassBlower:* fits rare bought Ostravi glass chips into seep-hood peepholes
+- *enchanter:* an old woman who knots wards against the Squall into cords
+- *mineForeman:* leads the digging of a new brine channel
+- *miner:* a channel-digger with a stone or stalk spade
+- *blacksmith:* cold-mends bought Ostravi iron: hooks, spade edges
+- *smithApprentice:* files rust from bought iron and fetches oil
+- *librarian:* keeper of the lineage cords in the long cord hall
+- *principle:* the eldest knotter, who teaches the reading of cords
+- *teacher:* a grandmother teaching knots and silence by the seep
+- *priest:* a seep tender who keeps a fire alight
+- *acolyte:* a young Kin learning to tend, carrying the ember-pot
+- *scribe:* a knotter who ties records in cord, for nothing is written
+- *doctor:* the grandmother everyone asks, by her seep
+- *nurse:* a woman sitting watch by the sick with broth and brine
+- *alchemist:* a tender who blends Naphtha and moss-tinder for ember-pots
+- *domestic:* keeps a stilt-house's seep hooded and its walkway swept
+- *bum:* a Kin cut from the lineage cord, or a latecomer on the outer bank
+
+**Places**
+
+- *well:* a roof-drip cistern, or the sweet spring behind the first hamlet
+- *river:* a dug brine channel that keeps the oozes off
+- *lake:* the Ebbing Mere, its deep still middle where the dead are sunk
+- *farm:* floating fungus rafts moored in the still shallows
+- *pasture:* a stilt coop of bought chickens, kept out of sight
+- *hunting:* cord snare-runs along the shore rocks
+- *fishing:* an eel weir across a channel mouth
+- *foodCaravan:* the eel boat bound for the Ostravi salt-pan
+- *garden:* brine-moss frames hung on the walkways
+- *grocery:* a household's smoke-loft of eel and moss cakes
+- *builder:* the stalk-yard where stilts and sluice-boards are cut
+- *barracks:* the tenders' hooded watch-hut at the channel mouth
+- *studio:* a dim knotting room by a seep
+- *tavern:* the broth seat in a seep-house, facing away from the fire
+- *theater:* the open water where the rounds are sung
+- *palace:* the first seep's founder house of low stone
+- *estate:* a large old seep-house with a long salt-cord
+- *caravan:* the landing where the Ostravi salt-boat ties up
+- *peddlerWagon:* a lone trading boat at the outer bank
+- *bloomery:* the Pitch-rendering pit on the outer bank
+- *brewery:* the broth and moss-ale kettles over a seep
+- *clothier:* the skin-curing racks over the brine
+- *armorer:* a shed where eel-skin coats are layered and hardened
+- *bowyery:* a spear-maker's bench on the walkway
+- *jeweler:* a bead-maker's corner at a seep
+- *glassBlower:* the hood-fitter's bench where bought glass is set
+- *enchantery:* an old woman's ward-knotting nook
+- *mine:* a channel being dug, or the shore stone-pit
+- *smithy:* the cold-mending bench for bought iron
+- *library:* the long cord hall where lineage cords hang
+- *school:* a grandmother's seat by the seep
+- *temple:* the first seep under its stone hood
+- *scriptorium:* the knot-house where records are tied
+- *doctor:* the grandmother's seep-side
+- *apothecary:* a shelf of brine poultices and moss salves
+- *hospital:* a sick-house on stilts, apart from the others
 

@@ -4,11 +4,14 @@
 //   node tools/world.js [--model opus] [--brief "<more>"] [--again]   writes canonWorld.js
 //   node tools/world.js --print                                       prints the world as it is
 //   node tools/world.js --prompt                                      prints what the writer is given, asking nothing
+//   node tools/world.js --outlands [--again]                          writes only the last layer, the Outlands and each
+//                                                                     culture's Mix, into the world as it stands
 // In layers (Ken, 11 Dec 2026), each reading all that came before and free to rewrite any of it to fit a
 // better idea: the bones (civilizations, history), where (places, deep powers), the stakes (arcs,
 // conflicts), the peoples (each culture sketched, the shared human Ways), what a player collects (guilds,
-// gifts, relics); then each culture whole, four at a time; then an editor's pass over the whole. Nobody
-// checks between layers: that is the point. Each step's answer is checked by machine, asked once more with
+// gifts, relics); then each culture whole, four at a time; then an editor's pass over the whole; then the Outlands and
+// each culture's Mix, a layer of their own after the rest (Ken, 16 Dec 2026), which a world written before them is given
+// alone (--outlands). Nobody checks between layers: that is the point. Each step's answer is checked by machine, asked once more with
 // the errors if it fails, and kept in .cache/world/, so a failure costs only that step; a step asked anew
 // makes every later step be asked anew; --again writes everything anew. Every answer is kept as it came
 // before it is checked, so a run after a fix re-checks those first. Through claude -p on the subscription
@@ -17,7 +20,7 @@ const fs = require("fs");
 const path = require("path");
 const model = require("./model.js");
 const { ask, pool, jsonBlock } = require("./claude.js");
-const { writeWorld } = require("./worldFile.js");
+const { readWorld, writeWorld } = require("./worldFile.js");
 
 const argv = process.argv.slice(2);
 const value = name => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1]; }; // optional flags
@@ -170,7 +173,40 @@ async function step(what, name, ask2) {
     return data;
 }
 
-(async () => {
+// The last layer (Ken, 16 Dec 2026: "an opus layer after the other layers"): the Outlands, four far lands no traveller
+// of this game will reach, whose people turn up in the world's towns and may tell anything of home, since no one can
+// check; and each culture's Mix, how many newcomers its settlements hold and from where (Canon.outlandShape, mixShape).
+const LATER = ["outlands", "mixes"];	// the world's fields this layer writes: the checks before it leave them out
+const outlandsBrief = world => ({
+    summary: world.summary,
+    places: world.places.map(p => `${p.name}: ${p.summary}`),
+    cultures: world.cultures.map(c => ({ id: c.id, name: c.name, people: c.people, home: c.home, government: c.government, norms: c.norms, opinions: c.opinions, regard: c.regard }))
+});
+const outlandsUser = world => [
+    "Write the last layer of this game's world: the Outlands, and each culture's Mix.",
+    "The Outlands are four lands so far from the world's places that no traveller of this game will ever go there; the world knows them only from the few of their people who turn up in its towns. Each is one sentence of the place and one of its people, strange, unlike each other and unlike the world's own places: islands amidst lava; a ruined topland city whose thermal power still works; a deep land of dusty passages. Core Canon.md holds there too: the sun is as dead there as here.",
+    "A Mix says how many of a culture's settlements are newcomers of another culture living among them, and from where. few: a closed or proud people, among whom a newcomer is rare (as in Japan or Korea); some: a few households of others; many: a crossroads, up to half of them newcomers (as in New York). from: the one to three cultures or Outlands whose people most often settle among them, those who would want to and whom they would let in. Let the cultures' natures, homes and regard decide it.",
+    "", "The world:", JSON.stringify(outlandsBrief(world), null, 1), MORE,
+    "", "Answer with one ```json block, an object with these fields, and nothing else:",
+    describe(pick(Canon.worldShape, LATER))
+].filter(x => x !== "").join("\n");
+const outlandsStep = world => step("the outlands", "outlands.json", useKept => write("the outlands", "outlands.json", outlandsUser(world), data => {
+    const errors = Canon.check(data, pick(Canon.worldShape, LATER), "world");
+    return errors.length ? errors : Canon.checkOutlands(Object.assign({}, world, data));
+}, useKept));
+
+// --outlands: the last layer alone, into the world as it stands (one written before it).
+async function outlandsOnly() {
+    const { world, notes } = readWorld();
+    const answer = await outlandsStep(world);
+    const whole = Object.assign({}, world, answer);
+    const errors = Canon.validateWorld(whole);
+    if (errors.length) throw new Error(`world: the world with its Outlands fails its checks; nothing written (the answer is kept in ${CACHE}):\n  ${errors.join("\n  ")}`);
+    const size = writeWorld(whole, notes.concat([`// Its Outlands and Mixes written by ${MODEL} through node tools/world.js --outlands on ${new Date().toISOString().slice(0, 10)}.`]));
+    console.log(`world: wrote the Outlands (${answer.outlands.map(o => o.name).join(", ")}) and the Mixes into ${path.relative(process.cwd(), OUT)} (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} spent, at API prices`);
+}
+
+async function whole() {
     keep("guilds.json", guildsFrom);
 
     // 1. The layers.
@@ -220,7 +256,7 @@ async function step(what, name, ask2) {
         return result;
     }
     world = Object.assign({}, world, { cultures: tried, kits: {} });	// kits: tools/kit.js's (below)
-    const before = Canon.validateWorld(world);
+    const before = Canon.validateWorld(world, LATER);
     if (before.length) throw new Error(`world: the world fails its checks before the editor's pass; nothing written (the steps are kept in ${CACHE}):\n  ${before.join("\n  ")}`);
 
     // 3. The editor's pass (Ken, 11 Dec 2026: a critique, at the end): the whole world read once, and
@@ -235,10 +271,10 @@ async function step(what, name, ask2) {
     ].join("\n"), data => {
         if (!Array.isArray(data.notes)) return ["notes: a list of what you changed and why"];
         const errors = [];
-        Object.keys(data.world || {}).forEach(k => { if (!Canon.worldShape[k] || k === "cultures" || k === "kits") errors.push(`world.${k}: not a field you may replace here`); });
+        Object.keys(data.world || {}).forEach(k => { if (!Canon.worldShape[k] || ["cultures", "kits", ...LATER].includes(k)) errors.push(`world.${k}: not a field you may replace here`); });
         Object.keys(data.cultures || {}).forEach(id => { if (!world.cultures.some(c => c.id === id)) errors.push(`cultures.${id}: no such culture`); });
         if (errors.length) return errors;
-        return Canon.validateWorld(edited(world, data));
+        return Canon.validateWorld(edited(world, data), LATER);
     }, useKept));
     function edited(w, e) {
         return Object.assign({}, w, e.world || {}, {
@@ -248,7 +284,10 @@ async function step(what, name, ask2) {
     console.log(`world: the editor changed:\n  ${edit.notes.join("\n  ") || "nothing"}`);
     world = edited(world, edit);
 
-    // 4. The whole world, checked, and written. Its kits are tools/kit.js's, written a culture at a time
+    // 4. The last layer: the Outlands, and each culture's Mix.
+    world = Object.assign({}, world, await outlandsStep(world));
+
+    // 5. The whole world, checked, and written. Its kits are tools/kit.js's, written a culture at a time
     // when a town of it is first built, so a world written anew has none.
     const errors = Canon.validateWorld(world);
     if (errors.length) throw new Error(`world: the world fails its checks; nothing written (the steps are kept in ${CACHE}):\n  ${errors.join("\n  ")}`);
@@ -258,7 +297,9 @@ async function step(what, name, ask2) {
     ]);
     console.log(`world: wrote ${path.relative(process.cwd(), OUT)} (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} spent this run, at API prices`);
     console.log(`  cultures: ${world.cultures.map(c => `${c.name} (${c.people})`).join(", ")}. It has no kits yet: node tools/kit.js <culture> writes one before a town of it. node tools/world.js --print shows it all.`);
-})().catch(e => {
+}
+
+(argv.includes("--outlands") ? outlandsOnly() : whole()).catch(e => {
     console.error(e.message);
     if (spent) console.error(`($${spent.toFixed(2)} spent, at API prices)`);
     process.exit(1);

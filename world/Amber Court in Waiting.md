@@ -138,7 +138,114 @@ No one tells a woken how many years have passed until they ask outright, and eve
 
 *See:* [[Civilizations#Ambershore Crowns|the Ambershore Crowns]], Humans, Solarus, TheTwelve, Creativity, Prosperity, Greed, Loyalty, Ilargia, Pyutra, Morrella, [[Places#Vennick-under-Ice|Vennick-under-Ice]]
 
+**Newcomers among them.** some, of [[Corrani|the Corrani]], [[Outlands#Kalvasti Pipelands|the Kalvasti Pipelands]]
+
 ## Their kit
 
-None yet: `node tools/kit.js amberWoken` writes it.
+*What every settlement of theirs shares: names, and what the sim's jobs and places are among them (tools/kit.js).*
+
+**Men.** Halvor, Joran, Esben, Mogens, Torben, Aksel, Arvid, Asger, Bendt, Bertel, Carsten, Didrik, Eggert, Ejvind, Eskil, Folmer, Frode, Gunder, Helge, Henning, Holger, Iver, Jeppe, Jesper, Kasper, Kjeld, Knud, Lauge, Laurids, Leif, Malte, Mads, Morten, Niels, Oluf, Ove, Palle, Peder, Poul, Rasmus, Regner, Sejer, Severin, Sigvald, Sune, Svend, Thorkil, Ulrik, Valdemar, Viggo, Villads, Aage, Ejner, Erling, Evald, Gregers, Hartvig, Hemming, Jens, Joakim, Kresten, Mikkel, Preben, Sophus, Troels, Tønnes, Ditlev, Elof, Herluf, Ingvar, Mattis, Ottar, Tyge, Ubbe, Vermund, Aslak, Haldor, Hjalte, Ketil, Torvald, Brodde, Jørn, Gotfred, Ansgar, Bastian, Eilert, Absalon, Nikolaj, Tormod
+
+**Women.** Sigrid, Ebba, Ylva, Abelone, Agnete, Asta, Bodil, Birthe, Dagmar, Dorte, Elin, Gudrun, Gunhild, Hedvig, Herdis, Inger, Ingeborg, Jytte, Karen, Kirsten, Lene, Lisbet, Malene, Margrethe, Mette, Nanna, Oda, Ragna, Rigmor, Runa, Sofie, Thyra, Tove, Trine, Ulla, Valborg, Vibeke, Åse, Alvilda, Benedikte, Bolette, Cecilie, Ditte, Eline, Estrid, Frederikke, Gyda, Hanne, Hilda, Ida, Inge, Jonna, Kamma, Karna, Magda, Maren, Merete, Ninna, Petra, Ranveig, Rikke, Sidsel, Stine, Svanhild, Tora, Ulrikke, Vigga, Birgitte, Christence, Elsebeth, Gertrud, Gunver, Helga, Johanne, Karin, Kristine, Marthe, Nille, Ragnhild, Torborg, Unna, Ingrid, Yrsa, Dorthea, Asfrid, Jorunn, Bothild, Gjertrud, Ottilia
+
+**Families.** Brandt / Brandt, Skibsted / Skibsted, Pennehus / Pennehus, Ravnsholt / Ravnsholt, Kjærulf / Kjærulf, Bækgaard / Bækgaard, Lindvig / Lindvig, Saltorp / Saltorp, Fjeldsø / Fjeldsø, Hammerich / Hammerich, Rosenvinge / Rosenvinge, Sehested / Sehested, Ambrohus / Ambrohus, Strandvig / Strandvig, Kjeldsted / Kjeldsted, Vennerup / Vennerup, Halsted / Halsted, Tornholt / Tornholt, Glarbo / Glarbo, Lerdrup / Lerdrup, Holmsted / Holmsted, Bryggevad / Bryggevad, Sandrup / Sandrup, Ravnkilde / Ravnkilde, Engsted / Engsted, Toldbo / Toldbo, Fyrholt / Fyrholt, Mølsted / Mølsted, Kragelund / Kragelund, Hvidsted / Hvidsted, Gravsholt / Gravsholt, Lyngbo / Lyngbo, Bundgaard / Bundgaard, Hesselberg / Hesselberg, Kirkstrup / Kirkstrup, Ankerhus / Ankerhus, Bøgvad / Bøgvad, Skærbo / Skærbo, Trangsted / Trangsted, Rinkenæs / Rinkenæs, Sundvad / Sundvad, Østerholt / Østerholt, Fogedsted / Fogedsted, Lystrup / Lystrup, Sejrup / Sejrup, Tårnholt / Tårnholt, Torbensen / Torbensdatter, Halvorsen / Halvorsdatter, Esbensen / Esbensdatter, Joransen / Joransdatter, Iversen / Iversdatter, Knudsen / Knudsdatter, Pedersen / Pedersdatter, Laursen / Laursdatter, Jeppesen / Jeppesdatter, Holgersen / Holgersdatter, Ragnasen / Ragnasdatter, Ylvasen / Ylvasdatter, Ebbasen / Ebbasdatter, Sigridsen / Sigridsdatter, Mortensen / Mortensdatter, Villadsen / Villadsdatter
+
+**Trades**
+
+- *farmer:* born-below hands working the fungus beds, which the Court insists on calling turnips and leeks
+- *farmHand:* descendants in eel-leather hauling spawn and dung in the fungus caverns
+- *shepherd:* keeps the Tower's chickens and a few penned cave beasts on the landing ledges
+- *hunter:* stalks cave game on the Stair's side ledges with a crossbow
+- *fisher:* lines and traps the meltwater pools below the landing for fish, crayfish and eels
+- *foodTrader:* brings smoked fish and fungus up from Varnita Gate on pack beasts, paid in skilder
+- *botanist:* a woken gardener nursing surface cress and seed under glass-chimneyed lamps
+- *beeKeeper:* keeps a hive of blue-striped deep bees for candle wax and a little mead
+- *grocer:* keeps the Court's larder, weighing amber against salt and doling out isbrød for feasts
+- *mason:* patches the Landing Tower's rough stone and walls up its burned rooms
+- *carpenter:* works stalk for everyday, and true timber from Vennick for chairs and frames
+- *captain:* leads a thaw crew up the Stair to cut the frozen out of Vennick's ice
+- *guard:* a Tower watchman with a harbour badge, keeping the landing and the doors at the Squall
+- *medic:* a thaw-tender who warms the newly cut slowly, never with hands or breath
+- *artist:* an illuminator painting the Crowns' law-rolls and lineages
+- *bartender:* pours mead in glass at the Court's table, by rank
+- *bard:* leads the slow part-songs, sea songs and sun-hymns, without drums
+- *server:* a born-below youth waiting the long table in order of precedence
+- *director:* the woken who orders the Court's ceremonies: wakings, Midsummer Light, a seating
+- *actor:* a reader who recites lineages and Crown law aloud before the table
+- *ruler:* the highest-ranked woken presiding, now the Lord Steward with the staff of the Empty Throne
+- *planner:* a woken chartmaker plotting thaw routes through Vennick's streets and harbour
+- *functionary:* a ledger-keeper of the Steward's chest and the house books
+- *servant:* a born-below kinsman serving a woken house until their own house is proven
+- *noble:* a woken of rank, badge at the coat, who sits high and judges by the rolls
+- *trader:* sells Court lamps, lenses and clear glass to the Ostravi and the gnomes
+- *peddler:* carries lamps and reading lenses on his back to the Stair Camps
+- *smelterForeman:* keeps the glass furnace burning oil for melting Glass Shore slabs
+- *smelter:* melts Glass Shore slabs and scrap from the ice into clear glass stock
+- *brewer:* brews mead from deep-bee honey and fungus beer the woken refuse to call ale
+- *clothier:* keeps and trades the old wool cloth cut from Vennick's warehouses
+- *tailor:* mends and remends the woken's frozen-day coats and gowns
+- *haberdasher:* makes amber buttons, beads at the throat and badges of office
+- *cobbler:* resoles surface boots with eel-leather for the Stair
+- *armorer:* keeps old Crown mail and harbour-guard plate cut from the ice in repair
+- *gaunter:* sews the fingerless gloves and close caps that hide frostbitten fingers and ears
+- *bowyer:* makes crossbows of true timber for the Tower watch and the thaw crews
+- *fletcher:* fits bolts of stalk with iron heads cut from Vennick's scrap
+- *jeweler:* sets amber and old surface gold, and presses ravlinger no one below will take
+- *lapidary:* polishes amber and grinds reading lenses from clear glass
+- *glassBlower:* blows the Court's clear glass: lamp chimneys, cups and lenses, a guarded craft
+- *enchanter:* a temple warden trying to hold the Father's light in Court glass, so far in vain
+- *mineForeman:* the ice-gang boss who decides where in Vennick's ice the saws go
+- *miner:* an ice-cutter on a thaw crew, sawing out the frozen, their grain and their beams
+- *blacksmith:* forges ice saws, crampons and lamp fittings from scrap iron
+- *smithApprentice:* a born-below lad at the forge bellows, hoping to be sworn to a house
+- *librarian:* keeps the law-rolls, charts and almanacs, and who may read them
+- *principle:* heads the letters school founded by Mistress Pennehus
+- *teacher:* teaches letters, the old script and Crown law to children and paying strangers
+- *priest:* a woken temple warden keeping the Twelve's candles and never naming the Father
+- *acolyte:* a child tending a household's candle before one of the Twelve
+- *scribe:* copies law-rolls and lineages, and keeps ledgers for hire in Varnita Gate
+- *doctor:* a woken physician who knows thaw-sickness and fights the rot of a fast waking
+- *nurse:* sits through the slow waking at the bedside, not telling the year
+- *alchemist:* mixes lamp oil, glass flux and the salves for blackened flesh
+- *domestic:* keeps a woken house's lamps lit and its empty chair set
+- *bum:* one who can't pay, sleeping in the lean-to the Court calls the porter's lodge
+
+**Places**
+
+- *well:* a stone cistern at the landing catching the Stair's drip
+- *river:* the meltwater runnel down the Stair, turning a small wheel
+- *lake:* a meltwater pool below the landing, or a cistern
+- *farm:* a fungus cavern off the Stair, its beds named for surface vegetables
+- *pasture:* a ledge pen for chickens and cave beasts
+- *hunting:* the side ledges and cracks of the Stair, where cave game runs
+- *fishing:* the cold meltwater pools for fish, crayfish and eels
+- *foodCaravan:* a pack-beast string bringing food up from Varnita Gate
+- *garden:* window boxes of cress and seed under glass-chimneyed lamps
+- *grocery:* the Court larder, weighing amber against salt
+- *builder:* the yard where true timber from Vennick is stored and stalk is cut
+- *barracks:* the thaw crews' bunkroom and gear store
+- *studio:* the illuminators' room, lit bright for painting law-rolls
+- *tavern:* the lower hall where mead is poured in glass by rank
+- *theater:* the great hall cleared for part-songs and lineage readings
+- *palace:* the Landing Tower's great hall, with the Empty Throne
+- *estate:* a woken house's rooms in the Tower, its empty chair at table
+- *caravan:* the outfitter's landing where thaw crews set off up the Stair
+- *peddlerWagon:* a backpack pedlar's pitch on the Stair Camps' landings, no wheels
+- *bloomery:* the oil-fired glass furnace where Glass Shore slabs are melted
+- *brewery:* a mead and fungus-beer cellar
+- *clothier:* the room of old Vennick wool and mended coats
+- *armorer:* a mending bench for old Crown mail
+- *bowyery:* a crossbow maker's bench of true timber
+- *jeweler:* an amber-setter's bench of beads, buttons and badges
+- *glassBlower:* the Court's glasshouse, its secrets guarded from gnomes
+- *enchantery:* a temple warden's room trying to hold light in glass
+- *mine:* the ice cuttings of Vennick, where the frozen and their goods are sawn out
+- *smithy:* a scrap-iron forge for ice saws and lamp fittings
+- *library:* the roll room of Crown law, charts and almanacs
+- *school:* the letters room Mistress Pennehus began
+- *temple:* a chapel of the Twelve's niches, candles burning
+- *scriptorium:* the copying room of law-rolls and ledgers
+- *doctor:* the thaw room, where the frozen are warmed slowly
+- *apothecary:* a shelf of salves for frostbite and the rot
+- *hospital:* the warming ward for the newly woken, lit with every lamp
 

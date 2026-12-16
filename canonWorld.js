@@ -4,8 +4,10 @@ Module.add('canonWorld',function() {
 // Inside vox's Core Canon.md (fixed); Generation.md says how. canon.js says what each field is, and checks it here.
 // Transformations: written by Claude in the Termux session on 2026-12-11, standing in for the world writer (tools/world.js now asks for them).
 // Data: ids and refs given to every entry by Claude in the Termux session, 2026-12-11, reading the world as written (tools/world.js now asks for them).
-// Kits: saltmeadow, corrani, drofnung, ostravi, myeongol, written by node tools/kit.js (latest 2026-12-16).
 // Cultures: trimmed to a dull roar (Generation.md, rules 22 and 23) by Claude in the Termux session, 16 Dec 2026, at Ken's word.
+// Kits: saltmeadow, corrani, drofnung, ostravi, myeongol, stillwater, amberWoken, written by node tools/kit.js (latest 2026-12-16).
+// Its Outlands and Mixes written by opus through node tools/world.js --outlands on 2026-12-16.
+// The Kalvasti Pipelands renamed by hand from "Kalvasti of the Pipes" (Ken, 16 Dec 2026: no "of" in an Outland's name).
 Canon.World = {
 	"summary": "Thirty-one years after the Spearing, Delkus is a black sky over ice, with a dead sun hanging cold in it. Below, a thousand caverns are held by whoever can keep a light burning. The dwarves of the Ostravi Free Halls were already in the deep when everyone else came down, and they own the roads, the salt and the say. Their bells sound the hours along the reopened Deep Ways, and they let refugees in as tenants, debtors and diggers, never as equals. The humans are a rabble of the Downcome, scattered across a dozen failing settlements, each still arguing about which surface homeland it lost. The gnomes sit warm and smug on their vents. The goblin drum-clans raid anyone who digs. Below them all, the Chain Below takes its tithe of gold and people every season the Squall runs long. What marks this game is the Thaw-Trade. Crews climb to the Frostlands to cut the frozen dead out of the ice and carry them down: some to bury, some to wake, and some to question about the old crafts and the old roads. Whether the thawed are blessings, burdens or something worse is the argument in every town. Meanwhile the Squall has been running a few breaths longer each year, and the elders who remember the sun swear the dead disc has lately shown a seam of dull red.",
 	"ceiling": "The ceiling is steam, sprung clockwork, water wheels and gears, with no electricity. The Myeongol gnomes stand highest. Their vent-boilers drive pistons, bellows and hammer-trains, and their steam lamps keep a white light behind thick glass without a sun crystal. A few of their great clocks run whole galleries of doors and lifts off a single wound spring-tower. The Ostravi dwarves match them in pumps, sluices and bells, but not in fine work. Humans have pulleys, hand-cranks, the odd water wheel, and a few bought gnomish lamps. Goblins refuse tools on principle. Two older peoples went past this ceiling and are gone. The Stilled City of Ohwan built walking automata that no living gnome can rebuild. The Ilargians worked mana into objects in ways no one below understands; when one of their crafted things turns up, it is treated as wonder or curse.",
@@ -4609,6 +4611,1115 @@ Canon.World = {
 				"apothecary": "an oil-refiner's shop of greases, seal compounds and remedies",
 				"hospital": "a warm-pipe sickroom by the boiler halls"
 			}
+		},
+		"stillwater": {
+			"men": [
+				"Veli",
+				"Ilmari",
+				"Kalle",
+				"Aarvo",
+				"Eelo",
+				"Haanu",
+				"Ilkko",
+				"Joosa",
+				"Kaapo",
+				"Laari",
+				"Mikku",
+				"Nuuvo",
+				"Ollo",
+				"Paavu",
+				"Raamo",
+				"Sakkeri",
+				"Tahvi",
+				"Uoti",
+				"Valto",
+				"Veikku",
+				"Arkko",
+				"Eskel",
+				"Hekki",
+				"Isko",
+				"Jaakki",
+				"Kauno",
+				"Lassu",
+				"Matvo",
+				"Niivo",
+				"Ossuli",
+				"Pekko",
+				"Rihto",
+				"Santti",
+				"Teppu",
+				"Unnu",
+				"Vesko",
+				"Aatvo",
+				"Elkku",
+				"Hiskko",
+				"Ilppo",
+				"Jalvo",
+				"Kostu",
+				"Laukko",
+				"Mauvo",
+				"Nikku",
+				"Oltto",
+				"Pauvo",
+				"Reiku",
+				"Sulvo",
+				"Tuovo",
+				"Urkko",
+				"Vehto",
+				"Askku",
+				"Emppu",
+				"Harvo",
+				"Ilvo",
+				"Jouvo",
+				"Kimmu",
+				"Lehko",
+				"Mairo",
+				"Neevo",
+				"Oivu",
+				"Pirtu",
+				"Rauvo",
+				"Seevo",
+				"Taavu",
+				"Uunu",
+				"Vilppo",
+				"Aimu",
+				"Erkku",
+				"Hilvo",
+				"Ivvo",
+				"Jussu",
+				"Kaarvo",
+				"Lennu",
+				"Mattu",
+				"Nooki",
+				"Orvo",
+				"Perkko",
+				"Raiku",
+				"Saavu",
+				"Tenhu",
+				"Unkko",
+				"Vaarni",
+				"Allu",
+				"Heivo"
+			],
+			"women": [
+				"Aino",
+				"Sirkka",
+				"Ilta",
+				"Aili",
+				"Eevi",
+				"Hilppa",
+				"Iiri",
+				"Jaana",
+				"Kaisu",
+				"Leeni",
+				"Maaru",
+				"Niina",
+				"Oili",
+				"Pirva",
+				"Raila",
+				"Saini",
+				"Tyyra",
+				"Ulla",
+				"Vaanu",
+				"Aalli",
+				"Elvi",
+				"Helkka",
+				"Inkki",
+				"Jooli",
+				"Kerva",
+				"Liisu",
+				"Maila",
+				"Noora",
+				"Orvi",
+				"Peeli",
+				"Rinna",
+				"Senni",
+				"Tiini",
+				"Unni",
+				"Veeli",
+				"Aada",
+				"Eila",
+				"Hanni",
+				"Ilppa",
+				"Jertta",
+				"Kaarli",
+				"Loona",
+				"Mirkka",
+				"Nelli",
+				"Oona",
+				"Piia",
+				"Riia",
+				"Siilu",
+				"Tuuva",
+				"Uuna",
+				"Veeni",
+				"Aune",
+				"Elsu",
+				"Hertta",
+				"Irmi",
+				"Jonna",
+				"Kaimu",
+				"Laila",
+				"Meeri",
+				"Nuuli",
+				"Ossa",
+				"Pirta",
+				"Reeta",
+				"Saara",
+				"Tellu",
+				"Uppa",
+				"Vaini",
+				"Aija",
+				"Eini",
+				"Hellu",
+				"Ivvi",
+				"Jaali",
+				"Kiira",
+				"Lummi",
+				"Merri",
+				"Neevi",
+				"Oskka",
+				"Pauni",
+				"Raimi",
+				"Siva",
+				"Taari",
+				"Uilla",
+				"Vaula",
+				"Ailu",
+				"Eela",
+				"Hyyti",
+				"Inni"
+			],
+			"families": [
+				[
+					"Uppola",
+					"Uppola"
+				],
+				[
+					"Kalvala",
+					"Kalvala"
+				],
+				[
+					"Syvänen",
+					"Syvänen"
+				],
+				[
+					"Ahvola",
+					"Ahvola"
+				],
+				[
+					"Ervola",
+					"Ervola"
+				],
+				[
+					"Hiikala",
+					"Hiikala"
+				],
+				[
+					"Ilppola",
+					"Ilppola"
+				],
+				[
+					"Jaavela",
+					"Jaavela"
+				],
+				[
+					"Kaarvio",
+					"Kaarvio"
+				],
+				[
+					"Keuvola",
+					"Keuvola"
+				],
+				[
+					"Laakkia",
+					"Laakkia"
+				],
+				[
+					"Lummela",
+					"Lummela"
+				],
+				[
+					"Maavio",
+					"Maavio"
+				],
+				[
+					"Niivala",
+					"Niivala"
+				],
+				[
+					"Olkkola",
+					"Olkkola"
+				],
+				[
+					"Paavio",
+					"Paavio"
+				],
+				[
+					"Raamela",
+					"Raamela"
+				],
+				[
+					"Saarvela",
+					"Saarvela"
+				],
+				[
+					"Tahkala",
+					"Tahkala"
+				],
+				[
+					"Uuttila",
+					"Uuttila"
+				],
+				[
+					"Vaarnio",
+					"Vaarnio"
+				],
+				[
+					"Ahkonen",
+					"Ahkonen"
+				],
+				[
+					"Ervänen",
+					"Ervänen"
+				],
+				[
+					"Hilvänen",
+					"Hilvänen"
+				],
+				[
+					"Ilvonen",
+					"Ilvonen"
+				],
+				[
+					"Jaaskonen",
+					"Jaaskonen"
+				],
+				[
+					"Kauvonen",
+					"Kauvonen"
+				],
+				[
+					"Lehvänen",
+					"Lehvänen"
+				],
+				[
+					"Maironen",
+					"Maironen"
+				],
+				[
+					"Nuuvonen",
+					"Nuuvonen"
+				],
+				[
+					"Orvanen",
+					"Orvanen"
+				],
+				[
+					"Pirvonen",
+					"Pirvonen"
+				],
+				[
+					"Raiskonen",
+					"Raiskonen"
+				],
+				[
+					"Sammela",
+					"Sammela"
+				],
+				[
+					"Teppola",
+					"Teppola"
+				],
+				[
+					"Ulkkonen",
+					"Ulkkonen"
+				],
+				[
+					"Vehtola",
+					"Vehtola"
+				],
+				[
+					"Aalvio",
+					"Aalvio"
+				],
+				[
+					"Eelonen",
+					"Eelonen"
+				],
+				[
+					"Harvola",
+					"Harvola"
+				],
+				[
+					"Iivalo",
+					"Iivalo"
+				],
+				[
+					"Joovanen",
+					"Joovanen"
+				],
+				[
+					"Kiivala",
+					"Kiivala"
+				],
+				[
+					"Laskio",
+					"Laskio"
+				],
+				[
+					"Meeltola",
+					"Meeltola"
+				],
+				[
+					"Noukkala",
+					"Noukkala"
+				],
+				[
+					"Ovvala",
+					"Ovvala"
+				],
+				[
+					"Peevola",
+					"Peevola"
+				],
+				[
+					"Riikala",
+					"Riikala"
+				],
+				[
+					"Sulvola",
+					"Sulvola"
+				],
+				[
+					"Tuovinen",
+					"Tuovinen"
+				],
+				[
+					"Untola",
+					"Untola"
+				],
+				[
+					"Viiskala",
+					"Viiskala"
+				],
+				[
+					"Aatsola",
+					"Aatsola"
+				],
+				[
+					"Haakkio",
+					"Haakkio"
+				],
+				[
+					"Kurvela",
+					"Kurvela"
+				],
+				[
+					"Lavvonen",
+					"Lavvonen"
+				],
+				[
+					"Maarvela",
+					"Maarvela"
+				],
+				[
+					"Paarvio",
+					"Paarvio"
+				],
+				[
+					"Reikkola",
+					"Reikkola"
+				],
+				[
+					"Seevänen",
+					"Seevänen"
+				],
+				[
+					"Taavela",
+					"Taavela"
+				],
+				[
+					"Uhkola",
+					"Uhkola"
+				],
+				[
+					"Veikkola",
+					"Veikkola"
+				],
+				[
+					"Arvela",
+					"Arvela"
+				],
+				[
+					"Keivola",
+					"Keivola"
+				],
+				[
+					"Huuvala",
+					"Huuvala"
+				],
+				[
+					"Jyrvänen",
+					"Jyrvänen"
+				],
+				[
+					"Kovvala",
+					"Kovvala"
+				],
+				[
+					"Mellänen",
+					"Mellänen"
+				],
+				[
+					"Näävälä",
+					"Näävälä"
+				],
+				[
+					"Rytvola",
+					"Rytvola"
+				],
+				[
+					"Säävälä",
+					"Säävälä"
+				],
+				[
+					"Tuuvio",
+					"Tuuvio"
+				],
+				[
+					"Yrvola",
+					"Yrvola"
+				]
+			],
+			"trades": {
+				"farmer": "tends fungus on floating rafts in the still shallows",
+				"farmHand": "poles and turns the fungus rafts, scrapes brine-moss",
+				"shepherd": "keeps the few bought chickens in stilt coops, quietly shamed for it",
+				"hunter": "snares cave game along the shore with cord traps",
+				"fisher": "works the eel weirs and crayfish pots from muffled boats",
+				"foodTrader": "rows smoked eel across to the one Ostravi salt-pan keeper",
+				"botanist": "grows brine-moss and coaxes pale shoots by the seep-light",
+				"beeKeeper": "keeps blue-striped cave bees in the founders' stone walls, for burial wicks",
+				"grocer": "keeps a household's eel smokes and moss cakes, given out by its eldest woman",
+				"mason": "sets stone seep-wells and hoods, cuts burial weights",
+				"carpenter": "builds stilts, walkways and sluice-boards of stalk",
+				"captain": "a boat-master, named by the Eldest to lead the boats",
+				"guard": "a channel tender, soot on the brow, watching the wade-in",
+				"medic": "a grandmother who binds wounds and boils brine poultices",
+				"artist": "a knotter of lineage cords and message knots",
+				"bartender": "the seep-house woman who ladles hot brine broth to guests",
+				"bard": "a singer of the low rounds on the water, silences and all",
+				"server": "a young Kin carrying broth and moss cakes at the seep",
+				"director": "the elder who leads the rounds on the Lighting Down",
+				"actor": "a voice in the rounds, or a reciter of lineage cords on rest days",
+				"ruler": "the Eldest, keeper of the first seep, with the white cord",
+				"planner": "the channel-master who decides where the brine is cut",
+				"functionary": "a tender who witnesses salt knots untied between cords",
+				"servant": "a married-in husband or child fetching drip-water and oil",
+				"noble": "the heir with the white cord, and the first seep's household",
+				"trader": "a Kin who deals with outsiders on the outer bank, saying little",
+				"peddler": "a lone boat working the Mere's edges with eel and cord",
+				"smelterForeman": "oversees the Pitch-rendering for boat-sealing",
+				"smelter": "boils down Pitch in clay pots to seal hulls and hides",
+				"brewer": "brews sour moss ale and the hot brine broth",
+				"clothier": "keeps the household's store of cured eel-skin",
+				"tailor": "sews close-fitting oiled eel-skin hoods and suits",
+				"haberdasher": "twists salt-cords and the soot-dark cords of tenders",
+				"cobbler": "makes soft eel-skin wading boots",
+				"armorer": "layers hardened eel-skin into channel coats",
+				"gaunter": "sews oiled eel-skin weir gloves",
+				"bowyer": "makes eel spears and stalk spear-throwers",
+				"fletcher": "files bone barbs for spears and weir hooks",
+				"jeweler": "makes cord-beads of bone and shell, never metal",
+				"lapidary": "polishes shore stones for burial weights",
+				"glassBlower": "fits rare bought Ostravi glass chips into seep-hood peepholes",
+				"enchanter": "an old woman who knots wards against the Squall into cords",
+				"mineForeman": "leads the digging of a new brine channel",
+				"miner": "a channel-digger with a stone or stalk spade",
+				"blacksmith": "cold-mends bought Ostravi iron: hooks, spade edges",
+				"smithApprentice": "files rust from bought iron and fetches oil",
+				"librarian": "keeper of the lineage cords in the long cord hall",
+				"principle": "the eldest knotter, who teaches the reading of cords",
+				"teacher": "a grandmother teaching knots and silence by the seep",
+				"priest": "a seep tender who keeps a fire alight",
+				"acolyte": "a young Kin learning to tend, carrying the ember-pot",
+				"scribe": "a knotter who ties records in cord, for nothing is written",
+				"doctor": "the grandmother everyone asks, by her seep",
+				"nurse": "a woman sitting watch by the sick with broth and brine",
+				"alchemist": "a tender who blends Naphtha and moss-tinder for ember-pots",
+				"domestic": "keeps a stilt-house's seep hooded and its walkway swept",
+				"bum": "a Kin cut from the lineage cord, or a latecomer on the outer bank"
+			},
+			"places": {
+				"well": "a roof-drip cistern, or the sweet spring behind the first hamlet",
+				"river": "a dug brine channel that keeps the oozes off",
+				"lake": "the Ebbing Mere, its deep still middle where the dead are sunk",
+				"farm": "floating fungus rafts moored in the still shallows",
+				"pasture": "a stilt coop of bought chickens, kept out of sight",
+				"hunting": "cord snare-runs along the shore rocks",
+				"fishing": "an eel weir across a channel mouth",
+				"foodCaravan": "the eel boat bound for the Ostravi salt-pan",
+				"garden": "brine-moss frames hung on the walkways",
+				"grocery": "a household's smoke-loft of eel and moss cakes",
+				"builder": "the stalk-yard where stilts and sluice-boards are cut",
+				"barracks": "the tenders' hooded watch-hut at the channel mouth",
+				"studio": "a dim knotting room by a seep",
+				"tavern": "the broth seat in a seep-house, facing away from the fire",
+				"theater": "the open water where the rounds are sung",
+				"palace": "the first seep's founder house of low stone",
+				"estate": "a large old seep-house with a long salt-cord",
+				"caravan": "the landing where the Ostravi salt-boat ties up",
+				"peddlerWagon": "a lone trading boat at the outer bank",
+				"bloomery": "the Pitch-rendering pit on the outer bank",
+				"brewery": "the broth and moss-ale kettles over a seep",
+				"clothier": "the skin-curing racks over the brine",
+				"armorer": "a shed where eel-skin coats are layered and hardened",
+				"bowyery": "a spear-maker's bench on the walkway",
+				"jeweler": "a bead-maker's corner at a seep",
+				"glassBlower": "the hood-fitter's bench where bought glass is set",
+				"enchantery": "an old woman's ward-knotting nook",
+				"mine": "a channel being dug, or the shore stone-pit",
+				"smithy": "the cold-mending bench for bought iron",
+				"library": "the long cord hall where lineage cords hang",
+				"school": "a grandmother's seat by the seep",
+				"temple": "the first seep under its stone hood",
+				"scriptorium": "the knot-house where records are tied",
+				"doctor": "the grandmother's seep-side",
+				"apothecary": "a shelf of brine poultices and moss salves",
+				"hospital": "a sick-house on stilts, apart from the others"
+			}
+		},
+		"amberWoken": {
+			"men": [
+				"Halvor",
+				"Joran",
+				"Esben",
+				"Mogens",
+				"Torben",
+				"Aksel",
+				"Arvid",
+				"Asger",
+				"Bendt",
+				"Bertel",
+				"Carsten",
+				"Didrik",
+				"Eggert",
+				"Ejvind",
+				"Eskil",
+				"Folmer",
+				"Frode",
+				"Gunder",
+				"Helge",
+				"Henning",
+				"Holger",
+				"Iver",
+				"Jeppe",
+				"Jesper",
+				"Kasper",
+				"Kjeld",
+				"Knud",
+				"Lauge",
+				"Laurids",
+				"Leif",
+				"Malte",
+				"Mads",
+				"Morten",
+				"Niels",
+				"Oluf",
+				"Ove",
+				"Palle",
+				"Peder",
+				"Poul",
+				"Rasmus",
+				"Regner",
+				"Sejer",
+				"Severin",
+				"Sigvald",
+				"Sune",
+				"Svend",
+				"Thorkil",
+				"Ulrik",
+				"Valdemar",
+				"Viggo",
+				"Villads",
+				"Aage",
+				"Ejner",
+				"Erling",
+				"Evald",
+				"Gregers",
+				"Hartvig",
+				"Hemming",
+				"Jens",
+				"Joakim",
+				"Kresten",
+				"Mikkel",
+				"Preben",
+				"Sophus",
+				"Troels",
+				"Tønnes",
+				"Ditlev",
+				"Elof",
+				"Herluf",
+				"Ingvar",
+				"Mattis",
+				"Ottar",
+				"Tyge",
+				"Ubbe",
+				"Vermund",
+				"Aslak",
+				"Haldor",
+				"Hjalte",
+				"Ketil",
+				"Torvald",
+				"Brodde",
+				"Jørn",
+				"Gotfred",
+				"Ansgar",
+				"Bastian",
+				"Eilert",
+				"Absalon",
+				"Nikolaj",
+				"Tormod"
+			],
+			"women": [
+				"Sigrid",
+				"Ebba",
+				"Ylva",
+				"Abelone",
+				"Agnete",
+				"Asta",
+				"Bodil",
+				"Birthe",
+				"Dagmar",
+				"Dorte",
+				"Elin",
+				"Gudrun",
+				"Gunhild",
+				"Hedvig",
+				"Herdis",
+				"Inger",
+				"Ingeborg",
+				"Jytte",
+				"Karen",
+				"Kirsten",
+				"Lene",
+				"Lisbet",
+				"Malene",
+				"Margrethe",
+				"Mette",
+				"Nanna",
+				"Oda",
+				"Ragna",
+				"Rigmor",
+				"Runa",
+				"Sofie",
+				"Thyra",
+				"Tove",
+				"Trine",
+				"Ulla",
+				"Valborg",
+				"Vibeke",
+				"Åse",
+				"Alvilda",
+				"Benedikte",
+				"Bolette",
+				"Cecilie",
+				"Ditte",
+				"Eline",
+				"Estrid",
+				"Frederikke",
+				"Gyda",
+				"Hanne",
+				"Hilda",
+				"Ida",
+				"Inge",
+				"Jonna",
+				"Kamma",
+				"Karna",
+				"Magda",
+				"Maren",
+				"Merete",
+				"Ninna",
+				"Petra",
+				"Ranveig",
+				"Rikke",
+				"Sidsel",
+				"Stine",
+				"Svanhild",
+				"Tora",
+				"Ulrikke",
+				"Vigga",
+				"Birgitte",
+				"Christence",
+				"Elsebeth",
+				"Gertrud",
+				"Gunver",
+				"Helga",
+				"Johanne",
+				"Karin",
+				"Kristine",
+				"Marthe",
+				"Nille",
+				"Ragnhild",
+				"Torborg",
+				"Unna",
+				"Ingrid",
+				"Yrsa",
+				"Dorthea",
+				"Asfrid",
+				"Jorunn",
+				"Bothild",
+				"Gjertrud",
+				"Ottilia"
+			],
+			"families": [
+				[
+					"Brandt",
+					"Brandt"
+				],
+				[
+					"Skibsted",
+					"Skibsted"
+				],
+				[
+					"Pennehus",
+					"Pennehus"
+				],
+				[
+					"Ravnsholt",
+					"Ravnsholt"
+				],
+				[
+					"Kjærulf",
+					"Kjærulf"
+				],
+				[
+					"Bækgaard",
+					"Bækgaard"
+				],
+				[
+					"Lindvig",
+					"Lindvig"
+				],
+				[
+					"Saltorp",
+					"Saltorp"
+				],
+				[
+					"Fjeldsø",
+					"Fjeldsø"
+				],
+				[
+					"Hammerich",
+					"Hammerich"
+				],
+				[
+					"Rosenvinge",
+					"Rosenvinge"
+				],
+				[
+					"Sehested",
+					"Sehested"
+				],
+				[
+					"Ambrohus",
+					"Ambrohus"
+				],
+				[
+					"Strandvig",
+					"Strandvig"
+				],
+				[
+					"Kjeldsted",
+					"Kjeldsted"
+				],
+				[
+					"Vennerup",
+					"Vennerup"
+				],
+				[
+					"Halsted",
+					"Halsted"
+				],
+				[
+					"Tornholt",
+					"Tornholt"
+				],
+				[
+					"Glarbo",
+					"Glarbo"
+				],
+				[
+					"Lerdrup",
+					"Lerdrup"
+				],
+				[
+					"Holmsted",
+					"Holmsted"
+				],
+				[
+					"Bryggevad",
+					"Bryggevad"
+				],
+				[
+					"Sandrup",
+					"Sandrup"
+				],
+				[
+					"Ravnkilde",
+					"Ravnkilde"
+				],
+				[
+					"Engsted",
+					"Engsted"
+				],
+				[
+					"Toldbo",
+					"Toldbo"
+				],
+				[
+					"Fyrholt",
+					"Fyrholt"
+				],
+				[
+					"Mølsted",
+					"Mølsted"
+				],
+				[
+					"Kragelund",
+					"Kragelund"
+				],
+				[
+					"Hvidsted",
+					"Hvidsted"
+				],
+				[
+					"Gravsholt",
+					"Gravsholt"
+				],
+				[
+					"Lyngbo",
+					"Lyngbo"
+				],
+				[
+					"Bundgaard",
+					"Bundgaard"
+				],
+				[
+					"Hesselberg",
+					"Hesselberg"
+				],
+				[
+					"Kirkstrup",
+					"Kirkstrup"
+				],
+				[
+					"Ankerhus",
+					"Ankerhus"
+				],
+				[
+					"Bøgvad",
+					"Bøgvad"
+				],
+				[
+					"Skærbo",
+					"Skærbo"
+				],
+				[
+					"Trangsted",
+					"Trangsted"
+				],
+				[
+					"Rinkenæs",
+					"Rinkenæs"
+				],
+				[
+					"Sundvad",
+					"Sundvad"
+				],
+				[
+					"Østerholt",
+					"Østerholt"
+				],
+				[
+					"Fogedsted",
+					"Fogedsted"
+				],
+				[
+					"Lystrup",
+					"Lystrup"
+				],
+				[
+					"Sejrup",
+					"Sejrup"
+				],
+				[
+					"Tårnholt",
+					"Tårnholt"
+				],
+				[
+					"Torbensen",
+					"Torbensdatter"
+				],
+				[
+					"Halvorsen",
+					"Halvorsdatter"
+				],
+				[
+					"Esbensen",
+					"Esbensdatter"
+				],
+				[
+					"Joransen",
+					"Joransdatter"
+				],
+				[
+					"Iversen",
+					"Iversdatter"
+				],
+				[
+					"Knudsen",
+					"Knudsdatter"
+				],
+				[
+					"Pedersen",
+					"Pedersdatter"
+				],
+				[
+					"Laursen",
+					"Laursdatter"
+				],
+				[
+					"Jeppesen",
+					"Jeppesdatter"
+				],
+				[
+					"Holgersen",
+					"Holgersdatter"
+				],
+				[
+					"Ragnasen",
+					"Ragnasdatter"
+				],
+				[
+					"Ylvasen",
+					"Ylvasdatter"
+				],
+				[
+					"Ebbasen",
+					"Ebbasdatter"
+				],
+				[
+					"Sigridsen",
+					"Sigridsdatter"
+				],
+				[
+					"Mortensen",
+					"Mortensdatter"
+				],
+				[
+					"Villadsen",
+					"Villadsdatter"
+				]
+			],
+			"trades": {
+				"farmer": "born-below hands working the fungus beds, which the Court insists on calling turnips and leeks",
+				"farmHand": "descendants in eel-leather hauling spawn and dung in the fungus caverns",
+				"shepherd": "keeps the Tower's chickens and a few penned cave beasts on the landing ledges",
+				"hunter": "stalks cave game on the Stair's side ledges with a crossbow",
+				"fisher": "lines and traps the meltwater pools below the landing for fish, crayfish and eels",
+				"foodTrader": "brings smoked fish and fungus up from Varnita Gate on pack beasts, paid in skilder",
+				"botanist": "a woken gardener nursing surface cress and seed under glass-chimneyed lamps",
+				"beeKeeper": "keeps a hive of blue-striped deep bees for candle wax and a little mead",
+				"grocer": "keeps the Court's larder, weighing amber against salt and doling out isbrød for feasts",
+				"mason": "patches the Landing Tower's rough stone and walls up its burned rooms",
+				"carpenter": "works stalk for everyday, and true timber from Vennick for chairs and frames",
+				"captain": "leads a thaw crew up the Stair to cut the frozen out of Vennick's ice",
+				"guard": "a Tower watchman with a harbour badge, keeping the landing and the doors at the Squall",
+				"medic": "a thaw-tender who warms the newly cut slowly, never with hands or breath",
+				"artist": "an illuminator painting the Crowns' law-rolls and lineages",
+				"bartender": "pours mead in glass at the Court's table, by rank",
+				"bard": "leads the slow part-songs, sea songs and sun-hymns, without drums",
+				"server": "a born-below youth waiting the long table in order of precedence",
+				"director": "the woken who orders the Court's ceremonies: wakings, Midsummer Light, a seating",
+				"actor": "a reader who recites lineages and Crown law aloud before the table",
+				"ruler": "the highest-ranked woken presiding, now the Lord Steward with the staff of the Empty Throne",
+				"planner": "a woken chartmaker plotting thaw routes through Vennick's streets and harbour",
+				"functionary": "a ledger-keeper of the Steward's chest and the house books",
+				"servant": "a born-below kinsman serving a woken house until their own house is proven",
+				"noble": "a woken of rank, badge at the coat, who sits high and judges by the rolls",
+				"trader": "sells Court lamps, lenses and clear glass to the Ostravi and the gnomes",
+				"peddler": "carries lamps and reading lenses on his back to the Stair Camps",
+				"smelterForeman": "keeps the glass furnace burning oil for melting Glass Shore slabs",
+				"smelter": "melts Glass Shore slabs and scrap from the ice into clear glass stock",
+				"brewer": "brews mead from deep-bee honey and fungus beer the woken refuse to call ale",
+				"clothier": "keeps and trades the old wool cloth cut from Vennick's warehouses",
+				"tailor": "mends and remends the woken's frozen-day coats and gowns",
+				"haberdasher": "makes amber buttons, beads at the throat and badges of office",
+				"cobbler": "resoles surface boots with eel-leather for the Stair",
+				"armorer": "keeps old Crown mail and harbour-guard plate cut from the ice in repair",
+				"gaunter": "sews the fingerless gloves and close caps that hide frostbitten fingers and ears",
+				"bowyer": "makes crossbows of true timber for the Tower watch and the thaw crews",
+				"fletcher": "fits bolts of stalk with iron heads cut from Vennick's scrap",
+				"jeweler": "sets amber and old surface gold, and presses ravlinger no one below will take",
+				"lapidary": "polishes amber and grinds reading lenses from clear glass",
+				"glassBlower": "blows the Court's clear glass: lamp chimneys, cups and lenses, a guarded craft",
+				"enchanter": "a temple warden trying to hold the Father's light in Court glass, so far in vain",
+				"mineForeman": "the ice-gang boss who decides where in Vennick's ice the saws go",
+				"miner": "an ice-cutter on a thaw crew, sawing out the frozen, their grain and their beams",
+				"blacksmith": "forges ice saws, crampons and lamp fittings from scrap iron",
+				"smithApprentice": "a born-below lad at the forge bellows, hoping to be sworn to a house",
+				"librarian": "keeps the law-rolls, charts and almanacs, and who may read them",
+				"principle": "heads the letters school founded by Mistress Pennehus",
+				"teacher": "teaches letters, the old script and Crown law to children and paying strangers",
+				"priest": "a woken temple warden keeping the Twelve's candles and never naming the Father",
+				"acolyte": "a child tending a household's candle before one of the Twelve",
+				"scribe": "copies law-rolls and lineages, and keeps ledgers for hire in Varnita Gate",
+				"doctor": "a woken physician who knows thaw-sickness and fights the rot of a fast waking",
+				"nurse": "sits through the slow waking at the bedside, not telling the year",
+				"alchemist": "mixes lamp oil, glass flux and the salves for blackened flesh",
+				"domestic": "keeps a woken house's lamps lit and its empty chair set",
+				"bum": "one who can't pay, sleeping in the lean-to the Court calls the porter's lodge"
+			},
+			"places": {
+				"well": "a stone cistern at the landing catching the Stair's drip",
+				"river": "the meltwater runnel down the Stair, turning a small wheel",
+				"lake": "a meltwater pool below the landing, or a cistern",
+				"farm": "a fungus cavern off the Stair, its beds named for surface vegetables",
+				"pasture": "a ledge pen for chickens and cave beasts",
+				"hunting": "the side ledges and cracks of the Stair, where cave game runs",
+				"fishing": "the cold meltwater pools for fish, crayfish and eels",
+				"foodCaravan": "a pack-beast string bringing food up from Varnita Gate",
+				"garden": "window boxes of cress and seed under glass-chimneyed lamps",
+				"grocery": "the Court larder, weighing amber against salt",
+				"builder": "the yard where true timber from Vennick is stored and stalk is cut",
+				"barracks": "the thaw crews' bunkroom and gear store",
+				"studio": "the illuminators' room, lit bright for painting law-rolls",
+				"tavern": "the lower hall where mead is poured in glass by rank",
+				"theater": "the great hall cleared for part-songs and lineage readings",
+				"palace": "the Landing Tower's great hall, with the Empty Throne",
+				"estate": "a woken house's rooms in the Tower, its empty chair at table",
+				"caravan": "the outfitter's landing where thaw crews set off up the Stair",
+				"peddlerWagon": "a backpack pedlar's pitch on the Stair Camps' landings, no wheels",
+				"bloomery": "the oil-fired glass furnace where Glass Shore slabs are melted",
+				"brewery": "a mead and fungus-beer cellar",
+				"clothier": "the room of old Vennick wool and mended coats",
+				"armorer": "a mending bench for old Crown mail",
+				"bowyery": "a crossbow maker's bench of true timber",
+				"jeweler": "an amber-setter's bench of beads, buttons and badges",
+				"glassBlower": "the Court's glasshouse, its secrets guarded from gnomes",
+				"enchantery": "a temple warden's room trying to hold light in glass",
+				"mine": "the ice cuttings of Vennick, where the frozen and their goods are sawn out",
+				"smithy": "a scrap-iron forge for ice saws and lamp fittings",
+				"library": "the roll room of Crown law, charts and almanacs",
+				"school": "the letters room Mistress Pennehus began",
+				"temple": "a chapel of the Twelve's niches, candles burning",
+				"scriptorium": "the copying room of law-rolls and ledgers",
+				"doctor": "the thaw room, where the frozen are warmed slowly",
+				"apothecary": "a shelf of salves for frostbite and the rot",
+				"hospital": "the warming ward for the newly woken, lit with every lamp"
+			}
 		}
 	},
 	"transformations": [
@@ -4657,6 +5768,157 @@ Canon.World = {
 				"stillwater",
 				"amberWoken",
 				"vennick"
+			]
+		}
+	],
+	"outlands": [
+		{
+			"id": "cinderIsles",
+			"name": "the Cinder Isles",
+			"people": "kobolds",
+			"land": "Far under the Charlands, black islands of cooled crust stand in a lake of slow red lava that lights a cavern no one has seen the roof of, and the thin crust-bridges between them form and crack and form again with every Squall.",
+			"folk": "Kobolds who walk the bridges the hour they set, remap them each night on knotted cords, spin a hard green glass from the shore's slag, and count a child grown on the day it crosses to another isle alone and comes back.",
+			"names": [
+				"Tukari",
+				"Qespa",
+				"Wallmi",
+				"Achuy",
+				"Sirqa",
+				"Pukyu",
+				"Llanqo",
+				"Chimpu",
+				"Yarqha",
+				"Qolla",
+				"Umantu",
+				"Nawqa",
+				"Tikra",
+				"Usqo"
+			]
+		},
+		{
+			"id": "kalvasti",
+			"name": "the Kalvasti Pipelands",
+			"people": "humans",
+			"land": "A topland city of grey stone towers beyond the far edge of the Frostlands, buried in ice to its third storeys, whose long-dead builders ran water from a hot mountain through every floor, and the pipes still run warm under a sky of only starlight.",
+			"folk": "Humans who never went down, some forty of them, who live in the dozen rooms the warm pipes still reach, break up the empty houses to mend the pipes, cut from the ice the ones who fell asleep in the cold rooms, and think everyone below a coward who ran from a little dark.",
+			"names": [
+				"Aarni",
+				"Helvi",
+				"Ilmo",
+				"Kaisa",
+				"Lauri",
+				"Mirja",
+				"Oiva",
+				"Pihla",
+				"Reino",
+				"Sanni",
+				"Tuomo",
+				"Venla",
+				"Eero",
+				"Siiri"
+			]
+		},
+		{
+			"id": "siftingDeep",
+			"name": "the Sifting Deep",
+			"people": "trolls",
+			"land": "A deep land of bone-dry passages where no water has run in ages, and a fine pale dust drifts in the still air like slow snow, burying anything that stops moving for long.",
+			"folk": "Trolls who walk without rest in long lines roped together, mouths wrapped in cloth, letting their bodies wither to brown leather between the few seeps they keep secret even from each other, and growing back fat and green the day they drink.",
+			"names": [
+				"Gvadzi",
+				"Mzkhara",
+				"Tsotar",
+				"Khvelo",
+				"Dzughar",
+				"Lashka",
+				"Vakhto",
+				"Merdzi",
+				"Rtveli",
+				"Shkhar",
+				"Tkemu",
+				"Zviro",
+				"Ghvari",
+				"Natso"
+			]
+		},
+		{
+			"id": "rimewell",
+			"name": "Rimewell",
+			"people": "gnomes",
+			"land": "A deep cavern around a gate to the moon, so cold that frost grows on its walls in silver feathers where the rock should be warm, with one hot vent at its heart holding the cold back by a few paces.",
+			"folk": "Gnomes who keep the vent's heat in a ring of brass pipe around the gate, listen at it day and night through long trumpets for voices from inside the moon, and write every sound down in books no outsider is let read.",
+			"names": [
+				"Thoa",
+				"Khiem",
+				"Lanh",
+				"Phuong",
+				"Duc",
+				"Nhan",
+				"Vuong",
+				"Tham",
+				"Quyen",
+				"Hieu",
+				"Loan",
+				"Binh",
+				"Tuyet",
+				"Khoi"
+			]
+		}
+	],
+	"mixes": [
+		{
+			"culture": "ostravi",
+			"share": "some",
+			"from": [
+				"saltmeadow",
+				"amberWoken"
+			]
+		},
+		{
+			"culture": "myeongol",
+			"share": "few",
+			"from": [
+				"rimewell",
+				"cinderIsles"
+			]
+		},
+		{
+			"culture": "drofnung",
+			"share": "few",
+			"from": [
+				"siftingDeep"
+			]
+		},
+		{
+			"culture": "corrani",
+			"share": "few",
+			"from": [
+				"kalvasti",
+				"amberWoken"
+			]
+		},
+		{
+			"culture": "saltmeadow",
+			"share": "many",
+			"from": [
+				"corrani",
+				"cinderIsles",
+				"amberWoken"
+			]
+		},
+		{
+			"culture": "stillwater",
+			"share": "few",
+			"from": [
+				"ostravi"
+			]
+		},
+		{
+			"culture": "amberWoken",
+			"share": "some",
+			"from": [
+				"corrani",
+				"kalvasti"
 			]
 		}
 	]
