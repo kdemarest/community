@@ -252,7 +252,7 @@ interface World {
     follow(who: PersonId, leader: PersonId): void;
 
     /**
-     * The traveller hires a hireling, an adventurer for hire with their Legacy: its price (Visitors.hirePrice, 1 salt), and they follow the traveller until dismissed. A visiting one becomes one of the town's own hirelings from then on.
+     * The traveller hires a hireling, an adventurer for hire with their Legacy: its price (Hirelings.price, 1 salt), and they follow the traveller until dismissed. A visiting one becomes one of the town's own hirelings from then on.
      * Refused when: either is dead; by isn't the traveller (only the traveller hires); who is no hireling; who is hired already; by carries less than the price; who is out of by's reach (inReach).
      * @example w.hire('player', 'jagna')
      */

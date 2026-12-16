@@ -394,7 +394,7 @@ function Play(chat) {
                     marry: () => `${name} marries ${v.name(a.to)}`, moveIn: () => `${name} moves into ${a.home}${a.job ? `, to work as a ${a.job}` : ""}`,
                     separate: () => `${name} ends their marriage`, takeUpHabit: () => `${name} takes up the habit: ${a.habit}`, giveUpHabit: () => `${name} gives up the habit: ${a.habit}`,
                     joinGuild: () => `${name} joins ${a.guild}`, leaveGuild: () => `${name} leaves ${a.guild}`,
-                    hire: () => `you hire ${name} for ${Canon.salt(M.Visitors.hirePrice)}`, dismiss: () => `you dismiss ${name}` }[a.verb];
+                    hire: () => `you hire ${name} for ${Canon.salt(M.Hirelings.price)}`, dismiss: () => `you dismiss ${name}` }[a.verb];
                 if (!r.ok) { out.refused = `${a.by === "you" ? name : "the traveller"} ${a.verb} (${JSON.stringify(args)}): ${r.refused}`; break; }
                 out.done.push(what());
                 (visit[id] = visit[id] || []).push(what().replace(/\byou\b/g, "the traveller"));

@@ -10,7 +10,7 @@ const { USES } = require("./things.js");
 
 const argv = process.argv.slice(2);
 const context = model.load();
-const { Sim, Visitors, Generate, Knowledge, Context, Happen, Save, Canon, Mind } = context;
+const { Sim, Visitors, Hirelings, Generate, Knowledge, Context, Happen, Save, Canon, Mind } = context;
 const sim = Sim.ofTown();
 const world = sim.world, v = world.verbs, town = world.town;
 const runHours = (s, n) => { for (let i = 0; i < n; i++) s.step(60 * 1000); }; // a step of 60000 is an hour of game time
@@ -182,14 +182,14 @@ must(`a rare hireling comes: ${hr && kv.name(hr.id)}, a ${hr && hr.hireling.lega
 must("only one at a time: another can't come while they're here", Visitors.arrive(kw, kt, "hireling", ks.seed + 9) === null);
 const hrTalk = talkOf(hr);
 must(`they talk as an outlander, free to tell of home ("${hrTalk[2].title}"), and as a hireling (${hrTalk[3].text.slice(hrTalk[3].text.indexOf("why you are here"), hrTalk[3].text.indexOf("why you are here") + 60)}...)`,
-    hrTalk[2].title === "Your people: of " + outland.name && hrTalk[2].text.includes(outland.land) && /Tell of it as you like/.test(hrTalk[2].text) && hrTalk[4].text.includes("an adventurer for hire, " + Visitors.legacyWords(hr.hireling.legacy)));
+    hrTalk[2].title === "Your people: of " + outland.name && hrTalk[2].text.includes(outland.land) && /Tell of it as you like/.test(hrTalk[2].text) && hrTalk[4].text.includes("an adventurer for hire, " + Hirelings.legacyWords(hr.hireling.legacy)));
 kw.player.circle.x = hr.circle.x;
 kw.player.circle.y = hr.circle.y;
 kw.player.area = null;
 kw.player.salt = 5;
 kv.hire("player", hr.id);
-must(`hired for ${Canon.salt(Visitors.hirePrice)}: they follow the traveller, and are one of the town's regulars from then on`,
-    kw.player.salt === 5 - Visitors.hirePrice && hr.following === kw.player.id && hr.hireling.hired && !hr.visit && !Visitors.isVisitor(hr) && hr.community === kt && kt.personList.find(x => x === hr) && lodgesAtTavern(hr));
+must(`hired for ${Canon.salt(Hirelings.price)}: they follow the traveller, and are one of the town's regulars from then on`,
+    kw.player.salt === 5 - Hirelings.price && hr.following === kw.player.id && hr.hireling.hired && !hr.visit && !Visitors.isVisitor(hr) && hr.community === kt && kt.personList.find(x => x === hr) && lodgesAtTavern(hr));
 must("one hired can't be hired again", context.Verbs.can(kw, "hire", { by: "player", who: hr.id }, { role: "sim" }) !== null);
 const refusedTwice = context.Verbs.can(kw, "dismiss", { by: "player", who: regularsH[0].id }, { role: "sim" });
 must(`one not hired can't be dismissed ("${refusedTwice}")`, refusedTwice !== null);

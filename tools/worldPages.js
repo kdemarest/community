@@ -56,7 +56,7 @@ function writePages(world) {
     const note = "*Written from `canonWorld.js` by `tools/worldPages.js` each time the world is written; edits here are lost.*\n\n";
     pages.World = `# The world\n\n${note}${world.summary}\n\n**The ceiling.** ${world.ceiling}\n\n## History\n\n${world.history.map(x => `- ${x}`).join("\n")}\n\n## Pages\n\n` +
         PAGES.map(([file, t]) => `- [[${file}|${t}]]`).join("\n") + "\n- Cultures: " + world.cultures.map(c => links[c.id]).join(", ") + "\n- [[Outlands|The Outlands]]\n";
-    pages.Outlands = `# The Outlands\n\n${note}*Far lands no traveller of this game will reach, known only from their people who turn up in the world's towns; they may tell anything of home that fits these lines.*\n\n` +
+    pages.Outlands = `# The Outlands\n\n${note}*Far lands, each with its one people: cultures never visited, so kept to two lines apiece. No traveller of this game will reach them; they are known only from their people who turn up in the world's towns, who may tell anything of home that fits these lines.*\n\n` +
         world.outlands.map(o => `## ${heading(o.name)}\n\n${o.land}\n\n*${title(o.people)}.* ${o.folk}\n\n**Names.** ${o.names.join(", ")}\n\n`).join("");
     PAGES.forEach(([file, t, lists]) => {
         pages[file] = `# ${t}\n\n${note}` + lists.map(list => (lists.length > 1 ? `## ${LIST_TITLES[list]}\n\n` : "") +

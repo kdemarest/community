@@ -2,7 +2,7 @@
 
 *Written from `canonWorld.js` by `tools/worldPages.js` each time the world is written; edits here are lost.*
 
-*Far lands no traveller of this game will reach, known only from their people who turn up in the world's towns; they may tell anything of home that fits these lines.*
+*Far lands, each with its one people: cultures never visited, so kept to two lines apiece. No traveller of this game will reach them; they are known only from their people who turn up in the world's towns, who may tell anything of home that fits these lines.*
 
 ## Cinder Isles
 

@@ -24,15 +24,9 @@ Module.add( 'visitors', ()=>{
 //   Visitors.here(community)                          the visitors in it now
 //   Visitors.backstage(world, community, seed, held)  a settlement just made sends its share away (Sim)
 //   Visitors.traded(world, person)                    a trade with the traveller keeps a trader a while (verb trade)
-//   Visitors.hirelings(world, community, seed)        a town just made gets its regular hirelings (Sim)
-//   Visitors.hired(world, person)                     a hireling the traveller hires (verb hire): a visiting one stays, a regular
 //
-// Hirelings (Ken, 16 Dec 2026; Plan.md 9e, step 7): adventurers for hire, each with one Legacy (person.hireling
-// { legacy, hired }). The town's regulars live in it, lodging at its tavern, one for every 10 of its people (at least
-// one). One rare comes at a time, an outlander (an Outland's: canonWorld.js), for three days, and when they go the next
-// one comes; one who goes unhired is never drawn again, so they pile up nowhere a story could need them ("no
-// persistence"). One the traveller hires becomes one of the town's regulars. 1 salt hires one until dismissed (the
-// verbs hire and dismiss).
+// Each kind is a row of Visitors.kinds, its role given by its own role(): a new kind touches only the table. Making
+// the people is folk.js's; the rare hireling is a kind here, the regulars are hirelings.js's.
 
 let Visitors = {};
 let inWords = list => list.length < 2 ? list.join('') : list.slice(0,-1).join(', ')+' and '+list[list.length-1];
@@ -49,8 +43,10 @@ Visitors.groups = {
 };
 
 // The kinds built. group: Visitors.groups. w: how often, within the group. from: 'lists' (regulars and rares),
-// 'home' (the settlement's own people away, come home) or 'outland' (an outlander, made new each time). job: the sim's job they take up as this kind (left out:
-// they keep their own). works: they work at the settlement's workplace for the job (a trader at its caravan).
+// 'home' (the settlement's own people away, come home) or 'outland' (an outlander, made new each time). job: the sim's
+// job they take up as this kind (left out: they keep their own). role(world, community, p, rng): what else they take up
+// as this kind, when they come (their wares, act, craft, errand), theirs from then on; rolled from rng. works: they
+// work at the settlement's workplace for the job (a trader at its caravan).
 // routine: their day (Routine.Data). stay: days, from and to, both included. lodge: where they may sleep, in order of
 // choice (tavern, field, home). afterTrade: the days a trader stays at least after trading with the traveller.
 // troupe: how many come together, from and to (their kin, at home with them). atHome: they are of the settlement
@@ -60,33 +56,51 @@ Visitors.kinds = {
 	// Ken, 16 Dec 2026: "all traders always stay five days minimum", and "never leave less than 2 days after you've
 	// traded with them".
 	trader: { group: 'trader', w: 1, from: 'lists', job: 'trader', works: true, routine: 'trader', stay: [5,7], lodge: ['tavern','field'], afterTrade: 2, happening: 'trader',
+		role: (world,community,p,rng) => {
+			if( p.wares ) return;
+			let left = Visitors.wares.slice();
+			p.wares = [];
+			for( let n = rng.int(Visitors.waresEach[0],Visitors.waresEach[1]) ; n > 0 ; n-- ) p.wares.push( left.splice( rng.int(0,left.length-1), 1 )[0] );
+		},
 		why: () => 'to sell the goods you brought, and buy what will sell at home',
 		news: (world,p,c) => nameOf(world,p)+', a trader from '+p.visit.fromName+', has come to '+c.town+' with '+inWords(p.wares)+' from far off' },
 	wayfarer: { group: 'other', w: 4, from: 'lists', routine: 'idle', stay: [1,2], lodge: ['tavern','field'], happening: 'wayfarer',
+		role: (world,community,p,rng) => {
+			let bound = rng.one( Visitors.origins(world,community).filter( o => o.place.name !== p.visit.fromName ) );
+			p.visit.bound = bound.place.id;
+			p.visit.boundName = bound.place.name;
+		},
 		why: (world,p) => 'passing through, on your way to '+p.visit.boundName+'; a night or two to rest',
 		news: (world,p,c) => nameOf(world,p)+', a wayfarer from '+p.visit.fromName+' bound for '+p.visit.boundName+', has stopped in '+c.town },
 	kin: { group: 'other', w: 2, from: 'home', routine: 'guest', stay: [3,7], lodge: ['home'], atHome: true, happening: 'kinHome',
 		why: () => 'home for a few days from your travels, to see your family',
 		news: (world,p,c) => nameOf(world,p)+' is home in '+c.town+' from their travels, for a few days' },
 	messenger: { group: 'other', w: 2, from: 'lists', routine: 'messenger', stay: [1,2], lodge: ['tavern','field'], happening: 'messenger',
+		role: (world,community,p,rng) => {
+			let to = rng.one( Visitors.residents(community).filter( x => x.mind && !x.isMinor && x.isAlive && x !== world.player ) );	// never the traveller: their home is no place in town
+			p.visit.to = to.id;
+			p.visit.host = to.household;
+		},
 		why: (world,p) => 'to bring word from '+p.visit.fromName+' to '+world.verbs.name(p.visit.to)+', and carry back their answer',
 		news: (world,p,c) => nameOf(world,p)+', a messenger from '+p.visit.fromName+', has come to '+c.town+' with word for '+world.verbs.name(p.visit.to) },
 	journeyman: { group: 'other', w: 2, from: 'lists', routine: 'journeyman', stay: [3,7], lodge: ['tavern','field'], happening: 'journeyman',
+		role: (world,community,p,rng) => {
+			if( Visitors.crafts.includes(p.jobType.id) ) return;
+			let lacking = Visitors.crafts.filter( j => !community.venueList.find( v => v.type === JobTypeHash[j].venueType ) );
+			p.jobType = JobTypeHash[ rng.one( lacking.length ? lacking : Visitors.crafts ) ];
+			p.jobFocus = p.jobType;
+		},
 		why: (world,p) => 'to ply your craft ('+world.verbs.job(p.id)+') where no one does it, from a table at the tavern',
 		news: (world,p,c) => nameOf(world,p)+', a journeyman '+world.verbs.job(p.id)+' from '+p.visit.fromName+', has come to '+c.town+' and takes work at the tavern' },
 	entertainer: { group: 'other', w: 1, from: 'lists', job: 'bard', routine: 'perform', stay: [3,5], lodge: ['tavern','field'], troupe: [1,3], happening: 'troupe',
+		role: (world,community,p,rng) => { if( !p.act ) p.act = rng.one(Visitors.acts); },
 		why: (world,p) => 'to perform at the tavern each evening, as a '+p.act+', for what the crowd will give',
 		news: (world,p,c) => inWords( [p, ...p.visit.troupe.map( id => world.find(id) )].map( x => nameOf(world,x)+' ('+x.act+')' ) )+', '+(p.visit.troupe.length ? 'a troupe' : 'a performer')+' from '+p.visit.fromName+', '+(p.visit.troupe.length ? 'have' : 'has')+' come to '+c.town+' to perform each evening' },
 	hireling: { group: 'hireling', w: 1, from: 'outland', job: 'adventurer', routine: 'idle', stay: [3,3], lodge: ['tavern','field'], happening: 'hireling',
-		why: (world,p) => 'to find someone who will hire you, '+Visitors.legacyWords(p.hireling.legacy)+', for the road: '+Visitors.hirePrice+' salt, and you go with them until they dismiss you',
-		news: (world,p,c) => nameOf(world,p)+', '+Visitors.legacyWords(p.hireling.legacy)+' from '+p.visit.fromName+', far off, has come to '+c.town+' looking to be hired' }
+		role: (world,community,p,rng) => { if( !p.hireling ) p.hireling = { legacy: Hirelings.legacy(rng), hired: false }; },
+		why: (world,p) => 'to find someone who will hire you, '+Hirelings.legacyWords(p.hireling.legacy)+', for the road: '+Canon.salt(Hirelings.price)+', and you go with them until they dismiss you',
+		news: (world,p,c) => nameOf(world,p)+', '+Hirelings.legacyWords(p.hireling.legacy)+' from '+p.visit.fromName+', far off, has come to '+c.town+' looking to be hired' }
 };
-Visitors.hirePrice = 1;	// salt, for as long as they're wanted (Ken, 16 Dec 2026: "1 salt for an infinite number of days until killed or dismissed")
-Visitors.legacy = rng => rng.one( Object.keys(Canon.legacies) );
-// A Legacy as talk says it, with its article: "an earth mage" (its id is "earthMage").
-Visitors.legacyWords = id => { let w = id.replace(/([A-Z])/g,' $1').toLowerCase(); return (/^[aeiou]/.test(w) ? 'an ' : 'a ')+w; };
-// A hireling as their talk tells it (context.js selfText).
-Visitors.hirelingWords = p => 'an adventurer for hire, '+Visitors.legacyWords(p.hireling.legacy)+' ('+Canon.legacies[p.hireling.legacy]+'): '+(p.hireling.hired ? 'hired by the traveller, going where they go until they dismiss you' : 'anyone may hire you for '+Visitors.hirePrice+' salt, and you go with them until they dismiss you');
 // What a trader may carry, rolled for each when they first trade (Ken, 16 Dec 2026: "roll randomly for the moment
 // because that will at least start to establish categories. don't worry if it overlaps the town or any other current
 // trader"): the item kinds' uses (tools/things.js USES), without those that stand in a house (furniture, fixture,
@@ -132,7 +146,7 @@ Visitors.homeOf = function(world,p) {
 		if( !region ) throw new Error( 'Visitors: '+place.name+', '+p.id+'\'s home, is off no region (canonWorld.js)' );
 		return { name: place.name, summary: place.summary, who: place.who, region };
 	}
-	let o = Canon.outland(p.visit.from);
+	let o = Canon.outland(p.visit.from);	// an Outland's id is also its people's (Canon.origin)
 	if( o ) return { name: o.name, summary: o.land, who: o.folk, region: null, outland: o };	// a far land: near them is only where they stand
 	let c = world.communityHash[p.visit.from];
 	if( !c ) throw new Error( 'Visitors: '+p.id+' comes from "'+p.visit.from+'", no place of the world, no Outland and no settlement made' );
@@ -161,24 +175,6 @@ Visitors.origins = function(world,community) {
 	return out;
 };
 
-// Where a visitor of this kind would sleep in the settlement, the first of the kind's lodge it has: { at: 'tavern',
-// venue }, { at: 'field' } (every settlement has one) or { at: 'home' } (their own); null when it has none of them.
-Visitors.lodging = function(community,k) {
-	for( let at of k.lodge ) {
-		if( at === 'tavern' ) {
-			let venue = community.venueList.find( x => x.type.id === 'tavern' );
-			if( venue ) return { at, venue };
-		}
-		else if( at === 'field' ) {
-			if( !community.field ) throw new Error( 'Visitors: '+community.areaId+' has no field: built before every settlement had one (16 Dec 2026); build it anew' );
-			return { at };
-		}
-		else if( at === 'home' ) return { at };
-		else throw new Error( 'Visitors: no lodging "'+at+'" (tavern, field, home)' );
-	}
-	return null;
-};
-
 // A visitor of this kind comes to the settlement now, with their troupe if the kind has one, or null when none can:
 // its group is at its cap, or it has no workplace for a kind that works, or nowhere they may sleep, or no one can
 // come (the list drawn from is full and all on it are visiting elsewhere; for kin, none of its own is away). seed:
@@ -190,7 +186,7 @@ Visitors.arrive = function(world,community,kindId,seed) {
 	let room = Visitors.cap(community,k.group) - Visitors.groupHere(community,k.group).length;
 	if( room <= 0 ) return null;
 	let market = k.works ? community.venueList.find( x => x.type === JobTypeHash[k.job].venueType ) : null;
-	let lodging = Visitors.lodging(community,k);
+	let lodging = Folk.lodging(community,k.lodge);
 	if( (k.works && !market) || !lodging ) return null;	// nowhere for them to work or sleep: they pass it by
 
 	let day = world.verbs.time().day;
@@ -211,9 +207,7 @@ Visitors.arrive = function(world,community,kindId,seed) {
 		if( !free.length && living.length >= size ) return null;	// all of them are visiting elsewhere
 		if( free.length ) { p = rng.one(free); ids = null; }
 	}
-	let kept = Math.rngState();
-	Math.seedRandom( rng.int(0,2147483646) );
-	try {
+	return Folk.seeded( rng, () => {
 		if( !p ) p = k.from === 'outland' ? outlander( world, community, rng, seed ) : fromMade( world, community, rng, taken ) || make( world, community, k, rng, seed );
 		if( ids ) ids.push(p.id);
 		let troupe = [];
@@ -226,9 +220,7 @@ Visitors.arrive = function(world,community,kindId,seed) {
 		visit.troupe = troupe.map( x => x.id );
 		troupe.forEach( x => come( world, community, x, k, lodging, market, day, rng, visit ) );
 		return p;
-	} finally {
-		Math.rngRestore(kept);
-	}
+	});
 };
 
 // Someone away from another settlement made, to come as a visitor: each such settlement, with Visitors.madeOdds, may
@@ -251,11 +243,7 @@ function make(world,community,k,rng,seed) {
 	let p = new Person( culture, community, JobTypeHash[k.job || rng.one(Visitors.trades)], null, { visit: { from: place.id, fromName: place.name, cultureId: c.id } } );
 	let party = kinOf( world, community, p, place );
 	party.forEach( x => { x.circle = new Circle( x.id, 0, 0, community.personRadius ); } );
-	party.forEach( x => {
-		if( !x.isAlive ) return community.ancestorList.add(x);
-		x.away = true;
-		world.awayList.add(x);
-	});
+	party.forEach( x => x.isAlive ? Folk.sendAway( world, [x] ) : community.ancestorList.add(x) );	// in the party's order
 	let living = party.filter( x => x.isAlive );
 	Generate.people( world, community, living, living, seed+':visitor:'+p.id, new Map(), Canon.fortunes.find( f => f.id === 'steady' ) );	// where they come from has no fortune of its own yet
 	// The news of home: what they know of where they live, firsthand, to tell.
@@ -270,16 +258,10 @@ function make(world,community,k,rng,seed) {
 // here knows them), away until they come; their mind rolled from the same tables as anyone's.
 function outlander(world,community,rng,seed) {
 	let o = rng.one(Canon.World.outlands);
-	let culture = Sim.cultureBase(o.id);
-	let p = new Person( culture, community, JobTypeHash.adventurer, null, { single: true } );
-	p.surname = culture.generateSurname(p.nameFirst);
-	let home = new Household();
-	home.away = { place: o.id, name: o.name, cultureId: o.id };
-	home.add(p);
-	home.freezeId();
+	let p = Folk.alone( Sim.cultureBase(o.id), community, JobTypeHash.adventurer );
+	Folk.homeAway( o, o.id, [p] );
 	p.circle = new Circle( p.id, 0, 0, community.personRadius );
-	p.away = true;
-	world.awayList.add(p);
+	Folk.sendAway( world, [p] );
 	Generate.people( world, community, [p], [p], seed+':visitor:'+p.id, new Map(), Canon.fortunes.find( f => f.id === 'steady' ) );
 	return p;
 }
@@ -300,53 +282,19 @@ function come(world,community,p,k,lodging,market,day,rng,withVisit) {
 	p.away = false;
 	if( !k.atHome ) p.community = community;	// a rare visits many settlements: while here, they are of this one
 	p.visit = Object.assign( {}, from, { kind: kindId, since: day, until: withVisit ? withVisit.until : day + rng.int(k.stay[0],k.stay[1]), home } );
-	// Their role, theirs from now on.
+	// Their role, theirs from now on: the kind's job, and what else the kind takes up (its role).
 	if( k.job && p.jobType.id !== k.job ) { p.jobType = JobTypeHash[k.job]; p.jobFocus = p.jobType; }
-	if( kindId === 'journeyman' && !Visitors.crafts.includes(p.jobType.id) ) {
-		let lacking = Visitors.crafts.filter( j => !community.venueList.find( v => v.type === JobTypeHash[j].venueType ) );
-		p.jobType = JobTypeHash[ rng.one( lacking.length ? lacking : Visitors.crafts ) ];
-		p.jobFocus = p.jobType;
-	}
-	if( kindId === 'trader' && !p.wares ) {
-		let left = Visitors.wares.slice();
-		p.wares = [];
-		for( let n = rng.int(Visitors.waresEach[0],Visitors.waresEach[1]) ; n > 0 ; n-- ) p.wares.push( left.splice( rng.int(0,left.length-1), 1 )[0] );
-	}
-	if( kindId === 'entertainer' && !p.act ) p.act = rng.one(Visitors.acts);
-	if( kindId === 'hireling' && !p.hireling ) p.hireling = { legacy: Visitors.legacy(rng), hired: false };
-	if( kindId === 'messenger' ) {
-		let to = rng.one( Visitors.residents(community).filter( x => x.mind && !x.isMinor && x.isAlive && x !== world.player ) );	// never the traveller: their home is no place in town
-		p.visit.to = to.id;
-		p.visit.host = to.household;
-	}
-	if( kindId === 'wayfarer' ) {
-		let bound = rng.one( Visitors.origins(world,community).filter( o => o.place.name !== p.visit.fromName ) );
-		p.visit.bound = bound.place.id;
-		p.visit.boundName = bound.place.name;
-	}
+	if( k.role ) k.role(world,community,p,rng);
 	if( k.works ) {
 		p.venue = market;
 		market.workerAdd(p);
 	}
 	else p.venue = null;	// works nowhere here
-	let at;
-	if( lodging.at === 'home' ) at = home.circle;
+	if( lodging.at === 'home' ) p.circle = new Circle( p.id, home.circle.x, home.circle.y, community.personRadius );
 	else {
 		home.remove(p);
-		let lodge = withVisit ? world.find(withVisit.troupeLodge) : null;
-		if( !lodge ) {
-			lodge = new Household();
-			lodge.add(p);
-			if( lodging.at === 'tavern' ) lodge.mergeIntoVenue(lodging.venue);
-			else lodge.campAt(community.field);
-			community.householdList.add(lodge);
-			lodge.freezeId();
-		}
-		else lodge.add(p);	// a troupe shares one
-		p.visit.troupeLodge = lodge.id;
-		at = lodging.at === 'tavern' ? lodging.venue.circle : community.field.circle;
+		p.visit.troupeLodge = Folk.lodge( community, p, lodging, withVisit ? world.find(withVisit.troupeLodge) : null ).id;	// a troupe shares one
 	}
-	p.circle = new Circle( p.id, at.x, at.y, community.personRadius );
 	community.personList.add(p);
 	return p.visit;
 }
@@ -391,10 +339,7 @@ function kinOf(world,community,p,place) {
 		(p.isMale ? spouse : p).surname = husband.surname;
 	}
 	party.filter( x => !x.surname ).forEach( x => { x.surname = x.father.surname; } );	// the children
-	let home = new Household();
-	home.away = { place: place.id, name: place.name, cultureId: p.visit.cultureId };	// not in a settlement made: no house of it, nothing ticks there; its people of the visitor's culture
-	party.filter( x => x.isAlive ).forEach( x => home.add(x) );
-	home.freezeId();	// its id stays when the visitor, perhaps its head, sets out
+	Folk.homeAway( place, p.visit.cultureId, party.filter( x => x.isAlive ) );	// not in a settlement made: its people of the visitor's culture
 	return party;
 }
 
@@ -415,9 +360,7 @@ Visitors.backstage = function(world,community,seed,held) {
 	let mothers = community.householdList.list.filter( h => !h.memberList.some( o => held.has(o.id) ) )
 		.flatMap( h => h.memberList.filter( o => o.isFemale && o.spouse && o.isAlive && o.age - culture.marryingAge >= culture.ageOfMajority ) );
 	let gone = [];
-	let kept = Math.rngState();
-	Math.seedRandom( rng.int(0,2147483646) );
-	try {
+	Folk.seeded( rng, () => {
 		for( let i = 0 ; i < count && mothers.length ; i++ ) {
 			let mother = rng.one(mothers);
 			let father = mother.spouse;
@@ -428,13 +371,10 @@ Visitors.backstage = function(world,community,seed,held) {
 			p.surname = father.surname;
 			mother.household.add(p);
 			p.circle = new Circle( p.id, mother.household.circle.x, mother.household.circle.y, community.personRadius );
-			p.away = true;
-			world.awayList.add(p);
+			Folk.sendAway( world, [p] );
 			gone.push(p);
 		}
-	} finally {
-		Math.rngRestore(kept);
-	}
+	});
 	if( gone.length ) Generate.people( world, community, gone, gone, seed+':backstage:'+community.areaId, new Map(), community.fortune );
 	return gone;
 };
@@ -472,49 +412,6 @@ Visitors.update = function(world,seed) {
 	});
 };
 
-// A town just made gets its regular hirelings: one for every 10 of its people, at least one, each of the town's culture
-// or, as its Mix has it, of its newcomers'; alone, lodging at its tavern (or its field, without one), with a Legacy and a
-// mind rolled as anyone's. Made, not taken from its people, as the backstage are: its story names everyone. Returns them.
-Visitors.hirelings = function(world,community,seed) {
-	let rng = Generate.generatorFor( seed+':hirelings:'+community.areaId );
-	let count = Math.max( 1, Math.floor( Visitors.residents(community).length / 10 ) );
-	let lodging = Visitors.lodging( community, { lodge: ['tavern','field'] } );
-	let made = [];
-	let kept = Math.rngState();
-	Math.seedRandom( rng.int(0,2147483646) );
-	try {
-		for( let i = 0 ; i < count ; i++ ) {
-			let culture = community.communityBuilder.cultureFor(JobTypeHash.adventurer);
-			let p = new Person( culture, community, JobTypeHash.adventurer, null, { single: true } );
-			p.surname = culture.generateSurname(p.nameFirst);
-			p.hireling = { legacy: Visitors.legacy(rng), hired: false };
-			let lodge = new Household();
-			lodge.add(p);
-			if( lodging.at === 'tavern' ) lodge.mergeIntoVenue(lodging.venue);
-			else lodge.campAt(community.field);
-			community.householdList.add(lodge);
-			lodge.freezeId();
-			let at = lodging.at === 'tavern' ? lodging.venue.circle : community.field.circle;
-			p.circle = new Circle( p.id, at.x, at.y, community.personRadius );
-			community.personList.add(p);
-			made.push(p);
-		}
-	} finally {
-		Math.rngRestore(kept);
-	}
-	Generate.people( world, community, made, made, seed+':hirelings:'+community.areaId, new Map(), community.fortune );
-	return made;
-};
-// The traveller hires a hireling (the verb hire): hired, until dismissed. A visiting one becomes one of the town's
-// regulars (Ken, 16 Dec 2026: "if the player found them worthwhile enough to hire, then they return to the town as a
-// regular instead of a rare"): no longer visiting, of the town, lodging where they lodge.
-Visitors.hired = function(world,p) {
-	if( !p.hireling ) throw new Error( 'Visitors.hired: '+p.id+' is no hireling' );
-	p.hireling.hired = true;
-	if( !p.visit ) return;
-	if( p.community !== world.town ) throw new Error( 'Visitors.hired: '+p.id+' visits '+p.community.areaId+', and only the town keeps hirelings' );
-	p.visit = null;
-};
 // A trade with the traveller: a trader stays at least afterTrade days more (Ken, 16 Dec 2026).
 Visitors.traded = function(world,p) {
 	if( !p.visit || p.away ) return;	// not a visitor here: nothing to keep

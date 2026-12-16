@@ -886,7 +886,7 @@ Verbs.hash = {
 	// left they can't fight for 30 seconds, then mend as anyone does (Plan.md 9e; for when fighting is the sim's).
 	hire: {
 		kind: 'action',
-		summary: 'The traveller hires a hireling, an adventurer for hire with their Legacy: its price (Visitors.hirePrice, 1 salt), and they follow the traveller until dismissed. A visiting one becomes one of the town\'s own hirelings from then on.',
+		summary: 'The traveller hires a hireling, an adventurer for hire with their Legacy: its price (Hirelings.price, 1 salt), and they follow the traveller until dismissed. A visiting one becomes one of the town\'s own hirelings from then on.',
 		args: [ { id: 'by', type: 'person' }, { id: 'who', type: 'person' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'by',
@@ -896,12 +896,12 @@ Verbs.hash = {
 			(a.by !== world.player ? 'only the traveller hires' : null) ||
 			(!a.who.hireling ? a.who.id+' is no hireling' : null) ||
 			(a.who.hireling.hired ? a.who.id+' is hired already' : null) ||
-			(a.by.salt < Visitors.hirePrice ? a.by.id+' carries '+Canon.salt(a.by.salt)+', and a hireling costs '+Canon.salt(Visitors.hirePrice) : null) ||
+			(a.by.salt < Hirelings.price ? a.by.id+' carries '+Canon.salt(a.by.salt)+', and a hireling costs '+Canon.salt(Hirelings.price) : null) ||
 			reach(world,a.by,a.who),
 		run: (world,a) => {
-			a.by.salt -= Visitors.hirePrice;
-			a.who.salt += Visitors.hirePrice;
-			Visitors.hired(world,a.who);
+			a.by.salt -= Hirelings.price;
+			a.who.salt += Hirelings.price;
+			Hirelings.hired(world,a.who);
 			a.who.following = a.by.id;
 		}
 	},

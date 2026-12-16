@@ -382,7 +382,7 @@ class Sim {
 		}
 		// Its share of its own people away, backstage (visitors.js): grown children, made now, of no family of the quest test cast.
 		Visitors.backstage( world, community, seed, new Set( community.personList.list.filter( p => p.hardcoded ).map( p => p.id ) ) );
-		Visitors.hirelings( world, community, seed );	// its regular hirelings, lodging at its tavern (visitors.js)
+		Hirelings.regulars( world, community, seed );	// its regular hirelings, lodging at its tavern (hirelings.js)
 		Knowledge.seed(world,seed);	// who knows what (knowledge.js): the canon, lives, ailments, secrets
 		world.happenings = Happen.fresh();	// what befalls the town, its places and people (happenings.js), rolled each day
 		world.playerRecord = Rubric.freshRecord(playerLegacies);	// what the player has done and where they've been (rubric.js)
@@ -529,12 +529,13 @@ class Sim {
 		Rubric.update(this.world);	// what the player did and where they went
 	}
 }
-// A culture's people as the builder makes them (CultureBase): names, ages and the rest, from its kit (canonWorld.js);
-// loud when it has no kit yet.
+// A people as the builder makes them (CultureBase: a person's culture, their names, ages and the rest, which is less
+// than a world culture holds): a world culture's from its kit (canonWorld.js), loud when it has no kit yet; an
+// Outland's, a far people never visited, from its names.
 Sim.cultureBase = function(cultureId) {
-	let o = Canon.outland(cultureId);
+	let o = Canon.origin(cultureId).outland;
 	if( o ) {
-		// An Outland's people (canonWorld.js, outlands): its names for anyone, and known here by where they're from.
+		// An Outland's people (canonWorld.js, outlands): its names for anyone, and known here by where they're from ("Eero of the Kalvasti Pipelands").
 		let c = new CultureBase({ male: o.names, female: o.names }, [ 'of '+o.name ]);
 		c.id = o.id;
 		return c;

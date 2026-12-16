@@ -131,7 +131,7 @@ function selfText(person) {
 	if( person.isMinor ) sheet.role = Object.assign( {}, sheet.role, { job: undefined } );
 	let young = !person.isMinor ? '' : person.age < 13 ? ', a child of '+person.age+', and you talk like one: short words, and only what a child of '+person.age+' knows'
 		: ', '+person.age+' years old, and you talk as someone of '+person.age+' does';
-	let hired = person.hireling ? 'You are '+Visitors.hirelingWords(person)+'.\n' : '';	// a hireling (visitors.js)
+	let hired = person.hireling ? 'You are '+Hirelings.words(person)+'.\n' : '';	// a hireling (hirelings.js)
 	return 'You are '+person.text.nameFull+young+'.\n'+hired+Context.lines(sheet);
 }
 
@@ -349,12 +349,9 @@ function chatWorldText(home) {
 // Outland's (canonWorld.js, outlands) are its two sentences, and leave to tell of it freely: no one will ever check
 // (Ken, 16 Dec 2026: "people from those lands can make up any background they want"). Returns [heading, text].
 function chatPeopleText(cultureId,among) {
-	let o = Canon.outland(cultureId);
+	let { culture: c, outland: o } = Canon.origin(cultureId);
 	let living = among ? { 'where you live': 'among '+among.name+', a newcomer: their ways are not yours, though you know them' } : {};
-	if( !o ) {
-		let c = Canon.culture(cultureId);
-		return [ 'Your people: '+c.name, (among ? Context.lines(living)+'\n' : '')+chatCultureText(c) ];
-	}
+	if( c ) return [ 'Your people: '+c.name, (among ? Context.lines(living)+'\n' : '')+chatCultureText(c) ];
 	return [ 'Your people: of '+o.name, Context.lines( Object.assign( { 'your land': o.name+': '+o.land, 'your folk': o.people+'. '+o.folk,
 		'telling of home': 'No one here has been to '+o.name+' or ever will. Tell of it as you like, so long as it fits the two lines above, and keep to what you have said.' }, living ) ) ];
 }

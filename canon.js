@@ -396,9 +396,12 @@ Canon.guildShape = {
 	refs:		Canon.refsDoc
 };
 
-// An Outland (Ken, 16 Dec 2026): a land so far off that no traveller of this game will ever go there, known only from
-// its people who turn up in the world's towns: a hireling passing through, a newcomer settled. Two sentences, so its
-// people may tell anything of home that fits them, since no one can check; and its names, for the sim to name them.
+// An Outland (Ken, 16 Dec 2026): a far land and its one people, a culture never visited. Kept apart from the world's
+// cultures, and kept to two sentences and its names: no traveller of this game will ever go there, so none of what a
+// culture carries (faith, norms, Ways, regard, a kit to build towns from) is needed, and readers of the cultures stay
+// uniform (Ken, d1: "keep them apart"). Known only from its people who turn up in the world's towns, a hireling passing
+// through, a newcomer settled, who may tell anything of home that fits the two sentences, since no one can check.
+// Canon.origin is the one place a person's people is told to be a culture's or an Outland's.
 Canon.outlandShape = {
 	id:		['id', 'a short id, lower camelCase, unique in the world'],
 	name:		['text', 'its name as the world\'s people say it, short, with no "of" in it ("the Ember Isles", "Rimewell", "the Kalvasti Pipelands"): its people are known as "<a name> of <it>" (Ken, 16 Dec 2026: "Eero of Kalvasti, or Eero of the Kalvasti Pipelands", never "of Kalvasti of the Pipes")'],
@@ -825,6 +828,16 @@ Canon.culture = function(id) {
 
 // An Outland of the world, by id; null when it is none (a culture's id).
 Canon.outland = id => Canon.World.outlands.find( o => o.id === id ) || null;
+// A person's people, by id (their CultureBase's id): one of the world's cultures, or one of its Outlands, a far people
+// never visited (Ken, 16 Dec 2026). The one place that tells the two apart: { id, name, culture (Canon.culture's) | null, outland | null }. Loud
+// when it is neither.
+Canon.origin = function(id) {
+	let o = Canon.outland(id);
+	if( o ) return { id, name: o.name, culture: null, outland: o };
+	let c = Canon.World.cultures.find( x => x.id === id );
+	if( !c ) throw new Error( 'Canon.origin: "'+id+'" is no culture or Outland of the world ('+[ ...Canon.World.cultures, ...Canon.World.outlands ].map( x => x.id ).join(', ')+')' );
+	return { id, name: c.name, culture: c, outland: null };
+};
 // A culture's Mix, by its id.
 Canon.mix = function(cultureId) {
 	let m = Canon.World.mixes.find( x => x.culture === cultureId );
