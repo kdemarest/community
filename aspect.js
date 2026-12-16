@@ -225,7 +225,7 @@ Aspect.Food = class extends Aspect.Base {
 		let pop = this.community.population;
 		console.assert(pop);
 
-		this.silos		= new Bucket.Storage(14*pop,0.5);
+		this.silos		= new Bucket.Storage(Aspect.Food.storeDays*pop,1.0);	// full at the start (Ken, 16 Dec 2026, d2)
 		this.farm		= new Bucket.PendingPeriodic( this, 'The harvest', 30 );
 		this.pasture	= new Bucket.PendingPeriodic( this, 'Pastured animals', 5 );
 		this.hunting	= new Bucket.PendingChance( this, 'Hunters', 0.10, 0.0 );
@@ -233,9 +233,22 @@ Aspect.Food = class extends Aspect.Base {
 		this.foodCaravan= new Bucket.PendingPeriodic( this, 'A caravan', [10,20] );
 		this.garden		= new Bucket.Daily();
 		this.grocery	= new Bucket.Daily();
+		this.yieldToday	= {};	// what each food place has given today, by its id
 	}
 	get storageDays() {
 		return this.toDays(this.silos.amount);
+	}
+	// How hungry the town is: 0 with its stores full, 1 with them empty.
+	get hunger() {
+		return 1 - this.silos.amount / this.silos.capacity;
+	}
+	tickDayBegin() {
+		// The stores grow with the town: room for everyone here now, visitors too; never smaller (Ken, d3).
+		this.silos.capacity = Math.max( this.silos.capacity, Aspect.Food.storeDays * this.population );
+		// What the gardens and grocers made yesterday and no one ate goes into the stores, as far as they hold.
+		this.silos.onResourceProduced( this.garden.amount + this.grocery.amount );
+		this.yieldToday = {};
+		super.tickDayBegin();
 	}
 	release(bucket) {
 		this.store( bucket.amount, bucket.description );
@@ -244,12 +257,28 @@ Aspect.Food = class extends Aspect.Base {
 		this.silos.onResourceProduced( food );
 		this.community.events.emit( 'situation', sourceDescription+' added '+this.toDays(food)+' food.' );
 	}
+	// A food worker's day (Ken, 16 Dec 2026): never less than an ordinary day's, whatever the town's mood (d4), and
+	// more than the town eats (plenty, d1); harder the hungrier the town is ("during times of hunger, farmers work
+	// harder"); but each food place yields only so much a day ("the yield of the land and waters might be finite").
 	onResourceProduced(amount,person) {
-		let bucketId = person.venue.type.id;
+		let venue = person.venue;
+		let bucketId = venue.type.id;
 		console.assert( this[bucketId] && this[bucketId].isBucket );
-		this[bucketId].onResourceProduced(amount,person);
+		let ordinary = person.jobFocus.workerImpact * Aspect.Food.plenty;
+		let worked = Math.max( amount, person.jobFocus.workerImpact ) * Aspect.Food.plenty * (1 + Aspect.Food.hungerEffort * this.hunger);
+		let most = Aspect.Food.landYield * ordinary * venue.workerArray.filter( w => w.isAlive ).length;
+		let yielded = this.yieldToday[venue.id] || 0;	// none yet today: nothing
+		let got = Math.max( 0, Math.min( worked, most - yielded ) );
+		this.yieldToday[venue.id] = yielded + got;
+		this[bucketId].onResourceProduced(got,person);
 	}
 }
+// Food, as data (Ken, 16 Dec 2026: "make food fairly plentiful, and fill any storehouses easily, so we don't have
+// starving towns"; what the stores can't hold is lost).
+Aspect.Food.storeDays = 14;	// the stores hold this many days' food for everyone here
+Aspect.Food.plenty = 1.5;	// an ordinary day's food work feeds this many times the town
+Aspect.Food.hungerEffort = 0.5;	// with the stores empty, food workers work this much harder
+Aspect.Food.landYield = 1.25;	// a food place gives at most this many times its ordinary day's yield
 
 Aspect.Water = class extends Aspect.Base {
 	constructor(community,setup) {

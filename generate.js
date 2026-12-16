@@ -89,7 +89,8 @@ function pickSome(rng,entries,n,weightFn) {
 let nameOf = (world,id) => world.verbs.name(id).replace( /^the late /i, '' );
 // Where they live, as their own place elsewhere ({ name }: a visitor's home, visit.from; their kin's, household.away),
 // or null for one who lives where they stand.
-let elsewhere = person => person.visit ? { name: person.visit.fromName } : person.household && person.household.away ? person.household.away : null;
+let elsewhere = person => person.visit && person.visit.fromName ? { name: person.visit.fromName } :	// one of the town's own come home has none: they live here
+	 person.household && person.household.away ? person.household.away : null;
 // Their settlement in words: "the town", or a settlement beyond it by its kind ("the camp", Sim.makeSettlement), or
 // the place a visitor and their kin live, by its name ("the Stair Camps").
 let homeOf = ctx => {

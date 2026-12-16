@@ -30,7 +30,7 @@ type QuestState = { stage: number | null, status: 'waiting' | 'running' | 'compl
 type Gender = 'male' | 'female';
 type Skill = 'unskilled' | 'skilled' | 'excellent' | 'epic';
 type Mood = { mood: number, word: 'miserable' | 'unhappy' | 'uneasy' | 'content' | 'happy' | 'cheerful', needs: { food: number, rest: number, joy: number } };
-type Doing = { activity: 'sleep' | 'rise' | 'eat' | 'work' | 'shop' | 'visit' | 'drink' | 'rest' | 'play' | 'school' | 'pray' | 'beg' | 'errand' | 'idle', at: string | null, until: number | null };
+type Doing = { activity: 'sleep' | 'rise' | 'eat' | 'work' | 'shop' | 'visit' | 'drink' | 'rest' | 'play' | 'school' | 'pray' | 'beg' | 'perform' | 'errand' | 'idle', at: string | null, until: number | null };
 
 interface World {
 
@@ -525,9 +525,9 @@ interface Quest {
 declare const Quest: { Data: { [id: string]: Quest } };
 
 /** A daily routine is a list of packages, as Skyrim's AI packages. For each hour, the first package that covers it and whose conditions hold wins: exceptions go on top. Every hour needs a package with no condition. */
-type Activity = 'sleep' | 'rise' | 'eat' | 'work' | 'shop' | 'visit' | 'drink' | 'rest' | 'play' | 'school' | 'pray' | 'beg';
+type Activity = 'sleep' | 'rise' | 'eat' | 'work' | 'shop' | 'visit' | 'drink' | 'rest' | 'play' | 'school' | 'pray' | 'beg' | 'perform' | 'errand';
 /** Where: a kind of place, found for each person (their home, their work, the tavern nearest home...). A town without one leaves them at home. */
-type PlaceKind = 'home' | 'work' | 'eatery' | 'tavern' | 'shop' | 'temple' | 'school' | 'entertainment' | 'kin';
+type PlaceKind = 'home' | 'work' | 'eatery' | 'tavern' | 'shop' | 'temple' | 'school' | 'entertainment' | 'host' | 'kin';
 type RoutineCondition = 'restDay' | 'restDayOff' | 'nightWatch';
 interface Package {
     /** Whole hours, 0 to 24. to before from runs past midnight: from 22 to 6. */

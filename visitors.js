@@ -274,7 +274,7 @@ function come(world,community,p,k,lodging,market,day,rng,withVisit) {
 	}
 	if( kindId === 'entertainer' && !p.act ) p.act = rng.one(Visitors.acts);
 	if( kindId === 'messenger' ) {
-		let to = rng.one( Visitors.residents(community).filter( x => x.mind && !x.isMinor ) );
+		let to = rng.one( Visitors.residents(community).filter( x => x.mind && !x.isMinor && x.isAlive && x !== world.player ) );	// never the traveller: their home is no place in town
 		p.visit.to = to.id;
 		p.visit.host = to.household;
 	}
@@ -413,7 +413,9 @@ Visitors.update = function(world,seed) {
 	Object.keys(Visitors.groups).forEach( group => {
 		let kinds = Object.entries(Visitors.kinds).filter( ([,k]) => k.group === group );
 		let total = kinds.reduce( (s,[,k]) => s + k.w, 0 );
-		let stay = kinds.reduce( (s,[,k]) => s + k.w * (k.stay[0]+k.stay[1])/2, 0 ) / total;
+		// The days each arrival keeps people here: its stay (they go the day after until: one more), times how many
+		// come together (a troupe).
+		let stay = kinds.reduce( (s,[,k]) => s + k.w * ((k.stay[0]+k.stay[1])/2 + 1) * (k.troupe ? (k.troupe[0]+k.troupe[1])/2 : 1), 0 ) / total;
 		if( !rng.chance( Math.min( 0.9, Visitors.average(world.town,group) / stay ) ) ) return;
 		let roll = rng.next() * total, kindId = kinds[kinds.length-1][0];
 		for( let [id,k] of kinds ) { if( (roll -= k.w) < 0 ) { kindId = id; break; } }

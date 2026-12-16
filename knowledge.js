@@ -108,7 +108,7 @@ Knowledge.contacts = function(world,id) {
 Knowledge.holding = function(world,personId,f) {
 	if( f.holders[personId] ) return f.holders[personId];
 	if( f.scope === 'world' ) return { from: 'everyone knows', sure: f.sure };
-	let resident = personId !== 'player' && residents(world).some( p => p.id === personId && !p.visit );	// a visitor knows only what they're told (visitors.js)
+	let resident = personId !== 'player' && residents(world).some( p => p.id === personId && !Visitors.isVisitor(p) );	// a visitor knows only what they're told (visitors.js); one of its own come home knows as its people do
 	if( f.scope === 'town' && resident ) return { from: 'the town knows', sure: f.sure };
 	if( f.scope === 'circle' && resident && (f.circle.of === personId || Knowledge.circle(world,f.circle.kind,f.circle.of).includes(personId)) ) return { from: 'their '+f.circle.kind, sure: f.sure };
 	return null;
@@ -133,7 +133,7 @@ Knowledge.recall = function(world,personId,about) {
 	let matches = f => subject ? f.about.includes(about) : f.text.toLowerCase().includes(words);
 	let facts = Knowledge.known(world,personId).filter( x => matches(x.f) ).map( x => ({ id: x.f.id, text: x.f.text, kind: x.f.kind, from: x.h.from, sure: x.h.sure, secret: x.f.secret }) );
 	let seen = [];
-	let resident = personId !== 'player' && residents(world).some( p => p.id === personId && !p.visit );	// a visitor knows only what they're told (visitors.js)
+	let resident = personId !== 'player' && residents(world).some( p => p.id === personId && !Visitors.isVisitor(p) );	// a visitor knows only what they're told (visitors.js); one of its own come home knows as its people do
 	if( subject && subject.mind && subject.isAlive && resident ) {
 		let v = world.verbs;
 		seen.push( v.name(about)+', '+v.job(about)+', '+v.age(about)+(subject.household ? ', of the '+subject.household.text.title+' home' : '') );
