@@ -204,7 +204,21 @@ Routine.Data = {
 		{ from: 22, to: 7, do: 'sleep' },
 		{ from: 7, to: 22, do: 'beg' }
 	],
-	// Visitors (visitors.js; Visitors.kinds, routine). One home for a few days: family, ease, the tavern.
+	// Visitors (visitors.js; Visitors.kinds, routine). A trader keeps the ordinary working day at their stall, but not the
+	// town's rest day: they are visitors (Ken, 16 Dec 2026).
+	trader: [
+		{ from: 23, to: 6, do: 'sleep' },
+		{ from: 6, to: 7, do: 'rise' },
+		{ from: 7, to: 8, do: 'eat' },
+		{ from: 8, to: 12, do: 'work' },
+		{ from: 12, to: 13, do: 'eat', at: { eatery: 1, home: 1 } },
+		{ from: 13, to: 17, do: 'work' },
+		{ from: 17, to: 18, do: 'visit' },
+		{ from: 18, to: 19, do: 'eat' },
+		{ from: 19, to: 20, do: 'shop' },
+		{ from: 20, to: 23, do: 'rest' }
+	],
+	// One home for a few days: family, ease, the tavern.
 	guest: [
 		{ from: 23, to: 7, do: 'sleep' },
 		{ from: 7, to: 8, do: 'rise' },

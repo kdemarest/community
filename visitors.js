@@ -48,7 +48,7 @@ Visitors.groups = {
 Visitors.kinds = {
 	// Ken, 16 Dec 2026: "all traders always stay five days minimum", and "never leave less than 2 days after you've
 	// traded with them".
-	trader: { group: 'trader', w: 1, from: 'lists', job: 'trader', works: true, routine: 'trade', stay: [5,7], lodge: ['tavern','field'], afterTrade: 2, happening: 'trader',
+	trader: { group: 'trader', w: 1, from: 'lists', job: 'trader', works: true, routine: 'trader', stay: [5,7], lodge: ['tavern','field'], afterTrade: 2, happening: 'trader',
 		why: () => 'to sell the goods you brought, and buy what will sell at home',
 		news: (world,p,c) => nameOf(world,p)+', a trader from '+p.visit.fromName+', has come to '+c.town+' with '+inWords(p.wares)+' from far off' },
 	wayfarer: { group: 'other', w: 4, from: 'lists', routine: 'idle', stay: [1,2], lodge: ['tavern','field'], happening: 'wayfarer',

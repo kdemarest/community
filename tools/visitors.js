@@ -155,6 +155,13 @@ const talkOf = x => Context.chat(kw, x.id, []);
 const wfTalk = talkOf(wf), homeTalk = talkOf(home1), thereTalk = fromThere && talkOf(fromThere);
 must("each talks as what they are: a wayfarer of where they're bound, one come home as the town's own, one from a settlement made of it",
     wfTalk[3].text.includes(wf.visit.boundName) && homeTalk[3].title === "Your town" && thereTalk && thereTalk[3].text.includes(story.name));
+// A trader works the town's rest day too: they are visitors (Ken, 16 Dec 2026).
+const tr = Visitors.arrive(kw, kt, "trader", ks.seed + 7);
+const restDay = kv.time().day + ((6 - kv.time().day % 7) + 7) % 7;
+tr.visit.until = restDay + 1;	// here through the rest day, whenever they came
+while (kv.time().day < restDay || kv.time().hour !== 10) runHours(ks, 1);
+const trDoing = kv.doing(tr.id);
+must(`on the rest day (day ${restDay}) a trader is at their stall (${trDoing.activity} at ${trDoing.at})`, trDoing.activity === "work" && trDoing.at === tr.venue.id && context.Routine.idFor(tr) === "trader");
 // New ones come from all the world's peoples (Ken, p1).
 const cultures = new Set();
 for (let i = 0; i < 40 && cultures.size < 2; i++) { const o = context.Generate.generatorFor("origins" + i).one(Visitors.origins(kw, kt)); cultures.add(o.culture.id); }
