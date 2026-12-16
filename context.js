@@ -433,6 +433,7 @@ Context.chat = function(world,personId,said,told = null) {
 	let person = world.find(personId);
 	if( !person || !person.mind || person === world.player ) throw new Error( 'Context.chat: no person "'+personId+'" with a mind' );
 	if( !person.isAlive ) throw new Error( 'Context.chat: '+personId+' is dead' );
+	if( person.visit ) return visitorChat(world,person,said,told);
 	let home = Context.homeOf(world,person);
 	if( home && !(told && told.name && told.summary && told.aspiration) ) throw new Error( 'Context.chat: '+personId+' lives in '+home.area.name+', and its background ({ name, summary, aspiration }) wasn\'t given' );
 	if( !home && told ) throw new Error( 'Context.chat: '+personId+' is of the town; told is only for a settlement beyond it' );
@@ -455,6 +456,49 @@ Context.chat = function(world,personId,said,told = null) {
 		part('t12','On your mind','author','person',onMindText(world,person))
 	];
 };
+
+// A visitor (visitors.js): the world near their home, their own people, where they come from and why they are here,
+// and the settlement they visit as outsiders know it; the rest as anyone's.
+function visitorChat(world,person,said,told) {
+	if( told ) throw new Error( 'Context.chat: '+person.id+' is visiting; told is only for a settlement\'s own people' );
+	let visit = person.visit;
+	let place = Canon.World.places.find( p => p.id === visit.from );
+	if( !place ) throw new Error( 'Context.chat: '+person.id+' comes from "'+visit.from+'", no place of the world' );
+	let region = Canon.regionOf(place);
+	if( !region ) throw new Error( 'Context.chat: '+place.name+', '+person.id+'\'s home, is off no region (canonWorld.js)' );
+	let culture = Canon.culture(visit.cultureId);
+	let home = { region: region.id, culture, area: { name: place.name } };
+	let kind = Visitors.kinds[visit.kind];
+	let days = visit.until - world.verbs.time().day;
+	let townWords = 'lives in a town of a fantasy world, talking with a traveller who has just come to town. The world, your people and your town follow here';
+	if( !Context.chatRules.includes(townWords) ) throw new Error( 'Context: chatRules no longer opens as visitorChat expects: change both' );
+	let s = Canon.Data.settlement;
+	let m = person.mind;
+	let carried = person.inventory.list.map( t => (t.name || t.id)+' ['+t.id+']' );
+	let state = { mood: m.mood+' ('+m.moodWord+')', thoughts: m.thoughtsNow.map( t => t.text ), ailments: m.body.ailments,
+		carries: carried.length ? carried.join('; ') : 'nothing of note', salt: person.salt };
+	return [
+		part('t1','How to play','author','everyone',Context.chatRules.replace( townWords, 'is visiting '+s.name+' from '+place.name+', talking with a traveller who has just come to town. The world, your people, your home and the town you visit follow here' )),
+		part('t2','The world','author','everyone',chatWorldText(home)),
+		part('t3','Your people: '+culture.name,'author','everyone',chatCultureText(culture)),
+		part('t4','Your home, and why you are here','author','person',Context.lines({
+			'your home': place.name+': '+place.summary,
+			'who lives there': place.who,
+			'why you are here': kind.why,
+			'what you trade in': person.wares ? person.wares.join(', ') : undefined,
+			'how long you stay': days > 0 ? days+' more days' : 'you leave tomorrow',
+			'the town you are visiting': s.name+', of '+Canon.townCulture().name+': '+s.summary+' You know it as a visitor does: what anyone passing through sees and hears.'
+		})),
+		part('t5','Self','author','person',selfText(person)),
+		part('t6','Your people','sim','person',socialText(person)),
+		part('t7','What you know','sim','person',gossipText(world,person)),
+		part('t8','The traveller, as you know them','actor','person',playerText(world,person)),
+		part('t9','Where you are, and what you are doing','sim','fresh',placeText(world,person)+'\n'+activityText(world,person)),
+		part('t10','How you are','sim','fresh',Context.lines(state)),
+		part('t11','Said lately: true in this town, whether or not you had heard it','actor','fresh',saidText(world,person,said)),
+		part('t12','On your mind','author','person',onMindText(world,person))
+	];
+}
 
 // The parts as one text, each under its heading, as a model receives them.
 Context.text = function(parts) {

@@ -4,7 +4,8 @@ Module.add('canonWorld',function() {
 // Inside vox's Core Canon.md (fixed); Generation.md says how. canon.js says what each field is, and checks it here.
 // Transformations: written by Claude in the Termux session on 2026-12-11, standing in for the world writer (tools/world.js now asks for them).
 // Data: ids and refs given to every entry by Claude in the Termux session, 2026-12-11, reading the world as written (tools/world.js now asks for them).
-// Kits: saltmeadow, corrani, drofnung, written by node tools/kit.js (latest 2026-12-13).
+// Kits: saltmeadow, corrani, drofnung, ostravi, myeongol, written by node tools/kit.js (latest 2026-12-16).
+// Cultures: trimmed to a dull roar (Generation.md, rules 22 and 23) by Claude in the Termux session, 16 Dec 2026, at Ken's word.
 Canon.World = {
 	"summary": "Thirty-one years after the Spearing, Delkus is a black sky over ice, with a dead sun hanging cold in it. Below, a thousand caverns are held by whoever can keep a light burning. The dwarves of the Ostravi Free Halls were already in the deep when everyone else came down, and they own the roads, the salt and the say. Their bells sound the hours along the reopened Deep Ways, and they let refugees in as tenants, debtors and diggers, never as equals. The humans are a rabble of the Downcome, scattered across a dozen failing settlements, each still arguing about which surface homeland it lost. The gnomes sit warm and smug on their vents. The goblin drum-clans raid anyone who digs. Below them all, the Chain Below takes its tithe of gold and people every season the Squall runs long. What marks this game is the Thaw-Trade. Crews climb to the Frostlands to cut the frozen dead out of the ice and carry them down: some to bury, some to wake, and some to question about the old crafts and the old roads. Whether the thawed are blessings, burdens or something worse is the argument in every town. Meanwhile the Squall has been running a few breaths longer each year, and the elders who remember the sun swear the dead disc has lately shown a seam of dull red.",
 	"ceiling": "The ceiling is steam, sprung clockwork, water wheels and gears, with no electricity. The Myeongol gnomes stand highest. Their vent-boilers drive pistons, bellows and hammer-trains, and their steam lamps keep a white light behind thick glass without a sun crystal. A few of their great clocks run whole galleries of doors and lifts off a single wound spring-tower. The Ostravi dwarves match them in pumps, sluices and bells, but not in fine work. Humans have pulleys, hand-cranks, the odd water wheel, and a few bought gnomish lamps. Goblins refuse tools on principle. Two older peoples went past this ceiling and are gone. The Stilled City of Ohwan built walking automata that no living gnome can rebuild. The Ilargians worked mana into objects in ways no one below understands; when one of their crafted things turns up, it is treated as wonder or curse.",
@@ -677,115 +678,70 @@ Canon.World = {
 		{
 			"id": "ostravi",
 			"name": "the Ostravi",
-			"selfName": "They call themselves the Ostravi, 'those who walked out', and speak of their realm as the Free Halls. Humans of the outer halls call them the tollfolk or the stonelords, and never to their faces. Gnomes call them 'the bell-dwarves'. Goblins have one drum-beat for them that means 'the deepest wound'.",
+			"selfName": "They call themselves the Ostravi, 'those who walked out', and their realm the Free Halls; every family descends from someone who escaped the pits or was brought home free since. Humans call them the tollfolk, never to their faces, and gnomes 'the bell-dwarves'. Goblins have one drum-beat for them, and it means 'the deepest wound'.",
 			"people": "dwarves",
-			"home": "They live in the Free Halls of the inhabited deep. The greatest is Varnita Gate, cut into a salt mountain where three Deep Ways meet. Others are the toll houses at every narrowing of the Long Salt Road, the salt pan on the Ebbing Mere, and a few hidden halls whose doors are never marked and whose names are said only outdoors. Their grandparents broke out of the Carcite pits under what are now the Tally Pits a century before the Spearing. They built Teodrin, watched the Chain Below take it whole, and went quiet. Every Ostravi family is descended from those who walked out, or from someone brought home free since.",
-			"gods": "Jerdh comes first, as the Sleeper. His stone hid the escaped when nothing else would, and his own children were made slaves while he slept, so the Ostravi hold that he owes them. They do not pray to him so much as remind him. At a gem shrine one sits in transa before an uncut stone and recites, quietly and exactly, what the family has suffered since his last waking, so the account will be ready when he wakes. Logiko is the god of the terms: every bargain is struck in his hearing, and a broken bargain is a sin against him. Victri is named only in whispers, by the young who want war on the Chain Below, and an elder who hears her name said aloud leaves the room. They speak of Solarus as a debtor robbed of his goods, and they say his heart is stolen property that will one day be returned with interest. They call Ilargia 'the old masters' mother' and keep no rites for her. They refuse Morrella entirely: the dead stay dead and stay named. There are no priests over anyone. Each shrine has a gem-keeper, chosen by the hall's table, who keeps the stone clean, keeps the account of the dead, and is listened to because they listen best. The faith asks for exactness, patience and the keeping of records. One must never forget a wrong or a debt, one's own included, though in practice they remember others' debts better.",
-			"spearing": "They say the Spearing was paid for in dwarven sweat. Every link of the Shadowspear's chain and every hand-span of its shaft was dug by their grandmothers under the whip, so the dark over the world is a debt the Chain Below owes the Ostravi, and they mean to collect. Every freed slave brought home is counted as a payment against that debt. The elders say it will be paid back one soul at a time, quietly. The young say it is owed all at once, in fire, and some of them whisper that the Unstruck Link was kept back so a dwarf could one day bind Balgur with what dwarves dug. They give humans little sympathy over the sun: 'You lost the sky. We lost three hundred years.' They read the red seam as proof the Chain Below is spending what it owes on something new, and that makes them angrier, not more afraid.",
-			"government": "Each hall is run by its table, a long stone slab with one seat for every Ostravi who holds a place there. There is no lord, no king and no chief. A matter passes when it has been said twice before the table and no seated voice has objected within hearing of the bells. One objection stops it until the objector is talked round, bought off, or leaves the hall. A seat at the table, or the keeping of a toll-gate, goes to anyone who brings a freed slave home through the hidden road. The seat lasts as long as the freed one lives in the hall as a free person. If the freed one dies or leaves, the seat lapses, and the holder must go down again or stand aside. This is why the young keep going down, why seats are anxious things, and why a seat-holder fusses over their freed one's health. By the letter, 'anyone' includes a human, but no human has done it, and debt-tenants have no seats. Toll-masters hold their gates on the same terms and answer to the nearest table. A dispute goes to a seat-holder neither party chose, who reads the terms exactly as they were spoken, in Logiko's hearing, and nothing more.",
-			"family": "A household is whoever shares one hearth-room and one transa-chamber, and it is often not kin by blood. Rescuers take in the freed ones they brought home, and the freed take the rescuer's name. Marriage is a contract of terms spoken before witnesses: what each brings, what each owes, and when it may be ended. Most are renewed every seven years, and many are not. Children are few and slow in coming. They are raised by the whole corridor and taught to count, to keep silent and to listen before they can carry a lamp. Each child is told the name of the pit their line came out of. The old who walked out themselves are fewer each year and are treated with fierce, quiet reverence. Their memories are copied onto the name-walls before they die, and a household that lets a grandmother's account go unwritten is shamed.",
-			"tech": "They work by muscle, oil-fired forges and water. Their pick-work and stonecutting are the best below, square and true. They make iron bars and fittings, pumps and sluices driven by water wheels on the brine streams, salt-presses and disc-stamps, and bronze bells cast in every size. In their walls run listening holes and speaking tubes that carry a whisper three galleries in. Their trap-doors and drop-gates are set off by bell signals, built as carefully as monuments. They buy gnomish steam lamps and lock-springs rather than make their own, and it galls them. They will not build with stalk inside a hall: it burns, it rots, and it is what slaves were housed in. They refuse chains and manacles of any kind, even for prisoners. They do not make fine clockwork, and they mistrust any machine whose workings cannot be seen.",
-			"light": "They sit low on the ladder by choice as much as by want. Dwarven eyes see in very low light, so the inner halls are kept dim: Naphtha lamps in iron cages turned low, a single pale flame per corridor. Humans find this frightening and take it for poverty. Bright light is for gates, toll counters and guests, and the great gate halls burn bought gnomish steam lamps to show strangers who owns the road. They mistrust red and flickering light, because the pits were lit by fire from the floor. A steady pale flame means home, and a red glow under a door makes old dwarves reach for a pick. Varnita Gate has no sun and does not want one, though every table knows a hall with a sun crystal would draw tenants by the score.",
-			"food": "Fish comes first: blind white cave fish and eels raised in cut-stone cisterns fed by brine streams, and crayfish from the Mere bought in by the basket. Salt is never short. Their staple is pesmar, salt-fish pounded with mushroom meal and pressed into hard cakes that keep for a season on the road. Debt-tenants work the fungus caverns: grey-cap, tall pillar-stalk grown for eating young, and a bitter red brack that dwarves love and humans spit out. Chickens are kept in every outer hall for eggs. Pale cave-hogs are raised in pens on the scraps and slaughtered for feast days. Mushroom beer is brewed thin for every day and thick for funerals. Green food is bought, and it is rare enough that a dwarf will save a leaf of it for a guest. Honey and beeswax come from the blue-striped bees in the old galleries.",
+			"home": "They hold the Free Halls: Varnita Gate, cut into a salt mountain where three Deep Ways meet, and the toll houses along the Long Salt Road. Their grandparents broke out of the Carcite pits, now the Tally Pits, and built Teodrin, which the Chain Below took whole. A few halls are hidden, their doors unmarked and their names said only outdoors.",
+			"gods": "Jerdh the Sleeper comes first, and he owes them: his children were enslaved while he slept, so at gem shrines they recite to an uncut stone what the family has suffered since, ready for his waking. Logiko hears every bargain, and Solarus is a robbed debtor whose heart will be paid back with interest. The faith says forget no debt, your own included; they remember others' better.",
+			"spearing": "Their grandmothers dug the Shadowspear's chain under the whip, so the dark is a debt the Chain Below owes them, and every slave brought home free is a payment on it. The elders would collect it one soul at a time; the young, whispering Victri's name, want it all at once, in fire. Some say the Unstruck Link was kept back so a dwarf could one day bind Balgur with it.",
+			"government": "Each hall is run by its table, one seat for every dwarf who has brought a slave home free by the hidden road; there is no lord. A seat lasts only while the freed one lives in the hall, so seat-holders fuss over their freed one's coughs, and the young keep going down. One objection at the table stops anything until the objector is talked round or bought off.",
+			"family": "A household is whoever shares a hearth and lies in trance together, often not kin: a rescuer takes in those they brought home, and the freed take the rescuer's name. Marriage is a contract of terms renewed every seven years, and many are not renewed. Those who walked out themselves are fewer each year, and a household that lets a grandmother's memories go unwritten on the name-walls is shamed.",
+			"tech": "They work by muscle, oil forges and water wheels on the brine streams, and their stonecutting is the best below, square and true. Speaking tubes carry a whisper three galleries in, and gate-hall floors drop and doors lock at a bell's signal. Steam lamps and lock-springs they must buy from the gnomes, which galls them, and they forge no chains of any kind, even for prisoners.",
+			"light": "They stand low on the ladder of light by choice: dwarven eyes need little, so an inner hall keeps one pale oil flame per corridor, and bought gnomish steam lamps burn only at the gates, to show strangers who owns the road. Humans take the dimness for poverty. The pits were lit by fire from the floor, and a red glow under a door still makes an old dwarf reach for a pick.",
+			"food": "Fish comes first: blind white cave fish and eels from cut-stone cisterns, pounded with salt and mushroom meal into pesmar, hard cakes that keep a season on the road. The fungus caverns are worked by debt-tenants, whose own meals are charged against what they owe. Green food is bought, and so rare that a dwarf will save a single leaf of it for a guest.",
 			"measure": [
 				"leiu",
 				"lei"
 			],
-			"money": "Salt, cut from their own mountain and stamped into heavy grey discs the width of a palm at Varnita Gate's press, one leiu each, marked with the hall's bell. Every people below takes lei, and the Ostravi take raw salt only at their own weigh-counters, at their own rate: a Saltmeadow fistful is weighed at a shade under a leiu, never quite one, and a Corrani pinch at nothing at all. They change gnomish jaeun at a loss to the gnome, and old surface gold by weight only. A toll on foot is 1 leiu, and a pack beast is 4. A meal of pesmar and beer at a toll house is 1 leiu, and a bed in the toll-house loft on a Squall night is 2. A free digger earns 4 lei a day. A debt-tenant is credited 3 lei a day against a debt of entry that begins at 400 lei, and their food and bed are charged against it at the toll-house rate. That is where the debt grows.",
-			"housing": "They cut square into living rock: right angles, flat ceilings and walls dressed true enough to lay a level on. Doors are iron or solid stone on pivots, and every door and floor-plate in a gate hall can be dropped or locked by a bell. Tunnel mouths are carved as monuments to dwarves who died getting free, and their faces look out over everyone who passes. Inner halls hold the transa-chambers: small, dark, stone-lined rooms where a household lies in trance together, with a listening hole to the corridor. Debt-tenants live outside the inner gate, in the outer galleries, in stalk lean-tos and hide partitions the dwarves will not have past the threshold. Rooms whose holders went down the hidden road and did not come back are sealed with a stone carved with their name. They stand empty for decades, because to reopen one is to say the holder is dead. Varnita has a whole corridor of them, and the tenants sleep crowded against those walls.",
-			"clothing": "They wear cave-hog leather and felted fungus-cloth in grey, rust and slate, cut close for digging, with heavy aprons studded with iron for work at the face. Hoods are worn up indoors among strangers and down among kin. Hair and beards are braided, and the braids are tied off with a knot whose pattern tells the line's pit, for those who can read it. Their wrists and necks are always bare (see their ways). Seat-holders wear nothing to show it, since a badge is a kind of rank, but everyone knows. Toll-masters carry a bell on a cord at the hip. The freed newly come home wear whatever they are given until they choose otherwise, and nobody remarks on it.",
-			"arts": "Their art is monumental and meant to outlast them. They carve faces at tunnel mouths, name-walls listing every dwarf known to have died in the pits, and doorways whose proportions are argued over for years. They cast bells and tune them to one another, so that a hall's bells together sound a chord only that hall makes. Their sound tunnels make a footstep sing at a gate. They consider a well-built trap beautiful, the more so if it never has to spring. Gems are not jewellery: an uncut stone in a shrine niche is for looking into in transa, and to wear one is vulgar. Music is bells, low humming in parts, and slow work-chants that count. They hold beautiful what is square, permanent, exact and quiet.",
+			"money": "Money is salt from their own mountain, stamped at Varnita Gate into palm-wide grey discs of one leiu each, and every people below takes lei. A day's digging earns 4 lei; a toll on foot is 1 leiu, and a meal at a toll house the same. A debt-tenant starts 400 lei down and is charged for food and bed at toll-house rates, which is why the debt grows instead of shrinking.",
+			"housing": "They cut square into living rock, walls true enough to lay a level on, and carve the faces of dwarves who died getting free over their tunnel mouths. Debt-tenants live outside the inner gate in stalk lean-tos, since no stalk crosses a dwarf's threshold. Rooms of those who went down and never came back stay sealed for decades, and the tenants sleep crowded against their walls.",
+			"clothing": "They wear cave-hog leather and felted fungus-cloth in grey, rust and slate, with iron-studded aprons at the digging face, and never anything at wrist or neck (see their way, bare wrists). Braids are tied off with a knot that tells the line's pit, for those who can read it. Seat-holders wear no badge, since they claim no rank, yet everyone knows who they are.",
+			"arts": "Their art is meant to outlast them: faces carved over tunnel mouths, name-walls of every dwarf who died in the pits, and bells tuned so each hall's peal is a chord no other hall makes. They call a trap beautiful, the more so if it never springs. Teodrin's bellfounder said a free people should never whisper; Teodrin fell, and they whisper still.",
 			"norms": [
 				"servitude: no dwarf may own or be owned, but a debt worked off is not servitude",
-				"magic: tolerated if its terms are known, feared if not",
-				"same-gender love: unremarked; a marriage is a contract, and any two may make one",
-				"marriage: a spoken contract of terms, renewed or ended every seven years",
-				"outsiders and refugees: let in as tenants and diggers, never as equals",
 				"debt: sacred to the letter, owed until paid, and may be sold on",
-				"the dead: buried in stone, named on the walls, never raised and never forgotten",
-				"salvage and ruins: Ilargian ruins are back pay; dwarven ruins are graves and not looted",
-				"the surface: a human loss, not theirs; mildly curious, rarely gone to",
-				"light and fire: steady pale light good; red and open fire distrusted",
-				"justice: the terms as spoken, read by a disinterested seat-holder; fines in lei or labour",
-				"gender and work: none; whoever can dig, digs; whoever goes down, rises",
-				"age: those who walked out are revered; the young are trusted once they have gone down",
-				"food: eat what keeps; waste of salt or fish is shameful",
-				"honor and face: one's word kept to the letter is everything; showing feeling is weakness"
+				"marriage: a spoken contract of terms, renewed or ended every seven years",
+				"light and fire: dim by choice; a steady pale flame is home, red or open fire is the pits",
+				"age: those who walked out are revered; the young are trusted once they have gone down"
 			],
 			"opinions": [
-				"the gods: The Sleeper owes us, Logiko keeps the books, and the rest can mind their own affairs.",
 				"the Spearing: Our grandmothers dug that spear, so the dark is a debt, and we will collect it.",
 				"the surface: A sad thing for the humans, but the dwarves never had the sky, so we never lost it.",
 				"refugees: We let them in and feed them, and they repay it by digging; what more could anyone fairly ask?",
-				"machines and tools: A tool you cannot see the workings of is a tool that can betray you.",
-				"magic: Fine, if you know its terms; a power with no terms is a demon's bargain.",
 				"the old civilizations: The Ilargians used us as diggers, so their vaults are back wages.",
-				"strangers: Say your business twice and pay your toll, and you will be treated fairly, no more and no less.",
-				"the rich: Wealth is salt kept honestly; a rich dwarf who will not go down is not respected.",
-				"work: Work is what free people choose and slaves are made to do, and the difference is all that matters.",
-				"drink: Thin beer daily, thick beer for the dead, and never drunk at the table.",
-				"the deep powers: The Chain Below owes us everything, and one day we will be in a position to say so."
+				"strangers: Say your business twice and pay your toll, and you will be treated fairly, no more and no less."
 			],
 			"superstitions": [
-				"Never knock three times on stone: that is how the overseers in the pits called the count, and something below may answer.",
 				"A bell that rings with no hand on it means a dwarf has died in the pits, and whoever hears it must say a name aloud, any name of the pit-dead, so the dead one is not forgotten."
 			],
 			"customs": [
-				"Birth: the child is held up to the household's listening hole so the hall hears its first cry, and is told the name of the pit its line came out of before it is a day old.",
-				"Coming of age: a young dwarf is counted grown when they first walk the hidden road as far as Teodrin and back, whether or not they bring anyone home; until then they may not sit in on the table.",
-				"Marriage: terms are spoken before two witnesses, and the pair share a loaf of pesmar and a cup of thick beer; a seven-year renewal is a smaller feast with the same terms read again.",
-				"Death: the body is laid in a cut-stone niche and sealed, the name is cut into the hall's name-wall, and the gem-keeper adds the death to the account kept for the Sleeper; thick beer is drunk standing.",
-				"Hospitality: a guest's toll is waived for the first night if they arrive on a Squall evening, and they are given the best-lit room, which they will find dim.",
-				"The rest day: every seventh day the forges are banked and the picks hung up, and households spend the waking hours at the shrines or copying the old ones' memories onto the walls."
+				"Hospitality: a guest who arrives on a Squall evening has the first night's toll waived and is given the best-lit room, which they will find dim.",
+				"Coming of age: a young dwarf is counted grown on first walking the hidden road as far as Teodrin and back, whether or not they bring anyone home.",
+				"Death: the body is sealed in a cut-stone niche, the name is cut into the hall's name-wall, and thick beer is drunk standing."
 			],
 			"holidays": [
-				"the Walking Out: the anniversary of the breakout from the Carcite pits. Every bell in every hall is rung at once, all the names of those who walked out are read aloud, and the freed brought home that year are seated first at the feast, ahead of everyone.",
-				"the Quiet Bell: a fast day for the fall of Teodrin. No bell is rung from Zephyr to Squall, no one speaks above a whisper, nothing is cooked, and the toll gates stand open and unkept, the one day a year passage is free."
+				"the Quiet Bell: a fast day for the fall of Teodrin. No bell is rung, no one speaks above a whisper, nothing is cooked, and the toll gates stand open and unkept, the one day a year passage is free."
 			],
 			"sayings": [
 				"Said twice is iron.",
-				"Stone hid us; stone remembers.",
 				"A debt is a chain you can see the end of.",
-				"The wall hears what the mouth forgets.",
-				"Free is not a gift. Free is a debt paid.",
-				"No stalk under a dwarf's roof.",
-				"Count the links before you curse the chain.",
 				"Who went down is listened to; who stayed up is heard."
 			],
 			"oaths": [
-				"By the Sleeper's stone.",
-				"Said and heard, before Logiko.",
-				"On my line's pit.",
-				"May you dig for another's salt.",
-				"Owned! (the worst insult, said of one who acts as a slave would)",
-				"Back down with you.",
-				"May your name be left off the wall."
+				"By the Sleeper's stone."
 			],
 			"address": [
-				"To a stranger: 'traveller', and after they have paid their toll, 'guest of the gate'.",
-				"To an elder who walked out: 'grandmother' or 'grandfather', whatever the kinship; to any other elder, their name with 'old' before it: 'old Voica'.",
-				"To a seat-holder: 'masar', and to a toll-master: 'vamar', or the name of their gate: 'Middle Gate'.",
-				"To a gem-keeper: 'keeper', said quietly.",
-				"To kin and close friends: 'link', as in a chain, said fondly.",
-				"To a child: 'little free one'; to a freed one newly home, simply their name, as often as possible."
+				"an elder: 'grandmother' or 'grandfather' to one who walked out of the pits, whatever the kinship; any other elder is their name with 'old' before it, as 'old Voica'",
+				"a friend: 'link', as in a chain, said fondly to kin and close friends"
 			],
-			"language": "Their tongue takes Romanian as its model: soft hushing sounds, rolled r's, -escu and -ița endings, and words that seem to slide together. To humans it sounds like murmuring in a church, very low and very fast. They speak it at a near whisper even among themselves, a habit from the pits and the listening walls, and outsiders take this as secretiveness. It usually is.",
-			"names": [
-				"Men: Grigor, Toma, Vasilie, Codrin, Iosif, Marcu, Stancu, Radu, Doru, Mihnea, Tudor, Ilie",
-				"Women: Ilinca, Voica, Sanda, Rada, Despina, Ruxa, Floarea, Anica, Maricica, Tudora, Vetuța, Zamfira",
-				"Family names are not taken from blood. A line takes its name from whoever brought its first free ancestor home, with -escu added: a dwarf named Ilinca Grigorescu is descended from someone Grigor carried out. Those who walked out in the breakout itself took the name of their pit instead, so the oldest lines carry pit-names: Toma Sarepit, Voica Lowseam.",
-				"A freed one newly home takes the rescuer's name, and the rescuer's household takes them in; a dwarf who has rescued several may have half a corridor bearing their name."
-			],
+			"language": "Their tongue takes Romanian as its model: soft hushing sounds, rolled r's, -escu and -ița endings, words that slide together. They speak it near a whisper even among themselves, a habit from the pits and the listening walls. Outsiders take this for secretiveness, and it usually is.",
+			"names": "Given names are Romanian-sounding: Grigor, Radu, Ilinca, Voica. A family name comes from whoever brought the line's first free ancestor home, with -escu added, so Ilinca Grigorescu descends from someone Grigor carried out; lines that walked out themselves carry their pit's name, as Toma Sarepit. A dwarf who has rescued many may have half a corridor bearing their name.",
 			"words": [
 				"leiu: a stamped salt disc, their measure of money (plural lei)",
-				"vamar: a toll-master, keeper of a gate on the road",
 				"masar: one who holds a seat at a hall's table",
-				"sloboran: one brought home free from the pits",
-				"pesmar: hard cakes of pounded salt-fish and mushroom meal",
-				"Somnar: Jerdh, the Sleeper",
-				"clopar: a bell-warden, who keeps a hall's bells and sounds its signals"
+				"vamar: a toll-master, keeper of a gate on the road",
+				"pesmar: hard cakes of pounded salt-fish and mushroom meal"
 			],
-			"speech": "They speak in short, exact sentences, low and level, with long pauses. They repeat terms back before agreeing to anything ('One leiu for the bed. One leiu for the bed. Said.'). They favour numbers, quantities and conditions over feelings, and say 'it is owed' or 'it is not owed' where humans would say 'that's fair' or 'that's wrong'. They rarely say 'I think' and never 'I promise' unless they mean it to the letter, which they always do. They answer a question with a question when they don't trust you, and use 'free' as the highest praise: 'a free piece of work', 'a free answer'. When angry they go quieter, not louder. They will not say anything private indoors, so a dwarf with something to tell you will suggest a walk.",
+			"speech": "They speak short and exact, low and level, and say terms back before agreeing: 'One leiu for the bed. One leiu for the bed. Said.' They say 'it is owed' where humans say 'that's fair', and go quieter, not louder, when angry. Ask one something private indoors and you get silence; later they fall in beside you on the road outside and answer.",
 			"heroes": [
 				"Ruxa Who Counted: the overseer's tally-dwarf in the Carcite pits who kept the count wrong by one for eleven years, so that a single finished link of the Shadowspear's chain was never handed over. That is the Unstruck Link. She is the patron of patience, and children are told her story before any other.",
 				"Mihnea Bellfounder: who cast Teodrin's great bell and said a free people should never whisper. They honour him and blame him in the same breath, and his name is said with a sigh.",
@@ -834,28 +790,12 @@ Canon.World = {
 						"ostravi",
 						"chainBelow"
 					]
-				},
-				{
-					"id": "standAtTheBell",
-					"name": "standing at the bell",
-					"what": "When a hall's bell strikes three, then three again, everyone in the hall stops exactly where they are and does not move until a single long stroke. Every floor-plate and door in a gate hall can be dropped or locked by the bells, and the bell-warden is springing them on something.",
-					"shows": "The newcomer's first hour at Varnita Gate: the bells strike three and three, and every dwarf, tenant and trader in the gate hall freezes mid-step, a basket half-lifted. Somewhere a door crashes shut, and a minute later everyone moves again as if nothing happened.",
-					"breaks": "One who moves on the bell is likely to fall through a floor, be locked in, or be taken for the thing the trap was set for. Anyone who survives it pays for the reset in lei and is watched by the bell-warden from then on.",
-					"teaches": "A player is caught in a Varnita gate hall as the bell sounds for an intruder, and must keep still and watch the floor-plates to learn where the traps are and whom they are for.",
-					"gives": "A player who keeps it can walk Ostravi halls safely when the bells are live, and a player who knows the bell signals can read what is happening anywhere in a hall from its sound.",
-					"refs": [
-						"ostravi",
-						"ostraviHalls"
-					]
 				}
 			],
 			"regard": [
-				"The Myeongol: Clever with a spring and stupid with a promise. They sell us our own iron back as lamps at four times its weight, and they think their oracle runs them, though everyone knows it's a few old gnomes behind a curtain. The Ostravi are half right about that, and wholly wrong that the gnomes are hoarding the Glass Shore's glass.",
-				"The Dröfnung: Every one of them would bury us alive in our own halls and call it healing. They are a disunited rabble who breed faster than they think, and a drum-clan's ransom is paid in lei to the letter, because they keep terms better than most humans.",
-				"The Corrani: Proud surface-keepers starving on a hill, who would sooner die looking at the stars than dig a decent room. The Ostravi count them as poor tenants and good for nothing but seed, and they take the Corrani hatred of the deep for cowardice, when it is grief.",
-				"The Saltmeadow folk: Good diggers, loud talkers, and ungrateful. They signed their terms of entry twice, so the Debt Strike is plain theft of labour, and the tables are sure the gnomes or the Ember Penitents are stirring it up. They cannot see that the strikers simply cannot dig their way out of the debt.",
-				"The Stillwater Kin: Most dwarves think they are a fishers' story, and those who have met them are sure they are the Black Oars by another name. The one Ostravi salt-pan keeper on the Mere's far shore knows they kept their own lamp burning below before the Spearing, and respects them more than any refugee for it, and tells no one.",
-				"The Amber Court in Waiting: Dead lords with dead titles, who expect a dwarf to bow to a ship-captain thawed out last season. But their letters, ledgers and glass are worth a great deal of salt, so the Ostravi buy their knowledge, refuse their coin, and quietly hope their king stays in the ice."
+				"The Saltmeadow folk: Good diggers, loud talkers and ungrateful. They said their terms of entry twice, so the Debt Strike is plain theft of labour, surely stirred up by the gnomes or the Ember Penitents; the tables cannot see that the strikers simply cannot dig their way out of the debt.",
+				"The Myeongol: Clever with a spring and stupid with a promise, selling dwarven iron back as lamps at four times its weight. Their oracle is a few old gnomes behind a curtain, which is half right, and they hoard the Glass Shore's glass, which is wrong.",
+				"The Dröfnung: A rabble that breeds faster than it thinks, every one of whom would bury the dwarves alive in their halls and call it healing. Yet a drum-clan's ransom is paid in lei to the letter, for goblins keep terms better than most humans."
 			],
 			"refs": [
 				"ostraviHalls",
@@ -870,116 +810,70 @@ Canon.World = {
 		{
 			"id": "myeongol",
 			"name": "the Myeongol",
-			"selfName": "They call themselves the Myeongol, 'the ones who keep it running', and their towns together the Works. Others say the Myeongol, the vent-gnomes, or, behind their backs, the Tickers.",
+			"selfName": "They call themselves the Myeongol, 'the ones who keep it running', and their towns together the Works. Others say vent-gnomes, or, behind their backs, the Tickers. A gnome who hears 'Ticker' corrects your pronunciation of Myeongol, slowly, twice.",
 			"people": "gnomes",
-			"home": "The steam-towns of the great vents, joined by piped tunnels that carry steam, water and sound between them. Chief among them is the Hwaro Terraces, with about seventy gnomes. Smaller works sit at Sobang Deep and Seuryeo Crack, and lone vent-steadings hold a household or two each. All told the Myeongol are a few hundred souls. Their forebears were the halflings who kept their tools and went to the warm vents. Their grandparents' grandparents built the Stilled City of Ohwan, and they disown Ohwan as a careless house while sending crews to strip it.",
-			"gods": "Jerdh comes first, as the Great Boiler. The world is his machine, and his warmth comes up through the vents as proof that he still runs, though he sleeps. A vent that cools is the Boiler idling, and a vent that shifts is the Boiler resettling. Logiko comes second, as the Plan behind the Boiler, the law every working thing obeys. Pyutra is the enemy, the rust in the joint and the ooze at the seal, and every chore of upkeep is prayer against her. They speak of Solarus as the great lamp that failed. Viviu is thanked for water, Boig blamed for a machine that works for no reason, and the rest of the gods are other people's superstitions. Their priests are the oil readers, old gnomes who pour a measure of vent-oil into a white dish and read the Boiler's will in its colour, sheen and spread. A clear amber sheen means go ahead, a dull film means wait, and lately some dishes show a thin red thread, which no reader will discuss in public. The faith asks for upkeep: inspect, oil, tighten, replace before failure. Their creed is that neglect is the only sin.",
-			"spearing": "The Spearing was a machine failure. Solarus was a great lamp built badly, with no spare parts, no inspection and no one tending him, and he was run hard for a whole age until a fault let Balgur's spear in. The quenching was a safety cut-off, crude but working. The heart was a part pulled out of a dead machine. Every Myeongol child learns it as a lesson for anyone who will not maintain things. As for what to do, most say nothing: tend your own vent and sell lamps to the fools. A loud young faction says a lamp with its core removed can be refitted, and wants the heart recovered and the sun rebuilt properly this time, with inspection ports. The oil readers mutter that the red seam means someone is running the shell again on the wrong fuel, and that this always ends in an explosion.",
-			"government": "Each town is run by its council, the Unfaulted, whose seats are held only by gnomes whose machine the council could not fault. Any office works this way: sluice warden, keeper of the light, master of the boiler halls, a council seat itself. A candidate builds a working machine that does that office's work: a better sluice-gate, a steadier lamp, a seal-tester. They set it running before the sitting council, which spends a day trying to find a fault: a leak, a waste, a part that cannot be replaced, a way it fails dangerous rather than safe. If no one can fault it, the candidate takes the office, and the machine goes into service with the builder's name on it. An office is held until someone builds a better machine for the same work and the council faults the old one, which can happen at any age. The master of a town's great boiler speaks first in council. Outsiders may try, and the council will fault them with real pleasure, but a machine is a machine. The world has never yet seen a non-gnome pass.",
-			"family": "A household is a workshop, named for its first good machine, and it holds whoever works there: a couple or a trio, their children, apprentices taken in young, and an old maker or two. Gnomes marry at about thirty, once both have finished an apprenticeship. A marriage is a written partnership between workshops, with terms, and it can be renewed or wound down without shame. Children come few and late and are raised by the whole workshop. A child takes the name of the workshop that trains them, not the one that bore them. At sixty-four a gnome hands down their bench and goes out on the roads as a wandering mender for some years, to learn what the Works do not know. Many come home and sit on councils or read oil into their second century, and some never come back. The very old, past a hundred, are honoured for their memories and watched for their mistakes.",
-			"tech": "Their power comes from the vents. Boilers take the vent's heat and drive pistons, bellows, hammer-trains, lifts and pumps, and a spring-tower is wound by steam each dawn to run a gallery's doors all day off one great spring. Their steam lamps hold white light behind thick green glass. They make wound springs, lock-work, valves, gauges, seal-testers, distillers to turn brine to drinking water, and water-sluices kept flooded against the oozes. Doors open by lever and counterweight, never by hand. They buy iron and brass from the Ostravi and glass from the Glass Shore, and they resent both. They refuse to build anything they cannot take apart and mend, and they refuse open flame near a seal. They distrust Ilargian and Ohwan things that work by means they cannot see. They will not sell a machine to a buyer who has not been shown how to maintain it, and they charge for the showing.",
-			"light": "They stand near the top of the ladder: steam light, white and steady day and night, the best light below short of a sun. In a Myeongol town, light is proof of upkeep. A dim or flickering lamp is a shame to its workshop and a warning that something is failing behind it. They look down on oil fires as crude and dangerous, on glowing fungus as giving up, and on a magic sun as a thing no one built and no one can mend.",
-			"food": "Fungus comes first: dozens of kinds grown on the warm lower terraces where the vent-heat lies, some waist-high, steamed or dried or pressed into cakes. The upper terraces grow pale greens under steam light, crisp and bitter: bitter-leaf, pale cress and a small white bean. Crayfish and blind eels are raised in the warm condensate tanks. Fish is bought smoked from the Ebbing Mere and counted a treat. They keep chickens in warm coops on the pipe-runs, and pale burrowing hogs that turn capstans and end in the pot. Water is the scarcest thing, distilled from brine at the cost of fuel and time, and they waste none of it. Everything is steamed over the vent's own heat, and nothing is wasted. Surface grain and fruit are almost unknown.",
+			"home": "The steam-towns of the great vents, joined by piped tunnels that carry steam, water and sound: chief the Hwaro Terraces, about seventy gnomes, then Sobang Deep and Seuryeo Crack. Their grandparents' grandparents built the Stilled City of Ohwan. They disown it as a careless house, and send crews to strip it.",
+			"gods": "Jerdh comes first, as the Great Boiler: the world is his machine, and the warmth in the vents proves he still runs. Logiko is the Plan behind it, Pyutra the rust in every joint, and the rest are other people's superstitions; upkeep is prayer. Old oil readers read his will in a dish of vent-oil, and lately some dishes show a thin red thread that no reader will discuss in public.",
+			"spearing": "To them the Spearing was a machine failure: Solarus was a great lamp run hard for an age with no inspection, until a fault let Balgur's spear in. Most say tend your own vent and sell lamps to the fools. A loud young faction wants the heart recovered and the sun rebuilt properly this time, with inspection ports.",
+			"government": "Each town is run by its council, the Unfaulted. To take any office, from sluice warden to a council seat, you build a machine that does its work and the council spends a day trying to fault it; you keep the office until someone builds a better one, so every holder watches the apprentices. Outsiders may try, and are faulted with real pleasure; none has ever passed.",
+			"family": "A household is a workshop, named for its first good machine: a couple or trio, few children and late, apprentices, an old maker or two. At sixty-four a gnome hands down the bench and walks the roads below as a wandering mender. Many come home to sit on councils; some never do, and their workshops stay sealed, waiting for them.",
+			"tech": "The vents drive their boilers, and the boilers drive pistons, lifts, pumps, spring-towers that run a gallery's doors all day, and distillers that turn brine to drinking water. They refuse to build anything they cannot take apart and mend. Yet every lamp needs Ostravi brass and Glass Shore glass, and the Works resent both sellers.",
+			"light": "Near the top of the ladder: steam light, white and steady behind thick green glass, the best below short of a sun. A dim or flickering lamp shames its workshop and warns that something behind it is failing, so a failing workshop keeps its lamps the brightest in the gallery. They scorn a magic sun as a thing no one built and no one can mend.",
+			"food": "Fungus grows on the warm lower terraces, pale bitter greens under steam light above, crayfish and blind eels in the condensate tanks; pale hogs turn the capstans and end in the pot. Everything is steamed over the vent. Water is the scarcest thing they have, distilled from brine at a cost in fuel, and a town whose distiller fails has days, not weeks.",
 			"measure": [
 				"jaeun",
 				"jaeun"
 			],
-			"money": "A jaeun is a short brass tube of salt, filled at a town's weigh-house to an exact weight and crimped and stamped shut. An unbroken stamp is proof of honest weight, so a jaeun is never opened to pay. Raw salt is taken only after it is weighed, and at one part in five less, for the trouble and the doubt. Ostravi lei are accepted by weight, grudgingly. A meal of fungus cake and bitter-leaf costs 1 jaeun. A cup of distilled water costs 1 jaeun, and nobody laughs at the price. A bed on the warm lowest terrace costs 2. A hired hand's day earns 3, and a Myeongol journeyman's 8. A small steam lamp costs about 200, and its showing another 20. Repairs are priced by the part, with a fee on top for whoever let it break.",
-			"housing": "They build in terraces stepped around the vent, from riveted brass plate, cut stone and bought iron. Stalk is used only for scaffolds and crates, because it burns. Each workshop is a home: a bench room at the front on the pipe-run, sleeping lofts behind, and a heat-pipe through every room. Sleeping rooms are small, since gnomes need only about four hours. Everything has an inspection hatch. The lowest terrace holds hired hands of other peoples in stalk-and-plate lean-tos against the scrap heap. Empty workshops are sealed rather than given away. Some stand empty because their makers went out at the half-life and never returned, and some because a seal cracked under them years ago, with the ooze burned out and the walls still scorched. No gnome will live in one.",
-			"clothing": "Close-fitting oiled leather and felted fungus-fibre, with nothing loose to catch in a gear. A tool apron has many small pockets. Thick glasses are worn by nearly every adult, often with extra lenses hinged on. A brass ring on the left thumb shows each office the wearer holds by a passed machine, and an old councillor may wear five. Gloves are taken off before shaking hands, because a gloved hand hides its calluses. Visitors in loose cloaks are thought sloppy and are watched near the machines.",
-			"arts": "To them the most beautiful thing is a machine that runs for years with nothing wasted and every part replaceable. Its beauty is that it needs nothing and asks nothing. Their chimneys are tuned, so the Zephyr and the Squall play through them each day, and every town has its own chord. A gnome far from home gets homesick at another town's dawn. They engrave fine patterns on valve-covers, inside where only an inspector will see. They write long careful manuals in praise of particular machines, read aloud at feasts. Glass cases of unfinished machines hold ideas their makers could not yet make work, and are respected like unfinished poems.",
+			"money": "A jaeun is a short brass tube of salt, filled to an exact weight at a town's weigh-house and stamped shut; a meal costs 1, a cup of water 1, a journeyman's day 8, a small steam lamp 200. A jaeun is never opened to pay: the stamp is the one promise in the Works nobody checks. Repairs are priced by the part, with a fee on top for whoever let it break.",
+			"housing": "They build in terraces stepped around the vent, of riveted brass plate, cut stone and bought iron, with an inspection hatch on everything. Hired hands of other peoples live in stalk lean-tos on the lowest terrace, against the scrap heap. Above them, empty workshops stand sealed, some scorched where a seal cracked years ago, and no gnome will give one away or live in it.",
+			"clothing": "Close-fitting oiled leather and fungus felt, nothing loose to catch in a gear, and thick glasses with extra lenses hinged on. A brass ring on the left thumb marks each office won by a passed machine, so a glance tells a stranger whom to ask, and an old councillor may wear five. Loose cloaks are thought sloppy, and their wearers are watched near the machines.",
+			"arts": "The most beautiful thing is a machine that runs for years and asks for nothing. Their chimneys are tuned, so the Zephyr and the Squall play each town's own chord at dawn, and a gnome far from home goes homesick at another town's. They engrave valve-covers on the inside, where only an inspector will ever see.",
 			"norms": [
-				"servitude: no gnome is owned; hired hands are paid by the day and apprentices bound for years, which they insist is different",
-				"magic: trusted only if it can be taken apart and explained; solar crystal is fuel, Ilargian work is suspect",
-				"same-gender love: unremarked; a household is a workshop, and any partners who can run one may marry",
-				"marriage: a written partnership between workshops, renewed or wound down by its terms",
-				"outsiders and refugees: welcome as buyers, kept on the lowest terrace as workers, never trusted near a seal",
-				"debt: a debt is a stuck valve; it has a term, and if the term runs out a machine is forfeit",
 				"the dead: given to the boiler fire, never left to rot where Pyutra can use them",
-				"salvage and ruins: stripping the dead cities is honest work, and taking from careless makers is no theft",
-				"the surface: a dead, cold machine with nothing in it worth having but glass",
+				"age: standing comes from machines that still run, not years; at sixty-four one goes out on the roads",
+				"honor and face: face is a thing you built still working, lost when your failure is seen",
 				"light and fire: steady steam light is decency; open flame near a seal is a crime",
-				"justice: a wrong is a fault, heard before the council like a faulted machine, and paid in work",
-				"gender and work: none; everyone is a maker and everyone takes a turn at the sluices",
-				"age: standing comes from machines that still run, not from years; at sixty-four one goes out on the roads",
-				"food: steam it, waste nothing, eat what the vent grows",
-				"honor and face: face is a thing you built still working; it is lost when your failure is seen"
+				"salvage and ruins: stripping dead cities is honest work, even Ohwan, which their own forebears built"
 			],
 			"opinions": [
-				"the gods: the Boiler runs whether you pray or not, so do your upkeep and call that prayer.",
 				"the Spearing: a badly kept lamp failed, and anyone who weeps over it should go and check their own seals.",
-				"the surface: cold scrap, worth a trip only for the Glass Shore and whatever the Crowns' glassmakers knew.",
-				"refugees: useful hands and good buyers, as long as they stay on the lowest terrace and off the machines.",
 				"machines and tools: the only honest proof of a mind; a people without them is a people without excuses.",
-				"magic: lazy engineering by people who did not want to show their working.",
-				"the old civilizations: brilliant, careless and dead; strip what they left and learn from their mistakes.",
 				"strangers: they will touch things; watch their hands and sell them a lamp.",
-				"the rich: wealth is fine if it runs, and a hoard of unused salt is a seized engine.",
 				"work: upkeep is the highest work, and building new before mending old is vanity.",
-				"drink: a little fungus spirit at feasts, never on sluice duty; the drunk who misses a seal is remembered for generations.",
 				"the deep powers: demons are pressure from below and need a stronger seal, but oozes are the real enemy, because they are patient."
 			],
 			"superstitions": [
-				"A lamp that flickers three times in a row means a seal is weeping somewhere in town, and no gnome sleeps until someone has walked the sluices.",
-				"Never whistle back at the Squall in a chimney: the music belongs to the Boiler, and answering it invites the ill wind to answer you."
+				"A lamp that flickers three times in a row means a seal is weeping somewhere in town, and no gnome sleeps until someone has walked the sluices."
 			],
 			"customs": [
-				"Birth: each member of the workshop winds the baby's first spring-toy one turn, and the child keeps it as long as it can be mended.",
-				"Coming of age: an apprentice becomes a journeyman when a repair they made alone has run a full year without fault, and the workshop eats together beside the mended thing.",
-				"Marriage: the partners sign their terms before an oil reader, and each workshop gives the other a tool from its own bench.",
-				"Death: the body goes into the boiler fire at the town's vent with the workshop standing by, and their best machine is run one last time and then handed on.",
 				"Hospitality: a guest is seated on the warm pipe and offered a cup of distilled water, the dearest thing in the house; finishing it is the polite thing to do.",
+				"Death: the body goes into the boiler fire at the town's vent with the workshop standing by, and their best machine is run one last time and then handed on.",
 				"The rest day: every seventh day no one builds, and everyone inspects: walking the pipes, testing seals, oiling joints, sweeping the sluice gratings."
 			],
 			"holidays": [
-				"the Cold Day: once a year a town shuts its vent valves from Zephyr to Zephyr and inspects every boiler from the inside, while everyone shivers together. It marks the night Ohwan fell, and children are told that is what careless houses get.",
-				"the Day of Faults: any gnome may bring a fault against any office-holder's machine before the council, and offices change hands; it is half trial, half feast, and much drunker than the Myeongol admit."
+				"the Day of Faults: once a year any gnome may bring a fault against any office-holder's machine before the council, and offices change hands; it is half trial, half feast, and much drunker than the Myeongol admit."
 			],
 			"sayings": [
 				"Mend it before it breaks, and it never breaks.",
-				"Who maintains it? Ask that of any gift.",
 				"One cracked seal is one town.",
-				"The sun was not killed; it was neglected.",
-				"A machine you cannot open is a promise you cannot check.",
-				"Steady light, steady house.",
-				"Build new and you are clever. Keep old and you are wise.",
-				"Ohwan was proud too."
+				"The sun was not killed; it was neglected."
 			],
 			"oaths": [
-				"By the Boiler's steady heat (a solemn promise).",
-				"Within tolerance (agreed, it will do).",
-				"Seal it (it is settled, done, sworn).",
-				"May your seals weep (a bitter curse).",
-				"Rust take it.",
-				"Pyutra's kiss on you (said of someone careless, worse than any insult).",
-				"Ohwan's luck (said of a thing that will fail at the worst moment)."
+				"Rust take it (the everyday curse, at a stuck bolt or a careless hand)."
 			],
 			"address": [
-				"To a stranger: 'hand', as in 'Hand, keep back from that.'",
-				"To an elder: 'old maker'.",
-				"To an office-holder: 'Unfaulted', with the workshop name, as in 'Unfaulted Ryu'.",
-				"To an oil reader: 'Reader'.",
-				"To kin and workshop-mates: 'bench-mate'.",
-				"To a child: 'small spring'."
+				"a stranger: 'hand', said flat and a little cold, as in 'Hand, keep back from that.'",
+				"a ruler: 'Unfaulted', with the workshop name, as in 'Unfaulted Ryu', to anyone who holds an office by a passed machine."
 			],
-			"language": "Their tongue takes Korean as its model for sounds and names: soft-edged syllables, many vowel glides, final consonants clipped short, and family names put first. To others it sounds quick and murmured, like someone reading a list under their breath, broken by hard little stops like a ratchet catching. They write in a compact angular script that fits on a valve-cover, and they pride themselves that every machine's manual is written in it.",
-			"names": [
-				"Women: Sojin, Haeru, Seoyul, Bora, Yeonhwa, Mirae, Ilsun, Dahye.",
-				"Men: Minbo, Jaeil, Taegil, Gyeom, Hyeonso, Dahan, Wonbae, Chulgi.",
-				"Family names are workshop names, one syllable put first, taken from the workshop that trained a gnome rather than the one that bore them: Baek, Ryu, Seo, Gang, Ho, Do, Pyo, Jin.",
-				"A gnome who changes workshops changes name, so Ryu Sojin trained at the Ryu bench, and her brother may be Gang Minbo.",
-				"A gnome who has passed a council machine may add its name in formal speech, as in Baek Haeru of the Third Sluice."
-			],
+			"language": "Their tongue takes Korean as its model: soft syllables, many vowel glides, clipped final consonants, family names first. To others it sounds like someone reading a list under their breath, broken by hard little stops like a ratchet catching. Every machine's manual is written in their compact angular script, yet no living gnome can read the script of Ohwan, their own forebears' city.",
+			"names": "A gnome's family name is a single syllable put first, and it is the name of the workshop that trained them, not the one that bore them. So Ryu Sojin trained at the Ryu bench, while her brother may be Gang Minbo; given names run like Haeru, Bora, Jaeil or Taegil. One who has passed a council machine may add it in formal speech, as in Baek Haeru of the Third Sluice.",
 			"words": [
 				"jaeun: their salt measure, a crimped brass tube of salt of honest weight",
-				"Yunmok: an oil reader, their priest",
 				"bichae: a steam lamp",
 				"tolmi: a steamed cake of pressed fungus and crayfish, the everyday meal",
-				"sseulip: bitter-leaf, the pale green grown under steam light",
-				"teolbo: a pale burrowing hog kept to turn capstans and for meat",
 				"Hwagong: the master of a town's great boiler, who speaks first in council"
 			],
-			"speech": "Precise and a little impatient, in short complete sentences, as if dictating a manual. They speak of everything as machinery: a plan is 'within tolerance' or 'out of true', a sad person is 'running rough', a fool has 'no inspection hatch', an argument has 'seized'. They ask 'Who maintains it?' of almost anything, and 'What did you mend today?' as a greeting. Numbers are exact, never 'about'. They correct grammar and pronunciation unasked. Praise is rare and grudging: 'it will hold' is high praise and 'it runs' higher still. Contempt is quiet and polite, a long patient explanation of something the listener did not ask about.",
+			"speech": "Precise and a little impatient, in short complete sentences, as if dictating a manual, and everything is machinery: a sad person is 'running rough', a fool has 'no inspection hatch'. 'What did you mend today?' is a greeting, and 'it will hold' is high praise. Contempt is polite: a long, patient explanation of something you did not ask about.",
 			"heroes": [
 				"Hero: Baek Haeru of the Third Sluice, who rebuilt Hwaro's flooded gates in a single night when the first ooze came up the boiler halls, using scrap and her own spectacles for a lens. Her mended gate still runs, and children are taken to see it.",
 				"Hero: old Pyo Wonbae, who went out on the roads at sixty-four, walked every road below for forty years, and came home with the distiller design that lets Hwaro drink. He is thought of as proof that the roads teach.",
@@ -1028,27 +922,12 @@ Canon.World = {
 						"myeongol",
 						"jerdh"
 					]
-				},
-				{
-					"id": "mendedThing",
-					"name": "the mended thing",
-					"what": "Before a Myeongol will sell anything of worth to a stranger, the stranger must show something they have mended with their own hands: a boot, a strap, a pot, a knife. A people who cannot mend their own things cannot keep a machine, and selling them one is wasting it.",
-					"shows": "A newcomer asks to buy a steam lamp, and the gnome holds out a hand and says, 'Show me what you mended.' A Saltmeadow porter ahead of them in line sheepishly produces a patched waterskin, and is turned away because the patch leaks.",
-					"breaks": "A stranger who shows something mended by someone else and is found out is never sold to again in any Myeongol town. The workshop that caught them sends word down the pipes.",
-					"teaches": "A player must mend something broken and important to them, well enough to pass a gnome's inspection, before Hwaro will sell them the lamp a failing town needs.",
-					"gives": "A player who keeps it can buy steam lamps, springs and lock-work at the Works. A mend good enough draws a gnome's grudging respect, and with it the first offer of an apprenticeship at a lowly bench.",
-					"refs": [
-						"myeongol"
-					]
 				}
 			],
 			"regard": [
-				"the Ostravi: solid builders of pumps and bells with no feel for fine work, sitting on the metal the Works need. The gnomes are sure they hide a tunnel to the Glass Shore, and the Glass Quarrel is the proof. They are wrong that the dwarves cannot do fine work; the Ostravi simply refuse to sell it.",
-				"the Dröfnung: a people who threw away the one gift that makes a mind useful. The gnomes think them pitiable and dangerous, and wrongly believe they will one day run out of numbers. Every Myeongol child is told the goblins are what gnomes would be without tools.",
-				"the Corrani: proud surface-keepers who pray for a broken lamp to relight itself, and who would rather starve than eat fungus. The gnomes think their steam-houses are clumsy imitations of gnomish work, and that the Corrani cannot mend them; this is half true.",
-				"the Saltmeadow folk: loud, practical and good at carrying things, and the best of the humans because they adapted. The gnomes mistake their patching for mending and are always surprised when Saltmeadow work holds.",
-				"the Stillwater Kin: odd, silent fishers who have kept the same Naphtha seeps alight for generations, which the gnomes call the nearest thing to proper upkeep any human has managed. They suspect, without evidence, that the Kin stole the knowing of it from gnomes long ago.",
-				"the Amber Court in Waiting: thawed ghosts who think they still own the world. Their knowing of clear glass could break the Works' hold on light, so the gnomes want it, fear it, and mean to buy it before anyone else does."
+				"the Ostravi: solid builders of pumps and bells with no feel for fine work, sitting on the metal the Works need; the gnomes are sure they hide a tunnel to the Glass Shore. They are wrong about the fine work: the Ostravi simply refuse to sell it.",
+				"the Amber Court in Waiting: thawed ghosts who think they still own the world. Their knowing of clear glass could break the Works' hold on light, so the gnomes want it, fear it, and mean to buy it before anyone else does.",
+				"the Dröfnung: a people who threw away the one gift that makes a mind useful, pitiable and dangerous; the gnomes wrongly believe they will one day run out of numbers. Every Myeongol child is told the goblins are what gnomes would be without tools."
 			],
 			"refs": [
 				"myeongolWorks",
@@ -1064,125 +943,70 @@ Canon.World = {
 		{
 			"id": "drofnung",
 			"name": "the Dröfnung",
-			"selfName": "Dröfnung, 'the Unbroken', meaning the rock that was never cut. The Ostravi call them drum-goblins, the Myeongol call them the Refusers, and most humans just say 'the drums', because that is all of them most humans ever meet.",
+			"selfName": "They call themselves the Dröfnung, the Unbroken, after rock that was never cut. The Myeongol call them the Refusers, and it stings, because gnomes and goblins were one people once. Most humans just say 'the drums', since the booming through the rock is all of them most humans ever meet.",
 			"people": "goblins",
-			"home": "They live in untouched natural caves scattered through the wild deep. The strongest clans hold the Drumhollows, a green-lit maze whose drums carry through the rock to three towns. Smaller clans squat in worm-trails and flooded grottoes wherever no one has cut stone. All of them together count perhaps three hundred, a number that swells and crashes with every litter and every raid. Their forebears were the halflings who refused the Owl's sharpened stone in the Age of the Sun and never left the living rock. Their kin who took the stone went to the vents and became gnomes, and the Dröfnung have not forgiven them.",
-			"gods": "Jerdh is everything: the sleeping body of the world. His bones are the rock, his blood is the water, and the oil is the sweat of his long fever. Every mine, quarry and forge is a wound in his flesh. The other gods are his nightmares, and the Dröfnung drum to keep them quiet. Balgur is the burning dream in his belly, a brother he dreams of strangling. Solarus was a fever-dream that has now broken, and good riddance. Ilargia is the dream he weeps over, so her name is never said aloud, out of pity for him. Pyutra is honoured as his own cleansing rot, the thing that eats a wound clean, and old raiders pray to her before they burn a digger's camp. The Twelve are 'the sun-folk's stone dolls', and they are mocked. The Owl, who first taught a halfling to sharpen a stone, is the root of all sin. Some priests whisper that the Owl was Logiko wearing feathers. Others say Lapurra, since the Owl stole the stone's edge from Jerdh. The priests listen to the rock and the worms, and their rites are drumming, sleep-songs and salt-stones pushed into cracks for the Sleeper to taste. The faith asks for bare hands, untouched stone, and the breaking of every tool a goblin can reach.",
-			"spearing": "The Spearing was the earth's fever breaking. For an age the diggers poisoned Jerdh, with the dwarves' pits, the Ilargian roads and the gnomes' vent-taps, until his body threw off the heat in one great burning. The cold that followed is the cool cloth on his brow: Jerdh healing. What should be done is to finish the cure. Every wound must be closed, every digger driven off or broken, and every forge put out. When the last cut is healed, the Sleeper will wake whole and forgiving. Lately the priests preach that he is waking early and angry at the wounds still open, and that his anger will fall on the slow as well as the guilty. They do not agree on whether the red seam on the dead sun is the fever coming back or the last of it burning off.",
-			"government": "Each clan is ruled by its priests, the Ómvakar, 'echo-wakers'. Commoners give them food, labour and obedience in return for the drums that keep the nightmares off. Among a clan's priests, the one who has kept a crystal longest speaks first, so the oldest rules, and the oldest priests are very old indeed. A priest is made one way only. When a commoner drums alone in the deep caves and a tunnel-worm answers through the rock, and an old priest hears it, that commoner is taken up, given a crystal and never again counted among the common. Anyone may try. Most who drum too long in the worm-trails are simply eaten. Rumour says an outsider once did it, and the priests have never settled whether that made him a priest. For each raid, the priests name a raid-leader from among the commoners, usually whoever broke the most tools last season. The office lasts until the raid comes home. Clans have no overlord. A clan whose priests grow weak is raided by its neighbours until its commoners are absorbed, and that is the 'disunited wreck' outsiders see.",
-			"family": "Goblins breed fast, with short carryings and three or four litters a year, so a commoner mother is rarely without a nursing litter. Commoners pair by season. A pairing ends without quarrel when the litter is weaned, and many pair again with the same mate out of fondness. Litters are raised together in warm pens by the aunts: commoners past bearing, or those the priests have told not to bear. A child knows its litter-mates better than its parents. Commoners live hard and short and are old at twenty-five. Few pass thirty, and one who reaches forty is whispered about. Priests take what mates they please and father few, but they live for generations. Children taken in raids are raised in the litter-pens beside goblin pups, and after a few years many of them will not go home when ransomed.",
-			"tech": "They refuse tools: anything cut, sharpened, carved, forged or spun. They hold this as the first law of the faith, and they live by it more strictly than any other people below lives by anything. What they allow is what Jerdh gives already shaped. A stone found sharp is 'the Sleeper's tooth' and may be used as it lies, but to chip it is sin. Commoners argue endlessly over whether a given stone was found that way, and priests rule on it. A good share of 'found' edges were found with help. They use bone and sinew, chewed and knotted by hand. Hides are softened with teeth and stretched over natural stone hollows to make drums. They carry fire in found stone bowls from burning seeps, and fight with fists, thrown stones, teeth, and numbers. They know the rock better than anyone, its ringing, its cracks, the worm-trails, the places where oil weeps. They make no metal, no cloth, no cut stone and no machine. Every tool they capture they break and hang as a trophy.",
-			"light": "They stand on the lowest rungs of the ladder by choice. Their light is glowing fungus, a dim green, with fire carried from natural gas vents and oil seeps that burn on their own. A sun is the worst thing they can imagine. A crystal hoisted over a town, to them, is a fever brought back on purpose and a nightmare given a pole to hang from. They believe bright light pains the Sleeper's eyes through the rock and keeps him dreaming badly. They raid lit towns harder than dark ones. The sickly glow of their priests' crystals is the one strong light they live beside, and they do not call it light at all. They call it the scab's shine.",
-			"food": "They eat whatever the earth gives and the raids bring. Fish, crayfish and eels are caught by hand, tickled out of cold pools, or stunned with a thrown stone. Wild fungus is gathered where it grows, never planted in rows, because tilling is wounding. Spores are spat onto good damp rock instead, which the priests allow. They hunt cave game in packs with stones and bare hands. A tunnel-worm brought down by a whole clan is a feast for days. Most food is eaten raw or seared on a burning seep. They keep no beasts, but they eat raided chickens with relish. The priests teach that diggers' bread is poison, yet commoners eat every crust they can steal, and the priests rarely ask. Fresh water belongs to the clan that holds the pool, and that is the cause of half their wars.",
+			"home": "Perhaps three hundred of them live in uncut caves of the wild deep, and the strongest clans hold the Drumhollows, a green-lit maze whose drums carry through the rock to three towns. Their forebears were halflings who refused the Owl's sharpened stone. A cave a digger has cut is abandoned as a scar, so every new tunnel shrinks the rock left to them.",
+			"gods": "Jerdh is everything: the sleeping body of the world, his bones the rock, his blood the water, every mine a wound in him. The other gods are his nightmares, kept quiet by the drums, but Pyutra is his cleansing rot, and old raiders pray to her before burning a digger's camp. Whether the Owl was Logiko or Lapurra in feathers, the priests still quarrel.",
+			"spearing": "The Spearing was the earth's fever breaking: the diggers' poison burned out of Jerdh, and the cold is his healing. The cure is finished by closing every wound, every digger driven off and every forge put out. Lately the priests preach that he is waking early and angry, and that his anger will fall on the slow as well as the guilty.",
+			"government": "Each clan is ruled by its priests, and the one who has kept a crystal longest speaks first. A priest is made one way: a commoner drums alone in the worm-trails until a tunnel-worm answers through the rock, and most who try are eaten. Rumour says an outsider was answered once, and the priests have never settled whether that made him a priest.",
+			"family": "Goblins breed fast, three or four litters a year, and the aunts raise the litters together in warm pens, so a pup knows its litter-mates better than its parents. Commoners are old at twenty-five, while priests live for generations. Children taken in raids are raised in the pens beside goblin pups, and after a few years many will not go home when ransomed.",
+			"tech": "They refuse tools: anything cut, sharpened, carved, forged or spun. Every tool they capture they break and hang as a trophy. A stone found sharp is 'the Sleeper's tooth' and may be used as it lies, and a good share of found edges were found with help; a commoner caught chipping one is cast into the cut tunnels.",
+			"light": "They stand on the lowest rungs of the ladder by choice: green fungus glow, and fire carried from seeps that burn on their own. A crystal sun over a town is a fever brought back on purpose, and they raid lit towns harder than dark ones. Yet every priest wears a glowing crystal at the throat, and they will not call that light: it is 'the scab's shine'.",
+			"food": "They eat what the earth gives and the raids bring: fish and eels tickled out of cold pools by hand, wild fungus never planted in rows, and a tunnel-worm brought down by a whole clan is a feast for days. The priests teach that diggers' bread is poison; commoners eat every crust they can steal. Fresh water belongs to whichever clan holds the pool, and that is half their wars.",
 			"measure": [
 				"sölt",
 				"sölts"
 			],
-			"money": "Wealth is counted in sölts, salt-stones found in brine seeps and drying pools and used just as they lie. A sölt is never carved, broken or stamped. It passes hand to hand, and each holder licks it to taste that it is true. A stone the size of a goblin's thumb-joint is one sölt, and a fist-sized stone is worth about ten, depending on who is weighing it. A day's hard labour fetches one sölt. A handful of fungus and a seared fish fetch one. A sleeping niche far from the crystal shrines costs two, while commoners sleep near the shrines for free, which is why they die young. A caged digger is ransomed for forty to sixty, more if they were skilled. Stamped Ostravi lei and Myeongol brass tubes are taken only at half their weight. A lei must be 'healed' by dropping it into a brine pool until it crusts over into an honest stone, and the brass is broken and thrown away.",
-			"housing": "Nothing is built. They live in caves exactly as the earth made them, sleeping in natural niches, ledges and pockets. A clan prizes a cave whose ceiling rings when struck. Stones Jerdh has dropped may be moved and piled into windbreaks against the Squall, but never shaped. Mushroom stalk, which is growth and not earth, may be broken off and lashed with sinew into screens and pen-fences, though strict priests call even that close to sin. Walls are hung with hides, bones and the broken tools of raided diggers, rows of snapped picks and rusted saws, each one a boast. A cave that a digger has ever cut is abandoned as a scar.",
-			"clothing": "They go barefoot always. Their big feet feel the Sleeper's pulse, and a goblin in boots is a goblin who has gone over. Commoners wear little: tooth-softened hide at the hips, and stripes of clay and ochre gathered from stream-beds, never dug. A commoner's stripes show their clan and litter. Raiders wear cords of knotted sinew strung with teeth from broken saws. Priests wrap themselves in tunnel-worm skin, pale and ridged, and wear their crystal at the throat in a cage of knotted gut. A priest's skin goes grey and papery with the years, and the more papery the more feared. Long hair is worn loose by all. Cutting hair is a small wound, so they let it grow until it tangles and falls out on its own.",
-			"arts": "Drumming above everything. Each clan has a great drum, a curtain of flowstone or a hollow rock-throat in its home cave, struck with bare palms and leg-bones. The great drums of the Drumhollows can be heard through the rock in three towns. The small drums are hide stretched over stone bowls the earth made, and every goblin has one. Beats are a language: warnings, calls, mourning, sleep-songs for Jerdh. They paint with wet clay and fingers on stone that the drips will wash clean in a season, since art that lasts is a scratch on the Sleeper. They hold beautiful whatever the earth made untouched: a column of flowstone, a chamber that hums, a pool so still it holds the fungus-light. They sing in rough unison, and a full clan singing in a ringing cave is said to make strangers weep without knowing why.",
+			"money": "Wealth is counted in sölts, salt-stones found in brine seeps and used as they lie, licked by each holder to taste them true. A day's hard labour fetches one, and a caged digger is ransomed for forty to sixty. A niche far from the priests' crystal shrines costs two sölts a night; near them it is free, and the poor who sleep there die young.",
+			"housing": "Nothing is built: they sleep in caves exactly as the earth made them, and prize a cave whose ceiling rings when struck. Fallen stones may be piled against the Squall, never shaped. The walls are hung with snapped picks and rusted saws, each one a boast, so a clan's pride depends on the diggers it hates staying near enough to raid.",
+			"clothing": "They go barefoot always, to feel the Sleeper's pulse, and a goblin in boots has gone over. Commoners wear tooth-softened hide and stripes of stream clay that show clan and litter. Priests wrap in pale worm-skin, and their own skin goes grey and papery with the years: the more papery, the more feared, and a few commoners have begun to wonder what it feeds on.",
+			"arts": "Drumming above everything: each clan beats a great drum of flowstone or ringing rock with bare palms and leg-bones, and every goblin carries a small one. They paint with wet clay where the drips will wash it clean, since lasting art scratches the Sleeper. This year the Drumhollows changed their beat, and some swear the new beat came up through the rock from far below first.",
 			"norms": [
 				"servitude: captives are caged and made to carry, fetch and drum, never to dig; their children are raised as goblins",
-				"magic: the earth's own gifts, like hiding in stone, are holy; every other god's magic is a nightmare and light-magic is filth",
-				"same-gender love: unremarked; love is the commoners' own business, and litters are the priests'",
-				"marriage: commoners pair by season and part without blame; priests take whom they please",
-				"outsiders and refugees: anyone who digs is an enemy; a stranger with bare hands may sit and talk",
-				"debt: a licked stone binds the licker, and a debt dies with the debtor, which in a short life is soon",
-				"the dead: given back whole to a natural crack, never buried in dug ground and never burned",
-				"salvage and ruins: cut-stone ruins are scars to be shunned; tools taken from them are broken, food and salt kept",
-				"the surface: the Sleeper's cooling skin, a scab to be left alone until it heals",
-				"light and fire: found fire from seeps is allowed, struck fire is sin, bright light pains the Sleeper",
-				"justice: priests judge by drum and silence; the guilty sleep beside the crystal shrine or are cast into cut tunnels",
-				"gender and work: anyone raids, drums or hunts; mothers nurse and the aunts raise the litters",
+				"light and fire: fire found burning in a seep is allowed, struck fire is sin, and bright light pains the Sleeper",
 				"age: priests are revered for their long years; a commoner who grows old is whispered to be stealing life",
-				"food: eat anything the earth or a raid gives, raw or seep-seared; never plant in rows",
-				"honor and face: honour is tools broken and diggers caged; the worst shame is to be seen holding a shaped thing"
+				"debt: a licked stone binds the licker, and a debt dies with the debtor, which in a short life is soon",
+				"the dead: given back whole to a natural crack, never buried in dug ground and never burned"
 			],
 			"opinions": [
-				"the gods: There is the Sleeper, and there are the bad dreams he is having, and you drum to quiet the dreams.",
-				"the Spearing: It was a fever breaking, the diggers' poison burned out of him, and the cold is his healing.",
-				"the surface: It is his skin cooling, and anyone climbing up to cut the dead out of the ice is picking at a scab.",
+				"the surface: It is the Sleeper's skin cooling, and anyone climbing up to cut the dead out of the ice is picking at a scab.",
 				"refugees: They came down soft and harmless and then they started digging rooms, so now they are diggers like the rest.",
 				"machines and tools: Every tool is the Owl's beak, and a goblin who sharpens a stone has started becoming a gnome.",
-				"magic: The rock's own gifts are holy, and the rest is borrowed from his nightmares and will turn on whoever borrows it.",
-				"the old civilizations: The moon-folk cut the first roads through his flesh and the dwarves did their digging for them, and every ruin is an old wound.",
-				"strangers: Look at their hands first; if they hold nothing shaped, hear them out, and if they do, break what they hold.",
 				"the rich: A dwarf with a vault of stamped salt is a thief who carved up the Sleeper's sweat and called it money.",
-				"work: Fetching, hunting, drumming and raiding are work; digging, building and making are wounding.",
-				"drink: Fermented fungus-mash is drunk at the Long Drum and at deaths, and diggers' brewed drink is fine to steal.",
 				"the deep powers: The Chain Below are the burning dream walking about; fight them when they come, and never take their bargains, because their fire is the worst wound of all."
 			],
 			"superstitions": [
-				"If your drumming echoes back to you twice, a worm is listening, and it is deciding whether you are a priest or a meal.",
-				"Never sleep on your back: the Owl lands on an open chest and whispers how to sharpen things."
+				"If your drumming echoes back to you twice, a worm is listening and deciding whether you are a priest or a meal, so a goblin who hears it either falls silent at once or drums on, gambling on the crystal."
 			],
 			"customs": [
-				"Birth: a new litter is passed a salt-stone to lick, the first taste of the Sleeper, and each pup is named at the first drum after it opens its eyes.",
+				"Hospitality: a guest is seated on bare stone and fed from the host's own hand.",
 				"Coming of age: a young goblin goes on a first raid and comes home with a digger's tool to break before the clan, and the broken piece is hung with their name drummed over it.",
-				"Pairing: two commoners share a niche and a drum for a season, and the clan drums a short beat for them; parting is marked by nothing at all.",
-				"Death: the body is carried whole to a natural crack and slid in, feet first, so the Sleeper takes it back; the clan drums a slow beat until the Squall comes.",
-				"Hospitality: a guest is seated on bare stone, fed from the host's own hand, and offered a salt-stone to lick, and refusing the lick is an insult.",
-				"Rest: on the night after each Long Drum no one raids, hunts or quarrels, and the clan lies close together and listens to the rock."
+				"Death: the body is carried whole to a natural crack and slid in feet first, so the Sleeper takes it back, and the clan drums a slow beat until the Squall comes."
 			],
 			"holidays": [
-				"the Long Drum: the night the Squall runs longest each season, when the whole clan drums until the Zephyr to keep Balgur's nightmare from waking the Sleeper badly.",
-				"the Count of Broken Things: once a year the trophies of tools broken in the season are counted aloud on the great drum, and the raid-leader with the most is feasted on worm-meat."
+				"the Long Drum: the night the Squall runs longest each season, when the whole clan drums until the Zephyr to keep Balgur's nightmare from waking the Sleeper badly; on the night after, no one raids."
 			],
 			"sayings": [
 				"A found edge is a gift; a made edge is a wound.",
-				"The Sleeper feels every pick.",
 				"Short life, loud drum.",
-				"Look at the hands before the face.",
-				"Stamped salt has forgotten where it came from.",
-				"The worm answers who it likes, and eats who it doesn't.",
-				"Cut stone never stops bleeding."
+				"The worm answers who it likes, and eats who it doesn't."
 			],
 			"oaths": [
-				"By his bones and his blood.",
-				"May the worm answer me last.",
-				"Owl take your hands! (a grave curse, wishing a person into tool-use and ruin)",
-				"Digger's spawn! (the commonest insult)",
-				"May you die in a cut room.",
-				"I lick it true. (said when swearing to a bargain or a statement)"
+				"Digger's spawn! (the commonest insult, flung at goblins as often as at strangers)"
 			],
 			"address": [
-				"to a stranger: 'Hands?', asked bluntly, and then 'bare-hands' if they show them empty",
-				"to an elder commoner: 'long-lasted', said with a touch of suspicion",
-				"to a raid-leader: 'breaker'",
-				"to a priest: 'Ómvaki' or 'Ear of the Sleeper', with eyes on the floor",
-				"to kin: 'litter-mate' for siblings, 'aunt' for whoever raised them",
-				"to a child: 'pup'"
+				"a stranger: 'Hands?', asked bluntly before anything else, and then 'bare-hands' if they show them empty",
+				"an elder: 'long-lasted', said to an old commoner with a touch of suspicion, since old age in a commoner looks like theft"
 			],
-			"language": "Their tongue takes Icelandic as its model. It is throaty and heavy with ð, þ, long rolled r's and doubled consonants, and it runs in clipped bursts like drumbeats. Speakers drop into a beat when they argue. To others it sounds like stones grinding in a stream: guttural and fast, with sudden silences. A good deal of meaning rides on drummed patterns tapped on chest or stone while speaking, so a goblin talking with empty hands at their sides is saying less than they seem.",
-			"names": [
-				"Hroði",
-				"Gnúpur",
-				"Skarfi",
-				"Urki",
-				"Bjölli",
-				"Drölli",
-				"Hnefi",
-				"Snöf",
-				"Hylla",
-				"Grýla",
-				"Vöttra",
-				"Ösk",
-				"Fjóla",
-				"Krumma",
-				"Family names: a commoner takes their mother's name with -lingur, 'of the litter of', so Urki Hyllulingur is Urki of Hylla's litter, and litter-mates share it. A priest drops the litter-name and takes the name of the place where the worm answered: Snöf Djúpgjá, 'Snöf of the Deep Crack'."
-			],
+			"language": "Their tongue takes Icelandic as its model: throaty, heavy with ð and þ and rolled r's, running in clipped bursts like drumbeats. To others it sounds like stones grinding in a stream, with sudden silences. Much of the meaning rides on beats tapped on chest or stone as they speak, so a goblin talking with still hands is saying less than it seems.",
+			"names": "A commoner has one given name, such as Urki, Hylla or Grýla, and takes their mother's name with -lingur, 'of the litter of': Urki Hyllulingur is Urki of Hylla's litter. A priest drops the litter-name for the place where the worm answered, as Snöf Djúpgjá, Snöf of the Deep Crack. No pup is named Tíni any more: it is the word for a traitor.",
 			"words": [
 				"sölt: their measure of salt, a found salt-stone, uncarved and licked true",
 				"Ómvaki: a priest, literally 'echo-waker'",
-				"gnúfi: a common goblin, one of the many short-lived",
-				"gröfnir: a great tunnel-worm",
 				"hrýfa: a priest's crystal",
-				"sárari: a digger, any person who cuts the earth",
-				"dynhol: the clan's great drum, the ringing rock in the home cave",
-				"svepgrautur: fermented fungus-mash, their drink"
+				"gröfnir: a great tunnel-worm"
 			],
-			"speech": "In the common tongue they speak in short hard bursts, often in threes ('No pick. No saw. No lie.'), and they tap the beat on their chest or a rock as they talk. They say 'him' or 'the Sleeper' for the earth and 'wound' for any mine, cut or building, and they avoid the words 'make' and 'build', saying 'found' or 'given' instead. Everything is 'his': his bones (stone), his blood (water), his sweat (oil). They ask 'Hands?' before anything else, call outsiders 'diggers' without meaning it as an insult, and judge age and worth bluntly ('You will be dead before me. Talk fast.'). Commoners are quick, crude and often funny. Priests speak slowly, in a dry whisper, and are never interrupted.",
+			"speech": "In the common tongue they speak in short hard bursts, often in threes ('No pick. No saw. No lie.'), tapping the beat on their chest. The earth is 'him', any mine or building a 'wound', and they say 'found' where others say 'made'. Commoners are quick, crude and blunt ('You will be dead before me. Talk fast.'); priests whisper slowly, and no one interrupts them.",
 			"heroes": [
 				"Grömm Three-Worms, a commoner whose drumming was answered by three tunnel-worms at once. She refused the crystal, saying the Sleeper wanted her loud and short-lived, and led the raid that broke every pick in a dwarven salt-cut in a single night. Commoners drum her beat when they want to defy a priest and keep their skins.",
 				"Old Hrúgur, the eldest priest of the Drumhollows, said to have heard the halflings split. Commoners honour him and fear him in equal measure, and no one living has seen him walk.",
@@ -1233,11 +1057,8 @@ Canon.World = {
 				}
 			],
 			"regard": [
-				"the Ostravi: The worst diggers there are, born from the Sleeper's will and gone wrong. They carve his bones into halls and his sweat into stamped coins, and the Dröfnung believe the Ostravi chose slavery under the demons because they loved digging so much, not knowing the dwarves were dragged there in chains.",
-				"the Myeongol: Kin who took the Owl's stone and went soft at the vents, drinking the Sleeper's warmth through brass straws. They are hated more bitterly than any digger because they were once the same people, and the goblins are sure gnomes secretly envy them, which no gnome does.",
-				"the Corrani: Sun-worshippers who pray for the fever to come back and grow green things under stolen light. They are thought harmless only so long as they stay up on the ice, and the goblins wrongly believe they dug the first wound into the deep.",
-				"the Saltmeadow folk: Loud refugees who learned the deep fast and now cut salt from the brine pans and seams like little dwarves. They are raided often, and the Dröfnung half-respect them for carrying loads on their backs instead of building roads.",
-				"the Stillwater Kin: The quiet ones by the water who never dug, so the priests half-believe the Sleeper himself hid them. The goblins rarely raid them, mistake them for some lost Earth Children wearing human skins, and are wrong.",
+				"the Myeongol: Kin who took the Owl's stone and went soft at the vents, drinking the Sleeper's warmth through brass straws, hated more bitterly than any digger because they were once the same people. The goblins are sure the gnomes secretly envy them, which no gnome does.",
+				"the Ostravi: The worst diggers there are, carving his bones into halls and his sweat into stamped coins. The goblins believe the dwarves chose slavery under the demons for love of digging, not knowing they were dragged there in chains.",
 				"the Amber Court in Waiting: Dead diggers cut out of the Sleeper's healing skin and made to walk again, a wound reopened on purpose. The goblins think the thawed are Balgur's nightmare wearing the faces of the dead, and every thaw-camp is a target."
 			],
 			"refs": [
@@ -1254,126 +1075,70 @@ Canon.World = {
 		{
 			"id": "corrani",
 			"name": "the Corrani",
-			"selfName": "They call themselves the Corranwyr, the folk of Corran. Everyone else says Corrani, and the adapters say 'the keepers' with a curl of the lip.",
+			"selfName": "They call themselves the Corranwyr, the folk of Corran, a Vale now under ice; everyone else says Corrani. The adapters on the Stair call them 'the keepers', with a curl of the lip. A keeper is exactly what they mean to be, so the insult never lands, which annoys the adapters more than any answer would.",
 			"people": "humans",
-			"home": "Greywater Hollow, the last mild valley of Corran Vale, where thirty-odd of them still live under the open sky by hot springs and glass. Some twenty more hold the upper ledges of the Stair Camps, as near the surface as they can stand and as far down as they will go. All told they are perhaps sixty souls, and fewer each winter. Their forebears were lake-fishers and hill-shepherds of Corran Vale, a country of black lakes, stone sheepfolds and wet green slopes. They came down in the second wave about eighteen years ago, when the Vale's last valleys froze, or refused to come down at all.",
-			"gods": "Solarus first and nearly only. He is not dead but sleeping, struck and wounded, his fire drawn in the way a hurt man curls around his wound. They pray chiefly to two of the Twelve. Hope keeps the world's faith alive while he sleeps. Mercy keeps his dreams kind, so that he wakes loving his children and not angry at how far they fell. The other Twelve are honoured on their days and otherwise left alone. Greed is blamed for every adapter. Viviu is thanked quietly at the Greywater springs as the one who keeps the water warm. Jerdh is the thief who hides men from the sun, and they will not pray to him; his caves are where the faithless go. Balgur is the Striker, never prayed to and seldom named. The Lunars' moon is a cold false lamp. Their keepers are elder women and men who tend a small shrine to Hope or to Mercy. At each Zephyr they lead a short waking hymn, sung upward. At each Squall they sing a low dreaming song so that he sleeps easy. The faith asks patience, the surface ways kept whole, and no going down further than need drives you.",
-			"spearing": "The Striker threw his spear, and the sun took the blow and drew his fire in to keep the world from burning entirely. The Charlands show how close it came. The heart-tearing is a lie told in the deep to make men despair: a sleeper's heart beats slow and dark, that is all. The red seam on the disc is his eyelid stirring, and he will wake within the elders' lifetimes. Some say he will wake when the elders who remember him are all gone, and that is a fear no one says aloud. What should be done is to keep his ways, stay near the sky so he finds his children where he left them, and refuse the deep's bread and the deep's bargains. A few of their young whisper the Penitents' reading, that the seam is the Striker's fire poured into an empty shell. Saying so in Greywater ends a conversation.",
-			"government": "A council of Gwelan rules both Greywater and the upper ledges. These are elders who saw the sun with their own eyes. One takes a seat by standing before the sitting Gwelan and telling a sunrise: its colours, its warmth on the face, which hill it came over. The others question them until they are satisfied the memory is true and not a story learned at a grandmother's knee. Anyone born below can never sit. The youngest Gwelan, Nesta Cefnwy, was six at the Spearing and is thirty-seven now. Seven seats are filled of the twelve, and every death is a crisis no one plans for. Lesser offices are given by the council to whoever it trusts, young or old: the well-keeper, the ledge-warden who searches those going up the Stair, the oil steward who rations lamp oil, and the shrine-keepers of Hope and Mercy. One rises to these by service and by being seen to keep the ways. In private, some Gwelan have begun to wonder whether a thawed Ambershore elder, who saw the sun far longer than any of them, could be given a seat. Others would sooner the council die out.",
-			"family": "Three generations under one roof, the eldest ruling the hearth. Marriages are arranged by elders between Corrani families, sealed with a keepsake given as pledge, and expected to make children for the sun to wake to. Children are fewer each year, because hungry women miscarry and young couples slip down the Stair to the adapters. A child born below is called dark-born, tenderly at home and cruelly in a quarrel. Such a child is raised on stories of a sun it has never seen and will never govern. The old are fed first in a famine, which is why the young go hungry and why they leave. Runaways are not spoken of at table. Their place stays set, empty, for a year, and then it is cleared.",
-			"tech": "Muscle, oil and the hot springs. They keep hand-pulleys, rope hoists on the Stair ledges, hand-pumps and stone channels that lead spring water through the steam-houses, spindles, hand looms, and tools of true timber and old surface iron, mended until there is more mend than tool. Their steam-houses are their great work: frames of salvaged timber glazed with whatever glass could be carried or cut. Spring-steam warms them and oil braziers help on the coldest nights. They refuse to farm fungus. They distrust gnomish machines but have bought two steam lamps for the council house, and they pretend this is not hypocrisy. Glass is the thing they lack most. One cracked pane in a steam-house can kill a crop.",
-			"light": "Oil lamps for everyday, bought dear from below and carried up. One beeswax candle per household burns on feast days and by the keepsake shelf. In Greywater, moonlight is gathered through steam-house glass, and on bright moon nights the whole valley seems to glow. They will not use glowing fungus at all: a fungus glow is deep-light, and lighting a lamp from it is like drinking from a sewer. To them every flame is a small stand-in for the sleeping sun, borrowed and humble, and must point upward. To light a lamp is a prayer, and to let one go out carelessly is a slight to him.",
-			"food": "Fish where they can get it, which is their old way from the Vale's lakes. They take small pale fish from the Greywater pools, and the Stair families buy smoked fish from the Ebbing Mere while pretending not to know who caught it. The steam-houses give them kale, leeks, small bitter turnips, a few rows of oats and beans, and herbs worth their weight in salt. They keep surface hens in the steam-houses, the last of the Vale's flocks, and an egg is a gift for a wedding or a sickbed. Frozen mutton cut from sheep that froze on the old pastures thirty-one years ago was once their mainstay. The near flocks are eaten out now, and crews must walk two days onto the ice for a carcass. There is no fungus bread under any roof. Hungry folk do eat mushrooms outside, standing up, and never speak of it. Grain is rare and bread is a feast. A whole loaf of oat bread marks a wedding.",
+			"home": "Greywater Hollow, the last mild valley of Corran Vale, where some thirty live under the open sky by hot springs and glass, with twenty more on the Stair Camps' upper ledges. Their forebears were lake-fishers and shepherds; they came down eighteen years ago, or refused to. The springs are cooling, and the three Gwelan who walked to the source came back saying nothing.",
+			"gods": "Solarus is not dead but sleeping, wounded, his fire drawn in around the hurt. They pray to Hope to keep faith alive, and to Mercy so that he wakes loving his children, not angry at how far they fell; Greed is blamed for every adapter. Jerdh, who hides men from the sun, gets no prayers, though every Corrani on the Stair sleeps in his caves.",
+			"spearing": "The Striker's spear struck the sun, and he drew his fire in so the world would not burn. The red seam on the disc is his eyelid stirring: keep his ways, stay near the sky where he left his children, take nothing from the Chain Below. A few of the young whisper the Penitents' reading, that the seam is the Striker's fire in an empty shell; saying it in Greywater ends the talk.",
+			"government": "A council of Gwelan rules, elders who can tell a sunrise true enough to satisfy the rest; no one born below may ever sit. Seven of twelve seats are filled, the youngest Gwelan is thirty-seven, and every death is a crisis no one plans for. Some Gwelan wonder privately whether a thawed Ambershore elder, who saw the sun far longer, could be given a seat; others would sooner the council died out.",
+			"family": "Three generations under one roof, the eldest ruling the hearth, and in a famine the old are fed first. That is why the young go hungry, and why they slip down the Stair. A runaway's place stays set at table for a year, empty and never spoken of, then it is cleared; a child born below is dark-born, said tenderly at home and cruelly in a quarrel.",
+			"tech": "Muscle, oil and hot springs: rope hoists on the Stair, hand-pumps, and steam-houses of salvaged timber and glass over the springs, their great work. They refuse fungus farming and distrust gnomish machines, though the council house has two steam lamps and nobody calls that hypocrisy aloud. Glass is what they lack most, one cracked pane can kill a crop, and the gnomes have it to sell.",
+			"light": "Oil lamps, the lowest rung of the ladder, and one beeswax candle per house on feast days; never fungus glow, which is deep-light. Every flame stands in for the sleeping sun: it points upward, and letting one go out carelessly is a slight to him. Every drop of that oil is bought dear from below and carried up, so the sun's stand-in is paid for in the deep's salt.",
+			"food": "Fish first, as in the Vale's lakes; kale, leeks, oats and beans from the steam-houses; hens whose eggs go to weddings and sickbeds; mutton cut from sheep that froze thirty-one years ago, now two days' walk out on the ice. No fungus bread under any roof. The hungry eat mushrooms outside, standing up, and nobody speaks of it.",
 			"measure": [
 				"pinch",
 				"pinches"
 			],
-			"money": "Salt by the pinch, as when salt was seasoning on a Vale table. A pinch is honestly small. They count it into a palm with the thumb and forefinger and argue about whose fingers are thick. They take Ostravi lei grudgingly at about twenty pinches to the disc. They take Saltmeadow fistfuls by weighing them, which always starts a quarrel. Old Vale silver is kept but no longer spent. A cup of water on the Stair costs ten pinches. A bowl of leek-and-fish broth costs twenty. A rug-space on an upper ledge for the night costs thirty. A surface egg costs fifty, and a day's hauling up the Stair pays about eighty. A twist of surface seed, ten good oats or six beans, fetches four hundred pinches or more, and the Hollow no longer sells it to anyone who eats fungus. Gwelan are paid in food, not salt, and say so with pride.",
-			"housing": "In Greywater, the old Vale farmhouses still stand: thick dry-stone walls, turf roofs under packed snow, timber lintels black with age. Of the twenty-odd houses, nine stand empty, their families dead or gone down the Stair. Two have been stripped of their roof timbers for steam-house frames, and their walls stand open to the stars. The steam-houses cluster around the springs, and the best of them are warmer than any home. On the Stair's upper ledges, the Corrani live in lean-tos like everyone else. Theirs are propped with timber posts cut from the frozen dead's houses, and each has a keepsake shelf, which they are proud of. One cave-room on the highest ledge is sealed with stone and timber. It is the council's lodging below, and it has the Stair's only real door.",
-			"clothing": "Wool and only wool if it can be had: fleeces stripped from the frozen flocks and spun by hand, and old surface coats patched with each other until no one remembers the colour. Hide is for adapters. Every Corrani stitches a line of yellow or gold thread at the collar, the sun's mark, unpicked and resewn onto each new garment. The elders still wear broad-brimmed sun hats, felted and stiffened, against a sun that has not shone in thirty-one years. They will tell anyone who laughs that he will be bright when he wakes. Adapters' hide and Saltmeadow back-packs look to them like beggars' clothes.",
-			"arts": "Singing above all: the waking hymns at dawn, sung upward in parts, and the dreaming songs at dusk, sung so low they are nearly humming. A Corrani choir in a cave is something even Ostravi stop to hear. Lap-harps of true timber, strung with gut, are each a family treasure. Quilts are embroidered with sunrises over named hills, so that the dark-born will know them. The finest art is the telling: an elder describing one sunrise exactly, which children learn word for word. Beauty to them is gold, green, a real horizon, and the grain of old timber worn smooth by hands.",
+			"money": "Salt by the pinch, counted into a palm with thumb and forefinger, and everyone argues about whose fingers are thick. Ostravi lei go at about twenty pinches to the disc; a bowl of broth is twenty pinches, a day hauling on the Stair eighty. A twist of surface seed fetches four hundred, and the Hollow no longer sells it to anyone who eats fungus, which on the Stair is nearly everyone.",
+			"housing": "Old Vale farmhouses of dry stone and turf; nine of twenty-odd stand empty, and two have had their roof timbers pulled for steam-house frames. On the Stair they live in lean-tos propped with posts cut from the frozen dead's houses, each with a keepsake shelf. The council's lodging below, a sealed cave-room on the highest ledge, has the only real door on the whole Stair.",
+			"clothing": "Wool if it can be had, and hide is for adapters. Every Corrani stitches a line of yellow thread at the collar, the sun's mark, unpicked and resewn onto each new garment, and the elders still wear broad sun hats against a sun dark thirty-one years. Runaways eating fungus below keep the thread too, and Greywater cannot decide whether that is faith or theft.",
+			"arts": "Singing above all: a waking hymn sung upward at the Zephyr, a dreaming song at the Squall, so low it is nearly humming. A Corrani choir in a cave stops even the Ostravi, and every lap-harp is a family treasure. The finest art is the telling, one elder's sunrise, learned word for word by children who have never seen one and soon will have no one to check it.",
 			"norms": [
-				"servitude: no Corrani sells his labour against a debt; Ostravi tenancy is slavery with a ledger, and a family that takes it is shamed",
-				"magic: gold sun-magic is holy, all else suspect, and Lunar tricks are plain devilry",
-				"same-gender love: let be quietly, but such a couple is expected to foster an orphan for the sun",
-				"marriage: arranged by elders, Corrani to Corrani, sealed with a keepsake; marrying an adapter is leaving",
-				"outsiders and refugees: the first cup to anyone; Vale folk welcomed home, others may rest but not stay",
-				"debt: owe a pinch, pay a pinch, and never owe the deep",
-				"the dead: buried face up and as high as can be carried; never sold, never thawed, officially",
-				"salvage and ruins: surface ruins are kin's houses, taken from with a word; deep ruins are unclean",
-				"the surface: the true home; every step down is a fall",
-				"light and fire: a flame points upward and is never lit from fungus glow",
-				"justice: the Gwelan hear it, and the worst sentence is to be sent down the Stair",
-				"gender and work: both haul; women keep the steam-houses and hens, men the pools and the ice-cutting",
-				"age: the old rule and are fed first; the born-below never sit in council",
-				"food: no fungus bread under the roof; surface food is near holy, fish allowed",
-				"honor and face: never admit hunger, because that would admit the deep has won"
+				"servitude: no Corrani works off a debt; tenancy is slavery with a ledger, and a family that takes it is shamed",
+				"the surface: the true home, still lived on; every step down is a fall",
+				"light and fire: a flame points upward, is never let go out carelessly, and is never lit from fungus glow",
+				"age: the old rule and are fed first; anyone born below can never sit in council",
+				"honor and face: never admit hunger, for that would admit the deep has won"
 			],
 			"opinions": [
-				"the gods: The sun sleeps, Hope and Mercy keep watch, and the rest of the gods are either his kin or his enemies.",
-				"the Spearing: A blow he took for us, from which he will wake. The red seam proves it, and saying otherwise is the Striker's work.",
-				"the surface: It is home, frozen but not lost, and the people who stay on it will be the first he sees.",
+				"the Spearing: A blow he took for us, from which he will wake; the red seam proves it, and saying otherwise is the Striker's work.",
+				"the deep powers: The Chain Below are the Striker's dogs, the Penitents are traitors, and the Ostravi wardens are slavers who pray.",
 				"refugees: Give them the first cup and pray for them, but a family that keeps walking down was never worth keeping.",
 				"machines and tools: A good timber tool is a friend; gnomish brass is clever and soulless, though the council's two lamps are a necessity.",
-				"magic: The sun's gold heals and is his gift; anything from the moon, the deep or the dead is a trap.",
-				"the old civilizations: The Ambershore were sun-folk like us, and their frozen halls deserve respect, not looting; the Ilargian roads are cold and wrong.",
-				"strangers: Polite at the door, measured by what they ate today and whether they say the sun sleeps.",
-				"the rich: Wealth below is salt dug by slaves; real wealth is seed, eggs and glass.",
-				"work: Hard work is prayer, and idle hands are how the deep gets in.",
-				"drink: Spring water first, a little oat-beer at weddings; fungus liquor is poison for the soul as well as the gut.",
-				"the deep powers: The Chain Below are the Striker's dogs, the Penitents are traitors, and the Ostravi wardens are slavers who pray."
+				"the rich: Wealth below is salt dug by slaves; real wealth is seed, eggs and glass."
 			],
 			"superstitions": [
-				"Never sleep face down, or the deep learns your face and comes looking for it.",
-				"An egg with two yolks means the sun turned over in his sleep, and the household should sing that night."
+				"Never sleep face down, or the deep learns your face and comes looking for it: a Corrani will shake awake a guest who has rolled over, and wishes it on an enemy as a curse."
 			],
 			"customs": [
-				"Birth: the newborn is lifted toward the sky, or toward the top of the Stair, and named aloud with its family's Vale farm name, even if it will never see the farm.",
-				"Coming of age: at sixteen a child is walked to the Greywater ridge on a clear night to look at the sleeping sun, and an elder tells them a sunrise word for word.",
-				"Marriage: the families exchange keepsakes as pledge, the couple shares the year's best egg, and there is oat bread if any can be found.",
-				"Death: the household sings the dreaming song over the body for a night and a day, then carries it upward to be buried.",
-				"Hospitality: the first cup at the door, then the seat facing up the Stair or toward the eastern ridge for the guest, and the best food the house will admit to having.",
-				"The rest day: on the first day of the week, kept by the old surface count, no hauling is done, all lamps but one are put out at dusk, and the elders give the telling."
+				"Hospitality: the first cup at the door, the seat facing up the Stair or toward the eastern ridge for the guest, and the best food the house will admit to having.",
+				"The rest day: on the first day of the week by the old surface count, no hauling is done, every lamp but one goes out at dusk, and an elder tells a sunrise.",
+				"Death: the household sings the dreaming song over the body for a night and a day before it is carried upward to be buried."
 			],
 			"holidays": [
-				"the Longest Day: midsummer by the surface count, when every lamp in Greywater is lit at once and set facing east, the elders tell every sunrise they remember, and the children try to stay awake till the Zephyr.",
 				"the Dark Day: the anniversary of the Spearing, a fast with no lamps and no food from Squall to Squall, ending at the Zephyr with the waking hymn and the names of everyone lost on the way."
 			],
 			"sayings": [
 				"He sleeps; he does not die.",
-				"Timber remembers the sun; stalk never saw it.",
 				"Going down is quick. It's the way back up that's long.",
-				"A pinch saved is a pinch for the morning.",
-				"Who eats from the dark, sleeps in it.",
-				"Don't wake a sleeper by shouting at him.",
-				"Fair morning, and may he see it. (said at the Zephyr)"
+				"Who eats from the dark, sleeps in it."
 			],
 			"oaths": [
-				"By Hope's open hand.",
-				"As he sleeps and as he'll wake.",
-				"Mercy keep him dreaming.",
-				"May you die in the dark and lie face down.",
-				"Stalk-hearted! (to a coward or turncoat)",
-				"Go eat fungus, then. (to someone who has lost the argument and won't admit it)"
+				"As he sleeps and as he'll wake."
 			],
 			"address": [
-				"to a stranger: traveller, or friend from the stair",
-				"to an elder: old mother, old father",
-				"to an office-holder: Gwelan and the name for a council elder, or Warden, Steward, Well-keeper for the lesser offices",
-				"to a priest: Hope-keeper or Mercy-keeper",
-				"to kin: cousin, for anyone of Corrani blood, however distant",
-				"to a child: little sparrow, after a surface bird none of the children have seen"
+				"a ruler: Gwelan, before the name (Gwelan Nesta), for an elder of the council; the lesser offices are called by their work, Warden or Steward",
+				"a child: little sparrow, after a surface bird none of the children have seen"
 			],
-			"language": "Their tongue is modeled on Welsh: double l's breathed through the side of the mouth, soft dd's, w and y used as vowels, and long names that run like water. It is spoken in a rising, falling lilt. To others it sounds like singing interrupted by throat-clearing. Dwarves think it beautiful and gnomes think it imprecise. Most young Corrani on the Stair speak the common tongue better than their own, and their grandparents mourn it.",
-			"names": [
-				"Bryn",
-				"Eluned",
-				"Gwil",
-				"Tegan",
-				"Rhodri",
-				"Mabli",
-				"Cadell",
-				"Nesta",
-				"Iolo",
-				"Gwenllian",
-				"Emrys",
-				"Seren",
-				"Owain",
-				"Angharad",
-				"Dafydd",
-				"Heledd",
-				"Family names are the name of the farm, lake or fold the family left in Corran Vale: Morfa, Cefnwy, Pengallt, Llanerran, Hafodwen, Tal-y-Corran. A dark-born child still takes the farm name, so 'Nesta Cefnwy' names a person and a hillside under the ice."
-			],
+			"language": "Their tongue is modeled on Welsh: breathed double l's, soft dd's, w and y as vowels, long names that run like water, in a rising, falling lilt. To others it sounds like singing interrupted by throat-clearing; dwarves think it beautiful, gnomes imprecise. Most of the young on the Stair speak the common tongue better than their own, and their grandparents mourn it.",
+			"names": "Given names are Welsh-sounding (Bryn, Eluned, Tegan, Owain, Seren). The family name is the farm, lake or fold the family left in Corran Vale, such as Morfa, Cefnwy or Llanerran. A dark-born child still takes it, so 'Nesta Cefnwy' names a person and a hillside under the ice.",
 			"words": [
 				"pinch: their measure of salt",
 				"Gwelan: an elder of the council, one who saw the sun",
-				"caddrew: a steam-house, a glass growing-house over the springs",
-				"llwydig: fungus bread, and anything grown in the dark; an insult in the mouth",
-				"pallen: an adapter, one who has given up the sun; spoken as a slur",
-				"prennach: true timber, surface wood, as opposed to stalk",
-				"dark-born: a child born below, who can never sit among the Gwelan"
+				"dark-born: a child born below, who can never sit among the Gwelan",
+				"pallen: an adapter, one who has given up the sun; spoken as a slur"
 			],
-			"speech": "They speak the common tongue with a lilt and a tag: 'isn't it,' 'mind you,' 'there's lovely.' They always use the future tense for the sun: 'when he wakes,' 'he'll see that,' never 'he was.' They count prices in pinches, even while paying in lei. They talk of weather they no longer have, saying fair morning at the Zephyr, a raw evening when the Squall rises, and wishing for rain. They are proud and stiff with strangers until fed or flattered, then warm and sentimental, and they return to the Vale in every story. Hunger shows in what they won't mention: no one says 'I'm hungry.' They say 'I've eaten,' and their voice is too light.",
+			"speech": "The common tongue with a lilt and a tag: 'isn't it', 'mind you', 'there's lovely'. The sun is always future: 'when he wakes', never 'when he shone'. They are stiff with strangers until fed or flattered, and never shout a grudge. Nobody says 'I'm hungry'; they say 'I've eaten', and the voice is too light.",
 			"heroes": [
 				"Old Bryn Morfa, honoured: climbed the Greywater ridge every Zephyr for nineteen years to watch the east, and was found dead up there, frozen, face to the sky, with his last words scratched in the snow: 'It opened.' His grave on the ridge is the most visited.",
 				"Eluned of the Springs, honoured: led the last Vale families through the freeze to Greywater by following steam on the wind, carrying her own mother on her back for the final mile.",
@@ -1425,12 +1190,9 @@ Canon.World = {
 				}
 			],
 			"regard": [
-				"the Ostravi: Fair-spoken slavers who keep a ledger instead of a whip; their bells are lovely, their debts are chains, and no Corrani should owe them a pinch.",
-				"the Myeongol: Clever, cold, and charging a fortune for a lamp; the Corrani think them a people with no god but their own boilers, and envy their glass more than they will ever say.",
-				"the Dröfnung: Cave-devils who hate every honest spade; the Corrani wrongly believe they eat their captives, and are surprised to hear that the goblins also think the deep is a wound.",
-				"the Saltmeadow folk: Loud turncoats who speak the sun dead and dig salt for dwarves; they took Corrani young in, and the Corrani will not forgive them for that or for being right about fish.",
-				"the Stillwater Kin: A fishers' tale, and if true, then cowards who hid in the dark while the Vale froze; the Corrani find the idea that anyone chose the deep before they had to almost obscene.",
-				"the Amber Court in Waiting: Sun-folk out of the ice, half-mad and wholly to be pitied, who name the sun Father Above as if he were far away; yet they saw him for years, and some Gwelan look at them with a hunger they don't admit."
+				"The Ostravi: Fair-spoken slavers who keep a ledger instead of a whip; their bells are lovely, their debts are chains, and no Corrani should owe them a pinch. They never hear that the dwarves forbid owning anyone.",
+				"The Saltmeadow folk: Loud turncoats who speak the sun dead and dig salt for dwarves; they took the Corrani young in, and the Corrani will not forgive them for that, or for being right about fish.",
+				"The Amber Court in Waiting: Sun-folk out of the ice, half-mad and to be pitied, who call the sun Father Above as if he were far away; yet they saw him for years, and some Gwelan look at them with a hunger they don't admit."
 			],
 			"refs": [
 				"downcome",
@@ -1446,114 +1208,70 @@ Canon.World = {
 		{
 			"id": "saltmeadow",
 			"name": "the Saltmeadow folk",
-			"selfName": "They call themselves the Szikéri, 'the riders of the salt flat', and still say 'we riders' though no Szikéri under fifty has sat a horse. Others call them the Saltmeadow folk or Meadowers. Corrani keepers call them 'the Fistfuls', and not kindly.",
+			"selfName": "They call themselves the Szikéri, 'the riders of the salt flat', and still say 'we riders', though no Szikéri under fifty has sat a horse. Others call them the Saltmeadow folk or Meadowers, and Corrani keepers call them 'the Fistfuls', not kindly. A stranger who has carried a load beside them gets called 'rider' too, and it is meant.",
 			"people": "humans",
-			"home": "Perhaps three hundred live below, spread thin. The largest share is in the stilt-villages and salt pans of the Ebbing Mere, where they are the near-shore fishers. Most of the human debt-tenants in the debt-camps of Varnita Gate are theirs, and their porters' lodges stand at the toll houses of the Long Salt Road. A few households live at the lower ledges of the Stair Camps. Their forebears came from the Saltmeadow, a flat country of salt marsh, barley and horse herds on the surface. They came down in both waves. The first wave, thirty-one years ago, was mostly tithed or enslaved within a season. The second came about eighteen years ago, when the last Saltmeadow valley failed, and brought horses that all died below inside three winters.",
-			"gods": "Solarus comes first, but as a dead hero, not a sleeping one. He fell fighting, he took the blow so the world would not burn whole, and he died well. The living honour him by surviving, and every year one of them lives is a year he bought. They speak of him only in the past tense: 'he was', 'he gave', 'when he shone'. There are no prayers asking him for anything, because the dead cannot give. They thank him at meals with a pinch of salt dropped in the lamp-oil. Their daily prayers go to two of the Twelve. They pray to Prosperity, the cow, for full nets and a good market, and to Cunning, the cat, for the clever way out, the better bargain and the lie that saves a child. At any water, fresh or brine, they pray to Viviu, who can only make and never take, for fish, births and boats that come back. They have no priests. The oldest woman at each salt pan or lodge leads the water-prayer at dawn when the Zephyr blows, and any headman may bless a boat. The faith asks for little beyond living: don't waste what he died for, don't lie down and die, and don't give the Chain Below anything you can keep. Many Saltmeadow folk quietly add Lapurra, the thief-goddess, to the dawn prayer, and nobody admits it.",
-			"spearing": "Balgur threw the spear, Solarus fought him in the sky and lost, and he quenched his own fire rather than let the whole world burn. That was a warrior's death, chosen. The sun is a corpse, his heart is stolen, and no one is coming back. To wait for him to wake, as the Corrani do, is to insult his choice and waste his gift. What should be done is to live, breed, fish, dig and bargain until the deep is ours, and to pay back nothing to the Chain Below but trouble. They read the red seam on the dead disc as 'the last coal in a cold hearth', or say that Balgur is hollowing out the corpse to wear it. Either way it means harder times, not hope. A loud handful of the young say the dead are owed vengeance, and talk of following the Ostravi rescuers down to the Tally Pits. Their elders tell them that revenge is how you join the dead early.",
-			"government": "Each village, lodge or camp has a headman, man or woman, who is whoever the most households will lend a boat to (see the lent boat). In the debt-camps, where nobody owns a boat, they lend carrying-frames instead. A headman decides disputes, speaks for the village to the Ostravi and the traders, and sets who fishes where. The office lasts exactly as long as the boats stay lent. When enough households call their boats home, the headman is done, often in the middle of a sentence. There is no office above the headman. When villages must act together, as now in the Debt Strike, the headmen meet loudly at the water and whoever holds the most boats among them speaks first. Elders have no office, but an elder's open grudge (see the shouted grudge) can sink a headman inside a week. A stranger can become headman. It has happened twice, and both times it ended in a grudge.",
-			"family": "A household is whoever shares a boat or a pan: usually a couple, their children, a grandparent, and often a cousin or an orphan taken on as a hand. Marriage is a bargain struck between two households, loudly, with salt counted in front of witnesses. A love match is fine, so long as the fistfuls are argued properly. Children are wanted and many, because 'the dead need us to be more'. A child carries loads from the age of six and is mending nets by eight. The old are kept and listened to, because they remember the horses and the open sky. But the old are expected to work until they drop, and an elder who sits idle is pitied more than honoured. Orphans are never left. Any household that can feed one takes one, and sets it to work at once. That is kindness among them, though it doesn't look like it.",
-			"tech": "Muscle, oil and water. On the Ebbing Mere they run brine-pumps and grinding stones off water wheels in the river, the only machines they are truly proud of. They boil brine down in iron pans over pitch fires, since no sun dries it. Their boats are stalk frames skinned in eel-hide and pitched black. They make carrying-frames, forehead straps, nets, fish-smokers, rope of fungus fibre, and stilt-houses lashed rather than nailed. They will buy a gnomish lamp or a dwarven pump, mend it badly and use it until it dies, and they see no shame in that. They refuse nothing that works. They have no patience for a tool that is beautiful but slow.",
-			"light": "They stand low on the ladder and don't much mind. They use oil lamps and pitch fires at the pans, glowing fungus along the stilt-walks, and, in a headman's house, one bought gnomish steam lamp, run only for bargaining and births. Light to them is for working by, not praying to. A Szikéri household will put its lamp out to save oil and sit talking in the dark, which shocks other humans. They do not dream of a town sun the way the Corrani do. A sun crystal, to them, is something to sell.",
-			"food": "Fish first: black-brine cod, eels, pale crayfish, all of it salted, smoked or both. Smoked eel is the dish of every feast. They eat fungus bread, flat and hard, baked on the pan-fires, and a sour fungus porridge. They keep chickens in baskets slung under the stilt-houses, and eat eggs on rest days. Cave crabs and brine-moss are poor folks' food. Barley is a memory. In the first years they traded nearly all their seed barley for salt-pans and boats, and the Corrani have never forgiven them for it. A barley cake now is a wedding food, made from grain bought at a terrible price. Horse meat is spoken of with a strange tenderness, because the last horses were eaten. Everything is too salty for anyone else.",
+			"home": "About three hundred live below: fishers in the stilt-villages of the Ebbing Mere, porters at the toll houses of the Long Salt Road, and most of the human debt-tenants at Varnita Gate. Their forebears came down from the Saltmeadow, a surface country of salt marsh and horse herds. The first wave was tithed or enslaved within a season, and their grandchildren still ask what was promised for it.",
+			"gods": "Solarus comes first, as a dead hero who died well: they speak of him only in the past tense and ask him for nothing. They pray to Prosperity and Cunning for full nets and the clever way out, and at dawn when the Zephyr blows the oldest woman leads the prayer to Viviu at the water. Many quietly add Lapurra, the thief-goddess, to that prayer, and nobody admits it.",
+			"spearing": "Balgur threw the spear, and Solarus quenched his own fire rather than let the world burn: a warrior's death, chosen, and nobody is coming back. So live, fish and bargain, and pay the Chain Below nothing but trouble. A loud handful of the young say the dead are owed vengeance and talk of following the Ostravi rescuers down to the Tally Pits; their elders say that's how you join the dead early.",
+			"government": "Each village, lodge or camp has a headman, man or woman: whoever the most households lend a boat to (see the lent boat). The office ends when enough households row their boats home, often in the middle of a sentence, and one elder's shouted grudge can do it inside a week. A stranger can become headman; it has happened twice, and both times it ended in a grudge.",
+			"family": "A household is whoever shares a boat or a pan: a couple, many children ('the dead need us to be more'), a grandparent, often a cousin. The old are heeded because they remember the horses and the open sky, and are expected to work until they drop. An orphan is never left: a household that can feed one takes it and sets it mending nets at once, which is kindness, though it doesn't look it.",
+			"tech": "Muscle, oil and water: wheels in the river drive their brine-pumps, the one machine they are proud of, and pitch fires boil brine in iron pans, since no sun dries it. Their boats are stalk frames skinned in eel-hide and pitched black. Anything finer they buy from gnomes or dwarves, mend badly and run until it dies, so a stranger who can truly mend a pump is welcome at any pan.",
+			"light": "Low on the ladder, and they don't much mind: oil lamps, pitch fires at the pans, glowing fungus along the stilt-walks. A household puts its lamp out to save oil and sits talking in the dark, which shocks other humans, and a village's one gnomish steam lamp, lit only for bargaining and births, hangs wherever the boats are tied. A sun crystal, to them, is something to sell.",
+			"food": "Fish first, salted, smoked or both, with smoked eel at every feast, flat hard fungus bread, and eggs from chickens in baskets slung under the stilts. Barley is a memory: in the first years they traded nearly all their seed barley for salt pans and boats, and the Corrani have never forgiven them. A barley cake, bought at a terrible price, is a wedding food now.",
 			"measure": [
 				"fistful",
 				"fistfuls"
 			],
-			"money": "Salt is counted in fistfuls: one closed fist of coarse pan-salt, heaped. Whose fist it is gets argued at every trade (see the paying hand). A day's carrying on the Long Salt Road earns three fistfuls, and a dangerous day earns five. A meal of eel and fungus bread is one fistful. A bed on a lodge floor is one, a dry stilt-loft two. A small boat is about sixty fistfuls. They take Ostravi lei willingly at about a fistful to the disc, and then argue over whose fist was meant. The dwarves always weigh a fistful a shade light, which is a grudge every pan has shouted. They take Myeongol jaeun only to sell on, and Corrani pinches only as a joke. Their own debts to the Free Halls are counted in lei, and every Szikéri can tell you to the fistful how much faster that debt grows than their back can carry.",
-			"housing": "On the Ebbing Mere they live in stilt-houses of lashed stalk over the brine shallows, joined by plank walks. The houses are tarred against rot, with chicken-baskets beneath and moss beds on the roofs. In the debt-camps of Varnita Gate they sleep in rows of stalk-and-hide lean-tos against the outer hall's square stone, or in the empty cut rooms the Ostravi let at a price. Porters' lodges along the Long Salt Road are long shared rooms with a fire-pit and a rack for frames. Wherever they live, the house faces the water if there is water. Over every door hangs a horse-brass or a bit of harness.",
-			"clothing": "They wear eel-leather and oiled fungus-cloth, crusted white at the hems from the pans. Porters wear a broad forehead strap that leaves a pale groove across the brow, and they are proud of it: it is how one rider knows another. Hair is grown long and braided like a mane, men's and women's both, and cutting off someone's braid is the gravest insult. Old riding coats from the surface are worn on feast days by whoever inherited them, patched until little of the first coat is left. A headman wears nothing special, but everyone knows who it is.",
-			"arts": "Their art is songs: carrying songs with a walking beat, and the old riding songs sung in a gallop rhythm by people who have never ridden. Every porter knows forty of them. They hammer horse-brasses from scrap, and a fine one is a wedding gift. They tie knot-charms for boats. They tell stories, long, loud and contradicting each other, about the herds, the open meadow, and the day the last horse died. They hold a full net, a fat child and a good bargain beautiful. Craft for its own sake is a gnome's vice.",
+			"money": "Salt is counted in fistfuls, one closed fist of coarse pan-salt, heaped, and whose fist is argued at every trade (see the paying hand). A day's carrying earns three, a meal or a lodge-floor bed costs one, and Ostravi lei go at about a fistful to the disc. Their debts to the Free Halls are counted in lei, and any Szikéri can tell you how much faster the debt grows than a back can carry.",
+			"housing": "On the Ebbing Mere they live in tarred stilt-houses of lashed stalk over the brine shallows, joined by plank walks, with chicken-baskets beneath and moss beds on the roofs. In the debt-camps of Varnita Gate they sleep in lean-tos against the outer hall's stone, or rent empty cut rooms from the dwarves they already owe. Over every door hangs a horse-brass or a bit of harness.",
+			"clothing": "Eel-leather and oiled fungus-cloth, crusted white at the hems from the pans, and hair grown long and braided like a mane; cutting off someone's braid is the gravest insult. A porter's forehead strap leaves a pale groove across the brow, and that groove is how one rider knows another. On feast days the old riding coats come out, patched until little of the first coat is left.",
+			"arts": "Their art is songs: carrying songs with a walking beat, and riding songs in gallop time, sung by people who never rode. They tell long, loud stories of the herds and the day the last horse died, and three villages on the Mere each swear it was eaten at theirs. They hold a full net, a fat child and a good bargain beautiful; craft for its own sake is a gnome's vice.",
 			"norms": [
-				"servitude: Selling your own labour, even into debt, is survival and no shame. Selling another person is unforgivable, though the 'any means' teaching makes this a line some cross.",
-				"magic: Fine if it works and the price is fair. Nobody trusts what they can't haggle over.",
-				"same-gender love: Ordinary. A household is whoever shares the boat.",
-				"marriage: A bargain between households, struck aloud with salt counted. Love is welcome but not required.",
-				"outsiders and refugees: Taken on readily if they can carry or fish. Watched closely if they can't.",
-				"debt: A debt to kin is holy. A debt to the dwarves is a yoke to be got out from under however one can.",
-				"the dead: Buried quickly near water, with salt in the mouth. They are mourned loudly and not waited for.",
-				"salvage and ruins: Everything left lying is fair game. Leaving a usable thing behind is the real waste.",
-				"the surface: A lost country to sing about and never go back to.",
-				"light and fire: Light is for work. Burning oil for show is foolish.",
-				"justice: Grudges are spoken openly and settled by payment, a beating or exile. The headman judges what the crowd can't agree on.",
-				"gender and work: Everyone carries, fishes and pans. Strength and stamina decide the work, not sex.",
-				"age: The old are heeded for memory but expected to work to the end. The young are expected to be loud.",
-				"food: Eat everything, salt everything, waste nothing. Refusing food you're offered is an insult.",
-				"honor and face: Lose face loudly, win it back loudly. A quiet man is suspected of plotting."
+				"servitude: selling your own labour, even into debt, is survival and no shame; selling another person is not",
+				"debt: a debt to kin is holy; a debt to the dwarves is a yoke to slip however one can",
+				"light and fire: light is for work; burning oil for show is foolish, and the dark is free",
+				"justice: a grudge is shouted openly and settled by payment, a beating or exile",
+				"honor and face: lose face loudly, win it back loudly; a quiet one is plotting"
 			],
 			"opinions": [
-				"the gods: Solarus died well and is owed our survival, the cow and the cat are the useful ones, and anyone still praying for the sun to come back is wasting breath he paid for.",
 				"the Spearing: It was a battle, and he lost, and the world is ours now to keep or throw away.",
-				"the surface: Good for songs and thaw-salvage, and anyone who still lives up there by choice is too proud to be saved.",
-				"refugees: Every one of us came down that stair, so feed them, then put them to work by morning.",
-				"machines and tools: Use anything that works, mend it with spit, and laugh at gnomes who'd rather polish it.",
-				"magic: If it puts fish in the net or salt in the fist, pay for it; if it can't be priced, walk away.",
-				"the old civilizations: The moon-folk built good roads and fine vaults, and both are better used by the living.",
+				"the deep powers: Pay the Chain Below only when there's no other way, lie to it whenever there is, and never let it see you afraid.",
 				"strangers: Loud talk and a fair fist make a friend; a stranger who won't haggle is hiding something.",
-				"the rich: Every rich man got rich somehow, and it's worth finding out how.",
 				"work: Carrying is the one honest thing left in the world, and a rider with a load on their back owes nobody.",
-				"drink: Fungus beer and eel-brandy at every bargain, and a deal made sober isn't trusted.",
-				"the deep powers: Pay the Chain Below only when there's no other way, lie to it whenever there is, and never let it see you afraid."
+				"drink: Fungus beer and eel-brandy at every bargain, and a deal made sober isn't trusted."
 			],
 			"superstitions": [
-				"Never count your catch aloud before the boat is tied up, or Viviu takes the difference.",
-				"If you dream of hoofbeats, someone in your household will die or marry within the month, and you'd better know which before you spend salt on it."
+				"Never count a catch aloud before the boat is tied up, or Viviu takes the difference; so boats come in silent, and the counting starts, loud, once the rope is on the post."
 			],
 			"customs": [
 				"Birth: The newborn is carried to the nearest water at the next Zephyr and its feet are dipped while the oldest woman asks Viviu to let it float. Every household nearby brings a fistful of salt.",
-				"Coming of age: At about fourteen a child carries a full adult load from one toll house to the next without setting it down. That evening they are given a forehead strap and their first braid is tied as a mane.",
-				"Marriage: The two households bargain over the bride-salt in front of the whole village, as loudly and long as possible. A quick agreement is thought unlucky. The couple then share a barley cake, the one barley most will eat that year.",
 				"Death: The dead are buried within a day, near water if there is any, with a fistful of salt in the mouth. The mourners shout the dead person's best bargain and worst grudge over the grave, and then go back to work.",
-				"Hospitality: A guest is given smoked eel and a cup of beer, and is expected to talk. A silent guest worries the house. A guest who stays a second night carries water or mends a net.",
 				"Rest day: One day in seven the pans are banked and the boats stay tied. People mend, visit, bargain over marriages and air grudges at the water. Eggs are eaten."
 			],
 			"holidays": [
-				"the Last Ride: The day, about fifteen years ago, when the last Saltmeadow horse died below and the whole village ate it together rather than let it go to waste. It is kept with smoked meat, riding songs sung in gallop time, and the old telling everyone exactly how the meadow smelled. It is half wake and half feast, and it ends drunk.",
-				"Full Pan Night: The night the year's biggest salt boil is drawn off the pans. Every household brings its fist to be measured against the headman's, and the night's arguments set the fistful for the coming year."
+				"the Last Ride: The day, about fifteen years ago, when the last Saltmeadow horse died below and the whole village ate it together rather than let it go to waste. It is kept with smoked meat, riding songs sung in gallop time, and the old telling everyone exactly how the meadow smelled. It is half wake and half feast, and it ends drunk."
 			],
 			"sayings": [
 				"He died so we'd live. Don't make it a bad bargain.",
-				"A rider without a horse is still a rider; ask the load.",
 				"Speak the grudge or swallow it; there's no third way that doesn't end in a grave.",
-				"The cat eats where the cow can't.",
-				"Big fist, small heart.",
-				"Brine floats a boat better than tears.",
-				"Lend the boat, learn the man.",
 				"Light the lamp when there's work; the dark's free."
 			],
 			"oaths": [
-				"By the last horse!",
-				"On my fist (a promise to pay)",
-				"As he shone, I swear (a solemn oath, in the past tense)",
-				"May your boat come back without you.",
-				"May your fist shrink.",
-				"Go and wait for the sun, then (a curse meaning: go and starve like a keeper)",
-				"Viviu sink you."
+				"By the last horse!"
 			],
 			"address": [
-				"to a stranger: 'rider', whatever their people, or 'friend' when about to bargain",
-				"to an elder: 'old rider', or 'ladó' to one who truly sat a horse on the surface",
-				"to an office-holder: the headman is 'csolnár', or just by name with 'boat-holder' added when angry",
-				"to a priest: there are none; the woman who leads the water-prayer is 'mother at the water'",
-				"to kin: 'herd-brother', 'herd-sister', or 'my saddle' for a spouse",
-				"to a child: 'colt' or 'filly', whatever the child's sex"
+				"a stranger: 'rider', whatever their people; 'friend' only when about to bargain",
+				"a child: 'colt', whatever the child's sex; a household's children are its colts"
 			],
-			"language": "Their own tongue takes Hungarian as its model for sounds and names: stress on the first syllable, long vowels, 'sz', 'zs', 'cs' and 'gy' sounds, and word-endings piled on. To others it sounds fast, emphatic and always faintly argumentative, as if every sentence were the start of a price. Most speak the common tongue at the pans and lodges and keep their own for songs, curses and haggling among themselves.",
-			"names": [
-				"Women: Ilka, Zsófi, Réka, Tünde, Lenke, Vilma, Kata, Dorka, Boróka, Etelka, Piri, Gizi",
-				"Men: Bence, Árpi, Gyula, Csaba, Imre, Lajos, Ferkó, Bodor, Szilárd, Ottó, Peti, Jenő",
-				"Family names come first, as in 'Dobos Ilka' or 'Kanizsai Bence'. They are the names of the old horse herds and their brands on the Saltmeadow, so a family name says which herd one's grandparents rode with. Families whose herd is forgotten take the name of their first boat below, which old families mock."
-			],
+			"language": "Their tongue takes Hungarian as its model: stress on the first syllable, long vowels, 'sz', 'zs', 'cs' and 'gy' sounds, and endings piled on. To others it sounds fast and faintly argumentative, as if every sentence were the start of a price. They speak the common tongue at the pans and lodges and keep their own for songs, curses and haggling among themselves.",
+			"names": "Among themselves the family name comes first, then the given name: Dobos Ilka, Kanizsai Bence. Family names are those of the old horse herds of the Saltmeadow, so a name says which herd one's grandparents rode with. Families whose herd is forgotten take the name of their first boat below, and the old families never let them forget it. To strangers they turn it round: Ilka Dobos.",
 			"words": [
 				"fistful: their measure of salt, one heaped closed fist",
 				"csolnár: a village headman, 'the one the boats are lent to'",
-				"hátló: a porter, 'back-horse'; said with pride by porters and as an insult by anyone else",
-				"ladó: an elder who rode a horse on the surface",
-				"pörkenye: smoked eel, the feast dish",
-				"bukkó: their hard flat fungus bread",
-				"zsómer: a salt pan and the iron boiling-tray over it"
+				"zsómer: a salt pan and the iron boiling-tray over it",
+				"hátló: a porter, 'back-horse'; said with pride by porters and as an insult by anyone else"
 			],
-			"speech": "Loud, quick and full of numbers. They speak in prices, counts and comparisons ('that's two fistfuls of trouble', 'worth a lent boat'). Horse talk runs through everything: 'saddle up' for getting to work, 'rein in' for calm down, 'colt' for anyone younger. They always speak of the sun in the past tense, even in idle phrases: 'when he shone', 'it was like noon once'. They interrupt as a sign of interest and repeat an offer back louder as a sign of agreement. A Szikéri who goes quiet is angry. Grudges are spoken outright, with names. They swear easily and laugh at their own misfortunes, but never at their dead. Typical lines: 'Saddle up, colt, the eels won't salt themselves.' 'He gave us the dark to live in. Live in it, then.'",
+			"speech": "Loud, quick and full of prices ('two fistfuls of trouble'), with horse talk everywhere: 'saddle up' to get to work, 'rein in' to calm down. They interrupt to show interest, repeat an offer back louder to agree, and speak of the sun only in the past tense, 'when he shone'. A Szikéri who goes quiet is angry; one shouting 'Saddle up, colt, the eels won't salt themselves' is content.",
 			"heroes": [
 				"Dobos Etelka: the headman who led the second wave down the Stair with forty souls and seven horses. She bargained the first salt pans of the Ebbing Mere out of an Ostravi pan-keeper with nothing but barley seed and nerve. Every Szikéri child knows her deal by heart, and every Corrani curses it.",
 				"Kanizsai Bodor: a porter who carried a dying Ostravi toll-master three days down the Long Salt Road through two Squall nights, and refused payment. He is why the Open Hands' lodges admit Saltmeadow folk first. Some now say he should have asked for a debt to be torn up.",
@@ -1605,12 +1323,9 @@ Canon.World = {
 				}
 			],
 			"regard": [
-				"the Ostravi: They are fair to the letter, and the letter is a noose. Every Szikéri owes or knows someone who owes a dwarf, and they respect the Ostravi's fist while swearing to break their ledgers.",
-				"the Myeongol: Clever little lamp-sellers who would rather let a town go dark than see their work mended by an honest hand. Their prices are a grudge nobody has shouted loud enough yet. (In truth the gnomes look down on the Szikéri far less than on most peoples, for they do at least mend things.)",
-				"the Dröfnung: Mad, toolless and dangerous, but their ransoms can be bargained down if you come with open hands and a loud voice. The Szikéri wrongly think the goblins hate them less than other diggers, because they only pan salt.",
-				"the Corrani: Proud, hungry cousins starving to death on their principles, still waiting on a dead god. The Szikéri never forgive the keepers for calling them blasphemers, and never stop sending oil up the stair on the quiet for the young ones.",
-				"the Stillwater Kin: The silent far-shore people, who row with the Black Oars and won't say how long they've been here. The Mere's Szikéri blame them for every raid, and the shouted grudges against them are the oldest on the water.",
-				"the Amber Court in Waiting: Frozen lords who wake up demanding chairs. They are worth thawing for what they know about glass and ledgers, worth robbing for their amber, and worth laughing at the moment they call a Szikéri porter 'peasant'."
+				"the Ostravi: Fair to the letter, and the letter is a noose. Every Szikéri owes a dwarf or knows someone who does, and they respect the Ostravi fist while swearing to break the ledgers.",
+				"the Corrani: Proud, hungry cousins starving on their principles, still waiting on a dead god. The Szikéri never forgive the keepers for calling them blasphemers, and never stop sending oil up the stair, on the quiet, for the young ones.",
+				"the Stillwater Kin: The silent far-shore people, who row with the Black Oars and won't say how long they've been here. The Mere's Szikéri blame them for every raid, and the grudges shouted against them are the oldest on the water."
 			],
 			"refs": [
 				"downcome",
@@ -1626,126 +1341,70 @@ Canon.World = {
 		{
 			"id": "stillwater",
 			"name": "the Stillwater Kin",
-			"selfName": "They call themselves the Kytöväki, \"the folk of the kept fire\", and say it rarely aloud. The fishers of the Ebbing Mere call them the far-shore folk, the Quiet Ones, or worse. The few Ostravi who deal with them call them the Wet Hearths.",
+			"selfName": "They call themselves the Kytöväki, \"the folk of the kept fire\", and rarely say it aloud. The fishers of the Ebbing Mere call them the Quiet Ones, or worse; the few Ostravi who trade with them, the Wet Hearths. A stranger who says \"Kytöväki\" has plainly been told it by one of them, and the Kin will want to know who.",
 			"people": "humans",
-			"home": "Three stilt-hamlets and a scatter of hooded seep-houses on the far shore of the Ebbing Mere. They lie behind a maze of brine channels their forebears dug and keep dug, because the oozes would not cross salt water. Fewer than sixty of them live there now, in eleven households. Their founders came down, they say, about nine generations ago by a flooded sea-cave from a surface coast whose name they have lost or will not give. The old cords say it had white cliffs and a winter that lasted half the year. The flooded way, the Drowned Stair, still opens at the back of the largest hamlet. It is half silted and black, and no one has swum its length in living memory.",
-			"gods": "Solarus comes first, but not as a god in the sky. To the Kin he is a spark entrusted to them: the founders carried a coal of true sunfire down the Drowned Stair and set it to a Naphtha seep, and every seep-fire on the far shore was lit from that one. They pray to the flame, not to the dead disc, and they call it the Kept Sun. The vision that sent the founders below came from the Thirteenth of the Twelve, whom they call the Night Watcher, the keeper of secrets. They honour the Watcher above the Family, and they think surface folk who forget him are fools. Of the Family they keep only Mercy and Nurture, at births and deaths. Viviu is the water that kept them safe, and they thank her at every channel. Pyutra is the ooze and the rot, and they scrub for her. They do not speak of Balgur at all; they call him only \"the one below\". There are no priests. The eldest woman who keeps the first seep is the nearest thing, and each household's seep-tender says the rites at its own fire: a word at hooding and unhooding, and an eel's first cut given to the flame. The faith asks silence, patience and tending. A fire let out through carelessness is the gravest sin they know.",
-			"spearing": "They say the Spearing was foretold, and that it is no catastrophe but a prophecy coming true. The Night Watcher showed their foremother the sun going dark, and the founders went below to keep a spark of him safe. To the Kin, the refugees are latecomers who were warned in their own legends and did not listen. What should be done is the quarrel of their age. The old cords say a day will come when the Kept Sun is carried up to relight the sky, and the elders say: not yet, keep tending, keep hidden. The young have seen the red seam on the dead disc, and some say the day has come, or that the one below is stealing it. A few of the restless join the Black Oars for want of anything else to do with their anger.",
-			"government": "The eldest woman, the keeper of the first seep, rules by the fire she tends. She hoods and unhoods it, settles quarrels, names the household seep-tenders and the boat-masters, and decides who may cross the channels. She chooses her own heir, not always the next eldest, and ties a knot of white cord at her wrist. When the keeper dies, the heir takes the seep and is called the eldest from that day, whatever her age, which the old men grumble about. Seep-tenders and boat-masters hold office at the keeper's word and lose it the same way. An outsider can never keep the first seep. But anyone, even a stranger, who saves a seep-fire from going dark, or brings back a lost light, may be named a tender of that seep. Tenders sit at the keeper's fire when she asks for counsel.",
-			"family": "A household is the people who light by one seep: grandmother, daughters and their husbands, unmarried sons, and whoever the household takes in. Husbands move to their wife's seep. The household's eldest woman owns its fire, and a man who marries in takes its house-name. Children are few and precious, because there are so few Kin, and cousins are reckoned by knotted lineage cords to keep marriages from coming too close. That is why the Kin now quietly need outsiders, and hate needing them. The old are honoured as those who have tended longest. A grandmother who can no longer stand still sits by the seep and is asked about everything.",
-			"tech": "Muscle, oil and water. They dig and keep brine channels with stone and stalk spades, and they work sluice-boards that flood a channel to drive an ooze back or to cut a path. Their boats are long and narrow, stalk sealed with Pitch, and rowed with muffled oars. They build hooded seep-wells of stone and copper so the Squall cannot reach the flame, and their eel traps and weirs are the best on the Mere. They tie their cords and write nothing. Records, debts and lineages are all knots. They will not buy gnomish lamps (\"a bought light is not a kept one\"), and they have no water wheels. They mistrust anything that ticks. Iron is scarce and comes from the Ostravi salt-pan keeper in trade for eel.",
-			"light": "High on the ladder for humans: ever-lit Naphtha seeps, tended in every house for generations, burning a rich steady orange under stone hoods. The first seep burns with a faint gold edge that the Kin say is the sun's own colour, and outsiders say is a trick of the oil. Light to them is duty, not wealth. A fire is kept, never owned, and to let one out is to fail the sun. They keep their hamlets dim toward the water side so the fishers will not see how much light they have, and that secrecy is part of why the fishers hate them.",
-			"food": "Eel first, smoked, salted, boiled in brine, or eaten raw and thin on feast days. After eel come pale crayfish, the blind fish of the far shallows, and brine-moss, a grey-green moss that grows on channel walls near the seeps' warmth and is pounded into cakes. They grow fungus on floating stalk rafts. A few households have taken chickens from the near shore in the last ten years, and the elders think it shameful. Anything green is a wonder. Fresh water comes from drip-catches in the roof and a single sweet seep-spring behind the first hamlet, which the keeper rations.",
+			"home": "Three stilt-hamlets on the far shore of the Ebbing Mere, behind brine channels their forebears dug because oozes will not cross salt; fewer than sixty Kin are left. They came down nine generations ago by the Drowned Stair, a flooded sea-cave from a white-cliffed coast. Its mouth still opens behind the largest hamlet, half silted and black, and no one alive has swum its length.",
+			"gods": "Solarus first, as the Kept Sun: a coal of true sunfire the founders carried down and set to a Naphtha seep, from which every Kin fire is lit. They thank the Night Watcher, the Thirteenth, who warned them, above the Family, and never name Balgur, only \"the one below\". Whether the first seep is truly the sun's or only oil with a gold edge, no outsider has been let near enough to say.",
+			"spearing": "Foretold: the Night Watcher showed their foremother the sun going dark, and refugees are latecomers who ignored their own legends. The old cords promise the Kept Sun will one day be carried up to relight the sky, and the elders say not yet. The young have seen the red seam on the dead disc; some say the day has come, some that the one below is stealing it, and a few row with the Black Oars.",
+			"government": "The keeper of the first seep, called the Eldest whatever her age, rules by the fire she tends: she settles quarrels, decides who crosses the channels, and names tenders and boat-masters, who serve at her word. She picks her own heir and ties a white cord at the heir's wrist. No outsider may keep the first seep, but a stranger who saves a seep-fire from going dark may be named its tender.",
+			"family": "A household is everyone who lights by one seep, under its eldest woman; a husband moves to his wife's fire and takes its house-name. The Kin are so few that their knotted lineage cords now forbid most matches, so they quietly need outsiders, and hate needing them. A grandmother too old to stand sits by the seep and is asked about everything.",
+			"tech": "Muscle, oil and water: stone and stalk spades, sluice-boards that flood a channel to drive back an ooze, narrow Pitch-sealed boats with muffled oars, and the best eel weirs on the Mere. They write nothing, keep every record in knots, and refuse gnomish lamps and anything that ticks. All their iron comes from one Ostravi salt-pan keeper, in trade for eel.",
+			"light": "High on the ladder for humans: ever-lit Naphtha seeps burning orange under stone hoods in every house, tended for generations. Light, they say, is a duty and not wealth, yet they keep their hamlets dark on the water side so the fishers never see how much they have. That hiding is half of why the fishers hate them.",
+			"food": "Eel first, smoked, salted or boiled in brine, then pale crayfish, blind fish, fungus grown on floating rafts, and cakes of grey-green brine-moss; anything green is a wonder. Fresh water is roof drip and one sweet spring behind the first hamlet, which the keeper rations. Some households have lately bought chickens from the near shore, and the elders call it shameful.",
 			"measure": [
 				"knot",
 				"knots"
 			],
-			"money": "Salt is kept on salt-cords, knotted cords of eel-gut with one knot for each measure of salt held in the household's salt-crock. The cord is the record, and the crock the store. A Kin pays by untying knots onto another's cord before a witness, and the salt changes crocks later, or never, between Kin. Outsiders must bring real salt. A day's labour on the channels is worth two knots, a meal of eel and moss-cake one knot, and a bed by a seep three knots, though strangers are rarely offered one. An Ostravi lei is reckoned at a knot, grudgingly, and Saltmeadow fistfuls and Corrani pinches are argued over and weighed. Their own trade is mostly smoked eel and channel-salt sold through the dwarven salt-pan keeper, who asks no questions.",
-			"housing": "Stilt-houses of stalk and Pitch-sealed hide stand over the brine, built around a stone seep-well at the centre of each floor, so the house is literally built around its fire. The oldest seep-houses are stone, cut low into the shore rock by the founders, and they are lived in still. Narrow walkways and plank bridges join the hamlets across the channels, and the bridges can be pulled up. Two seep-houses stand empty and hooded with no flame. One went dark in a fever year and its family died out. The other's family left to join the Oars, and the Kin will not relight a seep left in shame. A Saltmeadow family, newly taken in, lives in a tarp shelter on the outer channel bank and is not yet allowed across.",
-			"clothing": "Oiled eel-skin and fish-leather, close-fitting, undyed and grey-brown, with hoods drawn up near the water. Everyone wears their household's salt cord knotted around the waist, and a long cord means a rich house, though it is rude to count another's knots. Seep-tenders wear a soot thumbprint on the brow, renewed at each unhooding. The keeper wears a white cord at her wrist, and so does her heir. Young people who row with the Oars blacken their cords, and their elders pretend not to see.",
-			"arts": "Knot-work above all. Lineage cords the length of a hall record every marriage and birth for nine generations, and a skilled knotter can read a family's whole history by touch in the dark. They sing low and slow on the water, in rounds with long silences in them, and the songs are said to carry the way back up the Drowned Stair. They carve eel-bone into small flame-shapes. They hold beautiful a flame that does not flicker, still water, and a thing done for so long that no one remembers who began it.",
+			"money": "Salt is kept as knots on a household's salt-cord, one knot for each measure in its crock; a Kin pays by untying knots onto another's cord before a witness. Between Kin the salt itself may move later, or never, so no one knows how many crocks are as full as their cords. Outsiders pay in real salt: two knots for a day on the channels, one for a meal, three for a bed by a seep, seldom offered.",
+			"housing": "Stilt-houses of stalk and Pitch-sealed hide stand over the brine, each built around a stone seep-well; the founders' low stone houses are lived in still. Two seep-houses stand hooded and dark, one emptied by fever and one left in shame for the Black Oars, and the Kin will not relight it. A Saltmeadow family they took in lives in a tarp shelter on the outer bank, not yet let across.",
+			"clothing": "Close-fitting oiled eel-skin, undyed and grey-brown, hoods up near the water. Everyone wears the household's salt-cord knotted at the waist, and a long cord means a rich house, though counting another's knots is rude; tenders wear a soot thumbprint on the brow, the keeper and her heir a white cord. Young Kin who row with the Black Oars blacken their cords, and their elders pretend not to see.",
+			"arts": "Knot-work above all: lineage cords the length of a hall record nine generations, and a good knotter reads a family's history by touch in the dark. They sing low rounds on the water with long silences in them, said to carry the way back up the Drowned Stair. But the oldest cord holds a pattern no one alive can read, and the keeper keeps it wrapped.",
 			"norms": [
-				"servitude: no Kin may be owned or sold; they will barter an outsider's labour for years but call it debt, not chains",
-				"magic: mistrusted except the tending of fire; visions are honoured only from the keeper",
-				"same-gender love: tolerated quietly, so long as the household's seep still has an heir",
-				"marriage: the husband moves to the wife's seep; matches are checked against the lineage cords",
-				"outsiders and refugees: latecomers who did not listen, kept beyond the channels unless the keeper says otherwise",
-				"debt: a knot owed is a knot owed until death, and then the household owes it",
-				"the dead: weighted and given to the still water of the Mere, never left on land",
-				"salvage and ruins: what is found in the water belongs to the water's keeper; ruins are the latecomers' business",
-				"the surface: the home they left on purpose; no Kin goes up until the day of carrying",
-				"light and fire: a fire is kept, never owned; letting one die is the worst sin",
-				"justice: the keeper decides; the worst punishment is to be refused a light",
-				"gender and work: women own the fires and the cords; men row, fish and dig the channels; either may tend",
-				"age: the longer one has tended, the more one is heard",
-				"food: eel first, a cut of every catch given to the flame, nothing green wasted",
-				"honor and face: silence is dignity; to explain oneself to an outsider is shameful"
+				"light and fire: a fire is kept, never owned, and letting one die is the worst sin",
+				"the dead: weighted with stones and sunk in the deep still water of the Mere, never left on land",
+				"the surface: left on purpose; no Kin goes up until the day the Kept Sun is carried",
+				"marriage: the husband moves to the wife's seep, and every match is checked against the lineage cords",
+				"honor and face: silence is dignity; explaining oneself to an outsider is shameful"
 			],
 			"opinions": [
 				"the gods: The sun is not dead but kept, here, by them, and the Night Watcher who warned them deserves more thanks than he gets.",
 				"the Spearing: It was foretold and it came; grief is for those who were not warned.",
-				"the surface: A place they left on purpose and will go back to only when the Kept Sun is carried up.",
 				"refugees: Latecomers who ignored their own legends, now crowding the shore and blaming the Kin for it.",
 				"machines and tools: A spade, an oar and a cord are enough; ticking things break and then you have nothing.",
-				"magic: Most of it is the one below's or the Lunars' tricks, and a careful person keeps away from it.",
-				"the old civilizations: They forgot to keep anything, and that is why they are gone.",
-				"strangers: A stranger is a question with no answer yet; let them wait across the channel.",
-				"the rich: Rich is a long cord and a steady fire; anything more is showing off.",
-				"work: Tending is work that never finishes, and that is its worth.",
-				"drink: Eel-wine is for the feast and the funeral; a drunk tender lets fires die.",
 				"the deep powers: The one below is not to be named, his envoys not to be heard, and his tithe-takers cannot cross the channels."
 			],
 			"superstitions": [
-				"Never blow out any flame, not even a candle; hood it or let it starve, or a seep somewhere goes dark.",
-				"Never row across a still patch of water where no ripple moves; the Watcher is looking up through it, and he will learn your secret."
+				"Never blow out a flame, not even a candle: hood it or let it starve, or a seep somewhere goes dark. A Kin will cup a hand over a stranger's candle before they can blow on it, and a stranger seen blowing one out is not let across the channels that day."
 			],
 			"customs": [
-				"Birth: the newborn is held up to the household seep and given the name the keeper chose, and the first knot of its own cord is tied that night.",
-				"Coming of age: at about fifteen a young Kin tends the household fire alone through a whole Squall, and in the morning is given a full cord of their own.",
-				"Marriage: the groom rows himself across to the bride's seep-house at the Zephyr, and the two households knot their lineage cords together where everyone can watch.",
-				"Death: the body is wrapped in eel-skin, weighted with shore stones and lowered into the deep middle water of the Mere at moon-dark, with a lit wick that burns down as it sinks.",
 				"Hospitality: a guest across the channels is given hot brine broth and a seat facing away from the fire, so they do not stare at it.",
-				"The rest day: on the day after each new moon no boats go out, and each household relays the stones of its seep-hood and recites its lineage cord aloud."
+				"Death: the body is wrapped in eel-skin, weighted with shore stones and lowered into the deep middle of the Mere at moon-dark, with a lit wick that burns as it sinks.",
+				"The rest day: the day after each new moon no boats go out, and each household recites its lineage cord aloud by its seep."
 			],
 			"holidays": [
-				"the Lighting Down: the anniversary of the day the founders set the first coal to the first seep. Every household brings a taper to the keeper's fire to relight its own from it, and the whole shore goes dark for one breath beforehand.",
-				"the Telling Night: once a year since the Spearing, the Kin sit up all night and the eldest recites the founders' vision word for word. The young listen for whether the day of carrying has come."
+				"the Lighting Down: the day the founders set the first coal to the first seep. The whole far shore goes dark for one breath, then every household relights its fire from a taper lit at the keeper's."
 			],
 			"sayings": [
 				"A bought light is not a kept one.",
 				"They were told too. They only didn't listen.",
-				"Still water keeps what it is given.",
-				"Tend first, speak after, and better not to speak.",
-				"One knot is one knot, even in the dark.",
-				"A fire doesn't care who you were, only whether you came back to it.",
-				"The latecomer always shouts loudest at the door."
+				"Tend first, speak after, and better not to speak."
 			],
 			"oaths": [
-				"By the Kept Sun.",
-				"On my fire, and may it go out if I lie.",
-				"Watcher hear it.",
-				"May your knots come untied.",
-				"Go dark, then.",
-				"Back to the Stair with you."
+				"By the Kept Sun."
 			],
 			"address": [
-				"To a stranger: \"latecomer\", flatly, or nothing at all until spoken to twice.",
-				"To an elder: \"long-tender\".",
-				"To the keeper of the first seep: \"Eldest\", whatever her age.",
-				"To a seep-tender: their house-name alone, as \"Uppola\".",
-				"To kin: \"cord-brother\", \"cord-sister\", or the given name.",
-				"To a child: \"little spark\"."
+				"a stranger: \"latecomer\", said flatly, or nothing at all until spoken to twice",
+				"a ruler: \"Eldest\", for the keeper of the first seep, whatever her age"
 			],
-			"language": "Their tongue takes Finnish as its model: long words, doubled vowels and consonants, stress always on the first syllable, and soft k's and h's. They speak it in low, even voices with long pauses. To the fishers it sounds like water running under a hull, or like someone counting under their breath, and the fishers swear the Kin use it to curse them. Among themselves they use a great deal of silence and touch; a knot pressed into a palm can say a whole sentence.",
-			"names": [
-				"Aino",
-				"Sirkka",
-				"Lempi",
-				"Venla",
-				"Kerttu",
-				"Ilta",
-				"Hilja",
-				"Marjut",
-				"Veli",
-				"Tuomas",
-				"Ilmari",
-				"Oskari",
-				"Pentti",
-				"Joel",
-				"Aaro",
-				"Kalle",
-				"Family names belong to the seep-house, not the father: Uppola, Kalvala, Syvänen, Lepola, Ruokola, Saarvi. A man who marries in takes his wife's house-name, so \"Veli Uppola\" means Veli who lights by the Uppola seep."
-			],
+			"language": "Their tongue takes Finnish as its model: long words, doubled vowels and consonants, stress on the first syllable, soft k's and h's, spoken low and even with long pauses. To the fishers it sounds like someone counting under their breath, and they swear the Kin curse them in it. Among themselves the Kin say much with silence and touch: a knot pressed into a palm can say a whole sentence.",
+			"names": "Given names are short and old: Aino, Sirkka and Ilta for women, Veli, Ilmari and Kalle for men. The family name belongs to the seep-house, not the father, as Uppola, Kalvala or Syvänen, and a man who marries in takes his wife's: Veli Uppola is Veli who lights by the Uppola seep. Only one name makes a Kin spit: Juho, the Teller who went back up the Stair.",
 			"words": [
-				"suolnau: the knotted cord on which a household keeps its salt count",
 				"solma: a knot of salt, one measure",
-				"Liekatar: the keeper of the first seep, the Eldest",
 				"kytevi: a household seep-fire",
 				"ankeri: eel",
-				"kalvesam: brine-moss, the grey-green moss pounded into cakes",
 				"myöhkä: a latecomer, any refugee who came down after the Spearing"
 			],
-			"speech": "Short, flat and slow, with long silences that strangers rush to fill, which the Kin find telling. They answer a question with a question, or not at all. They prefer \"kept\", \"tended\", \"still\", \"late\" and \"told\", and they speak of the sun in the present tense, as something in the next room (\"the sun is resting in the Uppola seep tonight\"). They never say \"sorry\". They count things aloud by knots. A Kin is marked by doubling the soft middle consonant of a name (\"the Merre\", \"Illa\" for Ila), by never naming Balgur, and by calling every refugee \"late\" without meaning it kindly.",
+			"speech": "Short, flat and slow, with long silences that strangers rush to fill, and what a stranger says to fill them the Kin remember. They answer a question with a question, never say \"sorry\", and speak of the sun in the present tense, as if in the next room: \"the sun is resting in the Uppola seep tonight.\" A stranger who can sit through the silence gets plainer answers than one who talks.",
 			"heroes": [
 				"Aamu the Told, the foremother who saw the vision and carried the coal down the Drowned Stair in her mouth, burning her tongue so badly she never spoke again. That, the Kin say, is why they speak little.",
 				"Ilta Kalvala, the keeper who flooded every channel in one night during the first refugee years, when a goblin war-band came across the shallows, and drowned it without losing a fire.",
@@ -1797,12 +1456,9 @@ Canon.World = {
 				}
 			],
 			"regard": [
-				"the Ostravi: The only outsiders the Kin trade with, through one quiet salt-pan keeper. They respect a people who also hid and also keep a grudge, but they believe the dwarves would put a seep-fire in a vault and charge rent on it.",
-				"the Myeongol: They sell bought light to people who never earned it. The Kin think them clever children who will be eaten the day they forget to flood a sluice, and that day is coming.",
-				"the Dröfnung: Raiders who drowned in the Kalvala channels a generation ago. The Kin wrongly believe the goblins worship the one below, and they fear the drums more than they admit.",
-				"the Corrani: Latecomers who still pray to an empty sky. The Kin find the keepers' talk of the sun sleeping almost right, which makes it worse, and they think the Corrani would steal the Kept Sun to warm their failing valley.",
-				"the Saltmeadow folk: The loud fishers across the Mere, who burned a stilt-house and blame every Black Oars raid on the Kin. The Kin believe, wrongly, that every Saltmeadow fisher wants their channels and their seeps, and they think speaking of the sun as dead is an obscenity.",
-				"the Amber Court in Waiting: Proof of everything the Kin believe: a people warned in their own temples who did not listen, now thawed and still not listening. Yet the Kin are uneasily curious whether a woken Ambershore scholar might read the founders' oldest cord."
+				"the Saltmeadow folk: The loud fishers across the Mere, who burned a stilt-house and blame every Black Oars raid on the Kin. The Kin believe, wrongly, that every Saltmeadow fisher wants their channels and their seeps, and calling the sun dead is to them an obscenity.",
+				"the Corrani: Latecomers who still pray to an empty sky. Their talk of the sun sleeping is almost right, which makes it worse, and the Kin are sure they would steal the Kept Sun to warm their failing valley.",
+				"the Ostravi: The only outsiders the Kin trade with, through one quiet salt-pan keeper. They respect a people who also hid and also keep a grudge, but believe the dwarves would lock a seep-fire in a vault and charge rent on it."
 			],
 			"refs": [
 				"humans",
@@ -1818,129 +1474,70 @@ Canon.World = {
 		{
 			"id": "amberWoken",
 			"name": "the Amber Court in Waiting",
-			"selfName": "They call themselves the Ravhoff, the Court, and speak of each other as the King's people. Everyone else calls them the Amber Court, the woken, or the thawed. In the Stair Camps they are the Old Coats, and in Varnita Gate they are the clerks who think they are lords.",
+			"selfName": "They call themselves the Ravhoff, the Court, the King's people; others say the Amber Court, the woken, or the thawed. In the Stair Camps they are the Old Coats, and in Varnita Gate, where the Ostravi hire them to keep ledgers, they are the clerks who think they are lords. Any of them, woken or born below, shows the Court with a bead of amber at the throat.",
 			"people": "humans",
-			"home": "They are fewer than seventy in all: some twenty-five woken and perhaps forty descendants. Most live in the Landing Tower, a squatted stone tower-house cut into the shaft wall at the middle landing of the Stair Camps. It was a waystation built by no one anyone remembers, and they have hung it with Crown banners and furnished it with timber carried down from Vennick. A dozen more rent a scatter of rooms in Varnita Gate's outer halls, where the Ostravi hire them as letter-writers and ledger-keepers. Their forebears are the Ambershore Crowns, whose harbour cities lie under the ice at Vennick and along the frozen coast. The woken were cut out of that ice. The descendants come from Ambershore merchant families who happened to be inland, buying horses or selling amber, the week the ice fell, and who came down the Stair with the first wave.",
-			"gods": "Solarus comes first, but they never speak his name. He is the Father Above, and naming him would be like calling a king by his given name at table. He is the lord of a great house who has gone into his inner hall for a long winter, as lords do, and left his household to keep order until he comes out. That household is the Twelve, kept in the old temple order of the niches in the sun-temples of the Crowns: Wisdom, Mercy, Leadership, Nurture, Ignorance, Hope, Greed, Beauty, Loyalty, Cunning, Creativity, Prosperity. Each guild of the Crowns had its patron. The glassmakers kept Creativity, the merchants Prosperity and Greed, honoured frankly as the son who keeps the house fed, and the sailors Loyalty. Older woken whisper that the chief temple in Vennick had a thirteenth niche, always curtained, which no warden ever explained. Of the other gods they keep little. Ilargia is the Old Moon-Lady that sailors swore by and still swear by. Pyutra is the rot that takes a body thawed too fast. Morrella is not named at all within earshot of a thaw, because her wights gather at bad wakings. Their priests are temple wardens, and the senior woken warden is Mother Warden Inger Solvang, who kept the lesser sun-temple of Vennick and remembers every feast by its date. The rites are a sun-hymn sung at the Zephyr, where the dawn should be; a candle kept before a small carved figure of whichever of the Twelve a household serves; and the Twelve's feast days, kept by the old calendar as though the seasons still turned. The faith asks for patience, for keeping the household in order, and for a tithe to the thaw fund.",
-			"spearing": "Most of them do not believe there was a Spearing at all. The Crowns' almanacs spoke of a Great Winter that comes once in many lifetimes, when the Father Above withdraws, and the Ravhoff hold that this is that winter: long, terrible, and ending. They say the tale of a spear thrown from below is a story the deep folk made up to frighten refugees into their debt. The woken who saw the sky go dark remember only a great shadow and a cold that came down in a single week, and that the Crowns' cities froze standing, the dead still at their tables, which to them proves the Crowns are kept and not killed. The red seam on the dead sun is the Father's hearth being lit again in his inner hall. What should be done is plain to them. They should bring the Crowns up out of the ice in their proper order, the royal house first, and wake them whole. They should find the Sunglass of the Crowns to crown the King again, and keep the old crafts ready, so that when the thaw is finished the Crowns rule from the shore as they always did. A few younger descendants, born below, believe the spear story and keep quiet about it at table.",
-			"government": "The Court is ruled by precedence, not by vote. Every woken holds exactly the rank they held the day the ice fell, and the highest-ranked woken presides. No one of the royal house has yet been woken whole, so the Court is led by Lord Steward Halvor Brandt, who was harbourmaster of Vennick and the King's appointed keeper of its port. He holds the Steward's staff in trust for the Empty Throne. Below him sit the woken guildmasters, captains and wardens, and below them every descendant, who ranks by the guild standing of their merchant forebears. A woken ship's boy outranks a born-below grandson who has led fifty people through a goblin raid, and the Court accepts this. New rank cannot be made, since only a crowned King grants patents, and this is the Court's great bind. There are only two ways in. A person may marry into a house and take its rank one step down. Or a person may pay for or carry up a frozen woken of rank and see them wake whole. Whoever does so is sworn into that woken's house as their liegeman, and holds a place at the Court's table one step below their lord. A player can rise this way. The higher the woken they thaw whole, the higher they sit. Thawing a member of the royal house would make them a lord of the Crowns, and a power in the quarrel over who speaks for the King.",
-			"family": "Their households are tangled by the ice. A woken grandmother may be thirty, and her inland grandson fifty and grey. By the Court's reckoning she is still the head of his house, and he must ask her leave to marry. Woken husbands and wives sometimes wake years apart, and a woken who wakes to find their spouse lived on, remarried and died below is counted as still married to the dead. A woken widow may not remarry until her spouse is cut from the ice and buried, or confirmed lost. Marriages are made between houses with a written contract and a dowry, often in amber, and both houses keep a copy in their ledgers. Children are few, since most of the woken are past childbearing in spirit if not in body, and every child born below is fussed over as the Court's future and taught letters before they can walk well. The old are honoured, and the very old woken, who remember the reign before the last King, are treated as treasure, questioned gently, and written down.",
-			"tech": "Their tools are surface tools carried down, mended, and rebuilt from memory: hand-looms, a pole-lathe, block and tackle, glass-blowing pipes, a small bellows furnace fed with oil. They know crafts the deep has lost or never had. They can write and read, keep double ledgers, grind lenses, blow clear glass from Glass Shore slabs in small batches, cut sails and rig a boat, draw charts, and build a true timber frame. Their furnace is muscle and oil, with no vent and no steam. They make glass lamp-chimneys, writing-ink from fish gall and soot, vellum from eel and cave-beast hides, and reading lenses that gnomes pay well for. They refuse little on principle, but they look on gnomish steam as noisy cleverness and dwarven square-cut halls as cellars. They refuse to build in stalk where timber can be had, at any cost.",
-			"light": "They stand near the middle of the ladder of light, higher than their numbers deserve. They light by oil like everyone else, but they burn it in glass-chimneyed lamps of their own blowing, which give a steadier, brighter flame with less smoke than any open dish. These lamps are their pride and a large part of their income. Beeswax candles burn before the household's figure of the Twelve. They have no sun crystal and no steam light. To them light is borrowed until the Father Above returns: they will not call a magic sun a sun, only 'the crystal' or 'the lamp in the roof', and they say true light comes from above or not at all. Losing light shames a household: a lamp let go out is a house in disorder.",
-			"food": "They eat smoked and salted fish bought from the Ebbing Mere's fishers, eels, crayfish, and fungus. They eat fungus because they must, and call the varieties by the names of surface vegetables they resemble, which annoys everyone. Their pride is food out of the ice: grain cut from frozen granaries in Vennick and baked into a dense dark bread, frozen cheese and salt herring from Ambershore larders, jars of honey and preserved berries thirty years old. These are eaten only on feast days and at weddings, and a slice of ice-grain bread is a gift fit for a lord. They keep a few chickens in the Landing Tower's upper room for eggs. Mead from the blue-striped bees' honey is their drink, and they serve it in glass. Fresh green things are almost unknown to them, and a single sprig of real cress from the Hwaro Terraces is passed round a table to smell.",
+			"home": "Fewer than seventy of them squat in the Landing Tower, a stone waystation no one remembers building at the middle landing of the Stair Camps, hung with Crown banners; a dozen more rent rooms in Varnita Gate. Their forebears are the Ambershore Crowns, whose harbour city of Vennick lies under the ice. They grow chiefly when a thaw crew carries another of their frozen down the Stair.",
+			"gods": "Solarus comes first, but they never say his name: the Father Above has gone into his inner hall for a long winter, and the Twelve keep his house, each household a candle before one. The old wardens swear Vennick's chief temple had a thirteenth niche, always curtained, and none can say what stood behind it. Near a thaw no one names Morrella, whose wights gather at bad wakings.",
+			"spearing": "They hold there was no Spearing, only the Great Winter of the Crowns' almanacs, long and ending; the red seam on the sun is the Father's hearth being lit again. So they mean to wake the Crowns from the ice in order, the royal house first, and find the Sunglass to crown the King. Some young ones born below believe in the spear, and keep quiet about it at table.",
+			"government": "The highest-ranked woken presides, each keeping the rank they held the day the ice fell; for now that is Lord Steward Halvor Brandt, Vennick's old harbourmaster, keeping the staff for the Empty Throne. Only a crowned King grants new rank, so the way up is to thaw a woken of rank whole and be sworn into their house. Whoever wakes one of the royal house starts a quarrel over who speaks for the King.",
+			"family": "Households are written into ledgers and made by contract between houses, and the ice has tangled their ages. A woken grandmother of thirty still heads the house of her grey grandson of fifty, and he must ask her leave to marry. A widow whose husband lies frozen may not remarry until he is cut out and buried, and she will pay whoever can bring him down.",
+			"tech": "They keep crafts the deep lost: clear glass from Glass Shore slabs, reading lenses, double ledgers, charts and true timber frames, all on muscle and oil, never steam. Those crafts live in the woken's heads, and the gnomes pay well for lenses and better for a glassmaker's secrets. A body thawed too fast goes to Pyutra, the rot, and takes its craft with it.",
+			"light": "They stand mid-ladder, higher than their numbers deserve: oil burned in glass-chimneyed lamps of their own blowing, steadier and brighter than any open dish. They say true light comes only from above and call a crystal sun 'the lamp in the roof', yet they live by selling the best lamps below. A lamp let go out means a house in disorder, and neighbours notice.",
+			"food": "They eat what the deep eats, smoked fish, eels and fungus, and call the fungus by the names of surface vegetables, which annoys everyone. Their pride is food cut from the ice of Vennick: dark bread of frozen grain, thirty-year-old honey, kept for feasts and weddings, and every slice spent is one the thaw crews must replace. A sprig of real cress is passed round a table to smell.",
 			"measure": [
 				"skilde",
 				"skilder"
 			],
-			"money": "They count in amber ravlinger, the Crowns' old coin of pressed and stamped amber, and they price everything in it first. Nobody below takes amber as money, so at every counter the ravling is weighed against salt, and the Court counts that salt in skilder: a skilde is the weight of salt that balanced one standard ravling on the scales of the Vennick customs house. Among themselves they pay in ravlinger. With anyone else they pay in salt and complain. A day's labour is about 4 skilder. A plain meal of fish and fungus bread is 1, and a bed in the Landing Tower's lower hall is 2. A letter written for a stranger costs 2 skilder, and reading one aloud costs 1. A glass lamp-chimney fetches 15, a reading lens 40, and a slice of ice-grain bread 5 on a feast day. A thaw crew's fee to cut one body from Vennick and carry it down runs from 60 to 200 skilder, depending on how deep the room lies. The Court's thaw fund, kept in a locked chest under the Steward's chair, is everyone's tithe, and every member of the Court can recite its balance.",
-			"housing": "They live in what stone they can squat and fill it with timber. The Landing Tower is four storeys of rough stone around a stair. Its great hall on the second floor holds a long table of true timber cut from Vennick roof-beams, carried down in pieces by porters at ruinous cost, with the Empty Throne at its head and the Crown banners on the walls. The Steward and the woken of rank have rooms above. Descendants and new-woken sleep in the lower hall in curtained beds, and the top room is the glass-shop and the chicken loft. The tower's third floor had a fire in the second winter and its north rooms stand burned and empty. Visitors are told this was the doing of goblins, and those who were there say it was a woken lamp-maker who did not understand oil. In Varnita Gate they rent square dwarven rooms they call cellars, and they hang them with whatever cloth and timber they can afford, to make them look like Ambershore houses. Those who cannot pay their rent sleep in a tarp-roofed lean-to against the tower's base, which the Court pretends is a porter's lodge.",
-			"clothing": "The woken wear what they were frozen in, kept mended for years: heavy wool coats and gowns in faded blues and russets, fur collars gone patchy, and buttons and brooches of amber. Rank shows in chains and badges of office, a harbourmaster's anchor, a guildmaster's glass bead, a captain's silver whistle, and no woken ever goes without theirs. Many of the woken have blackened or missing fingertips and ears from the ice, and they wear fingerless gloves and close caps to hide it. Descendants dress in deep clothes, eel-leather and fungus-felt, but wear at least one bead of amber at the throat to show the Court. A descendant who stops wearing the amber has left the Court, and everyone notices.",
-			"arts": "Their art is letters. They keep illuminated rolls of the Crowns' laws, songs and genealogies, written in iron-gall ink with capitals coloured in fungus-dyes, and copying them is honoured labour. They blow glass beads and small vessels, carve amber into figures of the Twelve, and make ship models from scraps of Vennick timber with rigging of thread. Their music is sea songs and sun-hymns sung in parts, slow and grave, with no drums. Their old ones find dwarven bells mournful and goblin drums barbarous. They hold beautiful anything clear, ordered and permanent: a clean glass, a page without a blot, a ledger that balances, a table where everyone is seated in the right place.",
+			"money": "They price everything first in ravlinger, the Crowns' coins of stamped amber, which nobody below takes. So at every counter amber is weighed against salt, counted in skilder: a skilde balanced one ravling on Vennick's customs scales. A day's work is 4 skilder; a thaw crew's fee is 60 to 200, paid from the chest under the Steward's chair, whose balance every member can recite.",
+			"housing": "The Landing Tower is four storeys of rough stone around a stair; its hall holds a long table of Vennick roof-beams, carried down at ruinous cost, with the Empty Throne at its head. Its north rooms stand burned and empty: visitors are told goblins did it, but it was a woken lamp-maker who did not understand oil. Those who can't pay sleep in a lean-to at the base the Court calls the porter's lodge.",
+			"clothing": "The woken wear what they were frozen in, wool coats and gowns in faded blues and russets, mended for years, with amber buttons and a badge of office no woken goes without. Many hide blackened fingertips and ears under fingerless gloves and close caps. A descendant in eel-leather wears at least one amber bead; one who stops has left the Court, and is called fungus-eater.",
+			"arts": "Their art is letters: illuminated rolls of the Crowns' laws, songs and lineages, copied as honoured labour. Every roll traces back to one copy of the law, Mistress Sigrid Pennehus's, and she is still alive and tired of being asked. They sing sea songs and sun-hymns in slow parts, with no drums, and hold beautiful anything clear and ordered: a clean glass, a balanced ledger, a table seated right.",
 			"norms": [
-				"servitude: Service to one's betters is right and honourable; owning people is the deep's barbarism, and debt-tenancy is no better.",
-				"magic: Distrusted unless it comes from the Father Above or the Twelve's temples; the rest is deep-folk trickery.",
-				"same-gender love: Tolerated in private and never spoken of; it does not make a marriage in the ledgers.",
-				"marriage: Contracted between houses, written down, and binding even after one spouse dies frozen in the ice.",
-				"outsiders and refugees: Courteous to all, but outsiders are guests, never equals, until the ice-right or a marriage makes them family.",
-				"debt: A debt is written, witnessed and paid in full; an unwritten debt is a quarrel waiting.",
-				"the dead: The frozen dead are sleepers, not dead, and must be woken with care and never questioned like prisoners.",
-				"salvage and ruins: Vennick is the Crowns' property; anything cut from it belongs to the Crown and must be bought back, not sold.",
-				"the surface: The surface is home and will be home again; they are only lodging below.",
-				"light and fire: A lamp is kept clean and lit; letting it go out without cause is slovenly.",
-				"justice: Judged by the highest-ranked woken present, by Crown law read aloud from the rolls.",
-				"gender and work: Rank and guild decide work, not sex; a woken mistress-glazier outranks any man of a lesser guild.",
-				"age: The old are honoured, and the woken count their age from their birth, not from their waking.",
-				"food: Ice-grain and surface food are for feasts and gifts; fungus is eaten but never served to a guest of rank.",
-				"honor and face: Face is rank; to be seated below one's place is an insult that must be answered in writing."
+				"marriage: binding still, though one spouse lies frozen in the ice",
+				"the dead: the frozen are sleepers, to be woken gently, never questioned like prisoners",
+				"salvage and ruins: all of Vennick is the Crown's; what is cut from it must be bought back, not sold",
+				"justice: the highest-ranked woken present judges, by Crown law read aloud from the rolls",
+				"honor and face: face is rank; a seat below one's place is an insult answered in writing"
 			],
 			"opinions": [
-				"the gods: The Father Above is wintering in his inner hall, and the Twelve keep his house until he comes out.",
 				"the Spearing: There was no spear, only the Great Winter of the almanacs, and it is ending.",
 				"the surface: Vennick and the Crowns are home, frozen and waiting, and the Court will rule from the shore again.",
 				"refugees: Poor souls who forgot themselves in the dark, and should be taught letters and order.",
-				"machines and tools: Good tools are a craftsman's honour; the gnomes' engines are clever and vulgar.",
-				"magic: Crystal suns and deep-folk spells are borrowed light, not true light.",
-				"the old civilizations: The moon-folk who built the roads were great but gone, and the Crowns will be greater.",
 				"strangers: A stranger is welcome at the foot of the table, and should know where the foot is.",
-				"the rich: Wealth should follow rank, and the deep's salt-rich upstarts have it backwards.",
-				"work: Honest craft and a good ledger are worth more than salt-digging, which is labour for debtors.",
-				"drink: Mead in a glass at table is civilized; drink in a ditch is the deep's way.",
-				"the deep powers: Bandits and pretenders, frightening but beneath notice until the Crowns can raise a guard."
+				"the rich: Wealth should follow rank, and the deep's salt-rich upstarts have it backwards."
 			],
 			"superstitions": [
-				"Never warm a frozen face with your hands or your breath, or the sleeper wakes knowing your face and not their own.",
-				"Never write a year at the head of a page in front of a woken, or they will feel the ice close over them again that night."
+				"Never warm a frozen face with your hands or your breath, or the sleeper wakes knowing your face and not their own."
 			],
 			"customs": [
-				"Birth: a newborn is entered in the house ledger with its rank before it is named, and a bead of amber is tied at its wrist.",
-				"Coming of age: at fourteen a child copies one page of the Crowns' law-rolls without a blot before the Court, and is given a seat at the table.",
-				"Marriage: two houses sign a contract before witnesses, the bride and groom share a slice of ice-grain bread, and both ledgers are read aloud.",
-				"Death: the dead below are wrapped and laid facing up the Stair, and their names are kept to be carried home and buried properly in Vennick when the thaw is done.",
-				"A waking: when a frozen kinsman wakes whole, the household lights every lamp it owns and the Court comes to stand round the bed in order of rank.",
 				"Hospitality: a guest is given mead in glass and a seat by rank, and the host reads them the house's lineage, which can take some time.",
-				"The rest day: on the old calendar's rest day there is no trade and no thawing; the Court sings the sun-hymn at the Zephyr and spends the day copying and mending."
+				"Death: the dead below are wrapped and laid facing up the Stair, and their names are kept to be carried home and buried properly in Vennick when the thaw is done.",
+				"A waking: when a frozen kinsman wakes whole, the household lights every lamp it owns and the Court comes to stand round the bed in order of rank."
 			],
 			"holidays": [
-				"Midsummer Light: kept on the old calendar's longest day, though no summer comes. Every lamp the Court owns is lit at once, the windows of the Landing Tower blaze down the shaft, and the Court eats ice-grain bread and sings until the Squall. It marks the Father Above at his strongest, and the promise that he will be again.",
-				"Icefall Day: the anniversary of the week the ice fell, kept as a fast. The woken sit silent at the long table from Zephyr to Squall, and the names of every Crown subject known frozen are read from the rolls, and the reading is never finished."
+				"Midsummer Light: on the old calendar's longest day, though no summer comes, every lamp the Court owns is lit at once and the Landing Tower's windows blaze down the shaft. It marks the Father Above at his strongest, and the promise that he will be again."
 			],
 			"sayings": [
 				"Winter is long, but it is winter.",
-				"What is written stands; what is said goes up the Stair with the Squall.",
 				"Sit where you are seated.",
-				"The ice keeps what the dark would spend.",
-				"A ledger never lies, only its keeper.",
-				"Wake them gently; they slept for us.",
-				"Amber holds the fly, and the Crowns hold their own."
+				"A ledger never lies, only its keeper."
 			],
 			"oaths": [
-				"By the Father Above.",
-				"By the Twelve in their niches.",
-				"On my seat at the table.",
-				"Old Moon-Lady keep me (a sailor's oath).",
-				"May you wake without your name!",
-				"Ice take your ledger.",
-				"Fungus-eater (an insult, spoken to descendants who stop wearing amber)."
+				"By the Father Above."
 			],
 			"address": [
-				"To a stranger: 'Goodman' or 'Goodwife', and 'friend of the Court' once they have eaten at the table.",
-				"To an elder: 'Mother' or 'Father' with the family name, whatever their woken age.",
-				"To an office-holder or woken of rank: 'Hærre' with the office, as 'Hærre Steward' or 'Hærre Captain'; never their given name.",
-				"To a temple warden: 'Warden', or 'Mother Warden' to Fru Inger Solvang.",
-				"To kin: by given name, but a junior addresses a senior woken of their own house as 'my lord grandmother' or the like.",
-				"To a child: 'little seat' or by given name."
+				"a ruler: 'Hærre' with the office, as 'Hærre Steward' or 'Hærre Captain', said to any woken of rank; never their given name.",
+				"an elder: 'Mother' or 'Father' with the family name, whatever their woken age, so a woman of thirty may be Mother Brandt to a grey man of fifty."
 			],
-			"language": "Their tongue takes Danish as its model. It is soft and swallowed, full of glottal catches, with vowels that slide and consonants that melt away at the ends of words, and to others it sounds like someone singing with a cold. They write it in a flowing script that only they and a few Ostravi clerks can read, and they teach that script to anyone who pays.",
-			"names": [
-				"Sigrid",
-				"Halvor",
-				"Ebba",
-				"Joran",
-				"Inger",
-				"Aksel",
-				"Tove",
-				"Mogens",
-				"Bodil",
-				"Esben",
-				"Gunhild",
-				"Torben",
-				"Ragna",
-				"Asmund",
-				"Kirsten",
-				"Eskild",
-				"Ylva",
-				"Søren",
-				"The woken use house names tied to their frozen hall or street, often with af ('of'): Halvor Brandt af Strandgade, Sigrid af the Pennehus. Descendants born below take father- or mother-names in -sen and -datter, Esben Torbensen or Ylva Ragnasdatter, until they can prove their forebears' house, when they proudly take its name instead."
-			],
+			"language": "Their tongue takes Danish as its model: soft and swallowed, full of glottal catches, vowels sliding and word-ends melting, so to others it sounds like singing with a cold. They write it in a flowing script that only they and a few Ostravi clerks can read. They teach it to anyone who pays, so the Court's letters are never as private as it thinks.",
+			"names": "Given names are plain and old: Sigrid, Halvor, Ebba, Joran, Ylva. The woken take house names from their frozen hall or street, often with af, 'of': Halvor Brandt af Strandgade. Those born below go by a father's or mother's name, Esben Torbensen or Ylva Ragnasdatter, until they can prove their forebears' house, and proving it is worth a great deal to them.",
 			"words": [
 				"skilde: their measure of salt, the weight that balanced one amber coin on the Vennick customs scales",
 				"ravling: an amber coin of the Crowns, pressed and stamped",
 				"hærre: lord or lady, said to any woken of rank",
-				"vaagling: one of the woken, a thawed person",
-				"isbrød: bread baked from grain cut out of frozen granaries",
-				"regnskav: a ledger, especially a house's book of rank and debts"
+				"isbrød: bread baked from grain cut out of frozen granaries"
 			],
-			"speech": "They speak the common tongue slowly and correctly, with long courteous sentences and the present tense for the Crowns: 'The King holds Vennick', 'my ship lies in the harbour'. The old woken say 'when the thaw is done' as others say 'someday', and they refer to the season or the year as though no time had passed, then correct themselves with a little frown or not at all. They count in ravlinger and convert to salt aloud with distaste. They use sea and ledger words: things are 'shipshape' or 'out of true', debts 'stand' or 'are struck', and people are 'seated well' or 'seated low'. They never say 'sun' without 'Father' near it. Descendants born below speak more like the Downcome but slip into Court manners in front of their elders, and the gap between the two is often funny and sometimes sad.",
+			"speech": "They speak the common tongue slowly and correctly, in the present tense for the Crowns: 'The King holds Vennick.' Debts 'stand' or 'are struck', people are 'seated well' or 'seated low', 'when the thaw is done' means someday, and old sailors still swear by the Old Moon-Lady, Ilargia. Descendants talk like the Downcome until an elder walks in, and the change is funny and sometimes sad.",
 			"heroes": [
 				"Mistress Sigrid Pennehus, the Ambershore scribe whom the first thaw crew carried down ten years ago. She woke whole and taught letters to anyone who would sit still, and her copy of the Crown law-rolls is the Court's foundation. She is honoured as the first woken. She is still alive and dislikes being a hero.",
 				"Admiral Joran Skibsted, said to stand frozen at the helm of the flagship in Vennick harbour, sword drawn against the falling dark. The Court has paid three crews to reach him and none has come back, and the children are raised on his stories.",
@@ -1990,12 +1587,9 @@ Canon.World = {
 				}
 			],
 			"regard": [
-				"the Ostravi: Hard landlords and the best scribes' employers below. The Court believes the Ostravi are mere salt-miners with ideas above their station, and does not know or care that their halls are older than the Crowns.",
-				"the Myeongol: Clever and vulgar tinkers who pay well for lenses and would gladly cut a frozen glassmaker open to learn her secrets. The Court fears them more than demons, and says, wrongly, that the gnomes cannot make clear glass at all.",
-				"the Dröfnung: Savages and bandits, according to the Court, who has never met one and believes the goblins are the Spearing tale's inventors.",
-				"the Corrani: Good surface folk who keep the old ways, though sadly provincial, and the Court counts them future subjects of the Crowns. The Corrani count the Court as ghosts who eat their seed and know nothing of farming.",
-				"the Saltmeadow folk: Fungus-eating, sun-forgetting rabble who chatter in the past tense about the Father Above. The Court is grateful only for their backs, which carry the timber.",
-				"the Stillwater Kin: Fishers' tales the Court does not believe, though one or two woken wardens have read old Crown records of a sect that went into the ground and are quietly very curious."
+				"the Myeongol: Clever, vulgar tinkers who pay well for lenses and would gladly cut a frozen glassmaker open to learn her secrets. The Court fears them more than demons, and says, wrongly, that the gnomes cannot make clear glass at all.",
+				"the Ostravi: Hard landlords and the best employers of scribes below. The Court takes them for salt-miners with ideas above their station, and does not know or care that their halls are older than the Crowns.",
+				"the Corrani: Good surface folk who keep the old ways, sadly provincial, and future subjects of the Crowns. The Corrani count the Court as ghosts who eat their seed and know nothing of farming."
 			],
 			"refs": [
 				"ambershore",
@@ -3926,6 +3520,1094 @@ Canon.World = {
 				"doctor": "the niche beside the crystal shrine where the sick are laid",
 				"apothecary": "a cache of healing caps and fungus draughts",
 				"hospital": "the warm pens where aunts tend mothers and litters"
+			}
+		},
+		"ostravi": {
+			"men": [
+				"Grigor",
+				"Toma",
+				"Vasilie",
+				"Codrin",
+				"Iosif",
+				"Marcu",
+				"Radu",
+				"Doru",
+				"Mihnea",
+				"Tudor",
+				"Ilie",
+				"Dragomir",
+				"Vlaicu",
+				"Neagu",
+				"Bogdan",
+				"Costin",
+				"Sorin",
+				"Horia",
+				"Petru",
+				"Pavel",
+				"Matei",
+				"Andrei",
+				"Silviu",
+				"Viorel",
+				"Zaharia",
+				"Gavril",
+				"Simion",
+				"Oprea",
+				"Preda",
+				"Stoian",
+				"Dumitru",
+				"Nistor",
+				"Nicoara",
+				"Aurel",
+				"Ilarion",
+				"Danciu",
+				"Calin",
+				"Mircea",
+				"Petrache",
+				"Sava",
+				"Tanase",
+				"Mitrut",
+				"Iancu",
+				"Dobre",
+				"Costache",
+				"Gheorghe",
+				"Teofil",
+				"Varlaam",
+				"Ilies",
+				"Mirel",
+				"Codres",
+				"Vasoru",
+				"Grigeș",
+				"Radomir",
+				"Stoica",
+				"Nedelcu",
+				"Voicu",
+				"Moise",
+				"Ivascu",
+				"Drăgan",
+				"Ganea",
+				"Pârvu",
+				"Socol",
+				"Tatu",
+				"Pătru",
+				"Ilvan",
+				"Tudrin",
+				"Marcoș",
+				"Iorel",
+				"Velcu",
+				"Drăgoi",
+				"Hrisan",
+				"Zosim",
+				"Anghel",
+				"Simeș",
+				"Coman",
+				"Stroe",
+				"Arsenie",
+				"Dinu",
+				"Gelu",
+				"Horea",
+				"Voinea",
+				"Lazăr",
+				"Rădoi",
+				"Iorga",
+				"Cozma",
+				"Vintilă",
+				"Bratu"
+			],
+			"women": [
+				"Ilinca",
+				"Voica",
+				"Sanda",
+				"Rada",
+				"Despina",
+				"Ruxa",
+				"Floarea",
+				"Anica",
+				"Maricica",
+				"Tudora",
+				"Vetuța",
+				"Zamfira",
+				"Stanca",
+				"Dochița",
+				"Safta",
+				"Smaranda",
+				"Paraschiva",
+				"Irina",
+				"Ioana",
+				"Marioara",
+				"Aurica",
+				"Catrina",
+				"Domnica",
+				"Elisaveta",
+				"Frăsina",
+				"Gherghina",
+				"Ileana",
+				"Lenuța",
+				"Neaga",
+				"Oana",
+				"Profira",
+				"Reveica",
+				"Sevastița",
+				"Tinca",
+				"Varvara",
+				"Zoița",
+				"Ancuța",
+				"Anastasia",
+				"Bălașa",
+				"Chiajna",
+				"Dafina",
+				"Ecaterina",
+				"Fevronia",
+				"Gafița",
+				"Ilisafta",
+				"Joița",
+				"Măriuca",
+				"Nastasia",
+				"Petra",
+				"Rodica",
+				"Saveta",
+				"Todora",
+				"Veta",
+				"Zinca",
+				"Anisia",
+				"Călina",
+				"Dobrița",
+				"Ghenia",
+				"Ilva",
+				"Liuba",
+				"Nedelia",
+				"Oprița",
+				"Radița",
+				"Stoiana",
+				"Tudorița",
+				"Vasilca",
+				"Voichița",
+				"Zamfirița",
+				"Codrina",
+				"Grigora",
+				"Iosifa",
+				"Mihnița",
+				"Radomira",
+				"Despa",
+				"Ruxandra",
+				"Ilinuța",
+				"Sandița",
+				"Voicuța",
+				"Anuța",
+				"Florica",
+				"Mitra",
+				"Tecla",
+				"Agafia",
+				"Axinia",
+				"Casiana",
+				"Evdochia",
+				"Filofteia",
+				"Iuliana"
+			],
+			"families": [
+				[
+					"Grigorescu",
+					"Grigorescu"
+				],
+				[
+					"Tomescu",
+					"Tomescu"
+				],
+				[
+					"Vasilescu",
+					"Vasilescu"
+				],
+				[
+					"Codrinescu",
+					"Codrinescu"
+				],
+				[
+					"Iosifescu",
+					"Iosifescu"
+				],
+				[
+					"Marcescu",
+					"Marcescu"
+				],
+				[
+					"Radescu",
+					"Radescu"
+				],
+				[
+					"Dorescu",
+					"Dorescu"
+				],
+				[
+					"Mihnescu",
+					"Mihnescu"
+				],
+				[
+					"Tudorescu",
+					"Tudorescu"
+				],
+				[
+					"Iliescu",
+					"Iliescu"
+				],
+				[
+					"Ilincescu",
+					"Ilincescu"
+				],
+				[
+					"Voicescu",
+					"Voicescu"
+				],
+				[
+					"Sandescu",
+					"Sandescu"
+				],
+				[
+					"Despinescu",
+					"Despinescu"
+				],
+				[
+					"Ruxescu",
+					"Ruxescu"
+				],
+				[
+					"Floarescu",
+					"Floarescu"
+				],
+				[
+					"Anicescu",
+					"Anicescu"
+				],
+				[
+					"Zamfirescu",
+					"Zamfirescu"
+				],
+				[
+					"Vetescu",
+					"Vetescu"
+				],
+				[
+					"Dragomirescu",
+					"Dragomirescu"
+				],
+				[
+					"Vlaicescu",
+					"Vlaicescu"
+				],
+				[
+					"Neagescu",
+					"Neagescu"
+				],
+				[
+					"Costinescu",
+					"Costinescu"
+				],
+				[
+					"Sorinescu",
+					"Sorinescu"
+				],
+				[
+					"Horescu",
+					"Horescu"
+				],
+				[
+					"Petrescu",
+					"Petrescu"
+				],
+				[
+					"Pavelescu",
+					"Pavelescu"
+				],
+				[
+					"Mateescu",
+					"Mateescu"
+				],
+				[
+					"Gavrilescu",
+					"Gavrilescu"
+				],
+				[
+					"Simionescu",
+					"Simionescu"
+				],
+				[
+					"Oprescu",
+					"Oprescu"
+				],
+				[
+					"Predescu",
+					"Predescu"
+				],
+				[
+					"Stoianescu",
+					"Stoianescu"
+				],
+				[
+					"Nistorescu",
+					"Nistorescu"
+				],
+				[
+					"Mircescu",
+					"Mircescu"
+				],
+				[
+					"Savescu",
+					"Savescu"
+				],
+				[
+					"Tanasescu",
+					"Tanasescu"
+				],
+				[
+					"Iancescu",
+					"Iancescu"
+				],
+				[
+					"Dobrescu",
+					"Dobrescu"
+				],
+				[
+					"Ilarionescu",
+					"Ilarionescu"
+				],
+				[
+					"Zaharescu",
+					"Zaharescu"
+				],
+				[
+					"Velcescu",
+					"Velcescu"
+				],
+				[
+					"Comanescu",
+					"Comanescu"
+				],
+				[
+					"Stroescu",
+					"Stroescu"
+				],
+				[
+					"Arsenescu",
+					"Arsenescu"
+				],
+				[
+					"Smarandescu",
+					"Smarandescu"
+				],
+				[
+					"Saftescu",
+					"Saftescu"
+				],
+				[
+					"Sarepit",
+					"Sarepit"
+				],
+				[
+					"Lowseam",
+					"Lowseam"
+				],
+				[
+					"Blackshaft",
+					"Blackshaft"
+				],
+				[
+					"Coldvein",
+					"Coldvein"
+				],
+				[
+					"Deepsump",
+					"Deepsump"
+				],
+				[
+					"Ashgallery",
+					"Ashgallery"
+				],
+				[
+					"Longdrop",
+					"Longdrop"
+				],
+				[
+					"Ironfloor",
+					"Ironfloor"
+				],
+				[
+					"Brinecut",
+					"Brinecut"
+				],
+				[
+					"Emberfloor",
+					"Emberfloor"
+				],
+				[
+					"Slagway",
+					"Slagway"
+				],
+				[
+					"Hollowlode",
+					"Hollowlode"
+				],
+				[
+					"Tallyrow",
+					"Tallyrow"
+				],
+				[
+					"Narrowseam",
+					"Narrowseam"
+				],
+				[
+					"Weepingshaft",
+					"Weepingshaft"
+				],
+				[
+					"Ninefathom",
+					"Ninefathom"
+				],
+				[
+					"Saltcrook",
+					"Saltcrook"
+				],
+				[
+					"Dimseam",
+					"Dimseam"
+				],
+				[
+					"Firstcut",
+					"Firstcut"
+				],
+				[
+					"Grimstair",
+					"Grimstair"
+				]
+			],
+			"trades": {
+				"farmer": "debt-tenant working the fungus caverns outside the inner gate: grey-cap, pillar-stalk, red brack",
+				"farmHand": "newer debt-tenant hauling spawn-mulch and picking caps, credited 3 lei a day",
+				"shepherd": "keeper of the pale cave-hog pens and the outer halls' chickens",
+				"hunter": "dwarf who stalks cave game and warped vermin in the old galleries with crossbow and pick",
+				"fisher": "cistern-keeper raising blind white fish and eels in cut-stone tanks fed by brine streams",
+				"foodTrader": "buyer of Mere crayfish by the basket and green leaves by the handful, sold on at the weigh-counter",
+				"botanist": "tender of spawn stock and the rare lamp-lit leaf bed, who knows which brack is bitter enough",
+				"beeKeeper": "keeper of the dark-adapted blue-striped bees in the old galleries, for honey and candle wax",
+				"grocer": "weigh-counter keeper selling pesmar, salt-fish and meal at the hall's own rate",
+				"mason": "stonecutter dressing living rock square and true; the first craft of the Free Halls",
+				"carpenter": "the rare dwarf or tenant who works stalk, and only outside the inner gate: lean-tos, crates, ladders",
+				"captain": "leader of a party down the hidden road to bring the enslaved home; or a vamar holding a gate",
+				"guard": "gate-watch dwarf with pick and crossbow, posted under the clopar's bells",
+				"medic": "bone-setter of the digging face, who knows crush wounds and pit-lung",
+				"artist": "face-carver of the tunnel mouths and cutter of monument doorways",
+				"bartender": "toll-house keeper pouring thin mushroom beer and selling loft beds on Squall nights",
+				"bard": "bell-ringer and leader of humming in parts and counting work-chants",
+				"server": "tenant carrying pesmar and beer at the toll-house counter",
+				"director": "clopar, the bell-warden, who keeps the hall's tuned chord and sounds its signals",
+				"actor": "name-reader who speaks the pit-dead aloud at the Walking Out and at burials",
+				"ruler": "masar, a seat-holder at the hall's table, kept there by a freed one living free",
+				"planner": "gallery-reckoner laying out new cuts, sound tunnels and bell-sprung drop-gates",
+				"functionary": "weigh-clerk or toll-clerk counting lei and keeping debt-tenants' ledgers to the letter",
+				"servant": "debt-tenant working off the debt of entry in a dwarven household's outer rooms",
+				"noble": "one of the old who walked out themselves, revered without any title or badge",
+				"trader": "Ostravi salt-dealer moving lei and goods along the Long Salt Road by pack beast",
+				"peddler": "tenant or freed one walking the toll houses with a pack of needles, wax and pesmar",
+				"smelterForeman": "master of an oil-fired furnace, judging the iron by the colour of the steady flame",
+				"smelter": "furnace hand feeding ore and naphtha, minding the bloom",
+				"brewer": "brewer of mushroom beer, thin for every day and thick for funerals",
+				"clothier": "felter of fungus-cloth in grey, rust and slate",
+				"tailor": "cutter of close digging clothes and hoods from felt and hog leather",
+				"haberdasher": "maker of braid-cords and line-knots that tell a pit, and toll-masters' bell cords",
+				"cobbler": "maker of iron-nailed hog-leather boots for the face",
+				"armorer": "maker of iron-studded aprons, caps and plate for gate-watch and rescue parties",
+				"gaunter": "maker of hog-leather digging gloves, cut short so the wrist stays bare",
+				"bowyer": "maker of iron crossbows, the gate-watch's weapon and the traps' trigger-bows",
+				"fletcher": "maker of crossbow bolts with iron heads",
+				"jeweler": "die-cutter of the leiu stamp and caster of small tuned bells; never jewellery, which is vulgar",
+				"lapidary": "finder and keeper of uncut shrine stones, cleaning them and never cutting them",
+				"glassBlower": "rare maker of lamp-glass for the iron lamp cages; most good glass is bought",
+				"enchanter": "worker of magic whose terms are known, binding it into locks and bells; watched closely",
+				"mineForeman": "face-master of a salt or iron working, deciding where to cut and who goes",
+				"miner": "free digger at the salt mountain or the iron seam, earning 4 lei a day",
+				"blacksmith": "forger of iron bars, hinges, pump fittings and picks, never chains or manacles",
+				"smithApprentice": "young dwarf or freed one learning the forge, not yet gone down",
+				"librarian": "keeper of the hall's records: contracts, debts, and the accounts copied from the old",
+				"principle": "head of a corridor's counting room, chosen by the table",
+				"teacher": "corridor elder teaching children to count, keep silent and listen",
+				"priest": "gem-keeper, chosen by the table, who keeps the shrine stone and the account for the Sleeper",
+				"acolyte": "helper at a gem shrine, cleaning niches and fetching the account books",
+				"scribe": "wall-cutter copying the old ones' memories and new deaths onto the name-walls",
+				"doctor": "healer who tends the freed ones newly home, watched anxiously by their seat-holders",
+				"nurse": "sickroom tender in the transa-chambers and the freed ones' lodging",
+				"alchemist": "brewer of salves, salt-cures and naphtha blends, trusted only so far as the recipe is known",
+				"domestic": "keeper of a hearth-room and transa-chamber, often a freed one or a tenant",
+				"bum": "tenant fallen out of work, sleeping in the outer galleries against the sealed doors"
+			},
+			"places": {
+				"well": "a fresh spring held behind an iron door and a bell-lock",
+				"river": "a brine stream turning water wheels for pumps and salt-presses",
+				"lake": "a cut-stone fish cistern, or the Ebbing Mere's salt shore",
+				"farm": "a fungus cavern outside the inner gate, worked by debt-tenants",
+				"pasture": "stone pens of pale cave-hogs and the outer halls' chicken runs",
+				"hunting": "the old galleries beyond the halls, where cave game and warped vermin run",
+				"fishing": "the cisterns and brine channels where blind fish and eels are netted",
+				"foodCaravan": "a pack-beast train of crayfish baskets and pesmar on the Long Salt Road",
+				"garden": "a lamp-lit bed of green leaves, so rare a leaf is saved for a guest",
+				"grocery": "a weigh-counter selling pesmar, salt-fish and meal",
+				"builder": "a stonecutters' yard of picks, wedges and squared blocks",
+				"barracks": "the gate-watch room beside the bell-ropes and drop-gate levers",
+				"studio": "a carvers' hall where faces and name-stones are cut",
+				"tavern": "a toll house: counter, thin beer, pesmar, and a loft for Squall nights",
+				"theater": "a sound tunnel or bell-hall where name-readings and work-chants are sung",
+				"palace": "the hall's table room, a long stone slab with a seat for each masar",
+				"estate": "a rescuer's corridor, its hearth-rooms full of freed ones bearing the rescuer's name",
+				"caravan": "a pack-beast train of salt discs along the Long Salt Road, tolled at every gate",
+				"peddlerWagon": "a peddler's pack beast and folding stall at a toll house; there are no wagons",
+				"bloomery": "an oil-fired iron furnace burning a steady, pale naphtha flame",
+				"brewery": "a stone vault of mushroom-beer vats",
+				"clothier": "a felting room for fungus-cloth and a leather bench for hog hide",
+				"armorer": "a forge-room making studded aprons, caps and plate",
+				"bowyery": "a crossbow-maker's bench of iron prods and trigger-springs",
+				"jeweler": "the salt-disc press and die room, where every leiu is stamped with the hall's bell",
+				"glassBlower": "a small furnace making lamp-glass; most fine glass is bought from gnomes",
+				"enchantery": "a sealed workroom for magic whose terms are known, under a seat-holder's eye",
+				"mine": "the salt mountain's workings, or an iron seam cut square",
+				"smithy": "an oil-fired forge for bars, hinges, pumps and picks; no chain is ever made",
+				"library": "the record vault of contracts, debts and the old ones' accounts",
+				"school": "a corridor counting room where children learn numbers and silence",
+				"temple": "a gem shrine: an uncut stone in a niche, sat before in transa",
+				"scriptorium": "the name-wall gallery, where memories and deaths are cut into stone",
+				"doctor": "a bone-setter's room near the digging face",
+				"apothecary": "a salve-and-salt-cure shop behind the weigh-counter",
+				"hospital": "the freed ones' lodging and sickroom, dim and quiet, tended by anxious seat-holders"
+			}
+		},
+		"myeongol": {
+			"men": [
+				"Minbo",
+				"Jaeil",
+				"Taegil",
+				"Gyeom",
+				"Hyeonso",
+				"Dahan",
+				"Wonbae",
+				"Chulgi",
+				"Seobin",
+				"Jaeryeon",
+				"Gwanho",
+				"Doyul",
+				"Hwanseok",
+				"Taemun",
+				"Yeongbo",
+				"Chaeseok",
+				"Gyuhan",
+				"Sanghwi",
+				"Inbo",
+				"Junseol",
+				"Mugyeol",
+				"Pyeonggil",
+				"Haebin",
+				"Okbae",
+				"Sihyeon",
+				"Baekgil",
+				"Ryeongho",
+				"Gilhwan",
+				"Dongwi",
+				"Hyeongbo",
+				"Jeolmin",
+				"Taeyun",
+				"Wolgu",
+				"Chanseol",
+				"Gyeongdo",
+				"Yunbae",
+				"Seokhwi",
+				"Bomun",
+				"Dalgyeom",
+				"Hoyul",
+				"Jinbae",
+				"Myeonggu",
+				"Pilseo",
+				"Heuigil",
+				"Rangbo",
+				"Tobae",
+				"Yeonsik",
+				"Gamhyeon",
+				"Daeul",
+				"Hwigeol",
+				"Inchul",
+				"Jangbo",
+				"Kyeolmin",
+				"Muhwan",
+				"Nobae",
+				"Ohgil",
+				"Pyeongjun",
+				"Sangyeol",
+				"Taebo",
+				"Ubin",
+				"Wonseok",
+				"Yeolgu",
+				"Chaebo",
+				"Doyeon",
+				"Geumbae",
+				"Hyeonbo",
+				"Ilgyeom",
+				"Jeonghwi",
+				"Seungbo",
+				"Taeheon",
+				"Yongbae",
+				"Gisu",
+				"Hwalbo",
+				"Jungwon",
+				"Pyeolmin",
+				"Ryuseo",
+				"Sobae",
+				"Tagyeom",
+				"Ugil",
+				"Wonhyeok",
+				"Yeongseo",
+				"Chungbo",
+				"Dabin",
+				"Gwangil",
+				"Haejun",
+				"Igyeol"
+			],
+			"women": [
+				"Sojin",
+				"Haeru",
+				"Seoyul",
+				"Bora",
+				"Yeonhwa",
+				"Mirae",
+				"Ilsun",
+				"Dahye",
+				"Hyeyul",
+				"Seori",
+				"Jiwol",
+				"Nayeon",
+				"Chaeun",
+				"Boyeong",
+				"Ahrin",
+				"Eunsol",
+				"Gayul",
+				"Haewon",
+				"Jaehee",
+				"Minseo",
+				"Ohyeon",
+				"Rahee",
+				"Soyeol",
+				"Taeri",
+				"Yuhwa",
+				"Wolhee",
+				"Daeun",
+				"Hanbi",
+				"Insol",
+				"Jinae",
+				"Mihyang",
+				"Okhee",
+				"Purae",
+				"Ryeohwa",
+				"Sehwa",
+				"Uyeon",
+				"Yeseul",
+				"Bomi",
+				"Chaesol",
+				"Dayun",
+				"Eunbi",
+				"Hayul",
+				"Hyeonji",
+				"Jowon",
+				"Kyurin",
+				"Mayeon",
+				"Naeul",
+				"Ohui",
+				"Riyeon",
+				"Seunghwa",
+				"Tahee",
+				"Ujin",
+				"Wonhui",
+				"Yeonsu",
+				"Biru",
+				"Dohye",
+				"Gaeun",
+				"Hwaseul",
+				"Ijeong",
+				"Jeongsol",
+				"Mirin",
+				"Nayul",
+				"Seolha",
+				"Taeyeon",
+				"Ahyeon",
+				"Boseul",
+				"Chaewol",
+				"Eunhwa",
+				"Haesol",
+				"Inhwa",
+				"Jiryeong",
+				"Mohye",
+				"Pyeori",
+				"Seohyang",
+				"Yeori",
+				"Gyuhee",
+				"Hwarin",
+				"Sunae",
+				"Wolsun",
+				"Dalhye",
+				"Ryehwa",
+				"Saeyun",
+				"Doran",
+				"Hyangi"
+			],
+			"families": [
+				[
+					"Baek",
+					"Baek"
+				],
+				[
+					"Ryu",
+					"Ryu"
+				],
+				[
+					"Seo",
+					"Seo"
+				],
+				[
+					"Gang",
+					"Gang"
+				],
+				[
+					"Ho",
+					"Ho"
+				],
+				[
+					"Do",
+					"Do"
+				],
+				[
+					"Pyo",
+					"Pyo"
+				],
+				[
+					"Jin",
+					"Jin"
+				],
+				[
+					"Hwan",
+					"Hwan"
+				],
+				[
+					"Gyeol",
+					"Gyeol"
+				],
+				[
+					"So",
+					"So"
+				],
+				[
+					"Tak",
+					"Tak"
+				],
+				[
+					"Yeom",
+					"Yeom"
+				],
+				[
+					"Byeon",
+					"Byeon"
+				],
+				[
+					"Cheon",
+					"Cheon"
+				],
+				[
+					"Dang",
+					"Dang"
+				],
+				[
+					"Eom",
+					"Eom"
+				],
+				[
+					"Gil",
+					"Gil"
+				],
+				[
+					"Gung",
+					"Gung"
+				],
+				[
+					"Haek",
+					"Haek"
+				],
+				[
+					"Hyeon",
+					"Hyeon"
+				],
+				[
+					"Jeom",
+					"Jeom"
+				],
+				[
+					"Kyeong",
+					"Kyeong"
+				],
+				[
+					"Myeon",
+					"Myeon"
+				],
+				[
+					"No",
+					"No"
+				],
+				[
+					"Ok",
+					"Ok"
+				],
+				[
+					"Pung",
+					"Pung"
+				],
+				[
+					"Rim",
+					"Rim"
+				],
+				[
+					"Saeng",
+					"Saeng"
+				],
+				[
+					"Seon",
+					"Seon"
+				],
+				[
+					"Tae",
+					"Tae"
+				],
+				[
+					"Ul",
+					"Ul"
+				],
+				[
+					"Wol",
+					"Wol"
+				],
+				[
+					"Yeok",
+					"Yeok"
+				],
+				[
+					"Bung",
+					"Bung"
+				],
+				[
+					"Chae",
+					"Chae"
+				],
+				[
+					"Gwak",
+					"Gwak"
+				],
+				[
+					"Jae",
+					"Jae"
+				],
+				[
+					"Kwan",
+					"Kwan"
+				],
+				[
+					"Paeng",
+					"Paeng"
+				],
+				[
+					"Ruk",
+					"Ruk"
+				],
+				[
+					"Seok",
+					"Seok"
+				],
+				[
+					"Yun",
+					"Yun"
+				],
+				[
+					"Wan",
+					"Wan"
+				],
+				[
+					"Daek",
+					"Daek"
+				],
+				[
+					"Gok",
+					"Gok"
+				],
+				[
+					"Jung",
+					"Jung"
+				],
+				[
+					"Maek",
+					"Maek"
+				],
+				[
+					"Pil",
+					"Pil"
+				],
+				[
+					"Rae",
+					"Rae"
+				],
+				[
+					"Tam",
+					"Tam"
+				],
+				[
+					"Yeo",
+					"Yeo"
+				],
+				[
+					"Chung",
+					"Chung"
+				],
+				[
+					"Hun",
+					"Hun"
+				],
+				[
+					"Joo",
+					"Joo"
+				],
+				[
+					"Kyu",
+					"Kyu"
+				],
+				[
+					"Pae",
+					"Pae"
+				],
+				[
+					"Ryeom",
+					"Ryeom"
+				],
+				[
+					"Sik",
+					"Sik"
+				],
+				[
+					"Tun",
+					"Tun"
+				],
+				[
+					"Ung",
+					"Ung"
+				],
+				[
+					"Hyeok",
+					"Hyeok"
+				],
+				[
+					"Gyun",
+					"Gyun"
+				],
+				[
+					"Myo",
+					"Myo"
+				],
+				[
+					"Ban",
+					"Ban"
+				]
+			],
+			"trades": {
+				"farmer": "a workshop gnome tending the fungus beds on the warm lower terraces",
+				"farmHand": "a hired hand of another people hauling compost and steam-trays on the terraces",
+				"shepherd": "keeps teolbo hogs at the capstans and chickens in warm coops on the pipe-runs",
+				"hunter": "a trapper setting spring-snares for cave game in the tunnels beyond the sluices",
+				"fisher": "keeps crayfish and blind eels in the warm condensate tanks",
+				"foodTrader": "buys smoked fish from the Ebbing Mere and sells tolmi and dried fungus down the pipes",
+				"botanist": "breeds new fungus strains and coaxes bitter-leaf, pale cress and white bean under steam light",
+				"beeKeeper": "keeps dark-adapted bees in warm hive-boxes for candle wax and seal grease",
+				"grocer": "keeps the dry-stores of fungus cake, beans and salted eel, sold by weight",
+				"mason": "cuts and fits stone for terrace walls and boiler footings",
+				"carpenter": "works stalk, only for scaffolds and crates, and never near a seal",
+				"captain": "the chief sluice warden, who holds the gate and walks the sluices at Squall",
+				"guard": "a sluice warden or gate-warden with a lever-pike, watching hands and seals",
+				"medic": "a scald-dresser kept by the boiler halls for burns and crushed fingers",
+				"artist": "an engraver of fine patterns inside valve-covers, where only inspectors look",
+				"bartender": "keeps a water-house on the warm pipe, pouring distilled water and fungus spirit",
+				"bard": "a chimney-tuner who keeps the town's chord true and sings the Squall songs",
+				"server": "a hired hand carrying tolmi and water cups in a water-house",
+				"director": "the feast-master who chooses which machine's manual is read and who reads it",
+				"actor": "a reciter who reads long machine manuals aloud at feasts",
+				"ruler": "the Hwagong, master of the great boiler, who speaks first in council",
+				"planner": "a draughtsman drawing machines and terrace works for the council to fault",
+				"functionary": "a weigh-house clerk filling, crimping and stamping jaeun and keeping the ledgers",
+				"servant": "a hired hand of another people paid by the day for heavy work",
+				"noble": "one of the Unfaulted, a councillor holding a seat by a machine no one could fault",
+				"trader": "a workshop's seller of lamps and lock-work, who also buys iron, brass and glass",
+				"peddler": "a wandering mender past sixty-four, mending and selling springs along the roads",
+				"smelterForeman": "master of the scrap foundry, judging Ohwan salvage and bought iron",
+				"smelter": "melts scrap brass and iron in vent-heated crucibles",
+				"brewer": "distills fungus spirit in a sealed still, for feasts only",
+				"clothier": "sells oiled leather and felted fungus-fibre by the length",
+				"tailor": "cuts close-fitting work clothes with nothing loose to catch a gear",
+				"haberdasher": "makes many-pocketed tool aprons, straps and hinged lens frames",
+				"cobbler": "makes and mends oiled boots soled against hot plate",
+				"armorer": "makes riveted plate guards and scald-hoods for sluice wardens",
+				"gaunter": "makes heat-gloves for boiler work, taken off before every handshake",
+				"bowyer": "builds spring-crossbows and wound bolt-throwers for the gates",
+				"fletcher": "turns iron bolts for the spring-crossbows",
+				"jeweler": "makes the brass thumb-rings that mark each passed machine",
+				"lapidary": "grinds lenses for glasses and lamps, and cuts solar crystal for fuel",
+				"glassBlower": "mends and reshapes bought green glass for steam lamps, resenting the Glass Shore",
+				"enchanter": "a crystal-fitter who sets solar crystal as fuel in sealed housings, and explains every part",
+				"mineForeman": "leads a salvage crew into Ohwan's halls and keeps the haul honest for the weigh-house",
+				"miner": "a salvage-digger stripping dead cities, or a hand cutting stone and clay",
+				"blacksmith": "forges valves, levers and fittings at a steam-hammer",
+				"smithApprentice": "an apprentice at the steam-hammer, bound for years and paid in learning",
+				"librarian": "keeper of the manual hall and the glass cases of unfinished machines",
+				"principle": "the master of apprentices, who judges when a mend has run a full year",
+				"teacher": "an old maker teaching a workshop's apprentices the script and the trade",
+				"priest": "a Yunmok, an oil reader pouring vent-oil into a white dish to read the Boiler's will",
+				"acolyte": "a reader's apprentice who draws the oil and keeps the dishes spotless",
+				"scribe": "copies manuals in the compact angular script and writes marriage terms",
+				"doctor": "a body-mender who treats a patient as a machine to inspect and repair",
+				"nurse": "tends the sick on the warm pipe, keeping their water cup full",
+				"alchemist": "refines vent-oil and mixes seal compounds and greases",
+				"domestic": "a hired hand keeping a workshop's lofts and steam pots",
+				"bum": "a broken-down hand by the scrap heap, or a gnome whose failure was seen"
+			},
+			"places": {
+				"well": "a distiller house turning brine to drinking water at the cost of fuel",
+				"river": "a flooded ooze-sluice channel kept running at the gate",
+				"lake": "a condensate cistern or a brine pool feeding the distillers",
+				"farm": "a warm lower terrace of fungus beds over the vent",
+				"pasture": "teolbo pens at the capstans and chicken coops on the pipe-runs",
+				"hunting": "snare-runs in the tunnels beyond the sluices",
+				"fishing": "warm condensate tanks of crayfish and blind eels",
+				"foodCaravan": "a pack-hog train bringing smoked fish from the Ebbing Mere",
+				"garden": "an upper terrace of bitter-leaf, cress and white bean under steam light",
+				"grocery": "a dry-store selling fungus cake, beans and salted eel by weight",
+				"builder": "a plate-and-rivet yard by the scrap heap",
+				"barracks": "the sluice wardens' gatehouse at the head of the approach tunnel",
+				"studio": "an engraver's bench for valve-covers and name-plates",
+				"tavern": "a water-house on the warm pipe, serving distilled water and fungus spirit",
+				"theater": "the feast hall where manuals are read aloud under the tuned chimneys",
+				"palace": "the council hall of the Unfaulted beside the great boiler",
+				"estate": "an old great workshop of many benches, its first machine still running",
+				"caravan": "a trade train of pack-hogs on the piped tunnels between the Works",
+				"peddlerWagon": "a wandering mender's pack of tools and springs",
+				"bloomery": "a vent-heated scrap foundry remelting salvage and bought iron",
+				"brewery": "a sealed still for fungus spirit, kept far from any seal",
+				"clothier": "a leather and fungus-felt shop",
+				"armorer": "a plate-guard and scald-hood workshop",
+				"bowyery": "a spring-crossbow and bolt-thrower workshop",
+				"jeweler": "a thumb-ring and fine brass workshop",
+				"glassBlower": "a lens-grinding and lamp-glass mending shop",
+				"enchantery": "a crystal-fitter's shop where solar crystal is cut and sealed as fuel",
+				"mine": "a salvage dig in a dead city's halls, or a stone cut",
+				"smithy": "a steam-hammer forge for valves, levers and fittings",
+				"library": "the manual hall, with glass cases of unfinished machines",
+				"school": "an apprentice hall of benches",
+				"temple": "the oil readers' room at the vent, with white dishes and a seep",
+				"scriptorium": "a copy-room where manuals and marriage terms are written",
+				"doctor": "a body-mender's bench room",
+				"apothecary": "an oil-refiner's shop of greases, seal compounds and remedies",
+				"hospital": "a warm-pipe sickroom by the boiler halls"
 			}
 		}
 	},

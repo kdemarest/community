@@ -15,6 +15,8 @@ class Community {
 		this.householdList	= new HouseholdList;
 		this.derelictList	= new ListManager;	// buildings no one lives in (Derelict, household.js)
 		this.situationList	= new ListManager;
+		this.field			= null;	// the open field at its edge, where visitors with no roof sleep (Field, household.js; the builder makes it)
+		this.regulars		= {};	// the visitors who come to it again and again, by role: role -> [person id] (visitors.js)
 
 		this.moraleDirty = true;
 		this.dayTime = new Time.GameTime();
@@ -35,13 +37,14 @@ class Community {
 	}
 
 	get structureList() {
-		return new ListManager( this.venueList.list.concat( this.householdList.list, this.derelictList.list ) );
+		return new ListManager( this.venueList.list.concat( this.householdList.list, this.derelictList.list, this.field ? [this.field] : [] ) );
 	}
 
 	structureTraverse(fn) {
 		this.venueList.traverse(fn);
 		this.householdList.traverse(fn);
 		this.derelictList.traverse(fn);
+		if( this.field ) fn(this.field);
 	}
 
 	get aspect() {
@@ -178,6 +181,7 @@ class Community {
 
 		// Produce resources due to people
 		this.personList.traverse( person => {
+			if( person.visit && !person.venue ) return;	// a visitor who doesn't work here (visitors.js, a kind not working): makes nothing here
 			person.produce( (aspectId, amount) => {
 				let aspect = this.aspectHash.get(aspectId);
 				aspect.onResourceProduced( amount, person );

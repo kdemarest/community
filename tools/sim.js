@@ -160,10 +160,12 @@ if (CHECK_SAVE) {
     if (again !== text) throw new Error("check-save: a loaded save writes back different text");
     // Both go on a game day, from the same random state, and must end the same.
     const runDay = s => { for (let i = 0; i < 24 * 60; i++) s.step(FRAME * 60); };
-    const rngAfterSave = context.Math.rngState();
+    // and the same next id: a day may make people and homes now (visitors.js), each taking one
+    const rngAfterSave = context.Math.rngState(), uidAfterSave = context.Date.makeUid.getCount();
     runDay(sim);
     const a = sim.save();
     context.Math.rngRestore(rngAfterSave);
+    context.Date.makeUid.setCount(uidAfterSave);
     runDay(loaded);
     const b = loaded.save();
     if (a !== b) {

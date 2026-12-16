@@ -32,6 +32,7 @@ function writeWorld(world, notes) {
         ""
     ].join("\n");
     fs.writeFileSync(FILE, text);
+    require("./worldPages.js").writePages(world);	// the world as pages to read, in world/, never stale
     return text.length;
 }
 

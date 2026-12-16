@@ -142,10 +142,31 @@ Happen.kinds = {
 		activities: ['solve','gather','trade','carry'],
 		ways: [ { text: 'find the cause', activities: ['solve'] }, { text: 'bring in what was lost', activities: ['trade','carry','gather'] } ] },
 	// ---- To the town
-	trader:		{ scope: 'town', w: 2, good: true, urgency: 'stir', juice: 0.7, lasts: 4,
+	trader:		{ scope: 'town', w: 2, good: true, urgency: 'stir', juice: 0.7, lasts: 4, arrives: 'trader',	// a real one comes, by the visitors' own roll (visitors.js), and is named
 		text: c => 'a trader with goods from far off has come to '+c.town,
 		activities: ['trade','persuade','learn'],
 		ways: [ { text: 'buy what no one here makes', activities: ['trade'] }, { text: 'hear news of the roads', activities: ['learn','persuade'] } ] },
+	// Other visitors, each coming by the visitors' own roll (visitors.js), and named; their news says who and why.
+	wayfarer:	{ scope: 'town', w: 2, good: true, urgency: 'news', juice: 0.4, lasts: 2, arrives: 'wayfarer',
+		text: c => 'a wayfarer has stopped in '+c.town+' on the way somewhere else',
+		activities: ['learn','persuade','protect'],
+		ways: [ { text: 'hear news of the road they came by', activities: ['learn','persuade'] }, { text: 'go along with them', activities: ['protect','explore'] } ] },
+	kinHome:	{ scope: 'town', w: 2, good: true, urgency: 'news', juice: 0.4, lasts: 5, arrives: 'kin',
+		text: c => 'one of '+c.town+'\'s own who lives away has come home to visit',
+		activities: ['learn','persuade'],
+		ways: [ { text: 'hear how it is where they live now', activities: ['learn','persuade'] } ] },
+	messenger:	{ scope: 'town', w: 2, good: true, urgency: 'stir', juice: 0.6, lasts: 2, arrives: 'messenger',
+		text: c => 'a messenger has come to '+c.town+' with word for someone here',
+		activities: ['carry','solve','sneak'],
+		ways: [ { text: 'learn what the word was', activities: ['solve','sneak'] }, { text: 'carry the answer back', activities: ['carry'] } ] },
+	journeyman:	{ scope: 'town', w: 2, good: true, urgency: 'news', juice: 0.4, lasts: 5, arrives: 'journeyman',
+		text: c => 'a journeyman has come to '+c.town+' to work for a while',
+		activities: ['learn','make','trade'],
+		ways: [ { text: 'learn their craft from them', activities: ['learn'] }, { text: 'have them make something', activities: ['trade','make'] } ] },
+	troupe:		{ scope: 'town', w: 1, good: true, urgency: 'stir', juice: 0.7, lasts: 4, arrives: 'entertainer',
+		text: c => 'entertainers have come to '+c.town+' to perform',
+		activities: ['standing','persuade','learn'],
+		ways: [ { text: 'watch them perform', activities: ['learn'] }, { text: 'perform with them', activities: ['standing','persuade'] } ] },
 	visitor:	{ scope: 'town', w: 1, good: true, urgency: 'stir', juice: 0.8, lasts: 5,
 		text: c => 'a visitor of rank has come to '+c.town+' on business they won\'t name',
 		activities: ['standing','solve','protect','persuade'],
@@ -305,7 +326,9 @@ Happen.newDay = function(world,seed) {
 	let live = new Set( h.list.filter( x => x.until >= today ).map( x => x.kind ) );
 	['town','place','person'].forEach( scope => {
 		let table = {};
-		Object.entries(Happen.kinds).filter( ([id,k]) => k.scope === scope && !live.has(id) ).forEach( ([id,k]) => table[id] = k.good ? k.w / trouble : k.w * trouble );
+		// One who arrives (a trader) comes by their own roll (visitors.js), not this one.
+		Object.entries(Happen.kinds).filter( ([id,k]) => k.scope === scope && !live.has(id) && !k.arrives ).forEach( ([id,k]) => table[id] = k.good ? k.w / trouble : k.w * trouble );
+		if( !Object.keys(table).length ) return;	// every kind of this scope is happening already: nothing new today
 		let history = h.list.filter( x => x.scope === scope ).map( x => x.kind );
 		if( !rng.chance( Happen.perDay[scope] * trouble ) ) return;
 		// Choose a kind by the nudge (its weight, leaning toward kinds the history is short of; nudge.js),

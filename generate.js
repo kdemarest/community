@@ -87,8 +87,14 @@ function pickSome(rng,entries,n,weightFn) {
 
 // A name without "The late": the event happened in their life.
 let nameOf = (world,id) => world.verbs.name(id).replace( /^the late /i, '' );
-// Their settlement in words: "the town", or a settlement beyond it by its kind ("the camp", Sim.makeSettlement).
+// Where they live, as their own place elsewhere ({ name }: a visitor's home, visit.from; their kin's, household.away),
+// or null for one who lives where they stand.
+let elsewhere = person => person.visit ? { name: person.visit.fromName } : person.household && person.household.away ? person.household.away : null;
+// Their settlement in words: "the town", or a settlement beyond it by its kind ("the camp", Sim.makeSettlement), or
+// the place a visitor and their kin live, by its name ("the Stair Camps").
 let homeOf = ctx => {
+	let away = elsewhere(ctx.person);
+	if( away ) return away.name;
 	if( ctx.community === ctx.world.town ) return 'the town';
 	if( !ctx.community.kind ) throw new Error( 'Generate: the settlement at '+ctx.community.areaId+' has no kind (Sim.makeSettlement)' );
 	return 'the '+ctx.community.kind;
@@ -138,7 +144,7 @@ function candidates(ctx,kind,atAge) {
 	let person = ctx.person;
 	let yearsAgo = person.age - atAge;
 	let kin = kinOf(person);
-	let others = ctx.community.personList.list.filter( o => o.isAlive && o !== person && !o.noHabits && !kin.includes(o) );
+	let others = ctx.pool.filter( o => o.isAlive && o !== person && !o.noHabits && !kin.includes(o) );
 	let thenAge = o => o.age - yearsAgo;
 	let tests = {
 		adult:		o => thenAge(o) >= 18,
@@ -272,6 +278,9 @@ function rollFirst(ctx) {
 	for( let a = 20 ; a <= person.age ; a += 10 ) stages.push( [a, Math.min(a+9,70)] );
 	stages.filter( ([from]) => person.age >= from ).forEach( ([from,to]) => {
 		let fits = MindTables.events.filter( e => !e.share && e.from <= Math.min(to,person.age) && e.to >= from && !(e.job && person.isMinor) && !(!e.with && ctx.usedEvents.some( u => u.e === e )) );
+		// Few to share a life with (a visitor and their kin): an event with someone is drawn only if someone could have
+		// been in it, or their life would be left nearly empty. A settlement's draws stay as they were.
+		if( ctx.pool.length < Generate.fewPeople ) fits = fits.filter( e => !e.with || candidates( ctx, e.with, Math.max(from,e.from) ).length );
 		let e = pick( rng, fits, x => weightOf( x, ctx ) );
 		if( !e ) return;
 		let age = rng.int( Math.max(from,e.from), Math.min(to,e.to,person.age) );
@@ -385,7 +394,7 @@ function rollSecond(ctx) {
 		goals = [ fill( rng.one(MindTables.childGoals).replace( 'grow up to be a {motherJob}', motherJob ? 'grow up to be a '+motherJob : 'never have to beg' ), ctx, null ) ];
 	}
 	// A hard town's people mean to leave it (Canon.fortunes, leaving).
-	if( !person.isMinor && rng.chance( ctx.fortune.leaving ) ) goals.push( 'leave '+(ctx.community === ctx.world.town ? Canon.Data.settlement.name : homeOf(ctx))+' for somewhere still worth living' );
+	if( !person.isMinor && rng.chance( ctx.fortune.leaving ) ) goals.push( 'leave '+(ctx.community === ctx.world.town && !elsewhere(person) ? Canon.Data.settlement.name : homeOf(ctx))+' for somewhere still worth living' );
 	mind.write( 'goals', goals, 'author' );
 
 	// m19 quirks: one or two
@@ -454,10 +463,10 @@ function rollExceptions(ctx) {
 
 // ---- The checks ---------------------------------------------------------------------------------------
 
-Generate.check = function(world,community) {
+Generate.check = function(world,community,people = community.personList.list) {
 	let errors = [];
-	let exists = id => !!(community.personList.find( p => p.id === id ) || community.ancestorList.find( p => p.id === id ));
-	community.personList.list.filter( p => p.isAlive && !p.noHabits ).forEach( person => {
+	let exists = id => !!world.personAnywhere(id,true);
+	people.filter( p => p.isAlive && !p.noHabits ).forEach( person => {
 		let m = person.mind;
 		let where = person.id+': ';
 		m.traits.forEach( t => {
@@ -504,14 +513,25 @@ if( tableErrors.length ) throw new Error( 'The mind tables have errors:\n  '+tab
 // Every living person's mind in a settlement (community), the player's aside (the player is the player).
 // leans: person id -> the traits their quest roles lean to (Cards.leans); their first trait is drawn from them.
 // fortune: the settlement's (Canon.fortunes).
+Generate.fewPeople = 10;	// a pool smaller than this is a party, not a settlement (rollFirst)
+// The minds of a whole settlement, rolled together: everyone in it may share events with anyone else in it.
 Generate.town = function(world,community,seed,leans,fortune) {
-	console.assert( Number.isInteger(seed), 'Generate.town needs the settlement\'s seed' );
 	if( !community || !community.isCommunity ) throw new Error( 'Generate.town: the settlement whose minds to roll' );
-	if( !(leans instanceof Map) ) throw new Error( 'Generate.town: leans is a Map of person id to traits (Cards.leans), empty for a town without quests' );
-	if( !fortune ) throw new Error( 'Generate.town: the settlement\'s fortune (Canon.fortunes)' );
 	let people = community.personList.list.filter( p => p.isAlive && !p.noHabits );
+	Generate.people( world, community, people, people, seed, leans, fortune );
+};
+// The minds of anyone, from the same tables (Ken, 15 Dec 2026: "we need to be able to generate minds all over the
+// place"): people, those to roll, all living; pool, everyone their lives' events may involve (a settlement's people;
+// a visitor and their kin); seed, leans (a Map of person id to traits, Cards.leans: empty for none) and fortune (the
+// fortune of where they live, Canon.fortunes). Where they live comes from each person (homeOf).
+Generate.people = function(world,community,people,pool,seed,leans,fortune) {
+	if( !Number.isInteger(seed) && typeof seed !== 'string' ) throw new Error( 'Generate.people needs a seed' );
+	if( !community || !community.isCommunity ) throw new Error( 'Generate.people: the settlement they belong to (Person.community)' );
+	if( !(leans instanceof Map) ) throw new Error( 'Generate.people: leans is a Map of person id to traits (Cards.leans), empty for people without quests' );
+	if( !fortune ) throw new Error( 'Generate.people: the fortune of where they live (Canon.fortunes)' );
+	people.forEach( p => { if( !p.isAlive ) throw new Error( 'Generate.people: '+p.id+' is dead: the dead have no minds rolled' ); } );
 	let ctxs = people.map( person => ({
-		world, community, person, fortune, rng: generatorFor( seed+':'+person.id ), groups: groupsOf(person),
+		world, community, person, fortune, pool, rng: generatorFor( seed+':'+person.id ), groups: groupsOf(person),
 		leans: leans.get(person.id) || [], traits: [], values: [], fear: null, eventSecrets: [], owing: null, byId: null, usedEvents: [], exceptions: [], shares: null
 	}));
 	let owing = new Set();
@@ -524,7 +544,7 @@ Generate.town = function(world,community,seed,leans,fortune) {
 	ctxs.forEach( rollFirst );
 	ctxs.forEach( rollSecond );
 	ctxs.forEach( rollExceptions );
-	let errors = Generate.check(world,community);
+	let errors = Generate.check(world,community,people);
 	if( errors.length ) throw new Error( 'The rolled minds have errors:\n  '+errors.join('\n  ') );
 };
 
@@ -541,7 +561,7 @@ Generate.goalsMet = function(world,person) {
 	if( !met.length ) return;
 	let day = world.verbs.time().day;
 	met.forEach( t => {
-		let ctx = { world, community: person.community, person, rng: generatorFor( person.id+':'+t ), groups: groupsOf(person),
+		let ctx = { world, community: person.community, person, pool: [], rng: generatorFor( person.id+':'+t ), groups: groupsOf(person),
 			traits: m.traits.slice(), values: m.values.slice(), fear: m.fear };
 		let fits = goalFitsFor(ctx,false).filter( g => !m.goals.some( x => Generate.goalEntry(x) === g ) );
 		let next = pick( ctx.rng, fits, g => weightOf(g,ctx) );

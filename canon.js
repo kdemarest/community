@@ -188,41 +188,54 @@ Canon.normDimensions = ['servitude', 'magic', 'same-gender love', 'marriage', 'o
 // differ from it on a few each.
 Canon.opinionTopics = ['the gods', 'the Spearing', 'the surface', 'refugees', 'machines and tools', 'magic', 'the old civilizations', 'strangers', 'the rich', 'work', 'drink', 'the deep powers'];
 
+// Kept to a dull roar (Ken, 16 Dec 2026: "otherwise it gets dense and we become an anthropologist more than a
+// game player"): prose fields are 'prose', at most Canon.proseMax characters, written to Generation.md's rules for
+// prose (a plain fact, one crack, what a player sees); the lists are short, and each keeps only what sets them apart.
+Canon.proseMax = 400;
+
+// Whom one addresses: a culture gives its own word for two of these, the two where it is most its own; to the rest
+// it says what anyone would ("mother", "sir", "friend"), so the player has only two to learn (Ken, 16 Dec 2026).
+Canon.addressees = ['a stranger', 'a child', 'a mother', 'a father', 'an uncle or aunt', 'an elder', 'a ruler', 'a guard', 'a priest', 'a healer', 'a friend', 'a spouse', 'a trader'];
+
+// What a culture thinks of the cultures its regard doesn't name: nothing settled (Ken, 16 Dec 2026: regard is kept to
+// the two or three it feels most strongly about).
+Canon.regardOfOthers = 'no settled view: each one is judged as they come';
+
 // One culture of the world, whole (tools/world.js writes each from the world's sketch of it).
 Canon.cultureShape = {
 	id:		['text', 'a short id, lower camelCase, as the world\'s sketch gave it'],
 	name:		['text', 'the short name the others use, exactly as the world\'s sketch gave it ("the Ostrel")'],
-	selfName:	['text', 'what they call themselves in their own tongue, and what others call them'],
+	selfName:	['prose', 'what they call themselves in their own tongue, and what others call them'],
 	people:		['text', 'their people, one of: '+Canon.peoples.join(', ')+'. They keep that people\'s fixed body (Core Canon.md, Peoples)'],
-	home:		['text', 'where they live now, among the world\'s places, and where their forebears came from'],
-	gods:		['text', 'their faith: their people\'s Elder God first (Core Canon.md, The gods), how they bend the rest of the pantheon (one god, a few, or a tinted many), their priests and rites, what it asks'],
-	spearing:	['text', 'what they believe about the Spearing of the Sun, true or not, and what they think should be done'],
-	government:	['text', 'who rules and how, and how one comes to hold an office'],
-	family:		['text', 'households, marriage, children, the old'],
-	tech:		['text', 'their tools and works, under the world\'s ceiling: what powers them (muscle, oil, gas, vents, water, steam), what they make, what they refuse'],
-	light:		['text', 'their light, on the world\'s ladder of light (Generation.md), and what light means to them'],
-	food:		['text', 'what they eat and grow: fish first where there is water; fungus; the rare lit crops; what they keep (chickens, cave beasts); what is rare'],
+	home:		['prose', 'where they live now, among the world\'s places, and where their forebears came from'],
+	gods:		['prose', 'their faith: their people\'s Elder God first (Core Canon.md, The gods), how they bend the rest of the pantheon (one god, a few, or a tinted many), and what it asks'],
+	spearing:	['prose', 'what they believe about the Spearing of the Sun, true or not, and what they think should be done'],
+	government:	['prose', 'who rules, and how one comes to hold an office'],
+	family:		['prose', 'households, marriage, children, the old'],
+	tech:		['prose', 'their tools and works, under the world\'s ceiling: what powers them (muscle, oil, gas, vents, water, steam), what they make, what they refuse'],
+	light:		['prose', 'their light, on the world\'s ladder of light (Generation.md), and what light means to them'],
+	food:		['prose', 'what they eat and grow: fish first where there is water; fungus; the rare lit crops; what they keep (chickens, cave beasts); what is rare'],
 	measure:	['pair', 'their measure of salt, singular and plural, e.g. ["grain", "grains"]. Salt is money (Core Canon.md); the sim counts whole measures'],
-	money:		['text', 'how they trade: salt in their measure, their own coins if any (as the dwarves\' salt coins, the gnomes\' Winders), what a day\'s work, a meal, a bed fetch'],
-	housing:	['text', 'how and where they build, with stalk, stone and what else'],
-	clothing:	['text', 'what they wear, and what it says'],
-	arts:		['text', 'their art, music and craft; what they hold beautiful'],
-	norms:		['list', 'exactly one norm per dimension, in this order: '+Canon.normDimensions.join('; ')+'. Each: "dimension: the stance, in a few plain words"'],
-	opinions:	['list', 'their opinion on each standing topic, in this order: '+Canon.opinionTopics.join('; ')+'. Each: "topic: the stance, a sentence"'],
-	superstitions:	['list', 'two superstitions everyone of them knows, in plain words', 1, 3],
-	customs:	['list', 'their customs at birth, coming of age, marriage, death, hospitality and the rest day, in plain words and mostly as any people\'s are; anything unusual enough that a stranger must learn it is one of their ways, not here'],
-	holidays:	['list', 'one or two feast or fast days, each with a plain name ("the Dark Feast"), and what it marks', 1, 2],
-	sayings:	['list', 'four to eight proverbs and sayings, in plain words', 4, 8],
-	oaths:		['list', 'oaths and curses'],
-	address:	['list', 'forms of address: to a stranger, an elder, an office-holder, a priest, kin, a child'],
-	language:	['text', 'their tongue: the real language it takes as its model for sounds and names (as the Flogue Story\'s dwarves take Romanian), and how it sounds to others'],
-	names:		['list', 'twelve or more personal names, men\'s and women\'s, and how family names work'],
-	words:		['list', 'four to eight of their own words for familiar things, exact spellings: "word: the familiar thing it names" (their salt measure, a title, a food). A word is never also a new way of being: that is one of their ways, under a plain name', 4, 8],
-	speech:		['text', 'how they speak the common tongue: rhythm, favored words, what marks one of them; for writing their lines'],
+	money:		['prose', 'how they trade: salt in their measure, their own coins if any (as the dwarves\' salt coins, the gnomes\' Winders), what a day\'s work, a meal, a bed fetch'],
+	housing:	['prose', 'how and where they build, with stalk, stone and what else'],
+	clothing:	['prose', 'what they wear, and what it says'],
+	arts:		['prose', 'their art, music and craft; what they hold beautiful'],
+	norms:		['list', 'at most five norms, only where they stand apart from the world\'s other peoples; each on one of these dimensions, none twice: '+Canon.normDimensions.join('; ')+'. Each: "dimension: the stance, in a few plain words"', 1, 5],
+	opinions:	['list', 'at most five opinions the whole culture shares (a person may differ), each on one of these standing topics, none twice: '+Canon.opinionTopics.join('; ')+'. Each: "topic: the stance, a sentence"', 1, 5],
+	superstitions:	['list', 'one superstition everyone of them knows, in plain words, that matters in play: a player sees it, it ties into one of the world\'s arcs, or it changes how a town behaves in a way anyone would notice', 1, 1],
+	customs:	['list', 'three customs, the ones a visitor would notice, from birth, coming of age, marriage, death, hospitality and the rest day, in plain words and mostly as any people\'s are; anything unusual enough that a stranger must learn it is one of their ways, not here', 3, 3],
+	holidays:	['list', 'one feast or fast day, with a plain name ("the Dark Feast"), and what it marks', 1, 1],
+	sayings:	['list', 'three proverbs or sayings, in plain words', 3, 3],
+	oaths:		['list', 'one oath or curse, the one most often heard', 1, 1],
+	address:	['list', 'their own word for two of these, the two where they are most their own: '+Canon.addressees.join(', ')+'. Each: "<one of those>: the word, and how it is used"; to the others they say what anyone would', 2, 2],
+	language:	['prose', 'their tongue: the real language it takes as its model for sounds and names (as the Flogue Story\'s dwarves take Romanian), and how it sounds to others'],
+	names:		['prose', 'how their names work: given names and family names, with an example or two'],
+	words:		['list', 'three or four of their own words for familiar things, exact spellings: "word: the familiar thing it names" (their salt measure, a title, a food). A word is never also a new way of being: that is one of their ways, under a plain name', 3, 4],
+	speech:		['prose', 'how they speak the common tongue: rhythm, favored words, what marks one of them; for writing their lines'],
 	heroes:		['list', 'two or three heroes they honor and outcasts they shun', 2, 3],
 	mysteries:	['list', 'one or two mysteries the culture holds: a question a player could chase', 1, 2],
-	ways:		['objects', Canon.wayShape, 2, 4, 'their Ways (Axes.md): what a stranger must learn to live among them. Humans: two or three, beyond the Ways every human culture shares (the world\'s humanWays). Other peoples: three or four'],
-	regard:		['list', 'how they regard each of the world\'s other cultures, by name, a sentence each'],
+	ways:		['objects', Canon.wayShape, 2, 3, 'their Ways (Axes.md): what a stranger must learn to live among them, two or three (a human culture\'s beyond the Ways every human culture shares, the world\'s humanWays)'],
+	regard:		['list', 'how they regard the two or three other cultures of the world they feel most strongly about, each by name, a sentence each; of the rest they hold '+Canon.regardOfOthers, 2, 3],
 	refs:		Canon.refsDoc
 };
 
@@ -461,6 +474,7 @@ Canon.check = function(data,shape,where) {
 		let v = data[key];
 		let at = where+'.'+key;
 		if( type === 'text' && (typeof v !== 'string' || !v.trim()) ) errors.push(at+': a text');
+		if( type === 'prose' && (typeof v !== 'string' || !v.trim() || v.length > Canon.proseMax) ) errors.push(at+': a text of at most '+Canon.proseMax+' characters'+(typeof v === 'string' ? ', not '+v.length : ''));
 		if( type === 'id' && (typeof v !== 'string' || !/^[a-z][a-zA-Z0-9]*$/.test(v)) ) errors.push(at+': an id, lower camelCase');
 		if( type === 'refs' && (!Array.isArray(v) || !v.every( x => typeof x === 'string' && /^[a-z][a-zA-Z0-9]*$/.test(x) )) ) errors.push(at+': a list of ids, lower camelCase (empty if it touches nothing); which exist is checked by Canon.checkRefs');
 		if( type === 'resident' && (typeof v !== 'string' || !v.trim()) ) errors.push(at+': a resident\'s id');
@@ -535,7 +549,8 @@ Canon.describe = function(shape,indent = '') {
 		type === 'map' ? 'an object whose keys are exactly the sim\'s ids listed below, each a string' :
 		type === 'words' ? 'a list of '+a+' or more strings' :
 		type === 'pairs' ? 'a list of '+a+' or more two-string lists' :
-		type === 'maybe' ? 'a string, or leave the field out' : 'a string';
+		type === 'maybe' ? 'a string, or leave the field out' :
+		type === 'prose' ? 'a string of at most '+Canon.proseMax+' characters, three sentences or so' : 'a string';
 	let doc = f => f[0] === 'words' || f[0] === 'pairs' ? f[2] : f[1];
 	return Object.entries(shape).map( ([k,f]) =>
 		!Array.isArray(f) ? indent+k+':\n'+Canon.describe(f,indent+'  ') :
@@ -704,21 +719,26 @@ Canon.checkCivilizations = function(list) {
 	return errors;
 };
 
-// One culture's bounds that a machine can check, past its shape: its people, a norm per dimension and
-// an opinion per topic in order, a regard for each other culture (others: their names), no elves.
+// One culture's bounds that a machine can check, past its shape: its people; each norm and opinion on one of
+// their dimensions or topics, none twice; its regard of other cultures, by name; its address to Canon.addressees; no elves.
 Canon.checkCulture = function(c,others,at) {
 	let errors = [];
 	if( !Canon.peoples.includes(c.people) ) errors.push(at+'.people: one of '+Canon.peoples.join(', ')+', not "'+c.people+'"');
-	let inOrder = (list,keys,field,what) => {
-		if( list.length !== keys.length ) errors.push(at+'.'+field+': one per '+what+', '+keys.length+', not '+list.length);
-		list.forEach( (n,j) => { if( keys[j] && !n.toLowerCase().startsWith(keys[j].toLowerCase()+':') ) errors.push(at+'.'+field+'['+j+']: begins "'+keys[j]+':"'); } );
+	let keyed = (list,keys,field,what) => {
+		let seen = [];
+		list.forEach( (n,j) => {
+			let k = keys.find( k => n.toLowerCase().startsWith(k.toLowerCase()+':') );
+			if( !k ) errors.push(at+'.'+field+'['+j+']: begins with one of the '+what+' and a colon ('+keys.join('; ')+')');
+			else if( seen.includes(k) ) errors.push(at+'.'+field+'['+j+']: "'+k+'" twice');
+			else seen.push(k);
+		});
 	};
-	inOrder(c.norms,Canon.normDimensions,'norms','dimension');
-	inOrder(c.opinions,Canon.opinionTopics,'opinions','topic');
-	others.forEach( name => { let bare = name.replace( /^the /i, '' ).toLowerCase(); if( !c.regard.some( r => r.toLowerCase().includes(bare) ) ) errors.push(at+'.regard: says nothing of '+name); } );
+	keyed(c.norms,Canon.normDimensions,'norms','dimensions');
+	keyed(c.opinions,Canon.opinionTopics,'opinions','topics');
+	keyed(c.address,Canon.addressees,'address','addressees');
+	c.regard.forEach( (r,j) => { if( !others.some( name => r.toLowerCase().includes( name.replace( /^the /i, '' ).toLowerCase() ) ) ) errors.push(at+'.regard['+j+']: names none of the world\'s other cultures ('+others.join(', ')+')'); } );
 	// Elves live only on the moon (Core Canon.md): no culture of the world is theirs, and none lives among them.
 	if( /\belf\b/i.test(c.people) ) errors.push(at+'.people: no elves in the world\'s towns (Core Canon.md)');
-	if( c.people === 'humans' && c.ways.length > 3 ) errors.push(at+'.ways: two or three for a human culture, beyond the shared human Ways (Axes.md, 4), not '+c.ways.length);
 	return errors;
 };
 

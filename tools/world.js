@@ -204,7 +204,7 @@ async function step(what, name, ask2) {
             `Write one culture of this game's world whole: ${c.name} (id "${c.id}", ${c.people}).`,
             `Your sketch of it: ${c.sketch} They live: ${c.home}`,
             "", "The world:", worldText,
-            "", "All the world's cultures, as sketched (regard each of the others, by name):", others,
+            "", "All the world's cultures, as sketched (regard the two or three of the others they feel most strongly about, by name):", others,
             "", REFS, MORE,
             "Answer with one ```json block, an object with exactly these fields, and nothing else:", describe(Canon.cultureShape)
         ].join("\n"), data => {

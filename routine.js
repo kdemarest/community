@@ -33,7 +33,9 @@ Routine.activityHash = {
 	play:	{ text: 'playing',				at: { home: 3, kin: 1 } },
 	school:	{ text: 'at school',			at: 'school' },
 	pray:	{ text: 'at prayer',			at: 'temple' },
-	beg:	{ text: 'begging',				at: { shop: 2, tavern: 1, temple: 1 } }
+	beg:	{ text: 'begging',				at: { shop: 2, tavern: 1, temple: 1 } },
+	perform: { text: 'performing',			at: 'tavern' },	// entertainers who visit (visitors.js)
+	errand:	{ text: 'on an errand',			at: 'host' }	// a messenger who visits, at the home of the one they bring word to
 };
 
 // How near home a venue is, as a weight: the nearer, the likelier.
@@ -62,11 +64,17 @@ Routine.placeHash = {
 	temple:	person => venueNearHome( person, venue => venue.type.id === 'temple' ) || person.household,
 	school:	person => venueNearHome( person, venue => venue.type.id === 'school' ) || person.household,
 	entertainment: person => venueNearHome( person, venue => venue.produces.id === 'entertainment' ) || person.household,
+	// The home a visitor has come to (visit.host: a messenger's recipient's; visitors.js).
+	host:	person => {
+		let h = person.visit && person.visit.host;
+		if( !h ) throw new Error( 'Routine: '+person.id+' has a package at their host, and no host (visit.host; visitors.js)' );
+		return h;
+	},
 	kin:	person => {
 		let kin = [ person.mother, person.father, ...(person.mother ? person.siblingList : []), ...person.childList, ...(person.spouse ? [person.spouse.mother, person.spouse.father] : []) ];
 		let homes = [];
 		kin.forEach( k => {
-			if( k && k.isAlive && k.household && k.household !== person.household && !homes.includes(k.household) ) homes.push(k.household);
+			if( k && k.isAlive && k.household && !k.away && k.household !== person.household && !homes.includes(k.household) ) homes.push(k.household);	// one away is far off (visitors.js)
 		});
 		if( !homes.length ) return person.household;
 		return homes[ Math.randInt(0,homes.length) ];
@@ -196,6 +204,46 @@ Routine.Data = {
 		{ from: 22, to: 7, do: 'sleep' },
 		{ from: 7, to: 22, do: 'beg' }
 	],
+	// Visitors (visitors.js; Visitors.kinds, routine). One home for a few days: family, ease, the tavern.
+	guest: [
+		{ from: 23, to: 7, do: 'sleep' },
+		{ from: 7, to: 8, do: 'rise' },
+		{ from: 8, to: 9, do: 'eat', at: 'home' },
+		{ from: 9, to: 12, do: 'visit' },
+		{ from: 12, to: 13, do: 'eat', at: { home: 1, eatery: 1 } },
+		{ from: 13, to: 17, do: 'rest', at: { home: 2, tavern: 1, entertainment: 1 } },
+		{ from: 17, to: 19, do: 'visit' },
+		{ from: 19, to: 23, do: 'drink' }
+	],
+	// A messenger: the morning at the door of the one they bring word to, waiting on the answer; then the tavern.
+	messenger: [
+		{ from: 22, to: 6, do: 'sleep' },
+		{ from: 6, to: 7, do: 'rise' },
+		{ from: 7, to: 8, do: 'eat', at: 'eatery' },
+		{ from: 8, to: 12, do: 'errand' },
+		{ from: 12, to: 13, do: 'eat', at: 'eatery' },
+		{ from: 13, to: 18, do: 'rest', at: { tavern: 2, entertainment: 1 } },
+		{ from: 18, to: 22, do: 'drink' }
+	],
+	// A journeyman plies their craft from a table at the tavern, by day.
+	journeyman: [
+		{ from: 23, to: 6, do: 'sleep' },
+		{ from: 6, to: 7, do: 'rise' },
+		{ from: 7, to: 8, do: 'eat', at: 'eatery' },
+		{ from: 8, to: 12, do: 'work', at: 'tavern' },
+		{ from: 12, to: 13, do: 'eat', at: 'eatery' },
+		{ from: 13, to: 18, do: 'work', at: 'tavern' },
+		{ from: 18, to: 23, do: 'drink' }
+	],
+	// Entertainers perform at the tavern each evening, and sleep late.
+	perform: [
+		{ from: 3, to: 11, do: 'sleep' },
+		{ from: 11, to: 12, do: 'rise' },
+		{ from: 12, to: 13, do: 'eat', at: 'eatery' },
+		{ from: 13, to: 18, do: 'rest', at: { tavern: 1, entertainment: 1, shop: 1 } },
+		{ from: 18, to: 19, do: 'eat', at: 'eatery' },
+		{ from: 19, to: 3, do: 'perform' }
+	],
 	// Adventurers between adventures: the shops by day, the tavern by night.
 	idle: [
 		{ from: 1, to: 9, do: 'sleep' },
@@ -221,9 +269,11 @@ Routine.forJob = {
 	adventurer: 'idle'
 };
 
-// The routine a person follows now: children by age (they grow), everyone else by job.
+// The routine a person follows now: children by age (they grow), a visitor by their kind (visitors.js), everyone
+// else by job.
 Routine.idFor = function(person) {
 	if( person.isMinor ) return person.age < 5 ? 'little' : 'child';
+	if( person.visit && !person.away ) return Visitors.kinds[person.visit.kind].routine;
 	let id = Routine.forJob[person.jobType.id] || 'trade';	// most jobs keep the ordinary day
 	console.assert( Routine.Data[id], 'Routine: the job '+person.jobType.id+' has the routine "'+id+'", which doesn\'t exist' );
 	return id;

@@ -217,7 +217,7 @@ Perception.compass = function(dx,dy) {
 
 // The venue or home around a position (the largest place holding it), or null outdoors.
 function around(world,circle) {
-	let inside = place => place.circle && Distance.within( circle.x-place.circle.x, circle.y-place.circle.y, place.circle.radius );
+	let inside = place => !place.isAtField && place.circle && Distance.within( circle.x-place.circle.x, circle.y-place.circle.y, place.circle.radius );	// the field is outdoors
 	return world.town.householdList.find(inside) || world.town.venueList.find(inside) || null;	// the town's: a scene is in town, until vox's Areas
 }
 
@@ -239,7 +239,7 @@ Perception.lightAt = function(world,personId) {
 };
 
 // What someone doing each activity (the verb doing's) looks like. Every activity must be here.
-Perception.looksLike = { sleep: 'asleep', rise: 'getting up', eat: 'eating', work: 'at work', shop: 'shopping', visit: 'visiting', drink: 'drinking', rest: 'resting', play: 'playing', school: 'at lessons', pray: 'praying', beg: 'begging', errand: 'on an errand', idle: null };
+Perception.looksLike = { sleep: 'asleep', rise: 'getting up', eat: 'eating', work: 'at work', shop: 'shopping', visit: 'visiting', drink: 'drinking', rest: 'resting', play: 'playing', school: 'at lessons', pray: 'praying', beg: 'begging', perform: 'performing', errand: 'on an errand', idle: null };
 // Marks seen on the body, by the tag that notices them: work's marks (MindTables.jobMarks) tell a maker
 // the trade; scars and burns tell a healer of wounds. Other marks (a deep voice, a missing tooth) are
 // for talk and the prose, not a glance.

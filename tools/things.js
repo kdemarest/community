@@ -79,4 +79,4 @@ function Things({ ask, world, file }) {
     return { judge, kinds: () => Object.fromEntries(byId) };
 }
 
-module.exports = { Things, FILE };
+module.exports = { Things, FILE, USES };

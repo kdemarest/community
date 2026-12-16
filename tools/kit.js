@@ -47,7 +47,7 @@ async function writeKits({ ids = [], again = false, fill = false, model: MODEL =
         "", "This game's world, briefly: " + world.summary,
         "", "The sim's kinds of place (the keys of places): " + Canon.mapKeys.places().join(", ") + ".",
         "The sim's jobs (the keys of trades): " + Canon.mapKeys.trades().join(", ") + ". The sim keeps its own ids; say what each is among them, fitted to the world (a shepherd may keep chickens or cave beasts; a beeKeeper some other small creature, since there are no bees below; a bowyer may make crossbows).",
-        `Names follow their tongue (${c.language.split(".")[0]}) and their naming (${c.names.slice(0, 2).join(" ")}); give each family name as [man's form, woman's form]. Never a real word of the language their tongue is modelled on, and never a name from a borrowed work.`,
+        `Names follow their tongue (${c.language.split(".")[0]}) and their naming (${c.names}); give each family name as [man's form, woman's form]. Never a real word of the language their tongue is modelled on, and never a name from a borrowed work.`,
         "", "Answer with one ```json block, an object with exactly these fields, and nothing else:", Canon.describe(Canon.kitShape, "  ")
     ].join("\n");
 

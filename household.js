@@ -46,6 +46,13 @@ class Household extends StructureHolder {
 		this.isParasite = true;	// I don't own my structure
 		venue._addHousehold(this);
 	}
+	// Sleeps in the open at the settlement's field (Field, below), as a visitor with no roof does (visitors.js).
+	campAt(field) {
+		this.icon = null;
+		this.isAtField = true;
+		this.structure = field.structure;
+		this.isParasite = true;	// the field isn't mine
+	}
 	get isOperational() {
 		return !this.structure.needsRepair;
 	}
@@ -81,6 +88,10 @@ class Household extends StructureHolder {
 		return this.memberList.length ? this.memberList[0].surname : 'noNameYet';
 	}
 }
+
+// Static, so a save points to it (save.js's catalog) rather than keeping a copy: a home made after a load (a visitor's
+// kin, a lodge) must share the one type the loaded homes have.
+Household.residenceType = ResidenceType;
 
 Household.Text = class {
 	constructor(household) {
@@ -166,6 +177,41 @@ Derelict.Text = class {
 	}
 };
 
+// The open field at a settlement's edge (Ken, 16 Dec 2026: "every single settlement has a big open field and people
+// like refugees can sleep in it. no roof is really needed because we're in a cave"). Every settlement has one (the
+// builder makes it); visitors with no roof to lodge under camp in it (Household.campAt; visitors.js lodging).
+let FieldType = { isFieldType: true, id: 'field' };
+class Field extends StructureHolder {
+	constructor() {
+		super();
+		this.isField = true;
+		this.id = 'field.'+Date.makeUid();
+		this.icon = 'field.png';
+		this.type = FieldType;
+		this.text = new Field.Text(this);
+	}
+	get preferredDistrictId() {
+		return 'outlier';	// at the edge
+	}
+	get structureSize() {
+		return 6;
+	}
+}
+Field.Text = class {
+	constructor(field) {
+		this.field = field;
+	}
+	get name() {
+		return 'the open field';
+	}
+	get summary() {
+		return 'the open field at the settlement\'s edge, where those with no roof sleep';
+	}
+	get text() {
+		return this.summary;
+	}
+};
+
 class HouseholdList extends ListManager {
 	constructor() {
 		super();
@@ -178,7 +224,8 @@ class HouseholdList extends ListManager {
 return {
 	Household: Household,
 	HouseholdList: HouseholdList,
-	Derelict: Derelict
+	Derelict: Derelict,
+	Field: Field
 }
 
 });

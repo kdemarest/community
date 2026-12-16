@@ -205,12 +205,12 @@ Mind.read = function(person) {
 		possessions: () => ({ salt: person.salt, carries: person.inventory.list.map( t => t.id ), atHome: m.belongings.slice() }),
 		home: () => person.household ? {
 			id: person.household.id,
-			with: person.household.memberList.filter( o => o !== person && o.isAlive ).map( o => ({ id: o.id, relation: v.relation(id,o.id) }) )
+			with: person.household.memberList.filter( o => o !== person && o.isAlive && !o.away ).map( o => ({ id: o.id, relation: v.relation(id,o.id) }) )	// one away is family's, with where they are
 		} : null
 	};
 	let family = () => {
-		let list = [ ...person.community.personList.list, ...person.community.ancestorList.list ];	// their own settlement's
-		return list.filter( o => o !== person ).map( o => ({ id: o.id, relation: v.relation(id,o.id), alive: o.isAlive }) )
+		let list = [ ...person.community.personList.list, ...person.community.ancestorList.list, ...person.world.awayList.list ];	// their own settlement's, and anyone away (a visitor's kin at home, a son off travelling)
+		return list.filter( o => o !== person ).map( o => ({ id: o.id, relation: v.relation(id,o.id), alive: o.isAlive, away: o.isAlive && o.away ? Visitors.whereAway(o) : undefined }) )
 			.filter( r => r.relation && !['household','coworker'].includes(r.relation) );
 	};
 	return Mind.partList.map( part => {
@@ -231,7 +231,7 @@ Mind.sheet = function(person,keep = Mind.sheetParts) {
 	let out = {};
 	Mind.read(person).filter( p => keep.includes(p.key) ).forEach( p => {
 		let value = p.value;
-		if( p.key === 'backstory' ) value = { lineage: value.lineage.map( r => r.relation+': '+v.name(r.id)+(r.alive ? '' : ' (dead)') ), events: value.events.map( e => 'age '+e.age+': '+e.text ), prose: value.prose || undefined };
+		if( p.key === 'backstory' ) value = { lineage: value.lineage.map( r => r.relation+': '+v.name(r.id)+(r.alive ? '' : ' (dead)')+(r.away ? ' ('+r.away+')' : '') ), events: value.events.map( e => 'age '+e.age+': '+e.text ), prose: value.prose || undefined };
 		if( p.key === 'relationships' ) value = Object.entries(value).map( ([id,r]) => v.name(id)+' ('+(id === 'player' ? 'the player' : v.isAlive(id) ? v.job(id) : 'dead')+'): '+(r.value > 0 ? '+' : '')+r.value+(r.reasons.length ? ', '+r.reasons.join('; ') : '')+(r.knot ? '. A knot: '+r.knot.text : '') );
 		if( p.key === 'speech' ) value = { tics: value.style, samples: value.samples.length ? value.samples : undefined };
 		// The town's words for the job and the place (canonData.js); the sim's own two (child, adventurer) it doesn't name.

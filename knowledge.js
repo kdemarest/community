@@ -108,7 +108,7 @@ Knowledge.contacts = function(world,id) {
 Knowledge.holding = function(world,personId,f) {
 	if( f.holders[personId] ) return f.holders[personId];
 	if( f.scope === 'world' ) return { from: 'everyone knows', sure: f.sure };
-	let resident = personId !== 'player' && residents(world).some( p => p.id === personId );
+	let resident = personId !== 'player' && residents(world).some( p => p.id === personId && !p.visit );	// a visitor knows only what they're told (visitors.js)
 	if( f.scope === 'town' && resident ) return { from: 'the town knows', sure: f.sure };
 	if( f.scope === 'circle' && resident && (f.circle.of === personId || Knowledge.circle(world,f.circle.kind,f.circle.of).includes(personId)) ) return { from: 'their '+f.circle.kind, sure: f.sure };
 	return null;
@@ -133,7 +133,7 @@ Knowledge.recall = function(world,personId,about) {
 	let matches = f => subject ? f.about.includes(about) : f.text.toLowerCase().includes(words);
 	let facts = Knowledge.known(world,personId).filter( x => matches(x.f) ).map( x => ({ id: x.f.id, text: x.f.text, kind: x.f.kind, from: x.h.from, sure: x.h.sure, secret: x.f.secret }) );
 	let seen = [];
-	let resident = personId !== 'player' && residents(world).some( p => p.id === personId );
+	let resident = personId !== 'player' && residents(world).some( p => p.id === personId && !p.visit );	// a visitor knows only what they're told (visitors.js)
 	if( subject && subject.mind && subject.isAlive && resident ) {
 		let v = world.verbs;
 		seen.push( v.name(about)+', '+v.job(about)+', '+v.age(about)+(subject.household ? ', of the '+subject.household.text.title+' home' : '') );
@@ -267,6 +267,8 @@ function tellRound(world,facts,rng,now) {
 			let mine = f.holders[id] || { sure: f.sure, at: f.at };	// a circle's member holds it from when it was made
 			let fresh = Math.pow( 0.5, (now - mine.at) / u.stale );
 			Knowledge.contacts(world,id).forEach( to => {
+				let them = world.find(to);
+				if( them.away ) return;	// not here to be told: away, in no settlement (visitors.js)
 				if( Knowledge.holding(world,to,f) ) return;
 				let feel = (teller.mind.relationships[to] || { value: 0 }).value;
 				let chance = u.base * fresh * f.juice * tongue(teller) * (feel >= 30 ? 1.5 : feel < 0 ? 0.3 : 1) * (f.secret ? 0.15 : 1);

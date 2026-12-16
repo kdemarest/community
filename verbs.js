@@ -116,7 +116,7 @@ function placeOf(world,entity) {
 	if( areaOf(entity) ) return null;	// beyond town: whereIs says its Area
 	let best = null;
 	let consider = place => {
-		if( place.circle && isWithin(entity,place) && (!best || place.circle.radius < best.circle.radius) ) best = place;
+		if( !place.isAtField && place.circle && isWithin(entity,place) && (!best || place.circle.radius < best.circle.radius) ) best = place;
 	};
 	world.siteList.traverse( consider );
 	world.town.venueList.traverse( consider );	// in town (areaOf, above)
@@ -390,7 +390,7 @@ Verbs.returnTypeHash = {
 	Mood: '{ mood: number, word: \'miserable\' | \'unhappy\' | \'uneasy\' | \'content\' | \'happy\' | \'cheerful\', needs: { food: number, rest: number, joy: number } }',
 	// The activities are routine.js's (it checks this list against its own), plus errand (sent by goTo)
 	// and idle (the player, standing).
-	Doing: '{ activity: \'sleep\' | \'rise\' | \'eat\' | \'work\' | \'shop\' | \'visit\' | \'drink\' | \'rest\' | \'play\' | \'school\' | \'pray\' | \'beg\' | \'errand\' | \'idle\', at: string | null, until: number | null }'
+	Doing: '{ activity: \'sleep\' | \'rise\' | \'eat\' | \'work\' | \'shop\' | \'visit\' | \'drink\' | \'rest\' | \'play\' | \'school\' | \'pray\' | \'beg\' | \'perform\' | \'errand\' | \'idle\', at: string | null, until: number | null }'
 };
 
 // ---- The verbs -------------------------------------------------------------------------------
@@ -983,6 +983,8 @@ Verbs.hash = {
 			seller.inventory.remove( t => t === thing );
 			buyer.inventory.add( thing );
 			thing.holder = buyer;
+			if( a.who === world.player ) Visitors.traded(world,a.partner);	// a trader stays on a while after trading with the traveller (visitors.js)
+			if( a.partner === world.player ) Visitors.traded(world,a.who);
 		}
 	},
 	craft: {

@@ -526,6 +526,7 @@ class CommunityBuilder {
 		// Give a place to live
 		this.createHouseholds();
 		this.createDerelicts(fortune);
+		this.community.field = new Field();	// every settlement has one (household.js)
 
 		// Put everything into the city
 		this.layoutCity();
