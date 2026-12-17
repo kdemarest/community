@@ -727,6 +727,7 @@ Verbs.hash = {
 			a.to.inventory.add( a.thing );
 			a.thing.holder = a.to;
 			if( a.from === world.player && !caller.quest && !caller.trade ) Influence.gift(world,a.to.id,a.thing.id);	// outside a quest or a trade (tools/play.js), a gift (influence.js)
+			if( Tomes.teaches(a.to,a.thing) ) Tomes.place(world,a.to,a.thing,a.from);	// a tome given to a worker of its trade goes on a plinth where they work (tomes.js)
 		}
 	},
 	pay: {
@@ -761,6 +762,7 @@ Verbs.hash = {
 		run: (world,a) => {
 			a.who.inventory.add( a.thing );
 			a.thing.holder = a.who;
+			Tomes.lifted(a.thing);	// a tome taken from its plinth stands there no longer (tomes.js)
 		}
 	},
 	drop: {
@@ -999,6 +1001,7 @@ Verbs.hash = {
 			a.who.inventory.add( a.thing );
 			a.thing.holder = a.who;
 			a.thing.area = null;
+			Tomes.lifted(a.thing);
 		}
 	},
 	trade: {

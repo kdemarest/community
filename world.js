@@ -233,6 +233,9 @@ class Item {
 		this.area = null;		// the Area beyond town it lies in (tools/play.js), until vox's Areas are in the sim; null in town
 		this.kind = null;		// its item kind's id (world.itemKinds; tools/things.js): null for things from before item kinds
 		this.withRole = null;	// lying in an Area beyond town, the quest role who has it there, someone not of the world yet (tools/play.js); acquire takes it
+		this.tome = null;		// a tome (tomes.js): { job, level }; null for anything else
+		this.plinth = null;		// a tome standing on a plinth: the plinth's Site id, and the workplace's id (plinthVenue); null otherwise
+		this.plinthVenue = null;
 	}
 }
 

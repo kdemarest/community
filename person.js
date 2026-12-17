@@ -245,9 +245,10 @@ class Person {
 		this._skillRating[jobType.id] = this.culture.generateSkillIndex();
 	}
 
+	// Their skill, as born, and as many steps more as a tome on a plinth in their settlement lifts their trade (tomes.js).
 	skillAt(jobId) {
-		let skillIndex = this._skillRating[jobId] || 0;		
-		return skillIndex;
+		let skillIndex = this._skillRating[jobId] || 0;
+		return Math.min( Tomes.maxSkill, skillIndex + Tomes.levelAt(this.community,jobId) );
 	}
 
 	skillBenefit(jobId) {

@@ -451,7 +451,8 @@ Context.chat = function(world,personId,said,told = null) {
 	let m = person.mind;
 	let carried = person.inventory.list.map( t => (t.name || t.id)+' ['+t.id+']' );
 	let state = { mood: m.mood+' ('+m.moodWord+')', thoughts: m.thoughtsNow.map( t => t.text ), ailments: m.body.ailments,
-		carries: carried.length ? carried.join('; ') : 'nothing of note', salt: person.salt };	// what talk's acts may give or pay (chatRules)
+		carries: carried.length ? carried.join('; ') : 'nothing of note', salt: person.salt,	// what talk's acts may give or pay (chatRules)
+		...Tomes.chatLines(world,person) };	// a tome at their workplace, or one the traveller carries of their trade
 	let theirs = home ? home.culture : Canon.townCulture();
 	let [peopleHeading,peopleText] = person.culture.id === theirs.id ? [ 'Your people: '+theirs.name, chatCultureText(theirs) ] : chatPeopleText(person.culture.id,theirs);	// a newcomer (the settlement's Mix)
 	return [

@@ -17,6 +17,7 @@ class Community {
 		this.situationList	= new ListManager;
 		this.field			= null;	// the open field at its edge, where visitors with no roof sleep (Field, household.js; the builder makes it)
 		this.regulars		= {};	// the visitors who come to it again and again, by role: role -> [person id] (visitors.js)
+		this.tomeList		= [];	// the tomes given to its workers, on their plinths or taken off them since (tomes.js)
 
 		this.moraleDirty = true;
 		this.dayTime = new Time.GameTime();
