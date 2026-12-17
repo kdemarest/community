@@ -255,7 +255,7 @@ Visitors.arrive = function(world,community,kindId,seed) {
 	let day = world.verbs.time().day;
 	let rng = Generate.generatorFor( seed+':visitor:'+community.id+':'+day+':'+kindId );
 	let taken = listed(world);
-	let p = null, ids = null;
+	let p = null, ids = null, rare = false;
 	if( k.from === 'home' ) {
 		let free = world.awayList.list.filter( x => x.community === community && community.householdList.list.includes(x.household) && !taken.has(x.id) );
 		if( !free.length ) return null;
@@ -263,6 +263,7 @@ Visitors.arrive = function(world,community,kindId,seed) {
 	}
 	else if( k.from === 'lists' ) {
 		let regular = rng.chance(Visitors.regularShare);
+		rare = !regular;
 		ids = regular ? (community.regulars[kindId] = community.regulars[kindId] || []) : (world.rares[kindId] = world.rares[kindId] || []);
 		let size = regular ? Visitors.regularsSize(community,k) : Visitors.raresSize(world);
 		let living = ids.map( id => world.personAnywhere(id) ).filter( x => x );	// the dead are no longer of it: one is made in their place
@@ -280,6 +281,7 @@ Visitors.arrive = function(world,community,kindId,seed) {
 			while( troupe.length < want && theirs.length ) troupe.push( theirs.splice( rng.int(0,theirs.length-1), 1 )[0] );
 		}
 		let visit = come( world, community, p, k, lodging, market, day, rng, null );
+		if( rare && kindId === 'trader' ) Tomes.stock( world, community, p, rng );	// a rare trader may bring a tome (tomes.js)
 		visit.troupe = troupe.map( x => x.id );
 		troupe.forEach( x => come( world, community, x, k, lodging, market, day, rng, visit ) );
 		return p;

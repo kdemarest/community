@@ -350,6 +350,12 @@ function test() {
     const spoon = world.itemList.list.find(t => t.name === "a wooden spoon");
     check("trade: bought what she makes, for 2: made, and carried", spoon && spoon.holder === world.player && w.salt("player") === salt + 2);
     refuses("buy for more than one has", () => pv.trade("jagna", 1000, "a house"), "carries");
+    // Tomes (tomes.js): a quest's reward.
+    w.makeTome("player", "netBook", "fisher", 2);
+    check("makeTome: the traveller holds Fisher II", w.has("player", "netBook") && world.find("netBook").name === "Fisher II" && world.find("netBook").tome.level === 2);
+    refuses("a tome of a trade no tome teaches", () => w.makeTome("player", "bumBook", "bum", 1), "no tome teaches");
+    refuses("a tome of level 4", () => w.makeTome("player", "bigBook", "fisher", 4), "1, 2 or 3");
+    refuses("an actor makes no tome", () => pv.makeTome("player", "myBook", "fisher", 1), "not a verb for an actor");
     // Fights with people: plot armour is the sim's (World.plot); the dead rise.
     const foe = community.personList.list.find(o => o.isAlive && o !== world.player && !o.isMinor && !world.plot().get(o.id) && o.id !== "jagna");
     standBy(foe.id);

@@ -489,7 +489,8 @@ function visitorChat(world,person,said,told) {
 	let m = person.mind;
 	let carried = person.inventory.list.map( t => (t.name || t.id)+' ['+t.id+']' );
 	let state = { mood: m.mood+' ('+m.moodWord+')', thoughts: m.thoughtsNow.map( t => t.text ), ailments: m.body.ailments,
-		carries: carried.length ? carried.join('; ') : 'nothing of note', salt: person.salt };
+		carries: carried.length ? carried.join('; ') : 'nothing of note', salt: person.salt,
+		...Tomes.sellerLines(person) };	// a tome a trader carries to sell
 	return [
 		part('t1','How to play','author','everyone',Context.chatRules.replace( townWords, 'is visiting '+s.name+' from '+place.name+', talking with a traveller who has just come to town. The world, your people, your home and the town you visit follow here' )),
 		part('t2','The world','author','everyone',chatWorldText(home)),

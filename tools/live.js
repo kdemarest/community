@@ -26,7 +26,8 @@ Write the quest's next step (or its first, or its end) as one \`\`\`json block:
   "minds": [{ "person": "<a resident's id>", "line": "<what is on their mind now, in their own voice>", "opens": "yes" | "no" }],
   "replies": [{ "person": "<a resident's id>", "say": "<what the traveller may say to them>", "does": null | { "verb": "give" | "pay" | "take" | "drop", ... } }],
   "next": { "said": "<what, said in talk with someone in it, moves it on>" | null, "check": "<a condition over the sim>" | null, "means": "<what the check means, in words>" | null },
-  "done": null | "<how it ended>"
+  "done": null | "<how it ended>",
+  "reward": null | { "person": "<a resident's id>", "tome": { "job": "<a job's id>", "level": 1 | 2 | 3 } }
 }
 - minds: everyone whose mind this step changes, and only them; the others keep what they had. opens "yes": they bring it up when the traveller comes to them; "no": they keep it to themselves unless asked straight.
 - replies: when this step has someone put a question or a request to the traveller, the few natural answers, offered to the player as taps while talking with them; the player can always say anything else, so leave out refusals that need no button. Short, in the traveller's voice: "I'll find it.", "I'll keep it quiet.", "Who took it?". Every reply has does: null when saying it does nothing in the world. A reply that does something in the world as it is said names it in does, as the traveller: { "verb": "give", "thing": "<id>" } hands the person a thing (to is the person, unless named); { "verb": "pay", "amount": <salt> }; { "verb": "take", "thing": "<id>" } picks up a thing no one carries; { "verb": "drop", "thing": "<id>" }. The game greys it while it couldn't be done (the traveller doesn't carry the thing). When someone wants a thing from the traveller, they ask for it ("Do you have it for me?"), and the replies are "Here it is." (giving it) and "Not yet." Their line should say what they ask. [] when no one asks anything. These are standing replies, offered whenever the traveller talks with that person during this step; the person playing them offers their own in a turn too.
@@ -34,6 +35,7 @@ Write the quest's next step (or its first, or its end) as one \`\`\`json block:
 - The traveller is the player's, never yours: now tells what others did and what came of what the traveller did, never a deed of the traveller's that isn't in what you are given (they hauled stone, they searched all night). A step that wants the traveller to do something is next: a check, when the world has a query for it (has, isAt, ...), or else said: the traveller offers it in talk ("the traveller offers Ilka a hand with the wall"), and the one playing that person judges it. Arriving somewhere is only arriving: what is to be done there is the step after.
 - Now (at the end of what you are given) is what just happened. The next step follows from it: if it settles the quest, end it.
 - done: the quest is over, however it went; then next is null, and minds says how those in it feel now (thanks, grudges).
+- reward: only with done, and only when it went well enough to be thanked for; else null. A tome: a book of one trade at a level, such as "Fisher II", made into the hands of the person who would have one to give (they are in minds, and their line says they mean to hand it to the traveller). Given to a worker of its trade, it stands on a glowing plinth where they work, and every worker of that trade in their settlement is that many skill steps better while it stands there. Level 1 for a small quest; 3 seldom. Choose a trade the giver could plausibly own a book of.
 - An id in words people may say or see (now, a mind's line, a reply's say) is always in square brackets, [t1a], never bare: the game will hide such text. In does and check, ids are plain.
 Keep each step small: the next thing the player could do, not the whole road.`;
 
@@ -88,6 +90,8 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
         if (!Array.isArray(s.replies)) bad("has no replies ([] for none)");
         s.replies.forEach(r => { const p = replyProblem(r); if (p || !resident(r.person)) bad(`has a reply that isn't { person: a resident's id, say, does }: ${p || "no resident " + r.person}`); });
         if (s.done !== null && typeof s.done !== "string") bad("has a done that is neither null nor how it ended");
+        const r = rewardProblem(model, s, resident);
+        if (r) bad(r);
         if (s.done) return s;
         if (!s.next || (!s.next.said && !s.next.check)) bad("says nothing would move it on (next.said or next.check)");
         if (s.next.check && !s.next.means) bad("has a check with no means (what it means, in words)");
@@ -119,6 +123,7 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
             }
         };
         l.writing = attempt().then(({ a, step }) => {
+            if (step.reward) step.rewardThing = giveReward(world, step, stories[card].title, card);
             l.steps.push({ step, why, cost: a.cost, turn: started });
             console.log(`${new Date().toISOString()} quest "${stories[card].title}" step ${l.steps.length}: ${step.done ? "DONE: " + step.done : step.now} (${a.seconds.toFixed(0)} s, $${a.cost.toFixed(3)})`);
             onChange(card, step);
@@ -163,4 +168,26 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     };
 }
 
-module.exports = { Live };
+// What is wrong with a step's reward (SYSTEM, reward), or null: none, or a tome of a trade at a level, made into the hands
+// of one of those in its minds, and only with done.
+function rewardProblem(model, s, resident) {
+    const r = s.reward === undefined ? null : s.reward; // an Author's step from before rewards has none
+    if (r === null) return null;
+    if (!s.done) return "has a reward, and isn't done (a reward comes only at the end)";
+    if (typeof r !== "object" || !resident(r.person) || !r.tome || typeof r.tome !== "object") return "has a reward that isn't { person: a resident's id, tome: { job, level } }";
+    if (!s.minds.some(m => m.person === r.person)) return `has a reward in ${r.person}'s hands, and no line in minds says they mean to hand it over`;
+    const job = model.JobTypeHash[r.tome.job];
+    if (!job || !model.Tomes.taught(job)) return `has a reward tome of "${r.tome.job}", which no tome teaches (a job's id, of a trade done at a workplace)`;
+    if (![1, 2, 3].includes(r.tome.level)) return `has a reward tome of level ${JSON.stringify(r.tome.level)}, not 1, 2 or 3`;
+    return null;
+}
+// The reward made, into the giver's hands (the verb makeTome, as the quest's author): its id.
+function giveReward(world, step, quest, card) {
+    let n = 1;
+    while (world.find(`reward${card}x${n}`)) n++;
+    const id = `reward${card}x${n}`;
+    world.verbsFor({ role: "author", quest }).makeTome(step.reward.person, id, step.reward.tome.job, step.reward.tome.level);
+    return id;
+}
+
+module.exports = { Live, rewardProblem, giveReward };

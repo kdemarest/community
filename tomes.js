@@ -15,6 +15,9 @@ Module.add( 'tomes', ()=>{
 //   Tomes.lifted(tome)                             it is picked up: off its plinth (verbs take, acquire)
 //   Tomes.levelAt(community, jobId)                the level that lifts the trade's skill there now (person.skillAt)
 //   Tomes.chatLines(world, person)                 what a worker's talk knows of tomes (context.js)
+//   Tomes.stock(world, community, trader, rng)     a rare trader may bring one to sell (visitors.js)
+//   Tomes.sellerLines(person)                      what a trader's talk knows of the tome they sell (context.js)
+//   the verb makeTome                              a quest's reward, or anyone's, made into someone's hands (verbs.js)
 
 let Tomes = {};
 
@@ -31,13 +34,18 @@ Tomes.title = (jobId,level) => {
 	return job.name.replace(/(^| )\w/g, s => s.toUpperCase())+' '+Tomes.numerals[level-1];
 };
 
-Tomes.make = function(world,jobId,level,holder) {
+// id: its id, when the caller names it (the verb makeTome); else the first free of tomeFisher2_1, tomeFisher2_2...
+Tomes.make = function(world,jobId,level,holder,id = null) {
 	let name = Tomes.title(jobId,level);
-	let stem = 'tome'+jobId[0].toUpperCase()+jobId.slice(1)+level+'_';
-	let n = 1;
-	while( world.find(stem+n) ) n++;
+	if( !id ) {
+		let stem = 'tome'+jobId[0].toUpperCase()+jobId.slice(1)+level+'_';
+		let n = 1;
+		while( world.find(stem+n) ) n++;
+		id = stem+n;
+	}
+	if( world.find(id) ) throw new Error( 'Tomes.make: something already has the id "'+id+'"' );
 	let c = holder.circle;
-	let tome = new Item( stem+n, new Circle( stem+n, c.x, c.y, c.radius ) );
+	let tome = new Item( id, new Circle( id, c.x, c.y, c.radius ) );
 	tome.name = name;
 	tome.tome = { job: jobId, level };
 	world.itemList.push( tome );
@@ -121,6 +129,27 @@ Tomes.chatLines = function(world,person) {
 			: 'Your workplace has '+Tomes.title(job.id,here)+' already, so it would add nothing here; you may say so, curious about it all the same.' );
 	}
 	return out;
+};
+
+// Where tomes come from (Ken, 17 Dec 2026): rare traders, quests, and in dungeons wherever a gold statue might lie
+// (vox's treasure, still to come). A rare trader (one of the world's rares, visitors.js) who carries none may bring one
+// when they come, by Tomes.traderOdds: of a trade the settlement they come to has workers in, so it is worth having
+// there. Its level by Tomes.levelOdds: I most often, III seldom.
+Tomes.traderOdds = 1/3;
+Tomes.levelOdds = { 1: 6, 2: 3, 3: 1 };
+Tomes.stock = function(world,community,trader,rng) {
+	if( trader.inventory.list.some( t => t.tome ) ) return null;	// one at a time, until it is sold
+	if( !rng.chance(Tomes.traderOdds) ) return null;
+	let jobs = [ ...new Set( community.personList.list.filter( p => !p.isMinor && !p.visit && p.venue && Tomes.taught(p.jobType) ).map( p => p.jobType.id ) ) ];
+	if( !jobs.length ) throw new Error( 'Tomes.stock: no one in '+community.areaId+' works a trade a tome teaches' );
+	let level = Number( Nudge.pick( rng, Tomes.levelOdds, [] ) );
+	return Tomes.make( world, rng.one(jobs), level, trader );
+};
+// A trader's talk of the tome they carry: rare, and theirs to sell dear.
+Tomes.sellerLines = function(person) {
+	let t = person.inventory.list.find( x => x.tome );
+	if( !t || !person.wares ) return {};
+	return { 'the rarest thing you carry': t.name+' ['+t.id+'], a tome of the '+JobTypeHash[t.tome.job].name+'\'s trade, at level '+Tomes.numerals[t.tome.level-1]+'. Given to a '+JobTypeHash[t.tome.job].name+' of a settlement, it stands on a plinth where they work and makes every '+JobTypeHash[t.tome.job].name+' there '+t.tome.level+' step'+(t.tome.level > 1 ? 's' : '')+' more skilled. Few such books exist: it is worth far more than anything else you sell, and you part with it only for a price to match. To sell it, give it as the traveller pays.' };
 };
 
 return { Tomes };

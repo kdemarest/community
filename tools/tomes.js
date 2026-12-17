@@ -85,6 +85,49 @@ stand(visitor);
 v.give("player", visitor.id, tv.id);
 must(`a tome given to a visitor of its trade (${v.name(visitor.id)}, a journeyman ${visitor.jobType.name}) is only carried: they work here, but it isn't their workplace`, tv.holder === visitor && !tv.plinth);
 
+// Where they come from: a rare trader may bring one (forced here: a rare, and the odds 1; put back after).
+const share = Visitors.regularShare, odds = Tomes.traderOdds;
+let trader;
+try {
+    Visitors.regularShare = 0;
+    Tomes.traderOdds = 1;
+    Visitors.here(town).filter(p => p.visit.kind === "trader").forEach(p => Visitors.leave(world, town, p));
+    trader = Visitors.arrive(world, town, "trader", sim.seed + 2);
+} finally {
+    Visitors.regularShare = share;
+    Tomes.traderOdds = odds;
+}
+if (!trader) throw new Error("tomes: no rare trader could come to the town");
+const ware = trader.inventory.list.find(t => t.tome);
+const wareTalk = Context.chat(world, trader.id, []).find(x => x.id === "t10").text;
+must(`a rare trader (${v.name(trader.id)}) brings ${ware && ware.name}, of a trade the town has workers in, and knows it for the rarest thing they sell`,
+    ware && workersOf(town, ware.tome.job).length && wareTalk.includes("the rarest thing you carry") && wareTalk.includes(ware.id));
+stand(trader);
+v.pay("player", trader.id, 1);
+v.give(trader.id, "player", ware.id);
+const buyer = workersOf(town, ware.tome.job)[0];
+must(`bought, it is the traveller's, and ${v.name(buyer.id)}, a ${JobTypeHash[ware.tome.job].name}, asks after it first`, ware.holder === world.player && !ware.plinth && talk(buyer).includes("Bring it up first"));
+
+// A quest's reward (tools/live.js): the Author ends a quest with a tome, made into the hands of one in its minds.
+const { rewardProblem, giveReward } = require("./live.js");
+const resident = id => town.personList.find(x => x.id === id && x !== world.player && x.mind);
+const giver = workersOf(town, job)[0];
+const ending = { now: "It is over.", minds: [{ person: giver.id, line: "I mean to hand the traveller my old book.", opens: "yes" }], replies: [], next: null, done: "it went well",
+    reward: { person: giver.id, tome: { job, level: 2 } } };
+const wrong = [
+    [{ ...ending, done: null }, "isn't done"],
+    [{ ...ending, minds: [] }, "no line in minds"],
+    [{ ...ending, reward: { person: giver.id, tome: { job: "bum", level: 1 } } }, "no tome teaches"],
+    [{ ...ending, reward: { person: giver.id, tome: { job, level: 4 } } }, "not 1, 2 or 3"],
+    [{ ...ending, reward: { person: "nobody", tome: { job, level: 1 } } }, "isn't { person"]
+];
+must("a quest's reward is checked: only at its end, in the hands of one in its minds, a tome of a trade, I to III; a step with none is fine",
+    rewardProblem(context, ending, resident) === null && rewardProblem(context, { ...ending, reward: null }, resident) === null && rewardProblem(context, { ...ending, done: null, reward: undefined }, resident) === null
+    && wrong.every(([st, says]) => (rewardProblem(context, st, resident) || "").includes(says)));
+const rewardId = giveReward(world, ending, "a test quest", 0);
+const reward = world.find(rewardId);
+must(`ended with it, the tome (${reward && reward.name}) is made into ${v.name(giver.id)}'s hands, to hand over`, reward && reward.holder === giver && reward.tome.level === 2 && reward.tome.job === job && !reward.plinth);
+
 const loaded = Sim.load(sim.save());
 const lw = loaded.world, lt = lw.town;
 must("a save keeps the tome on its plinth, and the skill it lifts", lw.itemList.find(t => t.id === t3.id).plinth === back.id

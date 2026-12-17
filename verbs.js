@@ -299,6 +299,12 @@ Verbs.typeHash = {
 		schema: { type: 'integer', minimum: 0 },
 		resolve: (world,v) => Number.isInteger(v) && v >= 0 ? ok(v) : no( 'a level is a whole number, 0 or more, not '+JSON.stringify(v) )
 	},
+	tomeLevel: {
+		ts: 'number',
+		doc: 'A tome\'s level: 1, 2 or 3 ("Fisher I" to "Fisher III"; tomes.js).',
+		schema: { type: 'integer', minimum: 1, maximum: 3 },
+		resolve: (world,v) => Number.isInteger(v) && v >= 1 && v <= Tomes.numerals.length ? ok(v) : no( 'a tome\'s level is 1, 2 or 3, not '+JSON.stringify(v) )
+	},
 	// A way to get a thing someone has, done rather than said (QuestTypes.routes; Ken, 12 Dec 2026).
 	way: {
 		ts: 'string',
@@ -1048,6 +1054,17 @@ Verbs.hash = {
 			a.who.inventory.add( item );
 			item.holder = a.who;
 		}
+	},
+	makeTome: {
+		kind: 'action',
+		summary: 'Make a tome, into someone\'s hands: a book of one trade at a level, such as "Fisher II", a fitting reward. Given to a worker of its trade, it stands on a glowing plinth where they work, and every worker of that trade in their settlement is that many steps more skilled while it stands there. thing is its new id.',
+		args: [ { id: 'holder', type: 'person' }, { id: 'thing', type: 'newThing' }, { id: 'job', type: 'job' }, { id: 'level', type: 'tomeLevel' } ],
+		callers: ['sim','author'],
+		actorAs: false,
+		refuses: [ 'holder is dead', 'something already has the id', 'no tome teaches the job (a child\'s, a homemaker\'s, a beggar\'s, an adventurer\'s)' ],
+		example: 'w.makeTome(\'player\', \'netBook\', \'fisher\', 2)',
+		check: (world,a) => alive(a.holder,'be given anything') || (!Tomes.taught(a.job) ? 'no tome teaches the '+a.job.id+'\'s trade' : null),
+		run: (world,a) => { Tomes.make( world, a.job.id, a.level, a.holder, a.thing ); }
 	},
 	// The deeds a quest may need someone brought round to do (QuestTypes.deeds; Ken, 15 Dec 2026: "fix so those verbs
 	// are supported"): a change of feeling, of mind, of job, of office, of household and of home.

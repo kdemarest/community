@@ -315,6 +315,13 @@ interface World {
     craft(who: PersonId, thing: ThingId, name: string, kind?: ItemKindId): void;
 
     /**
+     * Make a tome, into someone's hands: a book of one trade at a level, such as "Fisher II", a fitting reward. Given to a worker of its trade, it stands on a glowing plinth where they work, and every worker of that trade in their settlement is that many steps more skilled while it stands there. thing is its new id.
+     * Refused when: holder is dead; something already has the id; no tome teaches the job (a child's, a homemaker's, a beggar's, an adventurer's).
+     * @example w.makeTome('player', 'netBook', 'fisher', 2)
+     */
+    makeTome(holder: PersonId, thing: ThingId, job: JobId, level: number): void;
+
+    /**
      * Change how you feel about someone, with why: forgive (up), make peace (up), take a side (up for one, down for the other), fall out (down). by is the change, from -100 to 100.
      * Refused when: who is dead; about is who; who is the traveller (the player's feelings are their own).
      * @example w.feel('jagna', 'jarosz', 30, 'he said sorry for the fence')
