@@ -24,12 +24,17 @@ let Tomes = {};
 Tomes.numerals = ['I','II','III'];
 Tomes.maxSkill = 3;	// epic (person.skillBenefit has four steps)
 
-// The trades a tome may teach: every job done at a workplace that makes something, but a child's, a homemaker's, a
-// beggar's and an adventurer's (whose craft is their Legacy).
-Tomes.taught = job => !!job.venueType && !job.produces.neverProductive && !['family','indigent','adventure'].includes(job.produces.id);
+// The trades a tome may teach: those that make something (Ken, 17 Dec 2026: "restrict tomes to trades that directly
+// produce something"): the food, gear and building trades, but those who only sell what others make. Leadership,
+// healing, guarding, entertaining and learning are services, and their books (soft skills) are for later.
+// The alchemist is filed with the healers (health), but brews potions: making (Ken, 17 Dec 2026).
+Tomes.makes = ['food','gear','venue'];
+Tomes.alsoMakers = ['alchemist'];
+Tomes.sellers = ['trader','peddler','foodTrader','grocer'];
+Tomes.taught = job => !!job.venueType && (Tomes.makes.includes(job.produces.id) || Tomes.alsoMakers.includes(job.id)) && !Tomes.sellers.includes(job.id);
 Tomes.title = (jobId,level) => {
 	let job = JobTypeHash[jobId];
-	if( !job || !Tomes.taught(job) ) throw new Error( 'Tomes: no tome teaches "'+jobId+'" (Tomes.taught: a job at a workplace that makes something)' );
+	if( !job || !Tomes.taught(job) ) throw new Error( 'Tomes: no tome teaches "'+jobId+'" (Tomes.taught: a trade that makes food, gear or buildings)' );
 	if( !Tomes.numerals[level-1] ) throw new Error( 'Tomes: level '+level+' of '+jobId+': tomes are I to '+Tomes.numerals.length );
 	return job.name.replace(/(^| )\w/g, s => s.toUpperCase())+' '+Tomes.numerals[level-1];
 };

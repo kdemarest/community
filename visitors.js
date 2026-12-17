@@ -26,6 +26,7 @@ Module.add( 'visitors', ()=>{
 //   Visitors.traded(world, person)                    a trade with the traveller keeps a trader a while (verb trade)
 //   Visitors.talkedWith(world, person)                talk with the traveller keeps a visitor a day at least (tools/chat.js)
 //   Visitors.settle(world, community, person)         a visitor stays for good, one of its people (refugees)
+//   Visitors.call(world, community, call, seed)       one a quest calls for comes now, to play its role (tools/live.js)
 //
 // Each kind is a row of Visitors.kinds, its role given by its own role(): a new kind touches only the table. Making
 // the people is folk.js's; the rare hireling is a kind here, the regulars are hirelings.js's.
@@ -46,7 +47,8 @@ Visitors.groups = {
 	hireling: { by: 'slot', perTen: 0, cap: () => 1 },
 	official: { by: 'happening', perTen: 0, cap: () => 1 },
 	refugee: { by: 'happening', perTen: 0, cap: n => n },	// outside the others' bounds, but never more than the settlement's own people (Ken, 17 Dec 2026)
-	seeker: { by: 'happening', perTen: 0, cap: () => 1 }
+	seeker: { by: 'happening', perTen: 0, cap: () => 1 },
+	called: { by: 'call', perTen: 0, cap: () => Infinity }	// those a quest calls for, counted apart, under no cap (step 9)
 };
 
 // The kinds built. group: Visitors.groups. w: how often, within the group. from: 'lists' (regulars and rares),
@@ -135,7 +137,19 @@ Visitors.kinds = {
 	seeker: { group: 'seeker', w: 1, from: 'once', routine: 'idle', stay: [3,5], lodge: ['tavern','field'], happening: 'seeker',
 		role: (world,community,p,rng) => { p.visit.seeks = rng.one( Visitors.sought(world) ); },
 		why: (world,p) => 'to find '+p.visit.seeks.name+' ('+p.visit.seeks.what+'), and you ask everyone you meet',
-		news: (world,p,c) => nameOf(world,p)+', from '+p.visit.fromName+', has come to '+c.town+' looking for '+p.visit.seeks.name }
+		news: (world,p,c) => nameOf(world,p)+', from '+p.visit.fromName+', has come to '+c.town+' looking for '+p.visit.seeks.name },
+	// Step 9 (Ken, 16 Dec 2026: "the quests' own call for their visitors"): one a live quest's Author brings to play a
+	// role from outside the town (a pursuer, a bounty hunter, a smuggler, a fugitive, a creature in disguise), made new,
+	// with what they are, their trade and what they hide as the Author wrote them (visit.call); they stay as long as the
+	// quest does (Visitors.questHolds), and two days at least.
+	called: { group: 'called', w: 0, from: 'once', routine: 'idle', stay: [2,2], lodge: ['tavern','field'],
+		role: (world,community,p,rng) => {
+			let c = p.visit.call;
+			if( !c ) throw new Error( 'Visitors: '+p.id+' came as one a quest called for, and no quest called (Visitors.call)' );
+			if( c.job ) { p.jobType = JobTypeHash[c.job]; p.jobFocus = p.jobType; }
+			if( c.secret ) p.mind.secrets.push({ text: c.secret, about: [] });
+		},
+		why: (world,p) => 'you are '+p.visit.call.who+', and you have come as '+p.visit.call.is+' (what is on your mind says the rest)' }
 };
 let firstSentence = text => text.split(/(?<=\.) /)[0];
 // An entry of the world's powers or conflicts, by id.
@@ -243,8 +257,10 @@ Visitors.origins = function(world,community) {
 // come (the list drawn from is full and all on it are visiting elsewhere; for kin, none of its own is away). seed:
 // the sim's; what is rolled is seeded by it, the settlement, the day and the kind, and the sim's own random numbers
 // are put back after. Returns the visitor (the troupe's first).
-Visitors.arrive = function(world,community,kindId,seed) {
+// call: for the kind called only, what the quest calls them for (Visitors.call).
+Visitors.arrive = function(world,community,kindId,seed,call = null) {
 	let k = Visitors.kinds[kindId];
+	if( !call !== (kindId !== 'called') ) throw new Error( 'Visitors.arrive: '+(call ? 'only one a quest calls for comes with a call' : 'one a quest calls for comes by Visitors.call') );
 	if( !k ) throw new Error( 'Visitors: no kind "'+kindId+'" (Visitors.kinds: '+Object.keys(Visitors.kinds).join(', ')+')' );
 	let room = Visitors.cap(community,k.group) - Visitors.groupHere(community,k.group).length;
 	if( room <= 0 ) return null;
@@ -280,7 +296,7 @@ Visitors.arrive = function(world,community,kindId,seed) {
 			let theirs = p.household.memberList.filter( x => x !== p && x.isAlive && x.away && x.age >= k.troupeAge && !taken.has(x.id) );
 			while( troupe.length < want && theirs.length ) troupe.push( theirs.splice( rng.int(0,theirs.length-1), 1 )[0] );
 		}
-		let visit = come( world, community, p, k, lodging, market, day, rng, null );
+		let visit = come( world, community, p, k, lodging, market, day, rng, null, call );
 		if( rare && kindId === 'trader' ) Tomes.stock( world, community, p, rng );	// a rare trader may bring a tome (tomes.js)
 		visit.troupe = troupe.map( x => x.id );
 		troupe.forEach( x => come( world, community, x, k, lodging, market, day, rng, visit ) );
@@ -335,7 +351,7 @@ function outlander(world,community,rng,seed) {
 // kind's role (a trader's job and wares, a journeyman's craft, an entertainer's act: theirs from then on), at work at
 // its workplace if the kind works, sleeping where their kind may. With: the troupe's first one's visit, for one who
 // comes with them. Returns the visit.
-function come(world,community,p,k,lodging,market,day,rng,withVisit) {
+function come(world,community,p,k,lodging,market,day,rng,withVisit,call = null) {
 	let home = p.household;
 	if( !home ) throw new Error( 'Visitors: '+p.id+' has no home to come from' );
 	let owner = ownerOf(world,home);	// the settlement made they live in, or none (a place not made: home.away)
@@ -346,7 +362,7 @@ function come(world,community,p,k,lodging,market,day,rng,withVisit) {
 	world.awayList.remove( x => x === p );
 	p.away = false;
 	if( !k.atHome ) p.community = community;	// a rare visits many settlements: while here, they are of this one
-	p.visit = Object.assign( {}, from, { kind: kindId, since: day, until: withVisit ? withVisit.until : day + rng.int(k.stay[0],k.stay[1]), home } );
+	p.visit = Object.assign( {}, from, { kind: kindId, since: day, until: withVisit ? withVisit.until : day + rng.int(k.stay[0],k.stay[1]), home }, call ? { call } : {} );
 	// Their role, theirs from now on: the kind's job, and what else the kind takes up (its role).
 	if( k.job && p.jobType.id !== k.job ) { p.jobType = JobTypeHash[k.job]; p.jobFocus = p.jobType; }
 	if( k.role ) k.role(world,community,p,rng);
@@ -453,7 +469,7 @@ Visitors.update = function(world,seed) {
 	world.visitorsDay = day;
 	let hour = Visitors.hourNow(world);
 	world.communities.forEach( community => {
-		Visitors.here(community).filter( p => p.visit.until < day && !(p.visit.heldTo > hour) ).forEach( p => {
+		Visitors.here(community).filter( p => p.visit.until < day && !(p.visit.heldTo > hour) && !Visitors.questHolds(world,p) ).forEach( p => {
 			let k = Visitors.kinds[p.visit.kind];
 			if( k.stayOver && k.stayOver(world,community,p,seed) ) return;
 			Visitors.leave(world,community,p);
@@ -488,6 +504,22 @@ Visitors.traded = function(world,p) {
 	let k = Visitors.kinds[p.visit.kind];
 	if( k.afterTrade ) p.visit.until = Math.max( p.visit.until, world.verbs.time().day + k.afterTrade );
 };
+// One a quest calls for comes now (step 9; tools/live.js, arrives): call is { card, role, is (the role, in words), who
+// (what they are, the Author's words), job (a job's id, or null for a trade of the world's), secret (or null) }.
+// Returns them, a visitor of the kind called, or null when they can't come (nowhere to sleep).
+Visitors.call = function(world,community,call,seed) {
+	if( !call || call.card === undefined || !call.role || !call.is || !call.who ) throw new Error( 'Visitors.call: a call is { card, role, is, who, job, secret }, not '+JSON.stringify(call) );
+	if( call.job && !(JobTypeHash[call.job] && JobTypeHash[call.job].isJobType && !JobTypeHash[call.job].isChild) ) throw new Error( 'Visitors.call: no job "'+call.job+'"' );
+	return Visitors.arrive( world, community, 'called', seed+':called:'+call.card+':'+call.role, call );
+};
+// A visitor a quest called stays while the quest lasts: until its Author ends it (tools/live.js keeps world.questSteps).
+Visitors.questHolds = function(world,p) {
+	let c = p.visit.call;
+	if( !c || !world.questSteps ) return false;
+	let l = world.questSteps.get(c.card);
+	return !!l && l.steps.length > 0 && !l.steps[l.steps.length-1].step.done;
+};
+
 // Talk with the traveller keeps a visitor 24 hours at least (Ken, 17 Dec 2026: "no visitor should leave town sooner
 // than 24 hours after you speak with them, unless they are follower or some kind of interaction requires it"): their
 // going when their stay is over waits till then; going with a purpose (following the traveller) doesn't.

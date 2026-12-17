@@ -140,7 +140,7 @@ const enDoing = en && doingAt(en, 20);
 must(`in the evening they perform at the tavern (${enDoing && enDoing.activity} at ${enDoing && enDoing.at})`, enDoing && enDoing.activity === "perform" && enDoing.at === tavern.id);
 must(`one of the town's own comes home: ${home1 && kv.name(home1.id)}, sleeping at home, of the town while here (not a visitor to it)`,
     home1 && home1.household === home1.visit.home && kt.householdList.find(h => h === home1.household) && !Visitors.isVisitor(home1) && routineOf(home1) === "guest");
-must("each comes as its happening says, told to those who saw them come", Object.keys(Visitors.kinds).every(id => context.Happen.kinds[Visitors.kinds[id].happening].arrives === id));
+must("each comes as its happening says, told to those who saw them come (but those a quest calls for: its Author tells of them)", Object.keys(Visitors.kinds).filter(id => Visitors.groups[Visitors.kinds[id].group].by !== "call").every(id => context.Happen.kinds[Visitors.kinds[id].happening].arrives === id));
 // A settlement made: its people away may come to the town (Ken, d3), when the odds say so (here, always).
 const story = Object.values(kw.areaHash).find(a => a.settlement && a.settlement.kind !== "none" && Canon.World.kits[a.settlement.culture]);
 const made = story && ks.settle(story.id, { culture: story.settlement.culture, kind: story.settlement.kind, population: story.settlement.population, fortune: Canon.fortunes.find(f => f.id === story.settlement.fortune), seed: ks.seedOf(story.id) });
@@ -248,6 +248,48 @@ try {
 }
 const broughtBy = kw.happenings.list.slice(hBefore).filter(h => ["official", "refugees", "seeker"].includes(h.kind));
 must(`the happenings bring them, as real people: ${broughtBy.map(h => `"${h.text}"`).join("; ")}`, broughtBy.length && broughtBy.every(h => kw.find(h.about[0]) && kw.find(h.about[0]).visit && h.text.includes(kv.name(h.about[0]))));
+
+// Step 9: those a quest calls for (tools/live.js, arrives), on the canon's quests: a role someone from outside plays.
+{
+    const { arrivesProblem, bringArrivals } = require("./live.js");
+    const Q = Canon.Data.quests, QT = context.QuestTypes;
+    const at = Q.cards.findIndex(c => Object.entries(c.roles).some(([r, x]) => x.outside && !x.person && !QT.find(c.type).roles[r].foe));
+    if (at < 0) throw new Error("visitors: none of the canon's quests has a role someone from outside may come to play");
+    const card = JSON.parse(JSON.stringify(Q.cards[at])), type = QT.find(card.type);
+    const role = Object.keys(card.roles).find(r => card.roles[r].outside && !type.roles[r].foe);
+    const inTown = Object.keys(card.roles).find(r => card.roles[r].person);
+    const arrival = { role, who: "a stranger from the deep road", job: "miner", line: "I have come for what is mine, and I will not say so first.", opens: "no", secret: "you are not who you say you are" };
+    const step = { now: "Someone comes.", minds: [], replies: [], next: { said: "the traveller speaks with the stranger", check: null, means: null }, done: null, arrives: [arrival] };
+    const wrong = [
+        [{ ...step, arrives: [{ ...arrival, role: inTown }] }, "played by someone in town"],
+        [{ ...step, arrives: [{ ...arrival, role: "nobody" }] }, "isn't a role of this quest"],
+        [{ ...step, done: "over" }, "is done"],
+        [{ ...step, arrives: [{ ...arrival, who: "" }] }, "without who"],
+        [{ ...step, arrives: [{ ...arrival, job: "wizard" }] }, "no job"],
+        [{ ...step, arrives: [arrival, arrival] }, "two arrive as one role"]
+    ];
+    must(`a quest's arrivals are checked: a role of it someone from outside plays, not a foe, one each, never at its end (${type.name}: ${role}, "${type.roles[role].is}")`,
+        arrivesProblem(context, step, card) === null && arrivesProblem(context, { ...step, arrives: undefined }, card) === null
+        && wrong.every(([st, says]) => (arrivesProblem(context, st, card) || "").includes(says)));
+    const others = Visitors.here(kt).length;
+    bringArrivals(kw, context, step, at, card);
+    const came = kw.find(card.roles[role].person);
+    must(`brought, they come as a real visitor (${came && kv.name(came.id)}, from ${came && came.visit.fromName}, a ${came && came.jobType.name}), playing the role, on the step's minds, apart from every other visitor's count`,
+        came && Visitors.isVisitor(came) && kt.personList.find(x => x === came) && came.jobType.id === "miner" && step.minds.some(m => m.person === came.id)
+        && Visitors.here(kt).length === others + 1 && Visitors.cap(kt, "called") === Infinity);
+    kw.questSteps = new Map([[at, { steps: [{ step }] }]]);
+    const said = Context.chat(kw, came.id, []);
+    const part = id => said.find(x => x.id === id).text;
+    must("their talk knows what they are, as what the role is, what is on their mind, and what they hide",
+        part("t4").includes(arrival.who) && part("t4").includes(type.roles[role].is) && part("t12").includes(arrival.line) && part("t5").includes(arrival.secret));
+    came.visit.until = kv.time().day - 1;
+    runHours(ks, 30);
+    must("their stay over, they stay while the quest lasts", kt.personList.find(x => x === came) && came.visit);
+    step.done = "it is over";
+    runHours(ks, 24);
+    must("and go once it is over", !kt.personList.find(x => x === came));
+    kw.questSteps = undefined;
+}
 
 // A settlement's newcomers (its Mix; Ken, 16 Dec 2026): forced to half, of an Outland and another culture.
 const mixArea = Object.values(kw.areaHash).filter(a => a.settlement && a.settlement.kind !== "none" && Canon.World.kits[a.settlement.culture] && !kw.communityHash[a.id]).sort((a, b) => b.settlement.population - a.settlement.population)[0];	// the largest not made yet

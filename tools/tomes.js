@@ -28,8 +28,9 @@ const must = (what, ok) => { if (!ok) throw new Error("tomes: " + what); checks+
 const stand = p => { world.player.circle.x = p.circle.x; world.player.circle.y = p.circle.y; }; // the traveller before them (tools/play.js before)
 const talk = p => Context.chat(world, p.id, []).find(x => x.id === "t10").text;
 
-must(`every trade a tome teaches has three, "I" to "III" (${Object.values(JobTypeHash).filter(Tomes.taught).length} trades); a child's, a homemaker's, a beggar's and an adventurer's have none`,
-    Object.values(JobTypeHash).filter(Tomes.taught).every(j => Tomes.title(j.id, 3).endsWith(" III")) && ["child", "domestic", "bum", "adventurer"].every(id => !Tomes.taught(JobTypeHash[id])));
+const makers = Object.values(JobTypeHash).filter(Tomes.taught);
+must(`every trade that makes something has three tomes, "I" to "III" (${makers.length}: ${makers.map(j => j.id).join(", ")}); no service or seller has any`,
+    makers.every(j => Tomes.title(j.id, 3).endsWith(" III")) && Object.values(JobTypeHash).filter(j => (!Tomes.makes.includes(j.produces.id) && !Tomes.alsoMakers.includes(j.id)) || Tomes.sellers.includes(j.id)).every(j => !Tomes.taught(j)) && Tomes.taught(JobTypeHash.alchemist));
 
 const job = trades[0], workers = workersOf(town, job), worker = workers[0];
 const born = new Map(town.personList.list.map(p => [p.id, p.skillAt(p.jobType.id)]));

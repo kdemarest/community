@@ -316,7 +316,7 @@ interface World {
 
     /**
      * Make a tome, into someone's hands: a book of one trade at a level, such as "Fisher II", a fitting reward. Given to a worker of its trade, it stands on a glowing plinth where they work, and every worker of that trade in their settlement is that many steps more skilled while it stands there. thing is its new id.
-     * Refused when: holder is dead; something already has the id; no tome teaches the job (a child's, a homemaker's, a beggar's, an adventurer's).
+     * Refused when: holder is dead; something already has the id; no tome teaches the job (only trades that make food, gear, buildings or potions have tomes).
      * @example w.makeTome('player', 'netBook', 'fisher', 2)
      */
     makeTome(holder: PersonId, thing: ThingId, job: JobId, level: number): void;

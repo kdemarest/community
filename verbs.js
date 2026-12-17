@@ -1061,7 +1061,7 @@ Verbs.hash = {
 		args: [ { id: 'holder', type: 'person' }, { id: 'thing', type: 'newThing' }, { id: 'job', type: 'job' }, { id: 'level', type: 'tomeLevel' } ],
 		callers: ['sim','author'],
 		actorAs: false,
-		refuses: [ 'holder is dead', 'something already has the id', 'no tome teaches the job (a child\'s, a homemaker\'s, a beggar\'s, an adventurer\'s)' ],
+		refuses: [ 'holder is dead', 'something already has the id', 'no tome teaches the job (only trades that make food, gear, buildings or potions have tomes)' ],
 		example: 'w.makeTome(\'player\', \'netBook\', \'fisher\', 2)',
 		check: (world,a) => alive(a.holder,'be given anything') || (!Tomes.taught(a.job) ? 'no tome teaches the '+a.job.id+'\'s trade' : null),
 		run: (world,a) => { Tomes.make( world, a.job.id, a.level, a.holder, a.thing ); }
