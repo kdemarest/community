@@ -171,10 +171,20 @@ Happen.kinds = {
 		text: c => 'entertainers have come to '+c.town+' to perform',
 		activities: ['standing','persuade','learn'],
 		ways: [ { text: 'watch them perform', activities: ['learn'] }, { text: 'perform with them', activities: ['standing','persuade'] } ] },
-	visitor:	{ scope: 'town', w: 1, good: true, urgency: 'stir', juice: 0.8, lasts: 5,
-		text: c => 'a visitor of rank has come to '+c.town+' on business they won\'t name',
-		activities: ['standing','solve','protect','persuade'],
-		ways: [ { text: 'find out their business', activities: ['solve','sneak'] }, { text: 'win their favor', activities: ['standing','persuade'] }, { text: 'guard them', activities: ['protect'] } ] },
+	// Step 8 (visitors.js; Ken, 17 Dec 2026): these come when this roll picks them, as real people (Visitors.arrive), and
+	// their news names them. The official replaces "a visitor of rank", who came as words only.
+	official:	{ scope: 'town', w: 2, urgency: 'stir', juice: 0.8, lasts: 3, arrives: 'official',
+		text: c => 'an official has come to '+c.town+' with a demand',
+		activities: ['persuade','trade','standing','solve','sneak'],
+		ways: [ { text: 'meet the demand', activities: ['trade'] }, { text: 'talk them down', activities: ['persuade','standing'] }, { text: 'find out what they are really after', activities: ['solve','sneak'] } ] },
+	refugees:	{ scope: 'town', w: 1.5, urgency: 'stir', juice: 0.7, lasts: 7, arrives: 'refugee',
+		text: c => 'refugees are camped at the edge of '+c.town,
+		activities: ['persuade','standing','gather','trade','heal','learn'],
+		ways: [ { text: 'help them be taken in', activities: ['persuade','standing'] }, { text: 'feed them', activities: ['gather','trade'] }, { text: 'tend the worn and hurt among them', activities: ['heal'] }, { text: 'learn what they fled', activities: ['learn'] } ] },
+	seeker:		{ scope: 'town', w: 1.5, good: true, urgency: 'news', juice: 0.6, lasts: 4, arrives: 'seeker',
+		text: c => 'a stranger has come to '+c.town+' looking for something',
+		activities: ['explore','solve','learn'],
+		ways: [ { text: 'help them find it', activities: ['explore','solve'] }, { text: 'learn what they know of it', activities: ['learn'] } ] },
 	festival:	{ scope: 'town', w: 1, good: true, urgency: 'news', juice: 0.5, lasts: 3,
 		text: c => c.town+' is getting ready for a feast day',
 		activities: ['standing','trade','make','persuade'],
@@ -330,8 +340,9 @@ Happen.newDay = function(world,seed) {
 	let live = new Set( h.list.filter( x => x.until >= today ).map( x => x.kind ) );
 	['town','place','person'].forEach( scope => {
 		let table = {};
-		// One who arrives (a trader) comes by their own roll (visitors.js), not this one.
-		Object.entries(Happen.kinds).filter( ([id,k]) => k.scope === scope && !live.has(id) && !k.arrives ).forEach( ([id,k]) => table[id] = k.good ? k.w / trouble : k.w * trouble );
+		// One who arrives (a trader) comes by their own roll (visitors.js), not this one, unless their kind comes by happening.
+		let rolled = k => !k.arrives || Visitors.groups[Visitors.kinds[k.arrives].group].by === 'happening';
+		Object.entries(Happen.kinds).filter( ([id,k]) => k.scope === scope && !live.has(id) && rolled(k) ).forEach( ([id,k]) => table[id] = k.good ? k.w / trouble : k.w * trouble );
 		if( !Object.keys(table).length ) return;	// every kind of this scope is happening already: nothing new today
 		let history = h.list.filter( x => x.scope === scope ).map( x => x.kind );
 		if( !rng.chance( Happen.perDay[scope] * trouble ) ) return;
@@ -340,6 +351,11 @@ Happen.newDay = function(world,seed) {
 		for( let tries = 0 ; tries < 8 ; tries++ ) {
 			let id = Nudge.pick( rng, table, history );
 			let pick = [id, Happen.kinds[id]];
+			if( pick[1].arrives ) {	// a real one comes, and their coming is the happening (Visitors.told); or none can
+				let p = Visitors.arrive( world, world.town, pick[1].arrives, seed );
+				if( p ) Visitors.told( world, p );
+				return;
+			}
 			let target = scope === 'person' ? rng.one(people) : scope === 'place' ? rng.one(places(world)) : [0,1,2].map( () => rng.one(people) );
 			let out = Happen.render(world,pick[0],target);
 			if( !out ) continue;

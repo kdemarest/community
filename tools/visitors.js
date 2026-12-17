@@ -197,6 +197,58 @@ kv.dismiss("player", hr.id);
 must("dismissed, they go back to the town and their day, for hire again", !hr.following && !hr.hireling.hired && hr.area === null && context.Verbs.can(kw, "hire", { by: "player", who: hr.id }, { role: "sim" }) === null);
 must("hire and dismiss are talk's acts too, the traveller's", /"verb": "hire"/.test(Context.chatRules) && /"verb": "dismiss"/.test(Context.chatRules));
 
+// Step 8 (Ken, 17 Dec 2026): an official, refugees and a seeker, each as a happening brings them.
+Visitors.here(kt).forEach(x => Visitors.leave(kw, kt, x));	// room for them
+const off = Visitors.arrive(kw, kt, "official", ks.seed + 20);
+const offOn = off && Visitors.entry(off.visit.on);
+const offTalk = off && talkOf(off);
+must(`an official comes, from ${off && off.visit.fromName}, on the business of ${offOn && offOn.name}, a power or conflict that touches the town; they press its demand in talk`,
+    off && Visitors.powersNear(kw).includes(offOn) && lodgesAtTavern(off) && offTalk[3].text.includes("on the business of " + offOn.name));
+must("only one official at a time", Visitors.arrive(kw, kt, "official", ks.seed + 21) === null);
+const ref = Visitors.arrive(kw, kt, "refugee", ks.seed + 22);
+const family = ref ? [ref, ...ref.visit.troupe.map(id => kw.find(id))] : [];
+must(`refugees come: ${family.map(x => `${kv.name(x.id)}, ${x.age}`).join("; ")}, from ${ref && ref.visit.fromName}${ref && ref.visit.fled ? `, fleeing ${Visitors.entry(ref.visit.fled).name}` : ""}: a household of any age, camped at the field`,
+    ref && family.every(x => x.household === ref.household && x.household.isAtField && x.visit.fled === ref.visit.fled && Visitors.isVisitor(x)) && family.length <= Visitors.kinds.refugee.troupe[1]);
+for (let i = 23; i < 80 && Visitors.arrive(kw, kt, "refugee", ks.seed + i); i++);
+const refugees = Visitors.groupHere(kt, "refugee").length;
+must(`outside the others' bounds, but no more refugees than the town's own people (${refugees} of ${Visitors.residents(kt).length})`, refugees > Visitors.cap(kt, "other") && refugees <= Visitors.residents(kt).length && Visitors.arrive(kw, kt, "refugee", ks.seed + 99) === null);
+// Their stay over: a town that takes people in keeps them; one that doesn't sees them go.
+const fortune = kt.fortune;
+kt.fortune = Object.assign({}, fortune, { takesIn: 1 });
+family.forEach(x => { x.visit.until = kv.time().day - 1; });
+family.forEach(x => Visitors.kinds.refugee.stayOver(kw, kt, x, ks.seed));
+must(`taken in: they are the town's own now, at home at the field, the grown at work here (${family.filter(x => !x.isMinor).map(x => `${kv.name(x.id)}: ${x.jobType.id}`).join(", ")})`,
+    family.every(x => !x.visit && kt.personList.find(y => y === x) && x.household.isAtField && (x.isMinor || (x.venue && kt.venueList.find(v => v === x.venue)))));
+kt.fortune = Object.assign({}, fortune, { takesIn: 0 });
+const turned = Visitors.groupHere(kt, "refugee")[0];
+must("a town that takes no one in sees them go", turned && Visitors.kinds.refugee.stayOver(kw, kt, turned, ks.seed) === false);
+kt.fortune = fortune;
+Visitors.here(kt).forEach(x => Visitors.leave(kw, kt, x));
+const sk = Visitors.arrive(kw, kt, "seeker", ks.seed + 30);
+must(`a seeker comes, looking for ${sk && sk.visit.seeks.name} (${sk && sk.visit.seeks.kind}), something the world holds, and says so`,
+    sk && Visitors.sought(kw).some(x => x.name === sk.visit.seeks.name && x.kind === sk.visit.seeks.kind) && talkOf(sk)[3].text.includes("to find " + sk.visit.seeks.name));
+must("each of the three comes by its happening's roll, not the visitors' pacing", ["official", "refugee", "seeker"].every(id => Visitors.groups[Visitors.kinds[id].group].by === "happening" && Happen.kinds[Visitors.kinds[id].happening].arrives === id));
+// Talk keeps a visitor a day at least (Ken, 17 Dec 2026, r4).
+sk.visit.until = kv.time().day;
+Visitors.talkedWith(kw, sk);
+const talkedDay = kv.time().day;
+while (kv.time().day === talkedDay) runHours(ks, 1);
+must(`talked with, a visitor whose stay is over stays on 24 hours (still here on day ${kv.time().day})`, kt.personList.find(x => x === sk) && sk.visit);
+runHours(ks, 24);
+must("and then goes", !kt.personList.find(x => x === sk));
+// The day's happenings bring them: a month with a town happening every day (Happen.perDay.town, put back after).
+Visitors.here(kt).forEach(x => Visitors.leave(kw, kt, x));
+const perDayTown = Happen.perDay.town;
+const hBefore = kw.happenings.list.length;
+try {
+    Happen.perDay.town = 1 / Canon.fortune().trouble;
+    runHours(ks, 24 * 30);
+} finally {
+    Happen.perDay.town = perDayTown;
+}
+const broughtBy = kw.happenings.list.slice(hBefore).filter(h => ["official", "refugees", "seeker"].includes(h.kind));
+must(`the happenings bring them, as real people: ${broughtBy.map(h => `"${h.text}"`).join("; ")}`, broughtBy.length && broughtBy.every(h => kw.find(h.about[0]) && kw.find(h.about[0]).visit && h.text.includes(kv.name(h.about[0]))));
+
 // A settlement's newcomers (its Mix; Ken, 16 Dec 2026): forced to half, of an Outland and another culture.
 const mixArea = Object.values(kw.areaHash).filter(a => a.settlement && a.settlement.kind !== "none" && Canon.World.kits[a.settlement.culture] && !kw.communityHash[a.id]).sort((a, b) => b.settlement.population - a.settlement.population)[0];	// the largest not made yet
 const sources = mixArea && [Canon.World.outlands[0].id, Canon.World.cultures.find(x => x.id !== mixArea.settlement.culture && Canon.World.kits[x.id]).id];

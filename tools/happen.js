@@ -24,12 +24,13 @@ const world = sim.world, v = world.verbs;
 const people = () => world.community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player);
 const knowers = h => people().filter(p => Knowledge.holding(world, p.id, world.knowledge.facts[h.fact])).length;
 
-function run(days, each) {
+function run(days, each, night) { // each: a happening, as night falls on its day; night (optional): each nightfall
     let seen = 0;
     const end = v.time().day + days;
     while (v.time().day < end) {
         sim.step(60 * 1000); // an hour of game time
         if (v.time().hour === 23 && each) { world.happenings.list.slice(seen).forEach(each); seen = world.happenings.list.length; }
+        if (v.time().hour === 23 && night) night();
     }
 }
 
@@ -45,7 +46,10 @@ if (argv.includes("--check")) {
     const unrendered = Object.keys(Happen.kinds).filter(id => !rendered.includes(id));
     must(`every kind fits someone or somewhere in seed 42's town, but ${unrendered.join(", ") || "none"}`, unrendered.length <= 2);
     const dayOne = [];
-    run(DAYS, h => dayOne.push({ h, n: knowers(h) }));
+    // The activities leads ask for, each nightfall of the month (a happening's leads last only while it does).
+    const asked = new Set();
+    const ask = leads => Object.entries(Happen.activityCounts(leads)).filter(([, n]) => n).forEach(([a]) => asked.add(a));
+    run(DAYS, h => dayOne.push({ h, n: knowers(h) }), () => ask(Happen.leads(world, { need: "lodging" })));
     const scopes = new Set(world.happenings.list.map(h => h.scope));
     must(`${DAYS} days bring ${world.happenings.list.length} happenings, of every scope`, scopes.size === 3);
     const alarm = dayOne.filter(x => Happen.kinds[x.h.kind].urgency === "alarm");
@@ -53,9 +57,9 @@ if (argv.includes("--check")) {
     const avg = l => l.reduce((s, x) => s + x.n, 0) / l.length;
     must(`alarms are all over town by nightfall (${alarm.length ? avg(alarm).toFixed(1) : "none"} know), news isn't (${news.length ? avg(news).toFixed(1) : "none"})`, !alarm.length || !news.length || avg(alarm) > avg(news));
     const leads = Happen.leads(world, { need: "lodging" });
-    const counts = Happen.activityCounts(leads);
-    const unasked = Object.entries(counts).filter(([, n]) => !n).map(([a]) => a);
-    must(`every activity is asked for by some lead (${leads.length} leads), but ${unasked.join(", ") || "none"}`, unasked.length === 0);
+    ask(leads);
+    const unasked = Object.keys(Happen.activities).filter(a => !asked.has(a));
+    must(`every activity is asked for by some lead over the month (${leads.length} leads at its end), but ${unasked.join(", ") || "none"}`, unasked.length === 0);
     // Troubles come from the town's story, which a test town of another seed hasn't (story: false).
     must(`every source gives leads${world.story ? "" : ", but trouble (no story here)"}`, Happen.sources.filter(s => world.story || s !== "trouble").every(s => leads.some(l => l.source === s)));
     must("a person's happening is brought by the person; a place's by one who knows of it", leads.filter(l => l.source === "happening" && l.giver).every(l => Knowledge.holding(world, l.giver, Object.values(world.knowledge.facts).find(f => f.text === l.text))));

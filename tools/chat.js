@@ -582,6 +582,7 @@ function Chat(hour, models = { Actor, ask }) {
     // (the traveller's and theirs, or theirs alone).
     async function speak(id, talk, message, lines, onText, { quests = [], standing = [] } = {}) {
         const person = find(id);
+        context.Visitors.talkedWith(world, person); // a visitor talked with stays a day at least (visitors.js)
         if (person.id !== lastSpeaker) await settled;
         checkTalk(talk);
         const watch = quests.length ? `\n\nWhat would move things on, in what you are part of:\n${quests.map(q => `${q.card}: ${q.said}`).join("\n")}\nJudge, as yourself, whether this turn does any of it. After the --- line, in the JSON object with your answers, add "moved": [the numbers of those it does], or [] if none.` : "";

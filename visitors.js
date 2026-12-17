@@ -24,6 +24,8 @@ Module.add( 'visitors', ()=>{
 //   Visitors.here(community)                          the visitors in it now
 //   Visitors.backstage(world, community, seed, held)  a settlement just made sends its share away (Sim)
 //   Visitors.traded(world, person)                    a trade with the traveller keeps a trader a while (verb trade)
+//   Visitors.talkedWith(world, person)                talk with the traveller keeps a visitor a day at least (tools/chat.js)
+//   Visitors.settle(world, community, person)         a visitor stays for good, one of its people (refugees)
 //
 // Each kind is a row of Visitors.kinds, its role given by its own role(): a new kind touches only the table. Making
 // the people is folk.js's; the rare hireling is a kind here, the regulars are hirelings.js's.
@@ -35,21 +37,29 @@ let nameOf = (world,p) => world.verbs.name(p.id);
 // How many of each group are about at once, by a settlement's own people here: perTen, the average for every 10;
 // cap, the most (Ken, 16 Dec 2026: traders "one trader per 10 people, with the variance of up to plus two"; the rest
 // "never more than two per 10 people in the town, and generally trends to only one per 10").
-// slot: a group of one, kept filled (Visitors.update), not paced.
+// by: how they come: 'pace' (Visitors.update, each day by the chance that keeps the group's average), 'slot' (a group
+// of one, kept filled: when one goes, the next comes) or 'happening' (when the day's happenings roll their kind:
+// happenings.js; Ken, 16 Dec 2026, step 8: "as happenings").
 Visitors.groups = {
-	trader:	{ perTen: 1, cap: n => Math.floor(n/10) + 2 },
-	other:	{ perTen: 1, cap: n => Math.floor(n*2/10) },
-	hireling: { perTen: 0, cap: () => 1, slot: true }
+	trader:	{ by: 'pace', perTen: 1, cap: n => Math.floor(n/10) + 2 },
+	other:	{ by: 'pace', perTen: 1, cap: n => Math.floor(n*2/10) },
+	hireling: { by: 'slot', perTen: 0, cap: () => 1 },
+	official: { by: 'happening', perTen: 0, cap: () => 1 },
+	refugee: { by: 'happening', perTen: 0, cap: n => n },	// outside the others' bounds, but never more than the settlement's own people (Ken, 17 Dec 2026)
+	seeker: { by: 'happening', perTen: 0, cap: () => 1 }
 };
 
 // The kinds built. group: Visitors.groups. w: how often, within the group. from: 'lists' (regulars and rares),
-// 'home' (the settlement's own people away, come home) or 'outland' (an outlander, made new each time). job: the sim's
+// 'home' (the settlement's own people away, come home), 'outland' (an outlander, made new each time) or 'once' (made new
+// from anywhere people live, on no list: they come once). job: the sim's
 // job they take up as this kind (left out: they keep their own). role(world, community, p, rng): what else they take up
 // as this kind, when they come (their wares, act, craft, errand), theirs from then on; rolled from rng. works: they
 // work at the settlement's workplace for the job (a trader at its caravan).
 // routine: their day (Routine.Data). stay: days, from and to, both included. lodge: where they may sleep, in order of
 // choice (tavern, field, home). afterTrade: the days a trader stays at least after trading with the traveller.
-// troupe: how many come together, from and to (their kin, at home with them). atHome: they are of the settlement
+// troupe: how many come together, from and to (their kin, at home with them), and troupeAge, the youngest of them.
+// stayOver(world, community, p, seed): when their stay is over, whether they stay on instead of going (true: it has
+// seen to it). atHome: they are of the settlement
 // (they talk and know as its people do). happening: the one that tells of their coming (happenings.js, arrives).
 // why: what brought them, to them as 'you'. news: the happening's words, once they've come.
 Visitors.kinds = {
@@ -92,14 +102,66 @@ Visitors.kinds = {
 		},
 		why: (world,p) => 'to ply your craft ('+world.verbs.job(p.id)+') where no one does it, from a table at the tavern',
 		news: (world,p,c) => nameOf(world,p)+', a journeyman '+world.verbs.job(p.id)+' from '+p.visit.fromName+', has come to '+c.town+' and takes work at the tavern' },
-	entertainer: { group: 'other', w: 1, from: 'lists', job: 'bard', routine: 'perform', stay: [3,5], lodge: ['tavern','field'], troupe: [1,3], happening: 'troupe',
+	entertainer: { group: 'other', w: 1, from: 'lists', job: 'bard', routine: 'perform', stay: [3,5], lodge: ['tavern','field'], troupe: [1,3], troupeAge: 14, happening: 'troupe',
 		role: (world,community,p,rng) => { if( !p.act ) p.act = rng.one(Visitors.acts); },
 		why: (world,p) => 'to perform at the tavern each evening, as a '+p.act+', for what the crowd will give',
 		news: (world,p,c) => inWords( [p, ...p.visit.troupe.map( id => world.find(id) )].map( x => nameOf(world,x)+' ('+x.act+')' ) )+', '+(p.visit.troupe.length ? 'a troupe' : 'a performer')+' from '+p.visit.fromName+', '+(p.visit.troupe.length ? 'have' : 'has')+' come to '+c.town+' to perform each evening' },
 	hireling: { group: 'hireling', w: 1, from: 'outland', job: 'adventurer', routine: 'idle', stay: [3,3], lodge: ['tavern','field'], happening: 'hireling',
 		role: (world,community,p,rng) => { if( !p.hireling ) p.hireling = { legacy: Hirelings.legacy(rng), hired: false }; },
 		why: (world,p) => 'to find someone who will hire you, '+Hirelings.legacyWords(p.hireling.legacy)+', for the road: '+Canon.salt(Hirelings.price)+', and you go with them until they dismiss you',
-		news: (world,p,c) => nameOf(world,p)+', '+Hirelings.legacyWords(p.hireling.legacy)+' from '+p.visit.fromName+', far off, has come to '+c.town+' looking to be hired' }
+		news: (world,p,c) => nameOf(world,p)+', '+Hirelings.legacyWords(p.hireling.legacy)+' from '+p.visit.fromName+', far off, has come to '+c.town+' looking to be hired' },
+	// Step 8 (Ken, 17 Dec 2026): each comes when the happenings roll it, and only because a player can make something of
+	// it ("we don't really need to simulate things the player will never perceive"): an official's demand, refugees to
+	// take in or turn away, a seeker's search. None is kept on a list: each comes once.
+	official: { group: 'official', w: 1, from: 'once', routine: 'idle', stay: [2,3], lodge: ['tavern','field'], happening: 'official',
+		role: (world,community,p,rng) => { p.visit.on = rng.one( Visitors.powersNear(world) ).id; },
+		why: (world,p) => { let e = Visitors.entry(p.visit.on); return 'on the business of '+e.name+', with a demand of the town that is yours to press: '+firstSentence(e.text); },
+		news: (world,p,c) => nameOf(world,p)+', from '+p.visit.fromName+', has come to '+c.town+' on the business of '+Visitors.entry(p.visit.on).name+', with a demand' },
+	refugee: { group: 'refugee', w: 1, from: 'once', routine: 'idle', stay: [7,14], lodge: ['field'], troupe: [2,6], troupeAge: 0, happening: 'refugees',
+		role: (world,community,p,rng) => {
+			let fled = Visitors.powersNear(world,p.visit.from).filter( e => e.refs.includes(p.visit.from) || e.refs.includes(p.visit.cultureId) );
+			// The same for the whole household (drawn by their home), so a family tells one story; none of the world's
+			// troubles naming their home: hard times of their own.
+			p.visit.fled = fled.length ? Generate.generatorFor( 'fled:'+p.visit.home.id ).one(fled).id : null;
+		},
+		stayOver: (world,community,p,seed) => {
+			// The household decides together, by how ready the settlement is to take people in (its fortune's takesIn).
+			if( !Generate.generatorFor( seed+':settle:'+p.visit.home.id ).chance( community.fortune.takesIn ) ) return false;
+			Visitors.settle(world,community,p);
+			return true;
+		},
+		why: (world,p) => 'fleeing '+(p.visit.fled ? Visitors.entry(p.visit.fled).name : 'hard times')+' at '+p.visit.fromName+', with your family, looking for somewhere to live; you camp in the open, with nothing to pay for a roof',
+		news: (world,p,c) => inWords( [p, ...p.visit.troupe.map( id => world.find(id) )].map( x => nameOf(world,x) ) )+', refugees from '+p.visit.fromName+(p.visit.fled ? ', fleeing '+Visitors.entry(p.visit.fled).name : '')+', are camped at the edge of '+c.town },
+	seeker: { group: 'seeker', w: 1, from: 'once', routine: 'idle', stay: [3,5], lodge: ['tavern','field'], happening: 'seeker',
+		role: (world,community,p,rng) => { p.visit.seeks = rng.one( Visitors.sought(world) ); },
+		why: (world,p) => 'to find '+p.visit.seeks.name+' ('+p.visit.seeks.what+'), and you ask everyone you meet',
+		news: (world,p,c) => nameOf(world,p)+', from '+p.visit.fromName+', has come to '+c.town+' looking for '+p.visit.seeks.name }
+};
+let firstSentence = text => text.split(/(?<=\.) /)[0];
+// An entry of the world's powers or conflicts, by id.
+Visitors.entry = id => {
+	let e = [ ...Canon.World.powers, ...Canon.World.conflicts ].find( x => x.id === id );
+	if( !e ) throw new Error( 'Visitors: no power or conflict "'+id+'" in the world (canonWorld.js)' );
+	return e;
+};
+// The powers and conflicts that touch the town, by their refs: its place, its region, its cultures (and, given, another
+// place): those an official comes on the business of, and refugees flee. All the world's powers when none does.
+Visitors.powersNear = function(world,also = null) {
+	let W = Canon.World, town = Canon.Data.town;
+	let place = W.places.find( x => x.name === town.place );
+	let near = [ place.id, Canon.regionOf(place).id, town.culture, town.newcomers, also ].filter( x => x );
+	let touch = [ ...W.powers, ...W.conflicts ].filter( e => e.refs.some( r => near.includes(r) ) );
+	return touch.length ? touch : W.powers;
+};
+// What a seeker may be looking for: the world's great objects (relics), its cultures' mysteries and its places (a
+// tome, once there are tomes). Each { kind, name, what }.
+Visitors.sought = function(world) {
+	let W = Canon.World, here = Canon.Data.town.place;
+	return [
+		...W.relics.map( r => ({ kind: 'relic', id: r.id, name: r.name, what: firstSentence(r.text) }) ),
+		...W.cultures.flatMap( c => c.mysteries.map( m => ({ kind: 'mystery', id: c.id, name: 'the answer to a mystery of '+c.name, what: m }) ) ),
+		...W.places.filter( x => x.name !== here ).map( x => ({ kind: 'place', id: x.id, name: x.name, what: firstSentence(x.summary) }) )
+	];
 };
 // What a trader may carry, rolled for each when they first trade (Ken, 16 Dec 2026: "roll randomly for the moment
 // because that will at least start to establish categories. don't worry if it overlaps the town or any other current
@@ -142,8 +204,9 @@ let settlementName = (world,c) => c === world.town ? Canon.Data.settlement.name 
 Visitors.homeOf = function(world,p) {
 	let place = Canon.World.places.find( x => x.id === p.visit.from );
 	if( place ) {
-		let region = Canon.regionOf(place);
-		if( !region ) throw new Error( 'Visitors: '+place.name+', '+p.id+'\'s home, is off no region (canonWorld.js)' );
+		// A place the world sets off no region (Canon.checkAreas allows it: none suits yet) is its own surroundings: what
+		// is near them is what touches it (context.js chatTouch).
+		let region = Canon.regionOf(place) || place;
 		return { name: place.name, summary: place.summary, who: place.who, region };
 	}
 	let o = Canon.outland(p.visit.from);	// an Outland's id is also its people's (Canon.origin)
@@ -208,12 +271,12 @@ Visitors.arrive = function(world,community,kindId,seed) {
 		if( free.length ) { p = rng.one(free); ids = null; }
 	}
 	return Folk.seeded( rng, () => {
-		if( !p ) p = k.from === 'outland' ? outlander( world, community, rng, seed ) : fromMade( world, community, rng, taken ) || make( world, community, k, rng, seed );
+		if( !p ) p = k.from === 'outland' ? outlander( world, community, rng, seed ) : k.from === 'once' ? make( world, community, k, rng, seed ) : fromMade( world, community, rng, taken ) || make( world, community, k, rng, seed );
 		if( ids ) ids.push(p.id);
 		let troupe = [];
 		if( k.troupe ) {
 			let want = Math.min( rng.int(k.troupe[0],k.troupe[1]), room ) - 1;
-			let theirs = p.household.memberList.filter( x => x !== p && x.isAlive && x.away && x.age >= 14 && !taken.has(x.id) );
+			let theirs = p.household.memberList.filter( x => x !== p && x.isAlive && x.away && x.age >= k.troupeAge && !taken.has(x.id) );
 			while( troupe.length < want && theirs.length ) troupe.push( theirs.splice( rng.int(0,theirs.length-1), 1 )[0] );
 		}
 		let visit = come( world, community, p, k, lodging, market, day, rng, null );
@@ -386,12 +449,17 @@ Visitors.update = function(world,seed) {
 	let day = world.verbs.time().day;
 	if( world.visitorsDay === day ) return;
 	world.visitorsDay = day;
+	let hour = Visitors.hourNow(world);
 	world.communities.forEach( community => {
-		Visitors.here(community).filter( p => p.visit.until < day ).forEach( p => Visitors.leave(world,community,p) );
+		Visitors.here(community).filter( p => p.visit.until < day && !(p.visit.heldTo > hour) ).forEach( p => {
+			let k = Visitors.kinds[p.visit.kind];
+			if( k.stayOver && k.stayOver(world,community,p,seed) ) return;
+			Visitors.leave(world,community,p);
+		});
 	});
 	// Who comes to the town: its people are the ones who'd see it (happenings.js); a settlement beyond it, later.
 	let rng = Generate.generatorFor( seed+':visitors:'+day );
-	Object.keys(Visitors.groups).filter( group => !Visitors.groups[group].slot ).forEach( group => {
+	Object.keys(Visitors.groups).filter( group => Visitors.groups[group].by === 'pace' ).forEach( group => {
 		let kinds = Object.entries(Visitors.kinds).filter( ([,k]) => k.group === group );
 		let total = kinds.reduce( (s,[,k]) => s + k.w, 0 );
 		// The days each arrival keeps people here: its stay (they go the day after until: one more), times how many
@@ -404,7 +472,7 @@ Visitors.update = function(world,seed) {
 		if( p ) Visitors.told( world, p );
 	});
 	// A slot's group, kept filled: when one goes, the next comes (a rare hireling).
-	Object.keys(Visitors.groups).filter( group => Visitors.groups[group].slot && !Visitors.groupHere(world.town,group).length ).forEach( group => {
+	Object.keys(Visitors.groups).filter( group => Visitors.groups[group].by === 'slot' && !Visitors.groupHere(world.town,group).length ).forEach( group => {
 		Object.keys(Visitors.kinds).filter( id => Visitors.kinds[id].group === group ).forEach( kindId => {
 			let p = Visitors.arrive( world, world.town, kindId, seed );
 			if( p ) Visitors.told( world, p );
@@ -418,6 +486,31 @@ Visitors.traded = function(world,p) {
 	let k = Visitors.kinds[p.visit.kind];
 	if( k.afterTrade ) p.visit.until = Math.max( p.visit.until, world.verbs.time().day + k.afterTrade );
 };
+// Talk with the traveller keeps a visitor 24 hours at least (Ken, 17 Dec 2026: "no visitor should leave town sooner
+// than 24 hours after you speak with them, unless they are follower or some kind of interaction requires it"): their
+// going when their stay is over waits till then; going with a purpose (following the traveller) doesn't.
+Visitors.heldHours = 24;
+Visitors.hourNow = world => { let t = world.verbs.time(); return t.day*24 + t.hour; };
+Visitors.talkedWith = function(world,p) {
+	if( !p.visit || p.away ) return;	// not a visitor here: nothing to keep
+	p.visit.heldTo = Visitors.hourNow(world) + Visitors.heldHours;
+};
+// A visitor stays for good (refugees taken in): one of the settlement's people, no longer visiting, at home where they
+// lodge (refugees: their camp at the field). A grown one whose trade has no workplace here takes up one of its jobs
+// that has (a refugee farmer in a fishing town fishes).
+Visitors.settle = function(world,community,p) {
+	if( !p.visit ) throw new Error( 'Visitors.settle: '+p.id+' isn\'t visiting' );
+	let rng = Generate.generatorFor( 'settle:'+p.id );
+	p.visit = null;
+	if( p.isMinor || p.venue ) return;
+	if( community.venueList.find( v => v.type === p.jobType.venueType ) ) world.changeJob(p,p.jobType);
+	else {
+		let jobs = [ ...new Set( community.venueList.list.flatMap( v => Object.values(v.jobTypeHash || {}).filter( j => !j.onePerVenue && !j.mustPickFirst && !j.isChild ) ) ) ];
+		if( !jobs.length ) throw new Error( 'Visitors.settle: '+community.areaId+' has no work for '+p.id+' to take up' );
+		world.changeJob(p,rng.one(jobs));
+	}
+};
+
 // That a visitor has come, as the happening of their kind (happenings.js): told by those who saw them come (those at
 // their workplace or their lodging, their household, the one they bring word to), and a lead like any happening's.
 Visitors.told = function(world,p) {
