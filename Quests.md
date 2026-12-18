@@ -285,6 +285,8 @@ Every sentient met away from town has a background, even if it's still to be dec
 
 ## Quest dynamism: the author is called back
 
+What makes a quest worth playing (a plan first, why the player should care, obvious leads, a crux, a place to go, a twist, divergence and points of no return, and how to test one blind) is `Quest Writing.md` (Ken, 17 and 18 Dec 2026).
+
 A quest is cast and written when it is offered, not before. The actor proposes it during talk (`note()`). The author then:
 1. draws the type;
 2. casts the roles from the town;

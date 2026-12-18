@@ -374,7 +374,7 @@ function Play(chat) {
                     args = { thing: fresh, name: a.name, kind: j.kind.id };
                 }
                 else if (a.verb === "follow") args = { leader: world.player.id };
-                else if (a.verb === "feel") args = { about: a.about, by: a.change, why: a.why };
+                else if (a.verb === "feel") args = { about: a.about === "traveller" ? world.player.id : a.about, by: a.change, why: a.why }; // the traveller, as talk names them (as appoint does)
                 else if (a.verb === "changeMind") args = { part: a.part, add: a.add, remove: a.remove };
                 else if (a.verb === "takeUpJob") args = { job: a.job };
                 else if (a.verb === "appoint") args = { who: a.who === "traveller" ? world.player.id : a.who, office: a.office };
