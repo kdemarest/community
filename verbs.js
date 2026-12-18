@@ -904,6 +904,22 @@ Verbs.hash = {
 			return ok;
 		}
 	},
+	meet: {
+		kind: 'action',
+		summary: 'The traveller is with someone now: the one they talk with (talk.html, or vox when the player talks to someone). The sim remembers whom, and since when, until they talk with another or travel (world.presence).',
+		args: [ { id: 'who', type: 'person' } ],
+		callers: ['sim'],
+		refuses: [ 'who is the player', 'who is dead', 'who is in another Area than the traveller' ],
+		example: 'w.meet(\'jagna\')',
+		check: (world,a) => (a.who === world.player ? 'the traveller is always with themselves' : null) || alive(a.who,'be met') ||
+			(world.areaOf(a.who) !== world.currentArea ? a.who.id+' is in '+world.area(world.areaOf(a.who)).name+', not where the traveller is ('+world.area(world.currentArea).name+')' : null),
+		run: (world,a) => {
+			if( world.presence === undefined ) throw new Error( 'meet: the world has no presence: a save from before it (18 Dec 2026); start a new game (/newgame)' );
+			if( world.presence && world.presence.with === a.who.id ) return;	// with them already: since when they met
+			let c = world.clock;
+			world.presence = { with: a.who.id, since: { day: c.day, hour: c.hour, minute: c.minute } };
+		}
+	},
 	follow: {
 		kind: 'action',
 		summary: 'Go along with the traveller: where they travel, who goes too, until resume().',

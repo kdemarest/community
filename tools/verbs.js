@@ -166,8 +166,12 @@ function test() {
     const travelling = world.awayList.list.find(p => !p.household.away);
     check(`areaOf: kin off stage at home are in their home's place (${homeAway && world.areaOf(homeAway)})`, homeAway && world.areaOf(homeAway) === homeAway.household.away.place && /^at home in /.test(context.Visitors.whereAway(homeAway)));
     check(`areaOf: one of the town's away is in Limbo, travelling (${travelling && world.areaOf(travelling)})`, travelling && world.areaOf(travelling) === "limbo" && context.Visitors.whereAway(travelling) === "away, travelling" && world.area("limbo").name === "Limbo");
+    // What is around one (Context.around, vox's purposes): in a crypt, its rooms, creatures and master, and who is promised there.
+    Staging.stage(world, { id: "pBand", type: "group", what: { kind: "skeletons", difficulty: "hard" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
+    const around = context.Context.around(world, world.find("hermitQ")).text;
+    check("around: in a crypt, vox's rooms, creatures and master, and the group promised there", /is the crypt/.test(around) && /tomb/.test(around) && /barrow lord/.test(around) && /a group of skeletons \(hard/.test(around));
     world.kill("cousinQ", "a test");
-    check("areaOf: the dead are in Hades", world.areaOf(world.find("cousinQ")) === "hades");
+    check("areaOf: the dead are in Hades, the Area they died in kept (diedAt)", world.areaOf(world.find("cousinQ")) === "hades" && world.find("cousinQ").diedAt === "town");
     world.raise("cousinQ");
     check("areaOf: raised, back in town", world.areaOf(world.find("cousinQ")) === "town" && !world.find("cousinQ").offStage);
     refuses("has: an id no thing has and no quest makes", () => w.has("player", "excaliburr"), "no quest makes it");
@@ -363,8 +367,17 @@ function test() {
     check("follow: Jagna goes along with the traveller", world.find("jagna").following === "player");
     refuses("follow twice", () => w.follow("jagna", "player"), "already follows");
     refuses("fight a stand-in foe from another Area", () => pv.fight("f1-beast", "kill"), "not here");
+    // Presence (world.presence; the verb meet): whom the traveller is with, the last they talked with, till a journey.
+    w.meet("jagna");
+    const met = world.presence;
+    check("meet: the traveller is with Jagna, since now", met.with === "jagna" && met.since.hour === hour() % 24);
+    w.meet("jagna");
+    check("meet: again, since when they first met", world.presence === met);
+    refuses("meet: the traveller themselves", () => w.meet("player"), "always with themselves");
+    refuses("meet: one in another Area", () => w.meet("hermitQ"), "not where the traveller is");
     h = hour();
     pv.travel("testWilds");
+    check("travel: with no one after a journey", world.presence === null);
     check("travel: the traveller and Jagna are in the wilds, its 8 hours passed, the wilds current and the town last", world.currentArea === "testWilds" && world.lastArea === "town" && world.player.area === "testWilds" && world.find("jagna").area === "testWilds" && hour() === h + 8);
     refuses("travel where one is", () => pv.travel("testWilds"), "already at the test wilds");
     refuses("only the traveller travels", () => jv.travel("town"), "only the traveller travels");

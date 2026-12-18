@@ -113,6 +113,10 @@ body {
 .options button:active, .options button:hover { color: var(--ink); }
 /* The quests' topics the traveller has heard, this person's first (Ken, 12 Dec 2026: "a little topic drop down") */
 #topiclist { text-align: center; padding: 4px 0; }
+/* What is around the person, as their actor is told it (context.js Context.around, vox's), and their whole context */
+.unfurl { background: none; border: 0; font: inherit; color: var(--faint); font-size: 12px; letter-spacing: .1em; padding: 4px 8px; cursor: pointer; }
+#around { font-size: 13px; color: var(--dim); white-space: pre-line; padding: 4px 14px 8px; max-height: 50vh; overflow-y: auto; }
+#around h4 { margin: 10px 0 2px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); font-weight: normal; }
 #topiclist button { background: none; border: 1px solid rgba(230,207,150,.25); border-radius: 14px; font: inherit; color: var(--noun); font-size: 15px; padding: 4px 12px; margin: 3px; cursor: pointer; }
 #topiclist .none { color: var(--dim); font-size: 14px; font-style: italic; }
 /* Trade: type what to buy, pick what to sell; said, and the price agreed in talk */
@@ -158,7 +162,8 @@ body {
 </section>
 
 <section id="talk" class="screen">
-	<div class="plate"><h1 id="name"></h1><div class="sub" id="job"></div></div>
+	<div class="plate"><h1 id="name"></h1><div class="sub" id="job"></div><button id="aroundbtn" class="unfurl" type="button">What's around ▸</button></div>
+	<div id="around" hidden></div>
 	<div id="lines"></div>
 	<div class="options">
 		<button id="topics" type="button">Topics…</button>
@@ -210,6 +215,24 @@ let fighting = null;	// whom a fight is with, while its outcome is chosen
 let reading = null;	// the carried thing whose words show
 let adding = false;	// the list of Legacies to add, showing
 let getting = null;	// the carried thing whose ways to get it show
+// What's around ▸: what is around the person now, exactly as their actor is told it (GET /api/context, its t9b), and
+// under it "everything": every part of their context and the traveller's lines given with it (Ken, 18 Dec 2026).
+// all: false for what is around them, true for everything; null closes it.
+async function unfurled(all) {
+	const box = $('around');
+	$('aroundbtn').textContent = all === null ? "What's around ▸" : "What's around ▾";
+	if( all === null ) { box.hidden = true; box.textContent = ''; return; }
+	const r = await fetch('/api/context?person=' + encodeURIComponent(who.id));
+	if( !r.ok ) throw new Error('GET /api/context: ' + r.status + ' ' + await r.text());
+	const c = await r.json();
+	const part = id => { const p = c.parts.find( x => x.id === id ); if( !p ) throw new Error('talk: their context has no part ' + id + ' (context.js)'); return p; };
+	box.innerHTML = all
+		? c.parts.map( p => '<h4>' + esc(p.id + ' ' + p.title) + '</h4>' + esc(p.text) ).join('') + (c.traveller ? '<h4>The traveller, as given</h4>' + esc(c.traveller) : '') + '<p><button class="unfurl" data-all="0">less ▴</button></p>'
+		: esc(part('t9b').text) + '<p><button class="unfurl" data-all="1">everything ▸</button></p>';
+	box.hidden = false;
+}
+$('aroundbtn').onclick = () => then( () => unfurled( $('around').hidden ? false : null ) );
+$('around').onclick = e => { const b = e.target.closest('[data-all]'); if( b ) then( () => unfurled( b.dataset.all === '1' ) ); };
 async function start() {
 	const r = await fetch('/api/play');
 	if( !r.ok ) throw new Error('GET /api/play: ' + r.status + ' ' + await r.text());
@@ -289,6 +312,7 @@ function open(id) {
 	resumed = talk.length > 0;
 	$('name').textContent = who.name;
 	$('job').textContent = who.job;
+	unfurled(null);
 	$('cost').textContent = '';
 	spent = 0;
 	draw();

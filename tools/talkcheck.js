@@ -63,6 +63,15 @@ try {
     must("its names and their answers came", js('document.querySelectorAll(".line.them:not(.old) .noun:not([data-live])").length === 2 && Object.keys(taps).length === 2'));
     until('document.getElementById("cost").innerText.includes("now true")');
     must("what it said was kept, and shown", js('document.getElementById("cost").innerText').includes(`${FIRST}: now true`));
+    // What's around ▸ (context.js Context.around, vox's purposes): what their actor is told is around them, then everything.
+    js('document.getElementById("aroundbtn").click(), 1');
+    until('!document.getElementById("around").hidden && document.querySelector("#around [data-all]")');
+    must("What's around shows what is around them, as their actor is told it", js('document.getElementById("around").innerText').length > 40 && !js('document.getElementById("around").innerText').includes("t9b"));
+    js('document.querySelector("#around [data-all]").click(), 1');
+    until('document.getElementById("around").textContent.includes("t9b Around you")');
+    must("and everything: every part of their context", js('document.getElementById("around").textContent.includes("t1 How to play") && document.querySelectorAll("#around h4").length >= 13'));
+    js('document.getElementById("aroundbtn").click(), 1');
+    until('document.getElementById("around").hidden');
 
     // A tap: the answer at once, in the same moment as the tap; then the answers for its own names.
     js(`(() => { window.tappedAt = Date.now(); window.answeredAt = null;

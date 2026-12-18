@@ -37,6 +37,9 @@ class World {
 		this.awayList = new PersonList().setValidator( 'isAlive' );
 		// What the world has promised (Staging.md, the register): uid -> { id, type, what, where, why, real } (staging.js).
 		this.register = {};
+		// Whom the traveller is with (the verb meet): the last they talked with, in the Area they are in, { with: person id,
+		// since: { day, hour, minute } }; null before any talk, and after a journey (Sim.travel). Environs build on it.
+		this.presence = null;
 		this.rares = {};	// the visitors who rotate through every settlement, by role: role -> [person id] (visitors.js)
 		this.communityHash = {};	// Area id -> its settlement (a Community); an Area with none (the wilds) isn't here
 		this.currentArea = 'town';	// the traveller's Area
@@ -211,6 +214,7 @@ class World {
 		if( !p ) throw new Error( 'World.kill: no one living "'+id+'"' );
 		if( typeof why !== 'string' || !why ) throw new Error( 'World.kill: say how '+id+' died' );
 		p.diedAbroad = p.offStage;	// off stage (Staging.md): raised, they are off stage again, where they were (p.area)
+		p.diedAt = this.areaOf(p);	// the Area they died in: vox leaves a memorial there for one who mattered (vox's HANDOFF-environs.md, memorials); they are in Hades
 		p.dead = true;
 		p.death = why;
 		(p.diedAbroad ? this.awayList : p.community.personList).remove( x => x === p );
@@ -227,6 +231,7 @@ class World {
 		let abroad = p.diedAbroad;
 		(abroad ? this.awayList : p.community.personList).add(p);
 		delete p.diedAbroad;
+		delete p.diedAt;
 		if( p.venue && !abroad ) p.venue.workerAdd(p);
 		return p;
 	}
@@ -514,6 +519,7 @@ class Sim {
 		world.lastArea = from;
 		world.currentArea = areaId;
 		going.forEach( p => { p.area = areaId === 'town' ? null : areaId; } );
+		world.presence = null;	// with no one, till they talk with someone there (the verb meet)
 		Staging.enter( world, areaId );	// what was promised there is made real, now the traveller is there (Staging.md)
 	}
 

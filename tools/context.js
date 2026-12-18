@@ -59,13 +59,18 @@ if (argv.includes("--check")) {
         const parts = Context.build(world, p.id);
         const order = parts.map(x => Context.caches.indexOf(x.cache));
         must(`${p.id}: parts go from cached for everyone to fresh`, order.every((o, i) => i === 0 || o >= order[i - 1]));
-        must(`${p.id}: all 22 parts, each once`, parts.length === 22 && new Set(parts.map(x => x.id)).size === 22);
+        must(`${p.id}: all 23 parts, each once`, parts.length === 23 && new Set(parts.map(x => x.id)).size === 23);
         const shared = parts.filter(x => x.cache === "everyone" && x.id !== "c2").map(x => x.text).join("\n"); // c2's examples use the test cast's ids
         must(`${p.id}: no part cached for everyone names them`, !shared.includes(p.text.nameFull) && !shared.includes(p.id));
         must(`${p.id}: the player is in reach (c17)`, !parts.find(x => x.id === "c17").text.includes("beyond your senses"));
         const n = Context.text(parts).length;
         if (n > biggest.n) biggest = { n, id: p.id };
     });
+    // Presence (the verb meet): the one the traveller talks with knows they are with them; no one else is told so.
+    v.meet(people[0].id);
+    const place = id => Context.build(world, id).find(x => x.id === "c12").text;
+    must("presence: the one met is told the traveller is here with them, since when", /The traveller is here with you, since \d+:\d\d/.test(place(people[0].id)));
+    must("presence: no one else is", !/here with you/.test(place(people[1].id)));
     const first = Context.build(world, people[0].id).filter(x => x.cache === "everyone").map(x => x.text).join();
     must("the parts cached for everyone are the same for everyone", Context.build(world, people[5].id).filter(x => x.cache === "everyone").map(x => x.text).join() === first);
     console.log(`Context check passed: ${checks} checks on ${people.length} people; the longest is ${biggest.id}'s, ${biggest.n} characters.`);

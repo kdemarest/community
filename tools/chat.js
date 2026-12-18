@@ -462,6 +462,12 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         said,
         fresh,
         ask: models.ask, // for tools/live.js's Author
+        // What a person's actor is sent (talk.html's "What's around", and its "everything"): each part of their context
+        // (context.js Context.chat: t9b is what is around them, vox's), and the traveller's lines given with it.
+        contextFor(id) {
+            const person = find(id);
+            return { person: person.id, parts: contextOf(person).map(p => ({ id: p.id, title: p.title, cache: p.cache, text: p.text })), traveller: traveller() };
+        },
         // The traveller's lines in each person's context (tools/play.js).
         setTraveller: f => { traveller = f; },
         // What everyone in town saw the traveller do (a fight): a fact on its page, true for all whose reach holds it.
@@ -595,6 +601,7 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
     // (the traveller's and theirs, or theirs alone).
     async function speak(id, talk, message, lines, onText, { quests = [], standing = [] } = {}) {
         const person = find(id);
+        v.meet(person.id); // the traveller is with them now (world.presence), before their context is built
         context.Visitors.talkedWith(world, person); // a visitor talked with stays a day at least (visitors.js)
         if (person.id !== lastSpeaker) await settled;
         checkTalk(talk);

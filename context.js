@@ -197,7 +197,10 @@ function placeText(world,person) {
 		: home ? (here && here !== home.area.id ? Perception.placeWords(world,here,home.community)+', in your '+home.settlement.kind+' at '+home.area.name : 'about your '+home.settlement.kind+', at '+home.area.name)
 		: here ? Perception.placeWords(world,here) : 'outdoors, in the streets of '+Canon.Data.settlement.name;
 	let fear = Context.fearNow(world,person);
-	return where+'.\nThe hour: '+t.hour+':'+String(t.minute).padStart(2,'0')+', day '+t.day+'. The light: '+light+'.'+(fear ? '\n'+fear : '');
+	if( world.presence === undefined ) throw new Error( 'Context: the world has no presence: a save from before it (18 Dec 2026); start a new game (/newgame)' );
+	let p = world.presence, hm = x => x.hour+':'+String(x.minute).padStart(2,'0');
+	let met = p && p.with === person.id ? '\nThe traveller is here with you, since '+hm(p.since)+(p.since.day !== t.day ? ' on day '+p.since.day : '')+', when they came to talk with you.' : '';
+	return where+'.\nThe hour: '+hm(t)+', day '+t.day+'. The light: '+light+'.'+met+(fear ? '\n'+fear : '');
 }
 // A fear met where they are now (MindTables.fears), as the actor is told it, or null. Only the dark can be met yet: in
 // it, one who fears it is too frightened to talk as they would (Ken, 15 Dec 2026: simpler than barring them from travel).
@@ -277,6 +280,7 @@ Context.build = function(world,personId,opts = {}) {
 		part('c10','The player, as you know them','actor','person',playerText(world,person)),
 		part('c11','Shared history','actor','person',historyText(person)),
 		part('c12','Place','vox','fresh',placeText(world,person)),
+		part('c12b','Around you','vox','fresh',Context.around(world,person).text),
 		part('c13','Surroundings','vox','fresh',sights.length ? sights.map(seenLine).join('\n') : 'No one and nothing else in sight.'),
 		part('c14','Senses','vox','fresh',sounds.length ? sounds.map( s => seenLine(s)+' ('+s.sense+')' ).join('\n') : 'Nothing heard or smelled beyond the ordinary.'),
 		part('c15','Impressions','sim','fresh',view.impressions.length ? view.impressions.join('; ')+'.' : 'Nothing about this place strikes you.'),
@@ -412,6 +416,69 @@ function onMindText(world,person) {
 // Someone of a settlement beyond town (Quests.md, the Areas plan, step 5; Ken, 14 Dec 2026): { community, area, region
 // (its place of the world), culture (Canon.culture), settlement (its story's: kind, population, fortune, foe) }, or
 // null for the town's own (and those following the traveller from it).
+// ---- What is around them (Ken, 18 Dec 2026: environs) ---------------------------------------------------------
+// vox's furnishing of the space they are in, assumed, never counted or tracked here: vox's tables (vox/tools/purposes.js,
+// read through tools/environs.js as VoxPurposes), and who else the world promised there (the register). In a
+// settlement: the workplace or home their routine has them at now, its purpose a venue's type, or a home's by its household
+// (vox's homes rule); in an Area that is one of vox's dungeons, its rooms, creatures, master and traps. Elsewhere vox
+// describes nothing yet, and the text says so. Returns { text, space } (space: what it was drawn from, for talk.html).
+let wordsOf = id => id.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase();	// vox's names: BED, double bed, peddlerWagon
+let plural = w => /(s|sh|ch|x)$/.test(w) ? w+'es' : w+'s';
+let counted = names => {
+	let n = {};
+	names.map(wordsOf).forEach( w => { n[w] = (n[w] || 0) + 1; } );
+	let num = ['','a','two','three','four','five','six','seven','eight','nine','ten'];
+	return Object.entries(n).map( ([w,k]) => k === 1 ? (/^[aeiou]/.test(w) ? 'an ' : 'a ')+w : (num[k] || k)+' '+plural(w) ).join(', ');
+};
+let furnished = (pur,label) => {
+	let out = [];
+	if( pur.what ) out.push( 'Here: '+pur.what+'.' );
+	if( pur.must && pur.must.length ) out.push( 'What '+label+' holds: '+counted(pur.must)+'.' );
+	let props = Object.keys(pur.props || {});
+	if( props.length ) out.push( 'Along its walls, some of: '+props.map(wordsOf).join(', ')+'.' );
+	if( pur.rows ) out.push( 'Planted in rows of '+wordsOf(pur.rows)+'.' );
+	if( pur.lives ) out.push( 'Living here: '+[].concat(pur.lives).map( l => wordsOf(l.kind) ).join(', ')+'.' );
+	return out;
+};
+Context.around = function(world,person) {
+	if( typeof window.VoxPurposes !== 'function' ) throw new Error( 'Context: vox\'s purposes are read only in Node: tools/model.js gives the sim VoxPurposes (tools/environs.js)' );
+	let V = window.VoxPurposes(), v = world.verbs;
+	let at = world.areaOf(person), c = person.community;
+	let lines = [], space = null;
+	let area = () => world.area(at);	// beyond their settlement only: a sim without the story's Areas (a test town) has none
+	if( c && c.areaId === at ) {	// in their own settlement: where their day has them now
+		let placeId = v.doing(person.id).at;	// assumed by the hour, as their routine has it (Ken: workplace at some hours, home at others)
+		let venue = placeId && c.venueList.find( x => x.id === placeId );
+		let home = placeId && c.householdList.find( x => x.id === placeId );
+		if( venue && !venue.type.isFakeVenue ) space = { purpose: venue.type.id, label: 'a '+wordsOf(venue.type.id)+' like this' };	// a fake venue (a child's family, a beggar's around, the adventurers') is no place: they are out in the open
+		else if( home ) {
+			let living = home.memberList.filter( x => x.isAlive );
+			let kind = living.some( x => x.jobType.id === 'ruler' ) ? 'ruler' : living.length <= V.homes.holds.shack ? 'shack' : 'house';
+			space = { purpose: V.homes.byHousehold[kind], label: 'a home like yours' };
+		}
+		if( space && V.purposes[space.purpose] ) lines.push( ...furnished(V.purposes[space.purpose],space.label) );
+		else if( space ) lines.push( 'vox describes nothing of a '+wordsOf(space.purpose)+' yet (no purpose of that id in vox/tools/purposes.js), beyond the place above.' );	// said, so the gap shows (talk.html's What's around)
+		else lines.push( 'You are out in the open, at no workplace or home: vox describes nothing more of it yet.' );
+	}
+	else if( V.dungeons[area().kind] ) {	// an Area that is one of vox's dungeons
+		let d = V.dungeons[area().kind];
+		space = { dungeon: area().kind };
+		let roles = { entry: 'where one comes in', E: 'along the way', M: 'deeper in', H: 'the hard rooms', R: 'a resting place', key: 'at the ends of side ways', treasure: 'where its treasure lies', climax: 'at its heart' };
+		let rooms = Object.entries(roles).filter( ([r]) => d.purposes[r] ).map( ([r,w]) => w+': '+Object.keys(d.purposes[r]).map(wordsOf).join(', ') );
+		lines.push( area().name+' is '+d.called+'. Its rooms: '+rooms.join('; ')+'.' );
+		let all = [ ...new Set( Object.values(d.purposes).flatMap( x => Object.keys(x) ) ) ].filter( id => V.purposes[id] && Object.keys(V.purposes[id].props || {}).length );
+		lines.push( 'What stands in them: '+all.map( id => wordsOf(id)+' ('+Object.keys(V.purposes[id].props).map(wordsOf).join(', ')+(V.purposes[id].kinds ? '; kept by: '+V.purposes[id].kinds.join(', ') : '')+')' ).join('; ')+'.' );
+		if( d.kinds ) lines.push( 'Its creatures: '+d.kinds.join(', ')+(d.boss ? '; its master: '+d.boss : '')+'.' );
+		if( d.states ) lines.push( 'Who is in it depends on its state: '+Object.entries(d.states).map( ([k,x]) => k+' ('+x.dwellers+': '+x.kinds.join(', ')+')' ).join('; ')+'.' );
+		if( d.traps && d.traps !== 'none' ) lines.push( 'Traps: '+V.traps.where.split(':')[0]+'.' );
+	}
+	else lines.push( 'vox describes nothing of '+area().name+' ('+area().kind+') yet, beyond the place above.' );
+	let promised = Object.values(world.register).filter( r => !r.real && (r.type === 'group' || r.type === 'person') && r.where.area === at );
+	if( promised.length ) lines.push( 'Also here: '+promised.map( r => r.type === 'group' ? 'a group of '+r.what.kind+' ('+r.what.difficulty+', for the traveller as they are)' : r.what.who ).join('; ')+'.' );
+	if( space && V.purposes[space.purpose] ) lines.push( 'These are assumed, not counted: speak of them as they would be. Anything taken, given or used becomes a real thing.' );
+	return { text: lines.join('\n'), space };
+};
+
 Context.homeOf = function(world,person) {
 	let c = person.community;
 	if( !c ) throw new Error( 'Context.homeOf: '+person.id+' belongs to no community' );
@@ -467,6 +534,7 @@ Context.chat = function(world,personId,said,told = null) {
 		part('t7','What you know','sim','person',gossipText(world,person)),
 		part('t8','The traveller, as you know them','actor','person',playerText(world,person)),
 		part('t9','Where you are, and what you are doing','sim','fresh',placeText(world,person)+'\n'+activityText(world,person)),
+		part('t9b','Around you','vox','fresh',Context.around(world,person).text),
 		part('t10','How you are','sim','fresh',Context.lines(state)),
 		part('t11','Said lately: true '+(home ? 'among your people' : 'in this town')+', whether or not you had heard it','actor','fresh',saidText(world,person,said)),
 		part('t12','On your mind','author','person',onMindText(world,person))
@@ -515,6 +583,7 @@ function visitorChat(world,person,said,told) {
 		part('t7','What you know','sim','person',gossipText(world,person)),
 		part('t8','The traveller, as you know them','actor','person',playerText(world,person)),
 		part('t9','Where you are, and what you are doing','sim','fresh',placeText(world,person)+'\n'+activityText(world,person)),
+		part('t9b','Around you','vox','fresh',Context.around(world,person).text),
 		part('t10','How you are','sim','fresh',Context.lines(state)),
 		part('t11','Said lately: true '+(at ? 'in the town nearby, '+s.name : 'in this town')+', whether or not you had heard it','actor','fresh',saidText(world,person,said)),
 		part('t12','On your mind','author','person',onMindText(world,person))
