@@ -32,9 +32,11 @@ class World {
 	constructor() {
 		this.itemList = new ListManager([]);
 		this.siteList = new ListManager([]);
-		// The living who are in no settlement now (visitors.js): those of a settlement who are away (backstage), a
-		// visitor's kin at their home elsewhere, visitors gone home. They don't tick; each has away set.
+		// The living off stage (Staging.md): real, in an Area not running (p.area: Limbo, or a place of the world), keeping
+		// no day: those of a settlement who are away (backstage), a visitor's kin at their home elsewhere, visitors gone home.
 		this.awayList = new PersonList().setValidator( 'isAlive' );
+		// What the world has promised (Staging.md, the register): uid -> { id, type, what, where, why, real } (staging.js).
+		this.register = {};
 		this.rares = {};	// the visitors who rotate through every settlement, by role: role -> [person id] (visitors.js)
 		this.communityHash = {};	// Area id -> its settlement (a Community); an Area with none (the wilds) isn't here
 		this.currentArea = 'town';	// the traveller's Area
@@ -44,7 +46,7 @@ class World {
 		this.questList = [];	// each quest's run: where it stands (quest.js)
 		this.talk = null;		// the player's conversation, while one is open (quest.js)
 		// The Areas the traveller may go (Sim.addStoryAreas, from the story: the town, the world's places, the cards' new
-		// Areas): id -> { id, name, kind, region, shows, card, settlement: { culture, kind, population, fortune, foe } | null, light }.
+		// Areas): id -> { id, name, kind, from, shows, card, settlement: { culture, kind, population, fortune, foe } | null, light }.
 		// light (Ken, 15 Dec 2026: "a light level per location, just as a temporary value to help our sim until we
 		// integrate" with vox): bright, dim or dark. Where no one lives it is dark: Delkus has no sun, and no one lights it.
 		// A settlement's is its background's (tools/chat.js, lightArea), null until that is written; the town's is
@@ -96,15 +98,36 @@ class World {
 		a.light = light;
 	}
 	area(id) {
-		let a = this.areaHash[id];
-		if( !a ) throw new Error( 'World: no Area "'+id+'" (the Areas: '+Object.keys(this.areaHash).join(', ')+')' );
+		let a = this.areaHash[id] || World.beyond[id];
+		if( !a ) throw new Error( 'World: no Area "'+id+'" (the Areas: '+Object.keys(this.areaHash).join(', ')+', and '+Object.keys(World.beyond).join(', ')+')' );
 		return a;
+	}
+	// Where a person is, as an Area's id (Staging.md, "Everyone real is in an Area"): the dead in Hades; one off stage in
+	// theirs (p.area: Limbo, a place of the world where their home is, or where a quest placed them); one with the
+	// traveller beyond their settlement in the traveller's (p.area); anyone else in their settlement's.
+	areaOf(p) {
+		if( p.isDead ) return 'hades';
+		if( p.area ) return p.area;
+		if( p.offStage ) throw new Error( 'World.areaOf: '+p.id+' is off stage in no Area (p.area): a save from before Limbo (18 Dec 2026); start a new game (/newgame)' );
+		return p.community.areaId;
 	}
 	// A journey's hours (Ken, 12 Dec 2026, d3: stated numbers until the world has distances): within a region, and to
 	// another region, or to or from an Area off no region yet.
 	journey(from,to) {
 		let a = this.area(from), b = this.area(to);
-		return a.region && a.region === b.region ? World.NEAR : World.FAR;
+		let ra = this.regionOf(a.id), rb = this.regionOf(b.id);
+		return ra && ra === rb ? World.NEAR : World.FAR;
+	}
+	// The region an Area lies in, by the Areas it opens off (from; Staging.md, "Where: one tree"): a region's is its own;
+	// null for an Area off no region yet. Kept once, as from, never as a region of its own.
+	regionOf(id) {
+		let seen = [];
+		for( let a = this.area(id); ; a = this.area(a.from) ) {	// area() throws, naming the Areas, for a from that is none
+			if( a.kind === 'region' ) return a.id;
+			if( !a.from ) return null;
+			if( seen.includes(a.id) ) throw new Error( 'World.regionOf: the Areas open off one another in a loop: '+seen.concat(a.id).join(' -> ') );
+			seen.push(a.id);
+		}
 	}
 	// Plot armour (Ken, 12 Dec 2026: "flagged plot and unkillable if their quest is important and has not been done"):
 	// everyone cast in the Town Concern and the world arc, every card's giver, while the card isn't done; and everyone
@@ -187,12 +210,12 @@ class World {
 		let p = this.personAnywhere(id);
 		if( !p ) throw new Error( 'World.kill: no one living "'+id+'"' );
 		if( typeof why !== 'string' || !why ) throw new Error( 'World.kill: say how '+id+' died' );
+		p.diedAbroad = p.offStage;	// off stage (Staging.md): raised, they are off stage again, where they were (p.area)
 		p.dead = true;
 		p.death = why;
-		p.diedAbroad = !!p.away;	// away, in no settlement (visitors.js): raised, they are away again
 		(p.diedAbroad ? this.awayList : p.community.personList).remove( x => x === p );
-		p.community.ancestorList.add(p);
-		if( p.venue && !p.away ) delete p.venue.workerHash.hash[p.id];	// works there no more; raise puts them back (one away works nowhere now)
+		p.community.ancestorList.add(p);	// in Hades (World.areaOf); kept with their settlement's dead, kin and mind and all
+		if( p.venue && !p.diedAbroad ) delete p.venue.workerHash.hash[p.id];	// works there no more; raise puts them back (one off stage works nowhere now)
 		return p;
 	}
 	raise(id) {
@@ -201,9 +224,10 @@ class World {
 		p.dead = false;
 		delete p.death;
 		p.community.ancestorList.remove( x => x === p );
-		(p.diedAbroad ? this.awayList : p.community.personList).add(p);
+		let abroad = p.diedAbroad;
+		(abroad ? this.awayList : p.community.personList).add(p);
 		delete p.diedAbroad;
-		if( p.venue && !p.away ) p.venue.workerAdd(p);
+		if( p.venue && !abroad ) p.venue.workerAdd(p);
 		return p;
 	}
 	// Returns the entity with this id, or undefined when there is none: callers that need one assert it.
@@ -220,6 +244,13 @@ class World {
 
 World.NEAR = 2;	// hours, to an Area off the same region
 World.FAR = 8;	// to another region, or to or from one off no region yet
+// The Areas nothing reaches (Staging.md, Decided 4 and 5): Limbo, where the living off stage are when where they are
+// matters to no one (a traveller between visits), and Hades, where the dead are. Neither runs, and neither is one the
+// traveller may go to, so they are not among the story's (world.areaHash); world.area finds them.
+World.beyond = {
+	limbo: { id: 'limbo', name: 'Limbo', kind: 'limbo', from: null, shows: null, card: null, settlement: null, light: 'dark' },
+	hades: { id: 'hades', name: 'Hades', kind: 'hades', from: null, shows: null, card: null, settlement: null, light: 'dark' }
+};
 
 class Site {
 	constructor(id,circle,words) {
@@ -435,7 +466,8 @@ class Sim {
 	}
 
 	// The Areas of the town's story (world.areaHash): the town, the world's places (each a region, or an Area off one:
-	// Canon.regionOf), and its cards' new Areas, with who lives in each (the stories' settlements); and the foes cards
+	// Canon.regionOf), and its cards' new Areas (off the card's region, or off the town for a kind that lies under a
+	// settlement: Cards.underSettlement), with who lives in each (the stories' settlements); and the foes cards
 	// put where no one lives (world.standInHash).
 	addStoryAreas() {
 		let world = this.world, cards = world.cards, stories = Canon.Data.quests.stories;
@@ -443,15 +475,15 @@ class Sim {
 		if( !homePlace ) throw new Error( 'Sim: the town\'s place "'+Canon.Data.town.place+'" is no place of the world' );
 		let home = Canon.regionOf(homePlace);
 		if( !home ) throw new Error( 'Sim: the town\'s place, '+homePlace.name+', is off no region (its region, canonWorld.js)' );
-		world.areaHash.town = { id: 'town', name: Canon.Data.settlement.name, kind: 'town', region: home.id, shows: null, card: null, settlement: null, light: null };
-		Canon.World.places.forEach( p => { let r = Canon.regionOf(p); world.areaHash[p.id] = { id: p.id, name: p.name, kind: p.areaKind, region: r ? r.id : null, shows: null, card: null, settlement: null, light: 'dark' }; } );
+		world.areaHash.town = { id: 'town', name: Canon.Data.settlement.name, kind: 'town', from: home.id, shows: null, card: null, settlement: null, light: null };
+		Canon.World.places.forEach( p => { let r = p.areaKind === 'region' ? null : Canon.regionOf(p); world.areaHash[p.id] = { id: p.id, name: p.name, kind: p.areaKind, from: r ? r.id : null, shows: null, card: null, settlement: null, light: 'dark' }; } );
 		cards.forEach( (c,i) => c.away.forEach( a => {
 			if( world.areaHash[a.area] ) return;
 			let story = stories[i].areas.find( x => x.area === a.area );
 			if( !story ) throw new Error( 'Sim: the story of card '+(i+1)+' ('+c.type+') doesn\'t name its new Area '+a.area );
 			let held = stories[i].settlements.find( x => x.area === a.area );
 			if( !held ) throw new Error( 'Sim: the story of card '+(i+1)+' ('+c.type+') doesn\'t say who lives in '+a.area+' (settlements: node tools/canon.js --fill)' );
-			world.areaHash[a.area] = { id: a.area, name: story.name, kind: story.kind, region: a.region, shows: story.shows, card: i, settlement: held.kind === 'none' ? null : held, light: held.kind === 'none' ? 'dark' : null };
+			world.areaHash[a.area] = { id: a.area, name: story.name, kind: story.kind, from: Cards.underSettlement.includes(story.kind) ? 'town' : a.region, shows: story.shows, card: i, settlement: held.kind === 'none' ? null : held, light: held.kind === 'none' ? 'dark' : null };
 		}));
 		cards.forEach( (c,i) => c.foes.filter( f => f.at ).forEach( f => {
 			let s = world.area(f.at).settlement;
@@ -482,6 +514,7 @@ class Sim {
 		world.lastArea = from;
 		world.currentArea = areaId;
 		going.forEach( p => { p.area = areaId === 'town' ? null : areaId; } );
+		Staging.enter( world, areaId );	// what was promised there is made real, now the traveller is there (Staging.md)
 	}
 
 	// The canon's town, with its story: its seed, and the population for its residents.

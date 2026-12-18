@@ -96,8 +96,8 @@ function test() {
     refuses("make what exists", () => w.make("mug", "player"), "something already has the id \"mug\"");
     // A thing in an Area beyond town (tools/play.js): only someone in that Area reaches it; dropped there, it stays.
     // This test's world is made without the story's Areas (Sim.addStoryAreas): the town's, and one beyond it, are made for it.
-    world.areaHash.town = { id: "town", name: "the town", kind: "town", region: null, shows: null, card: null, settlement: null, light: null }; // as Sim.addStoryAreas makes it
-    world.areaHash.drownedChapel = { id: "drownedChapel", name: "the drowned chapel", kind: "crypt", region: null, shows: null, card: null, settlement: null, light: null };
+    world.areaHash.town = { id: "town", name: "the town", kind: "town", from: null, shows: null, card: null, settlement: null, light: null }; // as Sim.addStoryAreas makes it
+    world.areaHash.drownedChapel = { id: "drownedChapel", name: "the drowned chapel", kind: "crypt", from: null, shows: null, card: null, settlement: null, light: null };
     refuses("make: a thing lies only in an Area there is", () => w.make("lostBell", undefined, "a bell", "noSuchArea"), "no Area has the id");
     w.make("oldBell", undefined, "the old bell", "drownedChapel");
     check("make: a named thing lying in an Area beyond town", w.whereIs("oldBell") === "drownedChapel" && world.find("oldBell").name === "the old bell");
@@ -124,6 +124,52 @@ function test() {
     refuses("makePerson: a culture not of the kind's people", () => w.makePerson("archerR", "a goblin", "drownedChapel", undefined, "goblin", "saltmeadow"), "are humans");
     const asActor = context.Verbs.call(world, "makePerson", { person: "cousinQ", who: "Jagna's cousin, come to help", at: "town" }, { role: "actor", person: "jagna" });
     check(`makePerson: an actor may send for someone, who comes to town${asActor.ok ? "" : ": " + asActor.refused}`, asActor.ok && world.find("cousinQ") && world.town.personList.find(x => x.id === "cousinQ"));
+    // The register (staging.js, Staging.md): what was promised, staged or real; a move is a change of parent.
+    const { Staging } = context;
+    Staging.stage(world, { id: "pBell", type: "thing", what: { name: "the sunk bell" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
+    check("stage: a thing promised beyond the traveller's Area lies where it was staged, and is nothing real", Staging.where(world, "pBell").area === "drownedChapel" && !world.find("pBell"));
+    Staging.stage(world, { id: "pCup", type: "thing", what: { name: "a pewter cup" }, where: { holder: "hermitQ" }, why: { by: "a test" } });
+    check("stage: with someone off stage beyond town, staged", Staging.where(world, "pCup").holder === "hermitQ" && !world.find("pCup"));
+    refuses("move: a thing to lie in town", () => w.move("pBell", undefined, "town"), "lies in an Area beyond town");
+    refuses("move: both a holder and an Area", () => w.move("pBell", "jagna", "drownedChapel"), "one of them");
+    let threw = null;
+    try { Staging.stage(world, { id: "pBell", type: "thing", what: { name: "a second bell" }, where: { area: "drownedChapel" }, why: { by: "a test" } }); } catch (e) { threw = e.message; }
+    check("stage: an id promised already is refused", /promised by that id already/.test(threw || ""));
+    Staging.stage(world, { id: "pLamp", type: "thing", what: { name: "a lamp" }, where: { holder: "jagna" }, why: { by: "a test" } });
+    check("stage: with someone where the traveller is, real at once", w.has("jagna", "pLamp") && Staging.record(world, "pLamp").real === world.find("pLamp") && Staging.where(world, "pLamp").holder === "jagna");
+    Staging.stage(world, { id: "pSpoon", type: "thing", what: { name: "a spoon", dropped: true }, where: { holder: "jagna" }, why: { by: "a test" } });
+    check("stage: dropped, set down by its holder where they stand", !world.find("pSpoon").holder && !world.find("pSpoon").area);
+    Staging.stage(world, { id: "pRing", type: "thing", what: { name: "a ring" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
+    w.move("pRing", "jagna");
+    check("move: a staged thing moved to someone where the traveller is, made real in their hands", w.has("jagna", "pRing") && Staging.record(world, "pRing").real);
+    w.move("pLamp", undefined, "drownedChapel");
+    check("move: a real thing lies in the Area it moved to, its where read from it", w.whereIs("pLamp") === "drownedChapel" && !w.has("jagna", "pLamp") && Staging.where(world, "pLamp").area === "drownedChapel");
+    w.move("pLamp", "player");
+    check("move: and to a holder", w.has("player", "pLamp") && Staging.where(world, "pLamp").holder === "player");
+    w.move("pLamp", undefined, "drownedChapel"); // out of the traveller's hands again, for the checks below
+    world.currentArea = "drownedChapel"; // the traveller comes there (Sim.travel calls Staging.enter)
+    Staging.enter(world, "drownedChapel");
+    check("enter: what was staged there, lying or with one there, is made real", !world.find("pBell").holder && world.find("pBell").area === "drownedChapel" && w.has("hermitQ", "pCup") && Staging.record(world, "pBell").real && Staging.record(world, "pCup").real);
+    world.currentArea = "town";
+    Staging.stage(world, { id: "pMob", type: "group", what: { kind: "skeletons", difficulty: "fair" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
+    refuses("move: a group to a holder", () => w.move("pMob", "jagna"), "only a thing is with someone");
+    Staging.madeReal(world, "pMob", true);
+    threw = null;
+    try { Staging.where(world, "pMob"); } catch (e) { threw = e.message; }
+    check("where: a group made real is vox's, and asking where it is is a loud error", /vox's/.test(threw || ""));
+    refuses("move: a real group", () => w.move("pMob", undefined, "town"), "vox's");
+    // Everyone real is in an Area (World.areaOf): the placed where they were placed, those off stage in Limbo or their
+    // home's place, the dead in Hades.
+    const hermit = world.find("hermitQ");
+    check("areaOf: one placed beyond town is in that Area, off stage", world.areaOf(hermit) === "drownedChapel" && hermit.offStage);
+    const homeAway = world.awayList.list.find(p => p.household.away && !p.visit);
+    const travelling = world.awayList.list.find(p => !p.household.away);
+    check(`areaOf: kin off stage at home are in their home's place (${homeAway && world.areaOf(homeAway)})`, homeAway && world.areaOf(homeAway) === homeAway.household.away.place && /^at home in /.test(context.Visitors.whereAway(homeAway)));
+    check(`areaOf: one of the town's away is in Limbo, travelling (${travelling && world.areaOf(travelling)})`, travelling && world.areaOf(travelling) === "limbo" && context.Visitors.whereAway(travelling) === "away, travelling" && world.area("limbo").name === "Limbo");
+    world.kill("cousinQ", "a test");
+    check("areaOf: the dead are in Hades", world.areaOf(world.find("cousinQ")) === "hades");
+    world.raise("cousinQ");
+    check("areaOf: raised, back in town", world.areaOf(world.find("cousinQ")) === "town" && !world.find("cousinQ").offStage);
     refuses("has: an id no thing has and no quest makes", () => w.has("player", "excaliburr"), "no quest makes it");
     const questMake = new context.VerbHandle(world, { role: "author", quest: "theKeepersSecret" });
     refuses("a quest makes only what its makes lists", () => questMake.make("trinket", "jagna"), "add makes: ['trinket']");
@@ -304,8 +350,8 @@ function test() {
     // verbs, which happen unilaterally. Areas for travel: the town and a test wilds, with a stand-in foe there.
     const pv = world.verbsFor({ role: "actor", person: "player" }), test = world.verbsFor({ role: "test" });
     const jv = world.verbsFor({ role: "actor", person: "jagna" });
-    world.areaHash.town = { id: "town", name: "the town", kind: "town", region: "testRegion", shows: null, card: null, settlement: null };
-    world.areaHash.testWilds = { id: "testWilds", name: "the test wilds", kind: "cave", region: null, shows: null, card: null, settlement: null, light: "dark" };
+    world.areaHash.town = { id: "town", name: "the town", kind: "town", from: null, shows: null, card: null, settlement: null };
+    world.areaHash.testWilds = { id: "testWilds", name: "the test wilds", kind: "cave", from: null, shows: null, card: null, settlement: null, light: "dark" };
     world.standInHash["f1-beast"] = { id: "f1-beast", role: "beast", at: "testWilds", card: 0, beaten: false };
     const hour = () => { const t = w.time(); return t.day * 24 + t.hour; };
     let h = hour();

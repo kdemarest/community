@@ -18,6 +18,10 @@ Module.add( 'cards', ()=>{
 
 let Cards = {};
 
+// The kinds of a card's new Area (Canon.Core.dungeons) that lie under a settlement, and so open off the town, not off a
+// region (Ken, 18 Dec 2026: "a quest in a Town's sewer clearly originates in the town, well a quest in a nearby mine
+// probably goes off of the region"; Staging.md, "Where: one tree"; Sim.addStoryAreas).
+Cards.underSettlement = ['sewer','cistern'];
 Cards.others = 6;	// Ken's number, for now
 Cards.pointerAge = 8;	// younger children point no one anywhere
 Cards.roleAge = [10, 999];	// a role that names no ages: no one younger plays it (a baby knows no rites)

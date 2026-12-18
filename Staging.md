@@ -19,7 +19,7 @@ The register keeps a record of what was staged because something needed it: a qu
 
 A record:
 - **uid:** its id, from staging to real and rendered, never reused; vox keys by it (`world.find` finds it, as now).
-- **type:** an Area, a person, a group, a thing, or a happening.
+- **type:** a person, a group, a thing, or a happening (an Area's record is `world.areaHash`'s, s6; the type stays for one staged before its story makes it).
 - **what it is:** only what the world must keep to keep its promise:
   - an Area: its name, its Area kind, its settlement's spec if it has one (its culture, kind, size and fortune: a settlement is part of its Area, made real with it);
   - a person: who they are as people would know them ("a grave-fence from the Stair Camps"), their people or kind of creature (vox's entity kind), culture if it matters, job, and a difficulty if they may be fought;
@@ -113,8 +113,8 @@ The register, by uid: for an Area it is about to carve, what is staged in it (wh
 
 ## Building it (proposed, each approved before it is built)
 
-- **s5.** The register: records of what was promised (the cards' Areas and things first), each flagged real once made real and pointing at the object; the one verb that moves (a staged thing's parent; a real one's, by the sim's own moves); Limbo and Hades, and each person off stage in an Area.
-- **s6.** Areas' `from` in place of what they are reached from; the cards' Areas staged, and made real (built) through the register when the traveller enters.
+- **s5. Built (18 Dec 2026).** The register (`staging.js`, `world.register`): `Staging.stage`, `madeReal`, `where`, and the verb `move` (a staged thing's parent; a real thing's own holder or Area; a real person or group refused). The cards' things are its first records, staged and made real at once when the game begins (tools/play.js). Limbo and Hades (`World.beyond`, found by `world.area`, reached by no one); everyone real in an Area (`world.areaOf`): those off stage have `p.area` (Limbo, their home's place, or where a quest placed them), and `p.away` is gone, asked as `p.offStage` (in the away list). The cards' Areas get their records with their `from`, in s6, so they aren't kept twice beside `world.areaHash`.
+- **s6. Built (18 Dec 2026).** Every Area has `from`, the Area it opens off: the town and the world's places off their region, a region off none, a card's new Area off its card's region, or off the town for a kind that lies under a settlement (`Cards.underSettlement`: sewer, cistern). The region is no longer kept: `world.regionOf` follows `from` (journeys, the menu's "off ..."). Made real when the traveller comes: `Staging.stage` and the verb `move` make a thing real at once where the traveller is (`Staging.near`, by `world.currentArea`, never a named town), and `Sim.travel` calls `Staging.enter`. The cards' things are staged when a game begins and made real where the traveller is then, the rest when they come (a thing lying in town is set down by its giver: `what.dropped`). Areas have no records: `world.areaHash` is their record already (y3, Ken, 18 Dec 2026), and the register holds what is in them. The quest Author's brief names a staged thing and where it waits. The body of the dead (k4) waits on vox's answer.
 - **s7.** People and things staged: `makePerson` and `make` stage, and make real at once in the traveller's Area; the cards' things staged when the town is built (play.js's list and `withRole` go).
 - **s8.** Groups and difficulty: the stand-in foes go.
 - **s9.** Happenings with triggers, and the Author's verb for them.

@@ -205,12 +205,12 @@ Mind.read = function(person) {
 		possessions: () => ({ salt: person.salt, carries: person.inventory.list.map( t => t.id ), atHome: m.belongings.slice() }),
 		home: () => person.household ? {
 			id: person.household.id,
-			with: person.household.memberList.filter( o => o !== person && o.isAlive && !o.away ).map( o => ({ id: o.id, relation: v.relation(id,o.id) }) )	// one away is family's, with where they are
+			with: person.household.memberList.filter( o => o !== person && o.isAlive && !o.offStage ).map( o => ({ id: o.id, relation: v.relation(id,o.id) }) )	// one away is family's, with where they are
 		} : null
 	};
 	let family = () => {
 		let list = [ ...person.community.personList.list, ...person.community.ancestorList.list, ...person.world.awayList.list ];	// their own settlement's, and anyone away (a visitor's kin at home, a son off travelling)
-		return list.filter( o => o !== person ).map( o => ({ id: o.id, relation: v.relation(id,o.id), alive: o.isAlive, away: o.isAlive && o.away ? Visitors.whereAway(o) : undefined }) )
+		return list.filter( o => o !== person ).map( o => ({ id: o.id, relation: v.relation(id,o.id), alive: o.isAlive, away: o.isAlive && o.offStage ? Visitors.whereAway(o) : undefined }) )
 			.filter( r => r.relation && !['household','coworker'].includes(r.relation) );
 	};
 	return Mind.partList.map( part => {

@@ -419,7 +419,7 @@ Context.homeOf = function(world,person) {
 	let area = world.area(c.areaId);
 	let settlement = area.settlement;
 	if( !settlement ) throw new Error( 'Context.homeOf: '+person.id+' lives in '+area.name+', which no story says anyone holds' );
-	return { community: c, area, region: area.region, culture: Canon.culture(c.cultureId), settlement };
+	return { community: c, area, region: world.regionOf(area.id), culture: Canon.culture(c.cultureId), settlement };
 };
 // Their settlement beyond town: its name and what it is (told: the background written on first talk, tools/chat.js),
 // the Area it holds, and its people.

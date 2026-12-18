@@ -74,7 +74,7 @@ Routine.placeHash = {
 		let kin = [ person.mother, person.father, ...(person.mother ? person.siblingList : []), ...person.childList, ...(person.spouse ? [person.spouse.mother, person.spouse.father] : []) ];
 		let homes = [];
 		kin.forEach( k => {
-			if( k && k.isAlive && k.household && !k.away && k.household !== person.household && !homes.includes(k.household) ) homes.push(k.household);	// one away is far off (visitors.js)
+			if( k && k.isAlive && k.household && !k.offStage && k.household !== person.household && !homes.includes(k.household) ) homes.push(k.household);	// one away is far off (visitors.js)
 		});
 		if( !homes.length ) return person.household;
 		return homes[ Math.randInt(0,homes.length) ];
@@ -287,7 +287,7 @@ Routine.forJob = {
 // else by job.
 Routine.idFor = function(person) {
 	if( person.isMinor ) return person.age < 5 ? 'little' : 'child';
-	if( person.visit && !person.away ) return Visitors.kinds[person.visit.kind].routine;
+	if( person.visit && !person.offStage ) return Visitors.kinds[person.visit.kind].routine;
 	let id = Routine.forJob[person.jobType.id] || 'trade';	// most jobs keep the ordinary day
 	console.assert( Routine.Data[id], 'Routine: the job '+person.jobType.id+' has the routine "'+id+'", which doesn\'t exist' );
 	return id;

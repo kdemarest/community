@@ -41,7 +41,7 @@ const must = (what, ok) => { if (!ok) throw new Error("visitors: " + what); chec
 const gone = away.list.filter(p => p.community === town);
 const here0 = town.personList.list.filter(p => !p.hireling).length;	// the backstage is made before the hirelings
 must(`the town has ${gone.length} of its own away, about ${Visitors.awayShare * 10} for every 10 of its ${here0} (${gone.map(p => `${v.name(p.id)}, ${p.age}, ${v.relation(p.mother.id, p.id)} of ${v.name(p.mother.id)}`).join("; ")})`,
-    gone.length === Math.round(here0 * Visitors.awayShare) && gone.every(p => p.away && !town.personList.find(x => x === p) && town.householdList.find(h => h === p.household) && !p.isMinor && p.mother.household === p.household));
+    gone.length === Math.round(here0 * Visitors.awayShare) && gone.every(p => p.offStage && p.area === "limbo" && !town.personList.find(x => x === p) && town.householdList.find(h => h === p.household) && !p.isMinor && p.mother.household === p.household));
 must("grown children of homes none of the quest test cast lives in, with minds from the same tables, working nowhere", gone.every(p => !p.household.memberList.some(o => o.hardcoded) &&
     !p.venue && p.mind.traits.length >= 2) && Generate.check(world, town, gone).length === 0);
 const kinOfGone = town.personList.list.find(o => o.mind && gone.some(g => v.relation(o.id, g.id)));
@@ -66,7 +66,7 @@ must(`of their own culture (${p.visit.cultureId}) and from one of the world's pl
 must(`staying ${p.visit.until - p.visit.since} days, ${Visitors.kinds.trader.stay.join(" to ")}`, p.visit.until - p.visit.since >= 5 && p.visit.until - p.visit.since <= 7);
 const kin = [p.mother, p.father, p.spouse, ...p.childList].filter(Boolean);
 must(`kin at home (${kin.length}): real people, the living away, with minds, in their home's household; the dead among the ancestors`,
-    p.mother && p.father && kin.every(k => k.isAlive ? away.find(x => x === k) && k.away && k.mind.traits.length && k.household === p.visit.home && k.household.away : town.ancestorList.find(x => x === k)));
+    p.mother && p.father && kin.every(k => k.isAlive ? away.find(x => x === k) && k.offStage && k.area === p.visit.home.away.place && k.mind.traits.length && k.household === p.visit.home && k.household.away : town.ancestorList.find(x => x === k)));
 must("their minds come from the same tables and pass the same checks", p.mind.traits.length >= 2 && p.mind.goals.length && Generate.check(world, town, [p, ...kin]).length === 0);
 must(`their home in their words is where they come from ("${p.mind.goals.concat(p.mind.backstory.events.map(e => e.text)).find(t => t.includes(p.visit.fromName)) || "none names it"}"), never the town`,
     !p.mind.goals.some(t => / the town\b/.test(t)) && !p.mind.backstory.events.some(e => / the town\b/.test(e.text)));
@@ -110,7 +110,7 @@ must("the town saves and loads with its visitors, their kin, those away and the 
 while (v.time().day <= p.visit.until) runHours(sim, 1);
 runHours(sim, 1);
 must(`when the stay is over, they go home (day ${p.visit.left}): out of the town's people, its workplace and tavern; into their home's household, away, mind and all`,
-    !town.personList.find(x => x === p) && away.find(x => x === p) && p.away && !p.venue && p.household === p.visit.home && p.mind.traits.length && v.isAlive(p.id));
+    !town.personList.find(x => x === p) && away.find(x => x === p) && p.offStage && !p.venue && p.household === p.visit.home && p.mind.traits.length && v.isAlive(p.id));
 
 // Each kind, come to a town of its own: its role, where it sleeps, and its day.
 const ks = Sim.ofTown();

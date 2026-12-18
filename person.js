@@ -34,7 +34,7 @@ class Person {
 		this.inventory  = new ListManager([]);
 		this.salt		= culture.purseFor(jobType);	// salt carried, in whole measures: money (the verbs pay and salt)
 		this.destination = null;	// a place's circle while goTo() overrides the routine
-		this.area		= null;	// the Area beyond town they are in, with the traveller (the verbs travel and follow); null at home
+		this.area		= null;	// the Area they are in when it isn't their settlement's: beyond town with the traveller (the verbs travel and follow), or off stage (Folk.sendAway: Limbo, or a place of the world); null at home (World.areaOf)
 		this.following	= null;
 		this.habits		= { givenUp: [], takenUp: [] };	// their own habits over their routine's (Routine.habitual; the verbs takeUpHabit, giveUpHabit)	// whom they follow (the verb follow; only the traveller, for now), until resume()
 
@@ -56,6 +56,10 @@ class Person {
 
 	get world() {
 		return this.community.world;
+	}
+	// Off stage (Staging.md): real, in an Area not running (their p.area), keeping no day; in world.awayList, the one place that holds them.
+	get offStage() {
+		return this.world.awayList.list.includes(this);
 	}
 
 	set gender(value) {

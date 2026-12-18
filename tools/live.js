@@ -98,12 +98,19 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     const person = id => { const p = typeof id === "string" && world.personAnywhere(id); return p && p !== world.player && p.mind ? p : null; };
     const where = t => t.holder ? (t.holder === world.player ? "carried by the traveller" : `carried by ${v.name(t.holder.id)} (${t.holder.id})`) : t.area ? `lying in ${t.area}` : `lying in town, at ${v.whereIs(t.id) || "the open ground"}`;
 
+    // A thing promised and not made real yet (the register, Staging.md): its name, and where it waits for the traveller.
+    const staged = id => {
+        const r = model.Staging.record(world, id);
+        if (r.real) throw new Error(`live: ${id} is real, yet no thing in the sim has its id`);
+        const w = r.where;
+        return { id, name: r.what.name, promised: `${w.holder ? `with ${v.name(w.holder)} (${w.holder})` : `in ${world.area(w.area).name} (${w.area})`}, made real when the traveller comes there` };
+    };
     function brief(card, why) {
         const c = cards[card], st = stories[card], type = QuestTypes.find(c.type);
         const roles = Object.entries(c.roles).map(([r, x]) => `- ${r}${type.roles[r].giver ? " (the giver)" : ""}: ${x.person ? `${v.name(x.person)} (${x.person}), ${v.job(x.person)}${v.isAlive(x.person) ? "" : ", dead"}` : type.roles[r].foe ? "someone from outside the town, met where the quest goes" : "someone from outside the town, not yet in the world (makePerson, then cast)"}`);
         const l = live.get(card) || { cast: {}, made: [] };
         Object.entries(l.cast).forEach(([r, id]) => roles.push(`- ${r}: ${v.name(id)} (${id}), ${v.job(id)}${v.isAlive(id) ? "" : ", dead"}, cast by a step`));
-        const mine = things.filter(t => t.card === card).map(t => t.id).concat(l.made).map(id => world.itemList.find(x => x.id === id)).map(t => `- ${t.id}: ${t.name || t.id}, ${where(t)}`);
+        const mine = things.filter(t => t.card === card).map(t => t.id).concat(l.made).map(id => world.itemList.find(x => x.id === id) || staged(id)).map(t => `- ${t.id}: ${t.name || t.id}, ${t.promised || where(t)}`);
         const carried = world.itemList.list.filter(t => t.holder === world.player).map(t => `${t.name || t.id} [${t.id}]`);
         const done = (live.get(card) || { steps: [] }).steps.map((s, i) => `${i + 1}. ${s.step.now}\n   (moved on because: ${s.why})`);
         return [

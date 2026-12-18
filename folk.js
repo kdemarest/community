@@ -8,7 +8,7 @@ Module.add( 'folk', ()=>{
 //   Folk.seeded(rng, fn)                           fn, on the sim's random numbers seeded from rng; they are put back after
 //   Folk.alone(culture, community, job)            one with no kin here: single, named as their culture names
 //   Folk.homeAway(place, cultureId, people)        their household at a home in no settlement made (household.away)
-//   Folk.sendAway(world, people)                   in no settlement now: away, in world.awayList, keeping no day
+//   Folk.sendAway(world, people)                   off stage: in their home's Area or Limbo (p.area), in world.awayList, keeping no day
 //   Folk.lodging(community, lodge)                 where one may sleep there: the first of lodge it has, or null
 //   Folk.lodge(community, p, lodging, shared)      into a lodging's household (a new one, or one shared), at its circle
 
@@ -43,9 +43,12 @@ Folk.homeAway = function(place,cultureId,people) {
 	return home;
 };
 
+// Off stage (Staging.md, "Everyone real is in an Area"): at home in a place of the world, when their household's home
+// is one (household.away), or else travelling, in Limbo; in world.awayList, keeping no day.
 Folk.sendAway = function(world,people) {
 	people.forEach( p => {
-		p.away = true;
+		if( !p.household ) throw new Error( 'Folk.sendAway: '+p.id+' has no household, so no home to be off stage from' );
+		p.area = p.household.away ? p.household.away.place : 'limbo';
 		world.awayList.add(p);
 	});
 };

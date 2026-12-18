@@ -104,7 +104,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     const personIn = (c, role) => c.roles[role] && c.roles[role].person;
 
     // Every Area (world.areaHash, Sim.addStoryAreas): the town, the regions (the world's places), and the cards' new Areas.
-    const home = world.area("town").region;
+    const home = world.regionOf("town");
     // A quest's topic as people say it, in any case and with or without its article.
     const topicSayings = stories.map((st, i) => ({ card: i, re: new RegExp("\\b" + st.topic.replace(/^(the|a|an) /i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i") }));
     // A place's name as people say it: "the Ebbing Mere" is said "Ebbing Mere" too.
@@ -149,15 +149,15 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     }
     const questAreas = new Set(cards.flatMap(c => c.away.map(a => a.area)));
     const giverIn = c => { const g = Object.entries(c.roles).find(([r, x]) => typeOf(c).roles[r].giver && x.person); return g && g[1].person; };
-    // Made in a new game; a resumed one has them wherever they went (chat.resumed).
-    if (chat.resumed) things.forEach(t => item(t.id));
+    // Each a promise of its card's (the register, Staging.md), staged in a new game: real at once where the traveller
+    // begins (with someone there, or set down by its card's giver), and the rest when the traveller comes where they
+    // are (Staging.enter); a resumed game has them wherever they went (chat.resumed).
+    if (chat.resumed) things.forEach(t => { if (!world.register[t.id]) throw new Error(`play: ${t.id} (${t.name}) isn't in the register: a game saved before it (18 Dec 2026); start a new game (/newgame)`); });
     else things.forEach(t => {
-        if (t.holder) return v.make(t.id, t.holder, t.name);
-        if (t.at !== "town") { v.make(t.id, undefined, t.name, t.at); item(t.id).withRole = t.holderRole; return; } // with the outsider who has it there, if one does
-        const by = giverIn(cards[t.card]); // lying in town: where its giver stands, at the start
-        if (!by) throw new Error(`play: ${t.name} lies in town, and its card (${cards[t.card].type}) has no giver in town to put it by`);
-        v.make(t.id, by, t.name);
-        v.drop(by, t.id);
+        const by = t.holder || t.at !== "town" ? null : giverIn(cards[t.card]); // lying in town: set down by its giver, where they stand
+        if (!t.holder && t.at === "town" && !by) throw new Error(`play: ${t.name} lies in town, and its card (${cards[t.card].type}) has no giver in town to put it by`);
+        M.Staging.stage(world, { id: t.id, type: "thing", what: { name: t.name, ...(by ? { dropped: true } : {}), ...(t.holderRole ? { withRole: t.holderRole } : {}) },
+            where: t.holder || by ? { holder: t.holder || by } : { area: t.at }, why: { card: t.card } });
     });
     const questThing = id => things.find(x => x.id === id) || null;
     // Live quests (tools/live.js): the Author's steps. A new step changes minds: the actor starts over with them.
@@ -184,7 +184,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         at.x = was.x; at.y = was.y;
         return { say: r.say, does: r.does, refused };
     };
-    const told = x => typeof x === "number" ? String(x) : world.itemList.find(t => t.id === x) ? nameOf(item(x)) : world.personAnywhere(x, true) ? v.name(x) : x;
+    const told = x => typeof x === "number" ? String(x) : world.itemList.find(t => t.id === x) ? nameOf(item(x)) : world.personAnywhere(x, true) ? v.name(x) : world.register[x] ? world.register[x].what.name || world.register[x].what.who || x : x; // a promise not made real yet: its record's name
     const remember = () => carried().forEach(t => { if (!rec.known.includes(t.id)) rec.known.push(t.id); }); // what they have carried, they know of
     // A thing as people say it: its whole name, or its last two words once owners and where it lies are dropped
     // ("Sambor's mare's brass bit": "brass bit"; "the Ostravi slate in the throne-gallery": "Ostravi slate"); and with an
@@ -203,7 +203,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
 
     const clock = () => { const t = v.time(); return { day: t.day, hour: t.hour }; };
     const hereNow = () => areaOf(here());
-    const regionName = id => id ? areaOf(id).name : "no region yet";
+    const fromName = a => a.from ? areaOf(a.from).name : null; // the Area it opens off (Area.from); a region opens off none
     // What was done in the world in this visit's talk with each person (enact, does), told to what the talk leaves
     // behind at Goodbye (visited), so they don't mean to do again what is done.
     const visit = {};
@@ -224,14 +224,14 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         const armour = world.plot();
         const known = a => (!blind && questAreas.has(a.id)) || rec.learned.includes(a.id) || rec.visited[a.id] !== undefined || a.id === "town" || a.id === home;
         const travel = Object.values(world.areaHash).filter(a => a.id !== here.id && known(a))
-            .map(a => ({ id: a.id, name: a.name, kind: a.kind || "an Area", quest: !blind && questAreas.has(a.id), hours: world.journey(here.id, a.id), region: a.kind === "region" ? null : regionName(a.region) }))
+            .map(a => ({ id: a.id, name: a.name, kind: a.kind || "an Area", quest: !blind && questAreas.has(a.id), hours: world.journey(here.id, a.id), from: fromName(a) }))
             .sort((a, b) => (b.quest - a.quest) || a.name.localeCompare(b.name)); // with quest activity first (Ken: "at the top with an asterisk")
         // Named things here: lying, or carried by someone in town (the sim's own test things have no names).
         const knows = t => rec.known.includes(t.id) || (!atTown && lyingHere(t)); // told, carried, or seen lying here
         const findable = world.itemList.list.filter(t => t.name && knows(t) && (lyingHere(t) || (atTown && holderOf(t))));
         return {
             game: world.said.game, // the game's id (tools/chat.js): talk.html keeps each conversation by it
-            location: { id: here.id, name: here.name, kind: here.kind || "an Area", region: here.kind === "region" ? null : regionName(here.region), shows: here.shows || null },
+            location: { id: here.id, name: here.name, kind: here.kind || "an Area", from: fromName(here), shows: here.shows || null },
             time: clock(),
             company: world.town.personList.list.filter(p => p.isAlive && p.following === world.player.id).map(p => ({ id: p.id, name: v.name(p.id), job: v.job(p.id) })), // following the traveller (the verb follow)
             // Beyond town, a settlement's people are listed (away: of that settlement, talking from its context: the Areas plan, step 5).

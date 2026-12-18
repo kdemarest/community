@@ -8,7 +8,7 @@ Module.add( 'visitors', ()=>{
 // Where they live is kept apart from where they stand, as a follower's is: a visitor belongs to the settlement they
 // visit while there (its people, its day, a workplace if their kind works at one), sleeps where their kind may (its
 // tavern, its open field, their own home), and carries visit { kind, from, fromName, cultureId, since, until, home }.
-// Everyone in no settlement now is in world.awayList, with away set, and keeps no day: a visitor's kin at their home
+// Everyone off stage is in world.awayList, in an Area not running (p.area: Limbo or their home's), and keeps no day: a visitor's kin at their home
 // elsewhere (a household with away { place, name }), visitors gone home, and each settlement's own people who are
 // away (the backstage: Ken, "for every 10 people generated, one and a half of them are not present in the town").
 //
@@ -202,8 +202,8 @@ Visitors.awayShare = 0.15;	// a settlement's own people away when it is made, fo
 // going to be at least 10 towns so there's a 1 in 10 chance of a visitor being from each already generated town").
 Visitors.madeOdds = () => 1 / Math.max( 10, Canon.World.places.filter( p => p.who && p.who.trim() ).length );
 
-Visitors.isVisitor = p => !!p.visit && !p.away && !Visitors.kinds[p.visit.kind].atHome;	// here from elsewhere, not one of the settlement's own come home
-Visitors.isPlaced = p => !!p.visit && !!p.visit.at && !!p.away;	// made where a quest needs them, beyond town (Visitors.place)
+Visitors.isVisitor = p => !!p.visit && !p.offStage && !Visitors.kinds[p.visit.kind].atHome;	// here from elsewhere, not one of the settlement's own come home
+Visitors.isPlaced = p => !!p.visit && !!p.visit.at && p.offStage;	// made where a quest needs them, beyond town (Visitors.place)
 Visitors.here = community => community.personList.list.filter( p => p.visit );
 Visitors.residents = community => community.personList.list.filter( p => !p.visit );	// its own people here now
 Visitors.groupHere = (community,group) => Visitors.here(community).filter( p => Visitors.kinds[p.visit.kind].group === group );
@@ -211,8 +211,13 @@ Visitors.average = (community,group = 'trader') => Visitors.residents(community)
 Visitors.cap = (community,group = 'trader') => Visitors.groups[group].cap( Visitors.residents(community).length );
 Visitors.regularsSize = (community,k) => Visitors.cap(community,k.group);
 Visitors.raresSize = world => Visitors.rareBase + world.communities.filter( c => Visitors.residents(c).length >= 10 ).length;
-// Where someone away is, in their kin's words.
-Visitors.whereAway = p => p.household && p.household.away ? 'at home in '+p.household.away.name : 'away, travelling';
+// Where someone off stage is, in their kin's words: their Area (World.areaOf).
+Visitors.whereAway = p => {
+	let at = p.world.areaOf(p);
+	if( at === 'limbo' ) return 'away, travelling';
+	if( p.household.away && p.household.away.place === at ) return 'at home in '+p.household.away.name;
+	return 'at '+p.world.area(at).name;
+};
 let listed = world => new Set( [ ...world.communities.flatMap( c => Object.values(c.regulars).flat() ), ...Object.values(world.rares).flat() ] );
 let ownerOf = (world,household) => world.communities.find( c => c.householdList.list.includes(household) ) || null;
 let settlementName = (world,c) => c === world.town ? Canon.Data.settlement.name : world.area(c.areaId).name;
@@ -231,8 +236,8 @@ Visitors.homeOf = function(world,p) {
 	let c = world.communityHash[p.visit.from];
 	if( !c ) throw new Error( 'Visitors: '+p.id+' comes from "'+p.visit.from+'", no place of the world, no Outland and no settlement made' );
 	let a = c === world.town ? world.areaHash.town : world.area(c.areaId);
-	let region = Canon.World.places.find( x => x.id === a.region );
-	if( !region ) throw new Error( 'Visitors: '+a.name+', '+p.id+'\'s home, is in no region of the world ('+a.region+')' );
+	let rid = world.regionOf(a.id), region = Canon.World.places.find( x => x.id === rid );
+	if( !region ) throw new Error( 'Visitors: '+a.name+', '+p.id+'\'s home, is in no region of the world ('+rid+')' );
 	return { name: settlementName(world,c), summary: c === world.town ? Canon.Data.settlement.summary : a.shows || 'a '+c.kind+' of the '+Canon.culture(c.cultureId).name, who: Canon.culture(c.cultureId).name, region };
 };
 
@@ -242,7 +247,7 @@ Visitors.homeOf = function(world,p) {
 // we'll just have to write it"). Each: { place, culture }.
 Visitors.origins = function(world,community) {
 	let W = Canon.World;
-	let here = community === world.town ? W.places.find( p => p.name === Canon.Data.town.place ) : W.places.find( p => p.id === world.area(community.areaId).region );
+	let here = community === world.town ? W.places.find( p => p.name === Canon.Data.town.place ) : W.places.find( p => p.id === world.regionOf(community.areaId) );
 	let bare = name => name.replace(/^the /i,'');
 	let out = [];
 	W.places.filter( p => p !== here && p.who ).forEach( place => {
@@ -286,7 +291,7 @@ Visitors.arrive = function(world,community,kindId,seed,call = null) {
 		ids = regular ? (community.regulars[kindId] = community.regulars[kindId] || []) : (world.rares[kindId] = world.rares[kindId] || []);
 		let size = regular ? Visitors.regularsSize(community,k) : Visitors.raresSize(world);
 		let living = ids.map( id => world.personAnywhere(id) ).filter( x => x );	// the dead are no longer of it: one is made in their place
-		let free = living.filter( x => x.away );
+		let free = living.filter( x => x.offStage );
 		if( !free.length && living.length >= size ) return null;	// all of them are visiting elsewhere
 		if( free.length ) { p = rng.one(free); ids = null; }
 	}
@@ -296,7 +301,7 @@ Visitors.arrive = function(world,community,kindId,seed,call = null) {
 		let troupe = [];
 		if( k.troupe ) {
 			let want = Math.min( rng.int(k.troupe[0],k.troupe[1]), room ) - 1;
-			let theirs = p.household.memberList.filter( x => x !== p && x.isAlive && x.away && x.age >= k.troupeAge && !taken.has(x.id) );
+			let theirs = p.household.memberList.filter( x => x !== p && x.isAlive && x.offStage && x.age >= k.troupeAge && !taken.has(x.id) );
 			while( troupe.length < want && theirs.length ) troupe.push( theirs.splice( rng.int(0,theirs.length-1), 1 )[0] );
 		}
 		let visit = come( world, community, p, k, lodging, market, day, rng, null, call );
@@ -367,7 +372,7 @@ function come(world,community,p,k,lodging,market,day,rng,withVisit,call = null) 
 	let from = k.atHome ? {} : home.away ? { from: home.away.place, fromName: home.away.name, cultureId: home.away.cultureId } : { from: owner.areaId, fromName: settlementName(world,owner), cultureId: p.culture.id };	// their own culture: a settlement may hold newcomers (its Mix)
 	if( !k.atHome && !from.cultureId ) throw new Error( 'Visitors: '+p.id+' comes from '+from.fromName+' and has no culture of theirs (visit.cultureId)' );
 	world.awayList.remove( x => x === p );
-	p.away = false;
+	p.area = null;	// on stage, in the settlement's Area
 	if( !k.atHome ) p.community = community;	// a rare visits many settlements: while here, they are of this one
 	p.visit = Object.assign( {}, from, { kind: kindId, since: day, until: withVisit ? withVisit.until : day + rng.int(k.stay[0],k.stay[1]), home }, call ? { call } : {} );
 	// Their role, theirs from now on: the kind's job, and what else the kind takes up (its role).
@@ -507,7 +512,7 @@ Visitors.update = function(world,seed) {
 
 // A trade with the traveller: a trader stays at least afterTrade days more (Ken, 16 Dec 2026).
 Visitors.traded = function(world,p) {
-	if( !p.visit || p.away ) return;	// not a visitor here: nothing to keep
+	if( !p.visit || p.offStage ) return;	// not a visitor here: nothing to keep
 	let k = Visitors.kinds[p.visit.kind];
 	if( k.afterTrade ) p.visit.until = Math.max( p.visit.until, world.verbs.time().day + k.afterTrade );
 };
@@ -525,7 +530,7 @@ Visitors.call = function(world,community,call,seed) {
 	return Visitors.arrive( world, community, 'called', seed+':called:'+(call.id || call.who), call );
 };
 // One a quest needs, made in an Area beyond town (the verb makePerson): from a place of their culture, as a visitor is,
-// and standing in the Area from then on, keeping no day there (away, in world.awayList), found by whoever comes. Their
+// and standing in the Area from then on, keeping no day there (off stage, in world.awayList), found by whoever comes. Their
 // visit says where (at) and never ends. Returns them.
 Visitors.place = function(world,areaId,call,seed) {
 	Visitors.checkCall(call);
@@ -556,7 +561,7 @@ Visitors.questHolds = function(world,p) {
 Visitors.heldHours = 24;
 Visitors.hourNow = world => { let t = world.verbs.time(); return t.day*24 + t.hour; };
 Visitors.talkedWith = function(world,p) {
-	if( !p.visit || p.away ) return;	// not a visitor here: nothing to keep
+	if( !p.visit || p.offStage ) return;	// not a visitor here: nothing to keep
 	p.visit.heldTo = Visitors.hourNow(world) + Visitors.heldHours;
 };
 // A visitor stays for good (refugees taken in): one of the settlement's people, no longer visiting, at home where they
@@ -586,7 +591,7 @@ Visitors.told = function(world,p) {
 	let lodgedAt = p.community.venueList.find( v => v.householdList.includes(p.household) );
 	let saw = [ ...(p.venue ? p.venue.workerArray : []), ...(lodgedAt ? lodgedAt.workerArray : []), ...p.household.memberList, ...(p.visit.host ? p.visit.host.memberList : []) ];
 	let holders = { [p.id]: { from: 'their own', day, sure: 1 } };
-	saw.filter( w => w !== p && w.isAlive && !w.away && w.mind && !holders[w.id] ).forEach( w => { holders[w.id] = { from: 'saw it', day, sure: 1 }; } );
+	saw.filter( w => w !== p && w.isAlive && !w.offStage && w.mind && !holders[w.id] ).forEach( w => { holders[w.id] = { from: 'saw it', day, sure: 1 }; } );
 	let fact = Knowledge.add( world, { text, about: [p.id], kind: 'event', scope: 'holders', holders, juice: k.juice, urgency: k.urgency, by: 'sim' } );
 	let h = world.happenings;
 	h.list.push({ id: 'h'+(h.next++), kind: kind.happening, scope: 'town', day, until: day + k.lasts, text, about: [p.id], fact: fact.id });
@@ -612,8 +617,7 @@ Visitors.leave = function(world,community,p) {
 	let owner = ownerOf(world,home);
 	if( owner ) p.community = owner;	// of their own settlement again
 	p.visit.left = world.verbs.time().day;
-	p.away = true;
-	world.awayList.add(p);
+	Folk.sendAway( world, [p] );
 };
 
 return { Visitors };

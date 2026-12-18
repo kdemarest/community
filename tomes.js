@@ -60,7 +60,7 @@ Tomes.make = function(world,jobId,level,holder,id = null) {
 };
 
 // A worker of its trade at home in a settlement, with a workplace there: a visitor (a journeyman) or a child isn't.
-Tomes.teaches = (person,tome) => !!tome.tome && person.jobType.id === tome.tome.job && !person.isMinor && !person.visit && !person.away && !!person.venue;
+Tomes.teaches = (person,tome) => !!tome.tome && person.jobType.id === tome.tome.job && !person.isMinor && !person.visit && !person.offStage && !!person.venue;
 
 // The plinth a tome goes on: an empty one already in the workplace (its tome was taken), or a new one. A plinth is a
 // spot of the workplace (a Site), at its middle.

@@ -268,7 +268,7 @@ function tellRound(world,facts,rng,now) {
 			let fresh = Math.pow( 0.5, (now - mine.at) / u.stale );
 			Knowledge.contacts(world,id).forEach( to => {
 				let them = world.find(to);
-				if( them.away ) return;	// not here to be told: away, in no settlement (visitors.js)
+				if( them.offStage ) return;	// not here to be told: off stage (Staging.md)
 				if( Knowledge.holding(world,to,f) ) return;
 				let feel = (teller.mind.relationships[to] || { value: 0 }).value;
 				let chance = u.base * fresh * f.juice * tongue(teller) * (feel >= 30 ? 1.5 : feel < 0 ? 0.3 : 1) * (f.secret ? 0.15 : 1);

@@ -282,6 +282,13 @@ Verbs.typeHash = {
 		schema: { type: 'string' },
 		resolve: (world,v) => typeof v === 'string' && world.areaHash[v] ? ok(world.areaHash[v]) : no( 'no Area has the id '+JSON.stringify(v)+' (the Areas: '+Object.keys(world.areaHash).join(', ')+')' )
 	},
+	// What the world has promised (world.register, staging.js; Staging.md): a quest's thing, person or group, staged or made real.
+	promised: {
+		ts: 'PromisedId',
+		doc: 'The id of something the world has promised (its register, Staging.md): a quest\'s thing, person or group, such as "t2a", staged or made real.',
+		schema: { type: 'string' },
+		resolve: (world,v) => typeof v === 'string' && world.register[v] ? ok(world.register[v]) : no( 'nothing was promised by the id '+JSON.stringify(v)+' (the register holds only what was promised)' )
+	},
 	// A foe a card put where no one lives yet (world.standInHash), until everyone met there is someone.
 	foe: {
 		ts: 'FoeId',
@@ -1343,6 +1350,16 @@ Verbs.hash = {
 			a.holder.inventory.add( item );
 			item.holder = a.holder;
 		}
+	},
+	move: {
+		kind: 'action',
+		summary: 'Move something promised to another holder, or to an Area: a change of its parent (Staging.md). A thing staged or real moves to someone or to an Area beyond town, and is made real if that is where the traveller is; a staged person or group moves to an Area.',
+		args: [ { id: 'what', type: 'promised' }, { id: 'holder', type: 'person', optional: true }, { id: 'area', type: 'area', optional: true } ],
+		callers: ['sim','author'],
+		refuses: [ 'neither or both of holder and area', 'what is an Area', 'a holder for what isn\'t a thing', 'the holder is dead', 'what is a real person (they go by their own life) or a real group (vox\'s)', 'a thing to lie in town', 'a staged person into the traveller\'s Area (making a person real isn\'t built yet)' ],
+		example: 'w.move(\'t2a\', \'player\')',
+		check: (world,a) => Staging.moveRefusal( world, a.what, a.holder || null, a.area || null ),
+		run: (world,a) => Staging.move( world, a.what, a.holder || null, a.area || null )
 	},
 	makePerson: {
 		kind: 'action',

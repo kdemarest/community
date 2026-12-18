@@ -16,6 +16,8 @@ type CultureId = string;
 type QuestId = string;
 /** An Area's id: "town", one of the world's places ("ebbingMere"), or a quest's new Area ("area8a"). */
 type AreaId = string;
+/** The id of something the world has promised (its register, Staging.md): a quest's thing, person or group, such as "t2a", staged or made real. */
+type PromisedId = string;
 /** A stand-in foe's id, such as "f3-evil": one a quest put in an Area where no one lives yet. */
 type FoeId = string;
 /** A Legacy's id, such as "airMage" (Canon.legacies). */
@@ -413,6 +415,13 @@ interface World {
      * @example w.make('smokedEel', 'Dawson.child.Q')
      */
     make(thing: ThingId, holder?: PersonId, name?: string, area?: AreaId): void;
+
+    /**
+     * Move something promised to another holder, or to an Area: a change of its parent (Staging.md). A thing staged or real moves to someone or to an Area beyond town, and is made real if that is where the traveller is; a staged person or group moves to an Area.
+     * Refused when: neither or both of holder and area; what is an Area; a holder for what isn't a thing; the holder is dead; what is a real person (they go by their own life) or a real group (vox's); a thing to lie in town; a staged person into the traveller's Area (making a person real isn't built yet).
+     * @example w.move('t2a', 'player')
+     */
+    move(what: PromisedId, holder?: PersonId, area?: AreaId): void;
 
     /**
      * Bring someone new into the world, who isn't in it yet, of a culture of the world and from a place where it lives: in town, a visitor lodging at the tavern or the field; in an Area beyond town, someone met there (a fence at a camp, a goblin archer at a ford). who is what they are, as people would know them; entity what they are as vox shows them (a goblin archer: of the goblins, so of a goblin culture); secret what they hide; hold the quest card whose quest keeps them in town while it lasts.
