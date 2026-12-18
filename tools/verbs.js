@@ -49,7 +49,7 @@ if (argv.includes("--write")) {
 }
 
 function test() {
-    const { Sim, VerbRefused, Quest, JobTypeHash } = context;
+    const { Sim, VerbRefused, Quest, JobTypeHash, Canon } = context;
     const Routine_ = context.Routine, Canon_ = context.Canon;
     const sim = new Sim({ population: 30, clockRate: 1.0, seed: 42, story: false });
     const world = sim.world;
@@ -95,6 +95,10 @@ function test() {
     check("make: Jagna carries the new mug", w.has("jagna", "mug"));
     refuses("make what exists", () => w.make("mug", "player"), "something already has the id \"mug\"");
     // A thing in an Area beyond town (tools/play.js): only someone in that Area reaches it; dropped there, it stays.
+    // This test's world is made without the story's Areas (Sim.addStoryAreas): the town's, and one beyond it, are made for it.
+    world.areaHash.town = { id: "town", name: "the town", kind: "town", region: null, shows: null, card: null, settlement: null, light: null }; // as Sim.addStoryAreas makes it
+    world.areaHash.drownedChapel = { id: "drownedChapel", name: "the drowned chapel", kind: "crypt", region: null, shows: null, card: null, settlement: null, light: null };
+    refuses("make: a thing lies only in an Area there is", () => w.make("lostBell", undefined, "a bell", "noSuchArea"), "no Area has the id");
     w.make("oldBell", undefined, "the old bell", "drownedChapel");
     check("make: a named thing lying in an Area beyond town", w.whereIs("oldBell") === "drownedChapel" && world.find("oldBell").name === "the old bell");
     refuses("make: neither holder nor area", () => w.make("nowhere"), "one of them");
@@ -104,6 +108,22 @@ function test() {
     w.drop("player", "oldBell");
     check("taken and dropped in that Area, it lies there", w.whereIs("oldBell") === "drownedChapel" && !world.find("oldBell").holder);
     world.player.area = null;
+    // Someone a quest needs, made where it needs them (visitors.js): beyond town, there, holding what is made for them.
+    w.makePerson("hermitQ", "a hermit of the drowned chapel", "drownedChapel", "fisher", undefined, undefined, "you rang the bell");
+    w.make("hermitsNet", "hermitQ");
+    check("makePerson: made in an Area beyond town, they are there and hold what is made for them", w.whereIs("hermitQ") === "drownedChapel" && w.has("hermitQ", "hermitsNet") && world.find("hermitQ").mind);
+    refuses("makePerson: an id someone has", () => w.makePerson("hermitQ", "a second hermit", "drownedChapel"), "already has the id");
+    refuses("makePerson: no such Area", () => w.makePerson("hermitR", "a hermit", "noSuchArea"), "no Area has the id");
+    // As vox shows them (tools/natures.js, vox's Natures): a kind of a people is one of that people's cultures; a kind
+    // with no mind yet is refused.
+    w.makePerson("archerQ", "a goblin archer at the ford", "drownedChapel", undefined, "goblin archer");
+    const archer = world.find("archerQ");
+    check(`makePerson: a goblin archer is of a goblin culture (${archer.culture.id}), shown by vox as its kind`, Canon.culture(archer.culture.id).people === "goblins" && archer.entity === "goblin archer");
+    refuses("makePerson: a kind with no mind yet", () => w.makePerson("ghoulQ", "a ghoul", "drownedChapel", undefined, "ghoul"), "has no mind yet");
+    refuses("makePerson: a kind vox hasn't", () => w.makePerson("ogreQ", "an ogre", "drownedChapel", undefined, "ogre"), "vox has no entity kind");
+    refuses("makePerson: a culture not of the kind's people", () => w.makePerson("archerR", "a goblin", "drownedChapel", undefined, "goblin", "saltmeadow"), "are humans");
+    const asActor = context.Verbs.call(world, "makePerson", { person: "cousinQ", who: "Jagna's cousin, come to help", at: "town" }, { role: "actor", person: "jagna" });
+    check(`makePerson: an actor may send for someone, who comes to town${asActor.ok ? "" : ": " + asActor.refused}`, asActor.ok && world.find("cousinQ") && world.town.personList.find(x => x.id === "cousinQ"));
     refuses("has: an id no thing has and no quest makes", () => w.has("player", "excaliburr"), "no quest makes it");
     const questMake = new context.VerbHandle(world, { role: "author", quest: "theKeepersSecret" });
     refuses("a quest makes only what its makes lists", () => questMake.make("trinket", "jagna"), "add makes: ['trinket']");
@@ -250,7 +270,7 @@ function test() {
     // A second settlement, in an Area of its own (World, Sim.settle): a camp of a culture with a kit. Its people are
     // found from the town, are out of the town's reach, die and rise in their own settlement; it ticks only when it
     // is the current Area or the last.
-    const { Canon, SettlementKindHash } = context;
+    const { SettlementKindHash } = context;
     const camp = sim.settle("testCamp", { culture: "saltmeadow", kind: "camp", population: 12, fortune: Canon.fortunes[0], seed: 7 });
     const campers = camp.personList.list;
     check(`a camp built in its own Area (${campers.length} people, minds rolled), the town still current`, campers.length >= 8 && campers.every(p => p.mind && p.mind.traits.length) && world.community !== camp && world.ticking.length === 1);

@@ -354,7 +354,7 @@ Canon.questPlanShape = {
 	careWorld:	['text', 'what is at stake in the world, and for whom (m2)'],
 	carePlayer:	['text', 'what is in it for this player (m2)'],
 	careLine:	['text', 'why this player should care, in one line'],
-	path:		['objects', Canon.planStepShape, 3, 10, 'the happy path: the steps a player is most likely to take, in order, each leaving a lead'],
+	path:		['objects', Canon.planStepShape, 3, 10, 'the happy path: the steps a player is most likely to take, in order, each leaving a lead; about six to eight for a small quest (m12)'],
 	otherPath:	['objects', Canon.planStepShape, 0, 10, 'a second path, if there is one, parting from the first at the crux or before; empty if none'],
 	cruxChoice:	['text', 'the one choice that matters (m4)'],
 	cruxEndings:	['objects', Canon.planEndingShape, 2, 3, 'the endings the choice leads to'],

@@ -26,7 +26,9 @@ Module.add( 'visitors', ()=>{
 //   Visitors.traded(world, person)                    a trade with the traveller keeps a trader a while (verb trade)
 //   Visitors.talkedWith(world, person)                talk with the traveller keeps a visitor a day at least (tools/chat.js)
 //   Visitors.settle(world, community, person)         a visitor stays for good, one of its people (refugees)
-//   Visitors.call(world, community, call, seed)       one a quest calls for comes now, to play its role (tools/live.js)
+//   Visitors.call(world, community, call, seed)       one a quest needs comes to town now (the verb makePerson)
+//   Visitors.place(world, areaId, call, seed)          one a quest needs, made where it needs them: an Area beyond town
+//   Visitors.isPlaced(person)                          one made where a quest needs them, beyond town (they keep no day)
 //
 // Each kind is a row of Visitors.kinds, its role given by its own role(): a new kind touches only the table. Making
 // the people is folk.js's; the rare hireling is a kind here, the regulars are hirelings.js's.
@@ -138,10 +140,10 @@ Visitors.kinds = {
 		role: (world,community,p,rng) => { p.visit.seeks = rng.one( Visitors.sought(world) ); },
 		why: (world,p) => 'to find '+p.visit.seeks.name+' ('+p.visit.seeks.what+'), and you ask everyone you meet',
 		news: (world,p,c) => nameOf(world,p)+', from '+p.visit.fromName+', has come to '+c.town+' looking for '+p.visit.seeks.name },
-	// Step 9 (Ken, 16 Dec 2026: "the quests' own call for their visitors"): one a live quest's Author brings to play a
-	// role from outside the town (a pursuer, a bounty hunter, a smuggler, a fugitive, a creature in disguise), made new,
-	// with what they are, their trade and what they hide as the Author wrote them (visit.call); they stay as long as the
-	// quest does (Visitors.questHolds), and two days at least.
+	// Step 9 (Ken, 16 Dec 2026: "the quests' own call for their visitors"): one a quest needs from outside the town (a
+	// pursuer, a smuggler, a fugitive, a creature in disguise), made new by the verb makePerson, with what they are, their
+	// trade and what they hide as the Author wrote them (visit.call); they stay as long as the quest that holds them does
+	// (Visitors.questHolds), and two days at least. Made beyond town (Visitors.place), they are where the quest needs them.
 	called: { group: 'called', w: 0, from: 'once', routine: 'idle', stay: [2,2], lodge: ['tavern','field'],
 		role: (world,community,p,rng) => {
 			let c = p.visit.call;
@@ -149,7 +151,7 @@ Visitors.kinds = {
 			if( c.job ) { p.jobType = JobTypeHash[c.job]; p.jobFocus = p.jobType; }
 			if( c.secret ) p.mind.secrets.push({ text: c.secret, about: [] });
 		},
-		why: (world,p) => 'you are '+p.visit.call.who+', and you have come as '+p.visit.call.is+' (what is on your mind says the rest)' }
+		why: (world,p) => 'you are '+p.visit.call.who+' (what is on your mind says the rest)' }
 };
 let firstSentence = text => text.split(/(?<=\.) /)[0];
 // An entry of the world's powers or conflicts, by id.
@@ -201,6 +203,7 @@ Visitors.awayShare = 0.15;	// a settlement's own people away when it is made, fo
 Visitors.madeOdds = () => 1 / Math.max( 10, Canon.World.places.filter( p => p.who && p.who.trim() ).length );
 
 Visitors.isVisitor = p => !!p.visit && !p.away && !Visitors.kinds[p.visit.kind].atHome;	// here from elsewhere, not one of the settlement's own come home
+Visitors.isPlaced = p => !!p.visit && !!p.visit.at && !!p.away;	// made where a quest needs them, beyond town (Visitors.place)
 Visitors.here = community => community.personList.list.filter( p => p.visit );
 Visitors.residents = community => community.personList.list.filter( p => !p.visit );	// its own people here now
 Visitors.groupHere = (community,group) => Visitors.here(community).filter( p => Visitors.kinds[p.visit.kind].group === group );
@@ -288,7 +291,7 @@ Visitors.arrive = function(world,community,kindId,seed,call = null) {
 		if( free.length ) { p = rng.one(free); ids = null; }
 	}
 	return Folk.seeded( rng, () => {
-		if( !p ) p = k.from === 'outland' ? outlander( world, community, rng, seed ) : k.from === 'once' ? make( world, community, k, rng, seed ) : fromMade( world, community, rng, taken ) || make( world, community, k, rng, seed );
+		if( !p ) p = k.from === 'outland' ? outlander( world, community, rng, seed ) : k.from === 'once' ? make( world, community, k, rng, seed, call ) : fromMade( world, community, rng, taken ) || make( world, community, k, rng, seed );
 		if( ids ) ids.push(p.id);
 		let troupe = [];
 		if( k.troupe ) {
@@ -318,10 +321,14 @@ function fromMade(world,community,rng,taken) {
 // Someone new to come as a visitor, at home with their kin (all of them in world.awayList), from one of the world's
 // places where people live, of a culture living there; their minds rolled from the same tables as anyone's, and the
 // news of home theirs to tell.
-function make(world,community,k,rng,seed) {
-	let { place, culture: c } = rng.one( Visitors.origins(world,community) );
+// call: for one a quest needs (the verb makePerson), their id, culture and people, if it names them.
+function make(world,community,k,rng,seed,call = null) {
+	let origins = Visitors.origins(world,community).filter( o => !call || ((!call.culture || o.culture.id === call.culture) && (!call.people || o.culture.people === call.people)) );
+	if( !origins.length ) throw new Error( 'Visitors: no place of the world is home to '+(call.culture || call.people)+' (the verb makePerson checks it first)' );
+	let { place, culture: c } = rng.one(origins);
 	let culture = Sim.cultureBase(c.id);
-	let p = new Person( culture, community, JobTypeHash[k.job || rng.one(Visitors.trades)], null, { visit: { from: place.id, fromName: place.name, cultureId: c.id } } );
+	// entity: what vox shows them as, only for one made as a kind of its entities (most are shown by their people).
+	let p = new Person( culture, community, JobTypeHash[k.job || rng.one(Visitors.trades)], null, Object.assign( { visit: { from: place.id, fromName: place.name, cultureId: c.id } }, call && call.id ? { id: call.id } : {}, call && call.entity ? { entity: call.entity } : {} ) );
 	let party = kinOf( world, community, p, place );
 	party.forEach( x => { x.circle = new Circle( x.id, 0, 0, community.personRadius ); } );
 	party.forEach( x => x.isAlive ? Folk.sendAway( world, [x] ) : community.ancestorList.add(x) );	// in the party's order
@@ -504,19 +511,42 @@ Visitors.traded = function(world,p) {
 	let k = Visitors.kinds[p.visit.kind];
 	if( k.afterTrade ) p.visit.until = Math.max( p.visit.until, world.verbs.time().day + k.afterTrade );
 };
-// One a quest calls for comes now (step 9; tools/live.js, arrives): call is { card, role, is (the role, in words), who
-// (what they are, the Author's words), job (a job's id, or null for a trade of the world's), secret (or null) }.
+// One a quest needs comes to the settlement now (the verb makePerson): call is { id (theirs, or null for one made up),
+// who (what they are, the Author's words), job (a job's id, or null for a trade of the world's), secret (or null),
+// culture (a culture of the world's id, or null for any), entity (a kind of vox's entities, or null) and people (its
+// people's lineage id, or null), hold (the quest card whose quest keeps them, or null) }.
 // Returns them, a visitor of the kind called, or null when they can't come (nowhere to sleep).
-Visitors.call = function(world,community,call,seed) {
-	if( !call || call.card === undefined || !call.role || !call.is || !call.who ) throw new Error( 'Visitors.call: a call is { card, role, is, who, job, secret }, not '+JSON.stringify(call) );
-	if( call.job && !(JobTypeHash[call.job] && JobTypeHash[call.job].isJobType && !JobTypeHash[call.job].isChild) ) throw new Error( 'Visitors.call: no job "'+call.job+'"' );
-	return Visitors.arrive( world, community, 'called', seed+':called:'+call.card+':'+call.role, call );
+Visitors.checkCall = function(call) {
+	if( !call || typeof call.who !== 'string' || !call.who.trim() || !['id','job','secret','culture','entity','people','hold'].every( k => k in call ) ) throw new Error( 'Visitors: a call is { id, who, job, secret, culture, entity, people, hold }, not '+JSON.stringify(call) );
+	if( call.job && !(JobTypeHash[call.job] && JobTypeHash[call.job].isJobType && !JobTypeHash[call.job].isChild) ) throw new Error( 'Visitors: no job "'+call.job+'"' );
 };
-// A visitor a quest called stays while the quest lasts: until its Author ends it (tools/live.js keeps world.questSteps).
+Visitors.call = function(world,community,call,seed) {
+	Visitors.checkCall(call);
+	return Visitors.arrive( world, community, 'called', seed+':called:'+(call.id || call.who), call );
+};
+// One a quest needs, made in an Area beyond town (the verb makePerson): from a place of their culture, as a visitor is,
+// and standing in the Area from then on, keeping no day there (away, in world.awayList), found by whoever comes. Their
+// visit says where (at) and never ends. Returns them.
+Visitors.place = function(world,areaId,call,seed) {
+	Visitors.checkCall(call);
+	if( areaId === 'town' ) throw new Error( 'Visitors.place: in town, one a quest needs comes as a visitor (Visitors.call)' );
+	let area = world.area(areaId), k = Visitors.kinds.called, day = world.verbs.time().day;
+	let rng = Generate.generatorFor( seed+':placed:'+areaId+':'+(call.id || call.who) );
+	return Folk.seeded( rng, () => {
+		let p = make( world, world.town, k, rng, seed, call );
+		let home = p.household;
+		p.visit = Object.assign( p.visit, { kind: 'called', at: area.id, since: day, until: null, home, call } );
+		k.role( world, world.town, p, rng );
+		p.area = area.id;
+		return p;
+	});
+};
+// A visitor a quest called stays while the quest that holds them lasts: until its Author ends it (tools/live.js keeps
+// world.questSteps).
 Visitors.questHolds = function(world,p) {
 	let c = p.visit.call;
-	if( !c || !world.questSteps ) return false;
-	let l = world.questSteps.get(c.card);
+	if( !c || c.hold === null || !world.questSteps ) return false;
+	let l = world.questSteps.get(c.hold);
 	return !!l && l.steps.length > 0 && !l.steps[l.steps.length-1].step.done;
 };
 

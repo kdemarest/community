@@ -36,7 +36,7 @@ function replyProblem(r) {
 const TALK_ACTS = {
     you: { give: ["thing"], pay: ["amount"], craft: ["thing", "name"], follow: [], resume: [], fight: [],
         feel: ["about", "change", "why"], changeMind: ["part"], takeUpJob: ["job"], appoint: ["who", "office"], marry: ["to"], moveIn: ["home"],
-        separate: [], takeUpHabit: ["habit"], giveUpHabit: ["habit"], joinGuild: ["guild"], leaveGuild: ["guild"] },
+        separate: [], takeUpHabit: ["habit"], giveUpHabit: ["habit"], joinGuild: ["guild"], leaveGuild: ["guild"], makePerson: ["person", "who"] },
     traveller: { give: ["thing"], pay: ["amount"], fight: [] }
 };
 function actProblem(a) {
@@ -103,9 +103,10 @@ function Chat(hour, models = { Actor, ask }) {
     while (sim.world.verbs.time().hour < hour) sim.step(60 * 1000); // a step of 60000 is an hour of game time
     const world = sim.world, v = world.verbs;
     const people = world.community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4); // a baby has nothing to say
-    // Everyone to talk with: the town's, and the people of the settlements beyond it built so far (Sim.settle, as the
-    // traveller travels; the Areas plan, step 5).
-    const everyone = () => [...people, ...Object.values(world.communityHash).filter(c => c !== world.town).flatMap(c => c.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4))];
+    // Everyone to talk with: the town's, the people of the settlements beyond it built so far (Sim.settle, as the
+    // traveller travels; the Areas plan, step 5), and those a quest made in an Area beyond town (Visitors.place).
+    const placedFolk = () => world.awayList.list.filter(p => context.Visitors.isPlaced(p) && p.isAlive && p.mind);
+    const everyone = () => [...people, ...placedFolk(), ...Object.values(world.communityHash).filter(c => c !== world.town).flatMap(c => c.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4))];
     const find = who => {
         const all = everyone();
         const p = all.find(x => x.id === who) || people.find(x => x.text.nameFirst.toLowerCase() === String(who).toLowerCase());

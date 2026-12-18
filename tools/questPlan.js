@@ -18,7 +18,7 @@ const AUTHOR = "opus"; // the best model writes the story (Ken, 12 Dec 2026)
 const PLANS = path.join(model.ROOT, "plans");
 const PRINCIPLES = path.join(model.ROOT, "Quest Writing.md");
 
-// The principles, m1 to m11, as Quest Writing.md has them now: the Author is given them whole.
+// The principles (m1 and on), as Quest Writing.md has them now: the Author is given them whole.
 function principles() {
     const text = fs.readFileSync(PRINCIPLES, "utf8");
     const a = text.indexOf("## m1."), b = text.indexOf("## Testing a quest");

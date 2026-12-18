@@ -52,6 +52,7 @@ function Actor() {
             if (/follow me/i.test(said)) deal.acts = [{ by: "you", verb: "follow" }];
             const work = said.match(/take up work as an? (\w+)/i);
             if (work) deal.acts = [{ by: "you", verb: "takeUpJob", job: work[1] }];
+            if (/send for your cousin/i.test(said)) deal.acts = [{ by: "you", verb: "makePerson", person: "cousin", who: "a cousin, come to help" }]; // someone sent for, here now
             if (/have at you/i.test(said)) deal.acts = [{ by: "traveller", verb: "fight" }];
             if (/ask me for salt/i.test(said)) deal.replies = [{ say: "Here's a salt.", does: { verb: "pay", amount: 1 } }, { say: "Take the moon.", does: { verb: "give", thing: "theMoon" } }, { say: "No.", does: null }];
             const full = reply + (/break/i.test(said) ? `\n\n{"${first.name}": ` : "\n---\n" + answers(named(reply), deal)); // broken: JSON cut off, no --- line
@@ -65,7 +66,7 @@ function Actor() {
 
 // The Author (tools/live.js): a step that waits on nothing, so it never moves on by itself.
 // It is judged in talk ("moved", always none), so every turn with someone in the quest is asked it (tools/chat.js).
-const step = { now: "The fake Author's step.", minds: [], replies: [], next: { said: "the traveller says the fake words", check: "false", means: "never" }, log: "Say the fake words.", replan: null, done: null };
+const step = { now: "The fake Author's step.", minds: [], replies: [], next: { said: "the traveller says the fake words", check: "false", means: "never" }, log: "Say the fake words.", replan: null, does: [], cast: {}, done: null };
 // The Author's plan (tools/questPlan.js): every part present, a new place, nothing more.
 const fakeStep = x => ({ step: x, lead: "someone says so", log: x });
 const plan = { careWorld: "a fake stake", carePlayer: "a fake prize", careLine: "Because it is a test.", path: ["Hear of it.", "Go there.", "Choose."].map(fakeStep), otherPath: [],

@@ -287,6 +287,8 @@ try {
     must("an act the sim refuses: said so, and the person's next line sets it right", /Refused: .*theMoon/.test(js('document.getElementById("dealt").innerText')) && js('talk[talk.length - 1].text') === "[frowns] Ah, no: that I can't do.");
     sayNow("Take up work as a fisher");
     must(`a change of life in talk is done by the sim: ${js('document.getElementById("dealt").innerText')}`, /takes up work as a fisher|is a fisher already/.test(js('document.getElementById("dealt").innerText')));
+    sayNow("Send for your cousin");
+    must(`someone sent for in talk is made by the sim, here now: ${js('document.getElementById("dealt").innerText')}`, /sent for a cousin, come to help: .* \[cousin\d*\] is here/.test(js('document.getElementById("dealt").innerText')));
     sayNow("Follow me");
     must("asked to follow, they follow: with the traveller, on the menu", js(`play.company.some(p => p.id === who.id)`));
     js('document.getElementById("bye").click(), 1');

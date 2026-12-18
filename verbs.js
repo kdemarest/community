@@ -229,6 +229,31 @@ Verbs.typeHash = {
 			return world.find(v) ? no( 'something already has the id "'+v+'"' ) : ok(v);
 		}
 	},
+	newPerson: {
+		ts: 'PersonId',
+		doc: 'An id no one has yet, for someone a quest brings into the world: letters and digits, starting with a small letter ("ambrus").',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' || !/^[a-z][A-Za-z0-9]*$/.test(v) ) return no( 'a new person\'s id is letters and digits, starting with a small letter, not '+JSON.stringify(v) );
+			return world.find(v) ? no( 'something already has the id "'+v+'"' ) : ok(v);
+		}
+	},
+	culture: {
+		ts: 'CultureId',
+		doc: 'A culture of the world\'s id, such as "saltmeadow" (canonWorld.js, cultures).',
+		schema: { type: 'string' },
+		resolve: (world,v) => { let c = typeof v === 'string' && Canon.World.cultures.find( x => x.id === v ); return c ? ok(c) : no( 'no culture "'+v+'" (the world\'s: '+Canon.World.cultures.map( x => x.id ).join(', ')+')' ); }
+	},
+	entity: {
+		ts: 'EntityKind',
+		doc: 'A kind of vox\'s entities, such as "goblin archer" or "man" (vox/js/entities.js, Natures): what someone is, body and all. Only a kind of one of the world\'s peoples has a mind yet.',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof window.VoxNatures !== 'function' ) throw new Error( 'Verbs: vox\'s entity kinds are read only in Node: tools/model.js gives the sim VoxNatures (tools/natures.js)' );
+			let n = window.VoxNatures();
+			return typeof v === 'string' && n[v] ? ok( Object.assign( { id: v }, n[v] ) ) : no( 'vox has no entity kind '+JSON.stringify(v)+' (its kinds with a mind: '+Object.keys(n).filter( k => n[k].people ).join(', ')+')' );
+		}
+	},
 	quest: {
 		ts: 'QuestId',
 		doc: 'A quest\'s id, such as "theKeepersSecret".',
@@ -1301,11 +1326,12 @@ Verbs.hash = {
 	make: {
 		kind: 'action',
 		summary: 'Make a new thing, carried by someone, or lying in an Area beyond town: what a quest needs that the world doesn\'t have. name is what it is called, when its id won\'t do.',
-		args: [ { id: 'thing', type: 'newThing' }, { id: 'holder', type: 'person', optional: true }, { id: 'name', type: 'text', optional: true }, { id: 'area', type: 'text', optional: true } ],
+		args: [ { id: 'thing', type: 'newThing' }, { id: 'holder', type: 'person', optional: true }, { id: 'name', type: 'text', optional: true }, { id: 'area', type: 'area', optional: true } ],
 		callers: ['sim','author'],
 		refuses: [ 'something already has the id', 'neither or both of holder and area', 'the holder is dead', 'a quest makes a thing its makes doesn\'t list' ],
 		example: 'w.make(\'smokedEel\', \'Dawson.child.Q\')',
 		check: (world,a,caller) => (!a.holder === !a.area ? 'a new thing is carried by someone (holder) or lies in an Area beyond town (area): one of them' : null) ||
+			(a.area && a.area.id === 'town' ? 'a thing made lies in an Area beyond town; in town, make it carried by someone, who may drop it' : null) ||
 			(a.holder ? alive(a.holder,'carry it') : null) ||
 			(caller.quest && !(Quest.Data[caller.quest].makes || []).includes(a.thing) ? 'quest '+caller.quest+' makes "'+a.thing+'" without listing it: add makes: [\''+a.thing+'\'] to the quest' : null),
 		run: (world,a) => {
@@ -1313,9 +1339,28 @@ Verbs.hash = {
 			let item = new Item( a.thing, at ? new Circle( a.thing, at.x, at.y, at.radius ) : null );
 			item.name = a.name || null;
 			world.itemList.push( item );
-			if( a.area ) { item.area = a.area; return; }
+			if( a.area ) { item.area = a.area.id; return; }
 			a.holder.inventory.add( item );
 			item.holder = a.holder;
+		}
+	},
+	makePerson: {
+		kind: 'action',
+		summary: 'Bring someone new into the world, who isn\'t in it yet, of a culture of the world and from a place where it lives: in town, a visitor lodging at the tavern or the field; in an Area beyond town, someone met there (a fence at a camp, a goblin archer at a ford). who is what they are, as people would know them; entity what they are as vox shows them (a goblin archer: of the goblins, so of a goblin culture); secret what they hide; hold the quest card whose quest keeps them in town while it lasts.',
+		args: [ { id: 'person', type: 'newPerson' }, { id: 'who', type: 'text' }, { id: 'at', type: 'area' }, { id: 'job', type: 'job', optional: true }, { id: 'entity', type: 'entity', optional: true }, { id: 'culture', type: 'culture', optional: true }, { id: 'secret', type: 'text', optional: true }, { id: 'hold', type: 'card', optional: true } ],
+		callers: ['sim','author','actor'],	// an actor too: someone a person sends for in talk (Ken, 18 Dec 2026, a3a)
+		actorAs: false,
+		refuses: [ 'someone already has the id', 'a child\'s is no job', 'an entity kind with no mind yet (not of a people)', 'a culture not of the entity\'s people', 'no place of the world is home to the culture or people', 'in town, nowhere to sleep (no tavern, no field)' ],
+		example: 'w.makePerson(\'ambrus\', \'a grave-fence from the Stair Camps\', \'area5a\', \'trader\')',
+		check: (world,a) => (a.job && a.job.isChild ? 'a child\'s is no job' : null) ||
+			(a.entity && !a.entity.people ? 'the '+a.entity.id+' has no mind yet: only the kinds of the world\'s peoples have one (vox/js/entities.js, Natures)' : null) ||
+			(a.entity && a.culture && a.culture.people !== a.entity.people ? 'the '+a.culture.name.replace(/^the /i,'')+' are '+a.culture.people+', and a '+a.entity.id+' is of the '+a.entity.people : null) ||
+			(!Visitors.origins(world,world.town).some( o => (!a.culture || o.culture.id === a.culture.id) && (!a.entity || o.culture.people === a.entity.people) ) ? 'no place of the world is home to the '+(a.culture ? a.culture.name.replace(/^the /i,'') : a.entity.people) : null) ||
+			(a.at.id === 'town' && !Folk.lodging(world.town,['tavern','field']) ? 'nowhere to sleep in town: no tavern, no field' : null),
+		run: (world,a) => {
+			let call = { id: a.person, who: a.who, job: a.job ? a.job.id : null, secret: a.secret || null, culture: a.culture ? a.culture.id : null, entity: a.entity ? a.entity.id : null, people: a.entity ? a.entity.people : null, hold: a.hold === undefined ? null : a.hold };
+			let p = a.at.id === 'town' ? Visitors.call( world, world.town, call, world.sim.seed ) : Visitors.place( world, a.at.id, call, world.sim.seed );
+			if( !p ) throw new Error( 'makePerson: '+a.person+' couldn\'t come to town, though its check found somewhere to sleep' );
 		}
 	},
 	setStage: {

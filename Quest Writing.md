@@ -87,6 +87,18 @@ Time alone is never divergence: a player who carries the quest's item for a game
 
 These principles stay general: examples come from elsewhere (Skyrim here), never from a quest under test, or the test only shows the model can rephrase what it was told.
 
+## m12. Tight: every step moves it on
+
+A small quest is about six to eight steps, from first hearing to the end. Every step changes something: no event staged twice (one gathering, one ceremony, one dawn), no step that only sends the player to tell someone what they already know, and after the crux the end comes within a step or two. Several things handed over at once are one step, not one each. (Ken, 18 Dec 2026.)
+
+## m13. Few new customs, said plainly
+
+At most two of the culture's customs, words or beliefs that the player hasn't met may matter to a quest, and each is explained plainly the first time it matters, by someone who would. Everything else is said in plain words: "at dawn", not the culture's own name for that hour. The quest log is always plain. (Ken, 18 Dec 2026.)
+
+## m14. The player is there for what matters
+
+What the player should see (a confession, a shout, a fight) happens when they are there, never offstage between steps; and what a step says has happened, everyone in it knows. (Ken, 18 Dec 2026.)
+
 ## Testing a quest
 
 - **A new card often.** A quest may be replayed a few times, but whoever tests it is soon poisoned by knowing it; a freshly drawn card tests the whole chain.
@@ -104,9 +116,9 @@ These principles stay general: examples come from elsewhere (Skyrim here), never
 
 ## Built (18 December 2026), and what isn't yet
 
-- **The plan:** `tools/questPlan.js` writes it to `Canon.questPlanShape` (canon.js), its parts checked by code (o4). Given this file's m1 to m11, the aims (`rubric.js`), the card and its story, the world's places, vox's creatures, the culture, the town and its people.
+- **The plan:** `tools/questPlan.js` writes it to `Canon.questPlanShape` (canon.js), its parts checked by code (o4). Given this file's m1 to m14, the aims (`rubric.js`), the card and its story, the world's places, vox's creatures, the culture, the town and its people.
 - **The log, in `plans/`** (tracked; Ken: "having a log of these things over time as we amend our rules and guidelines"): one folder a plan, `plans/<date>-card<N>-<type>/`, never written over. `prompt.md` is exactly what the Author was sent for the plan; `plan.md` and `plan.json` are what it made; `steps-system.md` and `steps.md` are each step's prompt and answer in play; `replan-step<N>.md` is a plan rewritten at a step.
-- **The steps follow it** (`tools/live.js`): each step is given the plan, these principles and the aims; writes the quest log's line (`log`); may make things (`makes`, g2); may bring anyone from outside, a role the card lacks too (`arrives`, g3); and may rewrite the plan (`replan`, m10).
+- **The steps follow it** (`tools/live.js`): each step is given the plan, these principles and the aims; writes the quest log's line (`log`); acts in the world only through verbs, as any caller does (`does`: `make` a thing, `makePerson` someone from outside, in town or where the quest goes, `makeTome` a reward; z1, z2); says who plays which part (`cast`); and may rewrite the plan (`replan`, m10).
 - **Blind testing:** `node tools/serve.js start --blind --plan plans/<folder>`. The menu shows only the quests begun and their log lines: no titles, roles, starred quest places or quest marks on things. The server's log prints each step's log line only.
 - **Fresh cards:** for now a card of the town's eight that hasn't been played, chosen at random, unread by the tester. Drawing new cards on a built town is not built: today a town's cards are drawn and given their stories when the town is made (`tools/canon.js`).
 - **Not built:** points of no return are kept only by the Author's judgement (nothing checks them); undoing a turn doesn't take back a replan.

@@ -105,7 +105,9 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     // A quest's topic as people say it, in any case and with or without its article.
     const topicSayings = stories.map((st, i) => ({ card: i, re: new RegExp("\\b" + st.topic.replace(/^(the|a|an) /i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i") }));
     // A place's name as people say it: "the Ebbing Mere" is said "Ebbing Mere" too.
-    const sayings = Canon.World.places.map(p => ({ id: p.id, re: new RegExp("\\b" + p.name.replace(/^the /i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b") }));
+    // Every Area but the town: the world's places, and the cards' new Areas (a blind playtest reaches a quest's Areas only
+    // by hearing them named: the 18 Dec 2026 playtest was told of the Burying Shoal and could not go).
+    const sayings = Object.values(world.areaHash).filter(a => a.id !== "town").map(p => ({ id: p.id, re: new RegExp("\\b" + p.name.replace(/^the /i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b") }));
     const areaOf = id => world.area(id);
     // A thing a card puts in the world: { id, is, at (an Area id), holder (a resident's id), holderRole (a role
     // not in town, who has it at the card's first Area, until the traveller takes it), card }. Each is made in the
@@ -129,8 +131,10 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     // Those a settlement's story says are a card's foe there (its job): the foe's roles they play, or [] (a stand-in
     // foe stays where no settlement plays it).
     const playedBy = (areaId, p) => { const s = areaOf(areaId).settlement; return s && s.foe === v.job(p.id) ? cards[areaOf(areaId).card].foes.filter(f => f.at === areaId).map(f => f.role) : []; };
-    // Who is in the Area the traveller is in, beyond town: its settlement's living people (a baby has nothing to say).
-    const folk = id => settlementAt(id) ? settlementAt(id).personList.list.filter(p => p.isAlive && p !== world.player && p.age >= 4) : [];
+    // Who is in the Area the traveller is in, beyond town: its settlement's living people (a baby has nothing to say),
+    // and those a quest made there (Visitors.place), settlement or none.
+    const folk = id => (settlementAt(id) ? settlementAt(id).personList.list.filter(p => p.isAlive && p !== world.player && p.age >= 4) : [])
+        .concat(world.awayList.list.filter(p => M.Visitors.isPlaced(p) && p.isAlive && p.area === id));
     // Before the traveller first comes to a settlement whose culture has no kit, its kit is written (the verb travel
     // builds the settlement from it, and refuses without it).
     async function kitFor(a) {
@@ -156,6 +160,8 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     const live = Live({ world, model: M, ask: chat.ask, cards, stories, things, turn: chat.turnNo, plans: planned, blind, planRoot, deeds: () => state.deeds.slice(-6).map(d => d.text), onChange: (card, step) => {
         chat.fresh();
         if (step.done && !world.questsDone.includes(card)) world.questsDone.push(card);
+        // The quest log names where to go: the traveller has read it, so the Areas it names are known.
+        state.learned.push(...sayings.filter(x => x.re.test(step.log) && !state.learned.includes(x.id)).map(x => x.id));
     } });
     const carried = () => world.itemList.list.filter(t => t.holder === world.player);
     // A reply's act (tools/chat.js REPLY_VERBS), as the traveller: its verb and arguments, to the one spoken to unless named.
@@ -322,7 +328,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
 
     return {
         view,
-        // What the traveller saw said names: each place of the world in it, learned. Returns the newly learned.
+        // What the traveller saw said names: each Area in it (a place of the world, or a card's), learned. Returns the newly learned.
         learn(text, speaker) {
             if (typeof text !== "string") throw new Error("play.learn: the text the traveller saw");
             const by = chat.find(speaker); // loud for no one
@@ -381,6 +387,11 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
                     renamed[a.thing] = fresh;
                     args = { thing: fresh, name: a.name, kind: j.kind.id };
                 }
+                else if (a.verb === "makePerson") { // someone they send for, here now, where the speaker is (Ken, 18 Dec 2026, a3a)
+                    let n = 1, fresh = a.person;
+                    while (world.find(fresh)) fresh = `${a.person}${++n}`;
+                    args = { person: fresh, who: a.who, at: p.area || p.community.areaId, ...(a.job ? { job: a.job } : {}), ...(a.secret ? { secret: a.secret } : {}) };
+                }
                 else if (a.verb === "follow") args = { leader: world.player.id };
                 else if (a.verb === "feel") args = { about: a.about === "traveller" ? world.player.id : a.about, by: a.change, why: a.why }; // the traveller, as talk names them (as appoint does)
                 else if (a.verb === "changeMind") args = { part: a.part, add: a.add, remove: a.remove };
@@ -402,7 +413,8 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
                     marry: () => `${name} marries ${v.name(a.to)}`, moveIn: () => `${name} moves into ${a.home}${a.job ? `, to work as a ${a.job}` : ""}`,
                     separate: () => `${name} ends their marriage`, takeUpHabit: () => `${name} takes up the habit: ${a.habit}`, giveUpHabit: () => `${name} gives up the habit: ${a.habit}`,
                     joinGuild: () => `${name} joins ${a.guild}`, leaveGuild: () => `${name} leaves ${a.guild}`,
-                    hire: () => `you hire ${name} for ${Canon.salt(M.Hirelings.price)}`, dismiss: () => `you dismiss ${name}` }[a.verb];
+                    hire: () => `you hire ${name} for ${Canon.salt(M.Hirelings.price)}`, dismiss: () => `you dismiss ${name}`,
+                    makePerson: () => `${name} sent for ${a.who}: ${v.name(args.person)} [${args.person}] is here` }[a.verb];
                 if (!r.ok) { out.refused = `${a.by === "you" ? name : "the traveller"} ${a.verb} (${JSON.stringify(args)}): ${r.refused}`; break; }
                 out.done.push(what());
                 (visit[id] = visit[id] || []).push(what().replace(/\byou\b/g, "the traveller"));

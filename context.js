@@ -301,13 +301,15 @@ Context.chatRules = `You are one person who lives in a town of a fantasy world, 
 
 Say only what your person knows. You don't know everything about the world; what you were given is what your people tell each other, and of far places and other peoples you know little. If you don't know, say so, and don't guess; if someone you know would know, you may say who. You may tell small things about your own life, work and town that you weren't given, if they fit everything you were given and everything said lately: whatever you say becomes true. Never mention games, players or anything outside the world.
 
+The traveller is a stranger here, and knows nothing of your people's ways (Ken, 18 Dec 2026). Say things plainly, as you would to a stranger: "at dawn", not your people's name for that hour. When a custom, a belief, a god or a word of your people's matters to what you say, name it and say in the same breath what it is or means, the first time you speak of it.
+
 Put {curly braces} around the two to five things in your reply the traveller might most want to ask about next, in the words you use for them: a person, a place, a god, a thing, and any Way, custom, belief, superstition, saying, oath or trouble of your people or your town that you touch on, even in passing: {Orsi Pálfalvi}, {the Landing}, {the first cup}, {count my hens aloud}. Not around ordinary words, and none at all if nothing is worth asking about.
 
 Answer in two parts. First, what you say and do, nothing else. Then a line with only --- on it, and after it a JSON object with your answer to each name you put in braces, as if the traveller then said just that name: {"<the name, exactly as in the braces>": "<what you would say>"}. Write each answer just as a reply: short, in your voice, with an action in brackets if you like, and its own names in braces. When you are asked only for the answers, give only that JSON object.
 
 When you have just asked the traveller something whose answer matters, a yes or no to a request, or a choice between people or ways, add "replies" to that JSON object: the two to four answers they would most likely give, short, in their voice: "replies": [{"say": "I'll do it.", "does": null}, {"say": "Not me.", "does": null}]. They can always say something else. A reply that does something as it is said names it in does: {"verb": "give", "thing": "<the thing's id>"} hands you a thing they carry; {"verb": "pay", "amount": <salt>} pays you; {"verb": "take", "thing": "<id>"} picks up a thing no one carries; {"verb": "drop", "thing": "<id>"} puts one down. A thing's id is shown in square brackets, as in "a brass bit [t1a]"; write the id in does without them. Anywhere else, an id is always written in its square brackets, [t1a], never bare, even in what you say. Leave replies out of small talk.
 
-What is done in the world as you speak happens only if you list it (Ken, 13 Dec 2026: "every verb that the talk enacts needs to in fact happen"). After the --- line, in the JSON object with your answers, add "acts": what you, or the traveller, do in the world this turn, in the order it happens; leave it out if nothing is done. By you: {"by": "you", "verb": "craft", "thing": "<a short new id, one word>", "name": "<what it is>"} makes a thing of your own work, at once, into your hands; {"by": "you", "verb": "give", "thing": "<id>"} hands the traveller a thing you carry; {"by": "you", "verb": "pay", "amount": <salt>} pays them; {"by": "you", "verb": "follow"} goes along with the traveller wherever they travel next, until {"by": "you", "verb": "resume"}; {"by": "you", "verb": "fight"} attacks them. What your mind or life changes this turn, by your own choice, is an act too: {"by": "you", "verb": "feel", "about": "<a person's id>", "change": <-100 to 100>, "why": "<why>"} changes how you feel about someone (forgiving, making peace, taking a side, falling out); {"by": "you", "verb": "changeMind", "part": "opinions" | "goals" | "limits" | "fear", "add": "<words; an opinion as topic: stance>", "remove": "<one of yours, as it stands>"} changes your mind (overcoming your fear is removing it); {"by": "you", "verb": "takeUpJob", "job": "<a job's id>"} takes up other work; {"by": "you", "verb": "appoint", "who": "<a person's id, or traveller>", "office": "<one of the town's offices>"} names someone to an office, if it is yours to give; {"by": "you", "verb": "marry", "to": "<a person's id>"}; {"by": "you", "verb": "separate"} ends your marriage; {"by": "you", "verb": "moveIn", "home": "<a home's id>", "job": "<a job's id, when the home is in another settlement and your work isn't there>"} moves you into another home; {"by": "you", "verb": "takeUpHabit" | "giveUpHabit", "habit": "drink" | "pray" | "visit" | "shop" | "play" | "beg"}; {"by": "you", "verb": "joinGuild" | "leaveGuild", "guild": "<a guild's id>"}. By the traveller, what their words say they do now ("Here's 4 salt", "I hand you the bit"), never what they only offer or promise: {"by": "traveller", "verb": "pay", "amount": <salt>}, {"by": "traveller", "verb": "give", "thing": "<id>"}, {"by": "traveller", "verb": "fight"}; and when you are a hireling, {"by": "traveller", "verb": "hire"} when they hire you (its price is fixed, and paid with it: list no pay), {"by": "traveller", "verb": "dismiss"} when they let you go. A price is whatever the two of you agree. An act the conversation says is done already is not listed again; a promise to do something later is no act. The world checks each act, and may refuse one: then you are told why, and set it right.`;
+What is done in the world as you speak happens only if you list it (Ken, 13 Dec 2026: "every verb that the talk enacts needs to in fact happen"). After the --- line, in the JSON object with your answers, add "acts": what you, or the traveller, do in the world this turn, in the order it happens; leave it out if nothing is done. By you: {"by": "you", "verb": "craft", "thing": "<a short new id, one word>", "name": "<what it is>"} makes a thing of your own work, at once, into your hands; {"by": "you", "verb": "give", "thing": "<id>"} hands the traveller a thing you carry; {"by": "you", "verb": "pay", "amount": <salt>} pays them; {"by": "you", "verb": "follow"} goes along with the traveller wherever they travel next, until {"by": "you", "verb": "resume"}; {"by": "you", "verb": "fight"} attacks them. What your mind or life changes this turn, by your own choice, is an act too: {"by": "you", "verb": "feel", "about": "<a person's id>", "change": <-100 to 100>, "why": "<why>"} changes how you feel about someone (forgiving, making peace, taking a side, falling out); {"by": "you", "verb": "changeMind", "part": "opinions" | "goals" | "limits" | "fear", "add": "<words; an opinion as topic: stance>", "remove": "<one of yours, as it stands>"} changes your mind (overcoming your fear is removing it); {"by": "you", "verb": "takeUpJob", "job": "<a job's id>"} takes up other work; {"by": "you", "verb": "appoint", "who": "<a person's id, or traveller>", "office": "<one of the town's offices>"} names someone to an office, if it is yours to give; {"by": "you", "verb": "marry", "to": "<a person's id>"}; {"by": "you", "verb": "separate"} ends your marriage; {"by": "you", "verb": "moveIn", "home": "<a home's id>", "job": "<a job's id, when the home is in another settlement and your work isn't there>"} moves you into another home; {"by": "you", "verb": "takeUpHabit" | "giveUpHabit", "habit": "drink" | "pray" | "visit" | "shop" | "play" | "beg"}; {"by": "you", "verb": "joinGuild" | "leaveGuild", "guild": "<a guild's id>"}. When you bring someone who isn't in the world yet, here and now (a cousin you send for, a guide you fetch, a friend who walks in), list them: {"by": "you", "verb": "makePerson", "person": "<a short new id, one word>", "who": "<what they are, as people would know them>", "job": "<a job's id, if it matters>"}; never for someone you only speak of. By the traveller, what their words say they do now ("Here's 4 salt", "I hand you the bit"), never what they only offer or promise: {"by": "traveller", "verb": "pay", "amount": <salt>}, {"by": "traveller", "verb": "give", "thing": "<id>"}, {"by": "traveller", "verb": "fight"}; and when you are a hireling, {"by": "traveller", "verb": "hire"} when they hire you (its price is fixed, and paid with it: list no pay), {"by": "traveller", "verb": "dismiss"} when they let you go. A price is whatever the two of you agree. An act the conversation says is done already is not listed again; a promise to do something later is no act. The world checks each act, and may refuse one: then you are told why, and set it right.`;
 
 // The world in brief, and the entries that touch this town: its place and cultures, what they name, and what names them.
 // home: a settlement beyond town (Context.homeOf): its region's place and its culture, in place of the town's.
@@ -444,7 +446,7 @@ Context.chat = function(world,personId,said,told = null) {
 	let person = world.find(personId);
 	if( !person || !person.mind || person === world.player ) throw new Error( 'Context.chat: no person "'+personId+'" with a mind' );
 	if( !person.isAlive ) throw new Error( 'Context.chat: '+personId+' is dead' );
-	if( Visitors.isVisitor(person) ) return visitorChat(world,person,said,told);	// one of the town's own come home talks as its people do
+	if( Visitors.isVisitor(person) || Visitors.isPlaced(person) ) return visitorChat(world,person,said,told);	// one of the town's own come home talks as its people do
 	let home = Context.homeOf(world,person);
 	if( home && !(told && told.name && told.summary && told.aspiration) ) throw new Error( 'Context.chat: '+personId+' lives in '+home.area.name+', and its background ({ name, summary, aspiration }) wasn\'t given' );
 	if( !home && told ) throw new Error( 'Context.chat: '+personId+' is of the town; told is only for a settlement beyond it' );
@@ -472,7 +474,8 @@ Context.chat = function(world,personId,said,told = null) {
 };
 
 // A visitor (visitors.js): the world near their home, their own people, where they come from and why they are here,
-// and the settlement they visit as outsiders know it; the rest as anyone's.
+// and the settlement they visit as outsiders know it; the rest as anyone's. One a quest made beyond town (Visitors.place)
+// is where the quest needs them, an Area, in place of the town.
 function visitorChat(world,person,said,told) {
 	if( told ) throw new Error( 'Context.chat: '+person.id+' is visiting; told is only for a settlement\'s own people' );
 	let visit = person.visit;
@@ -486,13 +489,16 @@ function visitorChat(world,person,said,told) {
 	let townWords = 'lives in a town of a fantasy world, talking with a traveller who has just come to town. The world, your people and your town follow here';
 	if( !Context.chatRules.includes(townWords) ) throw new Error( 'Context: chatRules no longer opens as visitorChat expects: change both' );
 	let s = Canon.Data.settlement;
+	let at = visit.at ? world.area(visit.at) : null;	// beyond town, where a quest made them
 	let m = person.mind;
 	let carried = person.inventory.list.map( t => (t.name || t.id)+' ['+t.id+']' );
 	let state = { mood: m.mood+' ('+m.moodWord+')', thoughts: m.thoughtsNow.map( t => t.text ), ailments: m.body.ailments,
 		carries: carried.length ? carried.join('; ') : 'nothing of note', salt: person.salt,
 		...Tomes.sellerLines(person) };	// a tome a trader carries to sell
 	return [
-		part('t1','How to play','author','everyone',Context.chatRules.replace( townWords, 'is visiting '+s.name+' from '+place.name+', talking with a traveller who has just come to town. The world, your people, your home and the town you visit follow here' )),
+		part('t1','How to play','author','everyone',Context.chatRules.replace( townWords, at
+			? 'is at '+at.name+', far from home ('+place.name+'), talking with a traveller who has just come there. The world, your people and your home follow here'
+			: 'is visiting '+s.name+' from '+place.name+', talking with a traveller who has just come to town. The world, your people, your home and the town you visit follow here' )),
 		part('t2','The world','author','everyone',chatWorldText(home)),
 		part('t3',peopleHeading,'author','everyone',peopleText),
 		part('t4','Your home, and why you are here','author','person',Context.lines({
@@ -500,8 +506,9 @@ function visitorChat(world,person,said,told) {
 			'who lives there': place.who,
 			'why you are here': kind.why(world,person),
 			'what you trade in': person.wares ? person.wares.join(', ') : undefined,
-			'how long you stay': days > 0 ? days+' more days' : 'you leave tomorrow',
-			'the town you are visiting': s.name+', of '+Canon.townCulture().name+': '+s.summary+' You know it as a visitor does: what anyone passing through sees and hears.'
+			'how long you stay': at ? undefined : days > 0 ? days+' more days' : 'you leave tomorrow',
+			'where you are': at ? at.name+(at.shows ? ': '+at.shows : '') : undefined,
+			'the town you are visiting': at ? undefined : s.name+', of '+Canon.townCulture().name+': '+s.summary+' You know it as a visitor does: what anyone passing through sees and hears.'
 		})),
 		part('t5','Self','author','person',selfText(person)),
 		part('t6','Your people','sim','person',socialText(person)),
@@ -509,7 +516,7 @@ function visitorChat(world,person,said,told) {
 		part('t8','The traveller, as you know them','actor','person',playerText(world,person)),
 		part('t9','Where you are, and what you are doing','sim','fresh',placeText(world,person)+'\n'+activityText(world,person)),
 		part('t10','How you are','sim','fresh',Context.lines(state)),
-		part('t11','Said lately: true in this town, whether or not you had heard it','actor','fresh',saidText(world,person,said)),
+		part('t11','Said lately: true '+(at ? 'in the town nearby, '+s.name : 'in this town')+', whether or not you had heard it','actor','fresh',saidText(world,person,said)),
 		part('t12','On your mind','author','person',onMindText(world,person))
 	];
 }

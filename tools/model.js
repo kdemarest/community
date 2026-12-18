@@ -29,6 +29,8 @@ function load(debug = {}, { through = null, without = [] } = {}) {
         performance: { now: () => Number(process.hrtime.bigint()) / 1e6 }
     };
     context.window = context;
+    // vox's entity kinds (tools/natures.js), read from vox when first asked (the verb makePerson's entity); in Node only.
+    context.VoxNatures = () => require("./natures.js").read();
     vm.createContext(context);
     without.forEach(f => { if (!MODEL.includes(f)) throw new Error(`model: no module ${f} to leave out (MODEL lists them)`); });
     for (const file of MODEL.slice(0, last + 1).filter(f => !without.includes(f))) {

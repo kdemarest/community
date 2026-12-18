@@ -109,25 +109,14 @@ v.give(trader.id, "player", ware.id);
 const buyer = workersOf(town, ware.tome.job)[0];
 must(`bought, it is the traveller's, and ${v.name(buyer.id)}, a ${JobTypeHash[ware.tome.job].name}, asks after it first`, ware.holder === world.player && !ware.plinth && talk(buyer).includes("Bring it up first"));
 
-// A quest's reward (tools/live.js): the Author ends a quest with a tome, made into the hands of one in its minds.
-const { rewardProblem, giveReward } = require("./live.js");
-const resident = id => town.personList.find(x => x.id === id && x !== world.player && x.mind);
+// A quest's reward (tools/live.js): a step's act, the verb makeTome as the quest's Author, into the hands of whoever gives it.
 const giver = workersOf(town, job)[0];
-const ending = { now: "It is over.", minds: [{ person: giver.id, line: "I mean to hand the traveller my old book.", opens: "yes" }], replies: [], next: null, done: "it went well",
-    reward: { person: giver.id, tome: { job, level: 2 } } };
-const wrong = [
-    [{ ...ending, done: null }, "isn't done"],
-    [{ ...ending, minds: [] }, "no line in minds"],
-    [{ ...ending, reward: { person: giver.id, tome: { job: "bum", level: 1 } } }, "no tome teaches"],
-    [{ ...ending, reward: { person: giver.id, tome: { job, level: 4 } } }, "not 1, 2 or 3"],
-    [{ ...ending, reward: { person: "nobody", tome: { job, level: 1 } } }, "isn't { person"]
-];
-must("a quest's reward is checked: only at its end, in the hands of one in its minds, a tome of a trade, I to III; a step with none is fine",
-    rewardProblem(context, ending, resident) === null && rewardProblem(context, { ...ending, reward: null }, resident) === null && rewardProblem(context, { ...ending, done: null, reward: undefined }, resident) === null
-    && wrong.every(([st, says]) => (rewardProblem(context, st, resident) || "").includes(says)));
-const rewardId = giveReward(world, ending, "a test quest", 0);
-const reward = world.find(rewardId);
-must(`ended with it, the tome (${reward && reward.name}) is made into ${v.name(giver.id)}'s hands, to hand over`, reward && reward.holder === giver && reward.tome.level === 2 && reward.tome.job === job && !reward.plinth);
+const asAuthor = args => context.Verbs.call(world, "makeTome", args, { role: "author", card: 0 });
+must("a quest's reward is the verb makeTome, refused for a trade no tome teaches and a level not I to III",
+    !asAuthor({ holder: giver.id, thing: "rewardBad", job: "bum", level: 1 }).ok && !asAuthor({ holder: giver.id, thing: "rewardBad", job, level: 4 }).ok && !world.find("rewardBad"));
+const made = asAuthor({ holder: giver.id, thing: "reward0x1", job, level: 2 });
+const reward = world.find("reward0x1");
+must(`made, the tome (${reward && reward.name}) is in ${v.name(giver.id)}'s hands, to hand over`, made.ok && reward && reward.holder === giver && reward.tome.level === 2 && reward.tome.job === job && !reward.plinth);
 
 const loaded = Sim.load(sim.save());
 const lw = loaded.world, lt = lw.town;

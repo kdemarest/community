@@ -15,6 +15,7 @@
 // { done: { text, taps: { name: answer }, cost, seconds, keeping: id } } or { error }.
 // POST /api/chose { person, talk, name, answer } -> { taps, cost, seconds, keeping: id }: a tap, answered already.
 // GET /api/kept?id=<id> -> { kept, cost, seconds } when what was said is kept.
+// GET /api/idle -> { idle: true } once the quests' steps being written are written (a test waits on it, never a guess).
 // GET /api/play -> the traveller's menu (tools/play.js view); POST /api/act { act, ... } -> the same, after the act.
 // GET /api/commands[?person=<id>] -> the slash commands, for the hint list; POST /api/command { line } -> the menu, after it.
 // POST /api/note { text, person?, talk? } -> { notes, save }: /note, in the journal (tools/play.js note).
@@ -128,6 +129,10 @@ function serve() {
                 e => console.log(`${new Date().toISOString()} KEEPING FAILED for ${person}: ${e.message}`));
             return id;
         };
+        if (req.method === "GET" && req.url === "/api/idle") { // for a test: answers once every quest step being written is written
+            thePlay().idle().then(() => json(res, { idle: true }), e => fail(500, e.message));
+            return;
+        }
         if (req.method === "GET" && req.url === "/api/play") {
             try { return json(res, thePlay().view()); } catch (e) { return fail(500, e.message); }
         }

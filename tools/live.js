@@ -32,33 +32,37 @@ const SYSTEM = `You are the author of the quests in a game set in Delkus, a worl
 Write the quest's next step (or its first, or its end) as one \`\`\`json block:
 {
   "now": "<what is happening now, in two or three sentences: for the record, and for those in it>",
-  "minds": [{ "person": "<a resident's id>", "line": "<what is on their mind now, in their own voice>", "opens": "yes" | "no" }],
-  "replies": [{ "person": "<a resident's id>", "say": "<what the traveller may say to them>", "does": null | { "verb": "give" | "pay" | "take" | "drop", ... } }],
+  "minds": [{ "person": "<a person's id>", "line": "<what is on their mind now, in their own voice>", "opens": "yes" | "no" }],
+  "replies": [{ "person": "<a person's id>", "say": "<what the traveller may say to them>", "does": null | { "verb": "give" | "pay" | "take" | "drop", ... } }],
   "next": { "said": "<what, said in talk with someone in it, moves it on>" | null, "check": "<a condition over the sim>" | null, "means": "<what the check means, in words>" | null },
   "log": "<the player's quest log, now: what to do next>",
   "replan": null | { "why": "<one line>", "plan": { <the whole plan, rewritten, in its fields> } },
-  "makes": [{ "thing": "<a new id, lower camelCase>", "name": "<what it is called>", "holder": "<a resident's id>" | null, "area": "<an Area's id beyond the town>" | null }],
-  "arrives": [{ "role": "<a role of this quest, someone from outside the town who may come to it>", "who": "<what they are, in a few words>", "job": "<a job's id>" | null, "line": "<what is on their mind>", "opens": "yes" | "no", "secret": null | "<what they hide>" }],
-  "done": null | "<how it ended>",
-  "reward": null | { "person": "<a resident's id>", "tome": { "job": "<a job's id>", "level": 1 | 2 | 3 } }
+  "does": [{ "verb": "<one of your actions, listed below>", "<its argument>": <value>, ... }],
+  "cast": { "<a role>": "<the id of who plays it now>" },
+  "done": null | "<how it ended>"
 }
 - minds: everyone whose mind this step changes, and only them; the others keep what they had. opens "yes": they bring it up when the traveller comes to them; "no": they keep it to themselves unless asked straight.
 - replies: when this step has someone put a question or a request to the traveller, the few natural answers, offered to the player as taps while talking with them; the player can always say anything else, so leave out refusals that need no button. Short, in the traveller's voice: "I'll find it.", "I'll keep it quiet.", "Who took it?". Every reply has does: null when saying it does nothing in the world. A reply that does something in the world as it is said names it in does, as the traveller: { "verb": "give", "thing": "<id>" } hands the person a thing (to is the person, unless named); { "verb": "pay", "amount": <salt> }; { "verb": "take", "thing": "<id>" } picks up a thing no one carries; { "verb": "drop", "thing": "<id>" }. The game greys it while it couldn't be done (the traveller doesn't carry the thing). When someone wants a thing from the traveller, they ask for it ("Do you have it for me?"), and the replies are "Here it is." (giving it) and "Not yet." Their line should say what they ask. [] when no one asks anything. These are standing replies, offered whenever the traveller talks with that person during this step; the person playing them offers their own in a turn too.
 - next: at least one of said and check, unless done. said is judged in each turn of talk with someone in the quest, by the one playing them, so write it as what would be said ("the traveller tells Sambor who has the bit"). check is a JS expression over w, the world's queries, true when the step is past: w.has("sambor", "t1a"), with means saying it in words ("Sambor has his bit back"). The traveller's id is "player": w.isAt("player", "area8a").
 - The traveller is the player's, never yours: now tells what others did and what came of what the traveller did, never a deed of the traveller's that isn't in what you are given (they hauled stone, they searched all night). A step that wants the traveller to do something is next: a check, when the world has a query for it (has, isAt, ...), or else said: the traveller offers it in talk ("the traveller offers Ilka a hand with the wall"), and the one playing that person judges it. Arriving somewhere is only arriving: what is to be done there is the step after.
 - Now (at the end of what you are given) is what just happened. The next step follows from it: if it settles the quest, end it.
-- makes: the things this step brings into the world that the quest needs and the world hasn't yet (a contract, a letter, a key, a thing your plan names), each carried by someone (holder) or lying in an Area beyond the town (area), one of the two; [] for none. From then on it is one of the quest's things, by its id.
-- arrives: when the story needs someone from outside the town to come to it now: a role listed as "someone from outside the town, who may come to it", or anyone else your plan names or the story needs (a new role, in a word or two: "the crew boss", "the buyer"). A pursuer, a bounty hunter, a smuggler, a fugitive, an accuser, the real one a pretender pretends to be, a creature in disguise. Each comes as a real person, lodging at the tavern or camped at the field, plays that role from then on, and stays as long as the quest lasts; the steps after name them by their id. who: what they are, as they would be known ("a bounty hunter from the Stair Camps"); job: their trade, if it matters, else null; line and opens: their mind, as in minds; secret: what they hide (a creature in disguise hides what it is), or null. [] when no one comes; never with done.
+- does: what this step does in the world, in order: each one of your actions (listed at the end), its arguments by name as the action takes them. [] for nothing. The world checks each, and refuses with the reason: a step with an act refused is asked for again. What an act makes, the acts after it, minds, replies and cast may name. Bring in someone the quest needs that the world hasn't (makePerson: a fence at his camp, a pursuer in town); in town they lodge at the tavern or the field, and with hold set to this quest's card they stay while it lasts. Make a thing the quest needs (make: a contract, a letter, a key), into someone's hands, theirs too beyond the town, or lying in an Area beyond it. Nothing done here happens offstage to the traveller's eyes (m14): those are the world's preparations.
+- cast: who plays which part from now on: a role of the card, or one your plan names ("the fence"), for each person this step brings in or gives a new part; {} for no change. Those cast are in the quest: talk with them can move it on.
 - Follow your plan (below the story): each step is the next of its path, fitted to what the player has done. Leads are obvious (m3): whoever moves the quest on tells the player, outright, who or where to go to next.
 - log: the line the player's quest log shows from now on, short and plain, naming the person or the place by name, never an id: "Ask Ilka what she saw at the weir." When done, how it ended.
 - replan: null, unless the player has clearly gone another way than your plan foresaw, after your reasonable efforts to steer them back through the world (the giver asks again, a new lead, things get worse). Then why, in one line, and the plan rewritten from here: consistent with all that has been said, seen, given or killed; still with a crux, and with stakes; what a point of no return settled stays settled. Time alone is never a reason: the quest waits for the player.
 - done: the quest is over, however it went; then next is null, and minds says how those in it feel now (thanks, grudges).
-- reward: only with done, and only when it went well enough to be thanked for; else null. A tome: a book of one trade at a level, such as "Fisher II", made into the hands of the person who would have one to give (they are in minds, and their line says they mean to hand it to the traveller). Given to a worker of its trade, it stands on a glowing plinth where they work, and every worker of that trade in their settlement is that many skill steps better while it stands there. Level 1 for a small quest; 3 seldom. Only trades that make food, gear, buildings or potions have tomes (no ruler's, guard's, healer's, entertainer's, teacher's or seller's). Choose a trade the giver could plausibly own a book of.
+- A reward, in the step that ends it, when it went well enough to be thanked for (Quest Writing.md: a reward comes from what the player did): whatever fits the giver and the story, done by your actions. Salt paid (pay, from the giver); a thing of the giver's, or one made into their hands to hand over (make, then give); a Legacy gained (gainLegacy); or a tome (makeTome): a book of one trade at a level, such as "Fisher II", which, given to a worker of its trade, stands on a glowing plinth where they work, and every worker of that trade in their settlement is that many skill steps better while it stands there. Level 1 for a small quest; 3 seldom. Only trades that make food, gear, buildings or potions have tomes (no ruler's, guard's, healer's, entertainer's, teacher's or seller's); one the giver could plausibly own. A reward may also lie where the quest went, found there. Whoever hands it over is in minds, and their line says so.
 - An id in words people may say or see (now, a mind's line, a reply's say) is always in square brackets, [t1a], never bare: the game will hide such text. In does and check, ids are plain.
-Keep each step small: the next thing the player could do, not the whole road.`;
+Keep each step to the next thing the player could do, not the whole road; and add no step the story doesn't need (m12): if what the player just did also settles the next thing, move past it. Say the culture's words plainly, unless your plan leans on them (m13); the log, always plain. Write nothing as done that the player should have seen (m14).`;
 
-// The steps' system prompt: SYSTEM, then the principles the plan was made to, and the aims, as they are now.
-const system = (model, world) => `${SYSTEM}\n\nThe principles your plan was designed to, which hold for every step:\n\n${principles()}\n\nAnd the aims:\n\n${model.Rubric.aimsText(world.playerRecord)}`;
+// The steps' system prompt: SYSTEM, then the principles the plan was made to, the aims, as they are now, and the Author's
+// actions: every verb an author may call (verbs.js), so a new one is the Author's at once.
+// A step's fields, all of them always (SYSTEM).
+const FIELDS = ["now", "minds", "replies", "next", "log", "replan", "does", "cast", "done"];
+const actionsText = model => Object.values(model.Verbs.hash).filter(x => x.kind === "action" && x.callers.includes("author")).map(x =>
+    `  ${x.id}(${x.args.map(a => a.id + (a.optional ? "?" : "") + ": " + model.Verbs.typeHash[a.type].ts).join(", ")}): ${x.summary}`).join("\n");
+const system = (model, world) => `${SYSTEM}\n\nThe principles your plan was designed to, which hold for every step:\n\n${principles()}\n\nAnd the aims:\n\n${model.Rubric.aimsText(world.playerRecord)}\n\nYour actions (does), as the world takes them:\n${actionsText(model)}`;
 
 function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn, plans = new Map(), blind = false, planRoot }) {
     const { Verbs, VerbHandle, QuestTypes } = model;
@@ -75,23 +79,25 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     const castOf = card => {
         const ids = new Set(Object.values(cards[card].roles).map(x => x.person).filter(Boolean));
         stories[card].minds.forEach(m => ids.add(m.person));
-        Object.values(cards[card].added || {}).forEach(id => ids.add(id));
+        Object.values((live.get(card) || { cast: {} }).cast).forEach(id => ids.add(id));
         const s = current(card);
         if (s) s.minds.forEach(m => ids.add(m.person));
         return ids;
     };
-    const resident = id => { const p = world.town.personList.find(x => x.id === id); return p && p !== world.player && p.mind ? p : null; };
+    // Anyone with a mind, in any Area (a resident, a visitor, one a quest made beyond town), but the traveller.
+    const person = id => { const p = typeof id === "string" && world.personAnywhere(id); return p && p !== world.player && p.mind ? p : null; };
     const where = t => t.holder ? (t.holder === world.player ? "carried by the traveller" : `carried by ${v.name(t.holder.id)} (${t.holder.id})`) : t.area ? `lying in ${t.area}` : `lying in town, at ${v.whereIs(t.id) || "the open ground"}`;
 
     function brief(card, why) {
         const c = cards[card], st = stories[card], type = QuestTypes.find(c.type);
-        const roles = Object.entries(c.roles).map(([r, x]) => `- ${r}${type.roles[r].giver ? " (the giver)" : ""}: ${x.person ? `${v.name(x.person)} (${x.person}), ${v.job(x.person)}${v.isAlive(x.person) ? "" : ", dead"}` : type.roles[r].foe ? "someone from outside the town, met where the quest goes" : "someone from outside the town, who may come to it (arrives)"}`);
-        Object.entries(c.added || {}).forEach(([r, id]) => roles.push(`- ${r}: ${v.name(id)} (${id}), who came to the town for it${v.isAlive(id) ? "" : ", dead"}`));
-        const mine = things.filter(t => t.card === card).map(t => world.itemList.find(x => x.id === t.id)).map(t => `- ${t.id}: ${t.name}, ${where(t)}`);
+        const roles = Object.entries(c.roles).map(([r, x]) => `- ${r}${type.roles[r].giver ? " (the giver)" : ""}: ${x.person ? `${v.name(x.person)} (${x.person}), ${v.job(x.person)}${v.isAlive(x.person) ? "" : ", dead"}` : type.roles[r].foe ? "someone from outside the town, met where the quest goes" : "someone from outside the town, not yet in the world (makePerson, then cast)"}`);
+        const l = live.get(card) || { cast: {}, made: [] };
+        Object.entries(l.cast).forEach(([r, id]) => roles.push(`- ${r}: ${v.name(id)} (${id}), ${v.job(id)}${v.isAlive(id) ? "" : ", dead"}, cast by a step`));
+        const mine = things.filter(t => t.card === card).map(t => t.id).concat(l.made).map(id => world.itemList.find(x => x.id === id)).map(t => `- ${t.id}: ${t.name || t.id}, ${where(t)}`);
         const carried = world.itemList.list.filter(t => t.holder === world.player).map(t => `${t.name || t.id} [${t.id}]`);
         const done = (live.get(card) || { steps: [] }).steps.map((s, i) => `${i + 1}. ${s.step.now}\n   (moved on because: ${s.why})`);
         return [
-            `# ${st.title} (${type.name})`,
+            `# ${st.title} (${type.name}), card ${card}`,
             `What people see: ${st.surface}`, `The truth: ${st.truth}`, st.refusal ? `If refused: ${st.refusal}` : "", `The parts, as first written: ${st.parts}`,
             `Who is in it:\n${roles.join("\n")}`,
             plans.has(card) ? `Your plan for it (the player never sees it):\n\n${planText(model, plans.get(card).plan)}` : "",
@@ -112,24 +118,49 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     function checked(s, card) {
         const bad = m => { throw new Error(`live: the Author's step for "${stories[card].title}" ${m}: ${JSON.stringify(s).slice(0, 400)}`); };
         if (!s || typeof s.now !== "string" || !s.now) bad("has no now");
-        if (!Array.isArray(s.minds) || !s.minds.every(m => resident(m.person) && typeof m.line === "string" && ["yes", "no"].includes(m.opens))) bad("has minds that aren't [{ person: a resident's id, line, opens: yes | no }]");
+        const extra = Object.keys(s).filter(k => !FIELDS.includes(k));
+        if (extra.length) bad(`has fields a step hasn't: ${extra.join(", ")} (a step is ${FIELDS.join(", ")})`);
+        if (!Array.isArray(s.does) || !s.does.every(d => d && typeof d === "object" && typeof d.verb === "string")) bad("has does that isn't [{ verb, ...its arguments }] ([] for none)");
+        const made = new Set(s.does.filter(d => d.verb === "makePerson").map(d => d.person));
+        const someone = id => person(id) || made.has(id);
+        if (!Array.isArray(s.minds) || !s.minds.every(m => someone(m.person) && typeof m.line === "string" && ["yes", "no"].includes(m.opens))) bad("has minds that aren't [{ person: a person's id, line, opens: yes | no }]");
         if (!Array.isArray(s.replies)) bad("has no replies ([] for none)");
-        s.replies.forEach(r => { const p = replyProblem(r); if (p || !resident(r.person)) bad(`has a reply that isn't { person: a resident's id, say, does }: ${p || "no resident " + r.person}`); });
+        s.replies.forEach(r => { const p = replyProblem(r); if (p || !someone(r.person)) bad(`has a reply that isn't { person: a person's id, say, does }: ${p || "no one is " + r.person}`); });
+        if (!s.cast || typeof s.cast !== "object" || Array.isArray(s.cast) || !Object.values(s.cast).every(someone)) bad("has a cast that isn't { role: a person's id } ({} for none)");
         if (s.done !== null && typeof s.done !== "string") bad("has a done that is neither null nor how it ended");
         if (typeof s.log !== "string" || !s.log.trim()) bad("has no log (the player's quest log, now)");
         if (s.replan !== null && (!s.replan || typeof s.replan.why !== "string" || !s.replan.plan)) bad("has a replan that is neither null nor { why, plan }");
         if (s.replan) { const e = checkPlan(model, world, card, s.replan.plan); if (e.length) bad(`has a replan whose plan fails its check: ${e.join("; ")}`); }
-        const r = rewardProblem(model, s, resident) || arrivesProblem(model, s, cards[card]) || makesProblem(world, s, resident);
-        if (r) bad(r);
         if (s.done) return s;
         if (!s.next || (!s.next.said && !s.next.check)) bad("says nothing would move it on (next.said or next.check)");
         if (s.next.check && !s.next.means) bad("has a check with no means (what it means, in words)");
-        if (s.next.check) {
+        return s;
+    }
+    // Its check, tried once its acts are done (it may ask after what they made).
+    function checkedNext(s, card) {
+        const bad = m => { throw new Error(`live: the Author's step for "${stories[card].title}" ${m}: ${JSON.stringify(s).slice(0, 400)}`); };
+        if (!s.done && s.next.check) {
             let r;
             try { r = new Function("w", `return (${s.next.check});`)(w); } catch (e) { bad(`has a check that fails (${e.message})`); }
             if (typeof r !== "boolean") bad(`has a check that gives ${JSON.stringify(r)}, not true or false`);
         }
         return s;
+    }
+
+    // A step's acts, done in the world in order, as the quest's Author (verbs.js): a refusal throws, naming what was
+    // done before it (which stays done), so the step is asked for again knowing it. What make and makeTome made is the
+    // quest's from then on (live.made, its things in the brief).
+    // Then its check is tried (checkedNext); failing, it names the acts done too.
+    function act(step, card) {
+        const l = live.get(card), done = [];
+        const staying = () => done.length ? ` Done already, and staying done (don't do them again): ${done.join("; ")}.` : "";
+        step.does.forEach(({ verb, ...args }, i) => {
+            const r = model.Verbs.call(world, verb, args, { role: "author", card });
+            if (!r.ok) throw new Error(`live: the step's act ${i + 1}, ${verb}, was refused: ${r.refused}.${staying()}`);
+            done.push(`${verb} ${JSON.stringify(args)}`);
+            if (["make", "makeTome"].includes(verb)) l.made.push(args.thing);
+        });
+        try { return checkedNext(step, card); } catch (e) { throw new Error(e.message + staying(), { cause: e }); }
     }
 
     // A step's new plan: the quest's plan from now on, and kept beside the first in its folder (a log, as the first is).
@@ -142,7 +173,7 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     // The Author called for the next step, behind; one at a time for a quest.
     function write(card, why) {
         const started = turn();
-        const l = live.get(card) || { steps: [], writing: null, error: null, errorTurn: null, turn: started };
+        const l = live.get(card) || { steps: [], cast: {}, made: [], writing: null, error: null, errorTurn: null, turn: started };
         live.set(card, l);
         if (l.writing || (current(card) && current(card).done)) return l.writing;
         l.error = null;
@@ -157,17 +188,17 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
             if (!fs.existsSync(path.join(dir, "steps-system.md"))) fs.writeFileSync(path.join(dir, "steps-system.md"), `# The steps' system prompt, card ${card}\n\nExactly what the Author was sent as the system prompt for each step (steps.md has each step's message and answer).\n\n${SYSTEM}\n`);
             const a = await ask(AUTHOR, SYSTEM, brief(card, why), meta);
             fs.appendFileSync(path.join(dir, "steps.md"), `\n## Step ${l.steps.length + 1}, ${new Date().toISOString()}\n\n### What the Author was sent\n\n${brief(card, why)}\n\n### Its answer\n\n${a.text}\n`);
-            try { return { a, step: checked(jsonBlock(a.text, "live: the Author's step"), card) }; } catch (e) {
+            try { const step = checked(jsonBlock(a.text, "live: the Author's step"), card); act(step, card); return { a, step }; } catch (e) {
                 console.log(`${new Date().toISOString()} quest ${blind ? "card " + card : `"${stories[card].title}"`} step REFUSED, asked again: ${unseen(e.message).slice(0, 300)}`);
                 const b = await ask(AUTHOR, SYSTEM, `${brief(card, why)}\n\nYour last answer for this step was refused: ${e.message}\nWrite the step again, whole, with that set right.`, { ...meta, reason: meta.reason + ", again" });
                 fs.appendFileSync(path.join(dir, "steps.md"), `\n### Refused (${e.message.split(": {")[0]}), asked again; its answer\n\n${b.text}\n`);
-                return { a: { ...b, cost: a.cost + b.cost, seconds: a.seconds + b.seconds }, step: checked(jsonBlock(b.text, "live: the Author's step"), card) };
+                const step = checked(jsonBlock(b.text, "live: the Author's step"), card);
+                act(step, card);
+                return { a: { ...b, cost: a.cost + b.cost, seconds: a.seconds + b.seconds }, step };
             }
         };
         l.writing = attempt().then(({ a, step }) => {
-            bringArrivals(world, model, step, card, cards[card]);
-            makeThings(world, step, card, things);
-            if (step.reward) step.rewardThing = giveReward(world, step, stories[card].title, card);
+            Object.assign(l.cast, step.cast);
             l.steps.push({ step, why, cost: a.cost, turn: started });
             if (step.replan) replanned(card, step, l.steps.length);
             console.log(blind ? `${new Date().toISOString()} quest card ${card} step ${l.steps.length}, the log: ${step.log} (${a.seconds.toFixed(0)} s, $${a.cost.toFixed(3)})`
@@ -215,89 +246,4 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     };
 }
 
-// What is wrong with a step's reward (SYSTEM, reward), or null: none, or a tome of a trade at a level, made into the hands
-// of one of those in its minds, and only with done.
-function rewardProblem(model, s, resident) {
-    const r = s.reward === undefined ? null : s.reward; // an Author's step from before rewards has none
-    if (r === null) return null;
-    if (!s.done) return "has a reward, and isn't done (a reward comes only at the end)";
-    if (typeof r !== "object" || !resident(r.person) || !r.tome || typeof r.tome !== "object") return "has a reward that isn't { person: a resident's id, tome: { job, level } }";
-    if (!s.minds.some(m => m.person === r.person)) return `has a reward in ${r.person}'s hands, and no line in minds says they mean to hand it over`;
-    const job = model.JobTypeHash[r.tome.job];
-    if (!job || !model.Tomes.taught(job)) return `has a reward tome of "${r.tome.job}", which no tome teaches (a job's id, of a trade that makes food, gear, buildings or potions)`;
-    if (![1, 2, 3].includes(r.tome.level)) return `has a reward tome of level ${JSON.stringify(r.tome.level)}, not 1, 2 or 3`;
-    return null;
-}
-// The reward made, into the giver's hands (the verb makeTome, as the quest's author): its id.
-function giveReward(world, step, quest, card) {
-    let n = 1;
-    while (world.find(`reward${card}x${n}`)) n++;
-    const id = `reward${card}x${n}`;
-    world.verbsFor({ role: "author", quest }).makeTome(step.reward.person, id, step.reward.tome.job, step.reward.tome.level);
-    return id;
-}
-
-// What is wrong with a step's arrivals (SYSTEM, arrives), or null: each for a role of the card that someone from
-// outside the town plays, not a foe met elsewhere, not come yet; or for a role the card hasn't (the card is a minimum:
-// Quest Writing.md, m9), not come yet; and never with done.
-function arrivesProblem(model, s, card) {
-    const list = s.arrives === undefined || s.arrives === null ? [] : s.arrives; // an Author's step from before arrivals has none
-    if (!Array.isArray(list)) return "has arrives that isn't a list ([] for none)";
-    if (list.length && s.done) return "has someone arrive, and is done (no one comes when it is over)";
-    const type = model.QuestTypes.find(card.type);
-    for (const a of list) {
-        const r = a && card.roles[a.role], t = a && type.roles[a.role];
-        if (!a || typeof a.role !== "string" || !a.role.trim()) return "has someone arrive with no role";
-        if ((card.added || {})[a.role]) return `has someone arrive as ${a.role}, who has come already (${card.added[a.role]})`;
-        if (!r || !t) { if (type.roles[a.role]) return `has someone arrive as ${a.role}, a role this quest's card leaves out`; }
-        else if (!r.outside || t.foe) return `has someone arrive as ${a.role}, which ${t.foe ? "is a foe, met where the quest goes" : "is played by someone in town"}`;
-        if (r && r.person) return `has someone arrive as ${a.role}, who has come already (${r.person})`;
-        if (typeof a.who !== "string" || !a.who || typeof a.line !== "string" || !a.line || !["yes", "no"].includes(a.opens)) return `has an arrival as ${a.role} without who, line and opens (yes or no)`;
-        if (a.job !== null && a.job !== undefined && !(model.JobTypeHash[a.job] && !model.JobTypeHash[a.job].isChild)) return `has an arrival as ${a.role} with no job "${a.job}" (a job's id, or null)`;
-        if (a.secret !== null && a.secret !== undefined && typeof a.secret !== "string") return `has an arrival as ${a.role} whose secret is neither words nor null`;
-    }
-    if (new Set(list.map(a => a.role)).size < list.length) return "has two arrive as one role";
-    return null;
-}
-// Those a step brings come now (Visitors.call): each a real visitor in the role, on the step's minds. A role the card
-// hasn't is kept in card.added (role -> person), apart from its roles, which are the card type's.
-function bringArrivals(world, model, step, card, c) {
-    const type = model.QuestTypes.find(c.type);
-    (step.arrives || []).forEach(a => {
-        const own = !!c.roles[a.role];
-        const p = model.Visitors.call(world, world.town, { card, role: a.role, is: own ? type.roles[a.role].is : a.who, who: a.who, job: a.job || null, secret: a.secret || null }, "live");
-        if (!p) throw new Error(`live: ${a.who}, the ${a.role}, couldn't come to the town (nowhere to sleep)`);
-        if (own) c.roles[a.role] = { person: p.id, outside: true, came: true };
-        else c.added = { ...(c.added || {}), [a.role]: p.id };
-        step.minds.push({ person: p.id, line: a.line, opens: a.opens });
-    });
-}
-
-// What is wrong with what a step makes (SYSTEM, makes), or null: each a new id, named, carried by a living resident or
-// lying in an Area beyond the town.
-function makesProblem(world, s, resident) {
-    const list = s.makes === undefined || s.makes === null ? [] : s.makes; // an Author's step from before makes has none
-    if (!Array.isArray(list)) return "has makes that isn't a list ([] for none)";
-    for (const m of list) {
-        if (!m || typeof m.thing !== "string" || !/^[a-z][a-zA-Z0-9]*$/.test(m.thing)) return `makes a thing whose id isn't lower camelCase: ${JSON.stringify(m && m.thing)}`;
-        if (world.find(m.thing) || world.itemList.find(t => t.id === m.thing)) return `makes ${m.thing}, an id something has already`;
-        if (typeof m.name !== "string" || !m.name.trim()) return `makes ${m.thing} with no name`;
-        if (!m.holder === !m.area) return `makes ${m.thing} carried by someone (holder) or lying in an Area beyond the town (area): one of the two`;
-        if (m.holder && !resident(m.holder)) return `makes ${m.thing} carried by ${m.holder}, no resident of the town`;
-        if (m.area && (m.area === "town" || !world.areaHash[m.area])) return `makes ${m.thing} lying in ${m.area}, no Area beyond the town`;
-    }
-    if (new Set(list.map(m => m.thing)).size < list.length) return "makes two things with one id";
-    return null;
-}
-// What a step makes, made (the verb make, as the quest's author), and one of the quest's things from then on (tools/play.js
-// things: found, learned, carried, as the card's own are).
-function makeThings(world, step, card, things) {
-    const author = world.verbsFor({ role: "author" });
-    (step.makes || []).forEach(m => {
-        if (m.holder) author.make(m.thing, m.holder, m.name);
-        else author.make(m.thing, undefined, m.name, m.area);
-        things.push({ id: m.thing, is: m.name, at: m.holder ? "town" : m.area, holder: m.holder || null, holderRole: null, card, name: m.name, words: null });
-    });
-}
-
-module.exports = { Live, rewardProblem, giveReward, arrivesProblem, bringArrivals, makesProblem, makeThings };
+module.exports = { Live, FIELDS };
