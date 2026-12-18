@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Serves community's page, and the author's bridge it calls (Insight, insight.js): the model through
 // claude -p on Ken's subscription (tools/claude.js). Runs detached, as dev/CLAUDE.md asks of test servers.
-//   node tools/serve.js start [--port 8091] [--fake] [--apart <dir>]   starts it in the background; prints the URL. --apart: real
+//   node tools/serve.js start [--port 8091] [--fake] [--apart <dir>] [--blind] [--plan <dir>]...   starts it in the background; prints
+//                                             the URL. --blind: a blind playtest's menu and log; --plan: a quest's plan made already
+//                                             (tools/questPlan.js), which its steps follow. --apart: real
 //                                             models, but the talk kept, the journal and item kinds in <dir>: a playtest's. --fake: the
 //                                             models stood in for (tools/fakeModels.js), for tools/talkcheck.js
 //   node tools/serve.js stop                  stops it
@@ -39,6 +41,8 @@ const DIR = path.join(os.homedir(), ".cache", "community");
 const PID = path.join(DIR, PORT === 8091 ? "serve.pid" : `serve-${PORT}.pid`); // one server per port: a test's beside the real one
 const LOG = path.join(DIR, PORT === 8091 ? "serve.log" : `serve-${PORT}.log`);
 const SAVES = argv.indexOf("--apart") < 0 ? null : argv[argv.indexOf("--apart") + 1]; // --apart <dir>: a playtest's own talk kept, journal and item kinds, there, never the town's (real models, apart from Ken's play)
+const BLIND = argv.includes("--blind"); // a blind playtest (Quest Writing.md, "Testing a quest"): the menu and the log show only what a player sees
+const PLANS = argv.flatMap((x, i) => x === "--plan" ? [path.resolve(argv[i + 1])] : []); // --plan <dir>, any number: plans made already (tools/questPlan.js)
 const FAKE = argv.includes("--fake"); // for tests (tools/talkcheck.js): the models stood in for by tools/fakeModels.js, nothing spent
 
 const running = () => {
@@ -61,7 +65,7 @@ function serve() {
     const theChat = () => chat || (chat = FAKE ? Chat(HOUR, require("./fakeModels.js")) : SAVES ? Chat(HOUR, apart()) : Chat(HOUR));
     // The traveller's state (tools/play.js), beside the chat; in a test, in a file of its own, never the town's.
     let play = null;
-    const thePlay = () => play || (play = Play(theChat())); // in memory: a restart starts the traveller over
+    const thePlay = () => play || (play = Play(theChat(), { blind: BLIND, plans: PLANS, planRoot: FAKE ? path.join(os.tmpdir(), "community-fake-plans") : undefined })); // plans made in play are logged in plans/, a playtest's too; the stand-ins' never // in memory: a restart starts the traveller over
     // The last turn of talk, for /undo: { person, mark } (tools/play.js mark); anything done since (an act, a command) ends it.
     let lastTurn = null;
     // The page's own commands, beside the verbs': /note anywhere, /undo in talk (Plan.md 10.4, 10.5; Ken, 14 Dec 2026).
@@ -250,7 +254,7 @@ else if (command === "start") {
     if (now) { console.log(`serve: already running, pid ${now.pid}, http://localhost:${now.port}/`); process.exit(0); }
     fs.mkdirSync(DIR, { recursive: true });
     const out = fs.openSync(LOG, "a");
-    const child = spawn(process.execPath, [__filename, "run", "--port", String(PORT), ...(FAKE ? ["--fake"] : []), ...(SAVES ? ["--apart", SAVES] : [])], { detached: true, stdio: ["ignore", out, out] });
+    const child = spawn(process.execPath, [__filename, "run", "--port", String(PORT), ...(FAKE ? ["--fake"] : []), ...(SAVES ? ["--apart", SAVES] : []), ...(BLIND ? ["--blind"] : []), ...PLANS.flatMap(d => ["--plan", d])], { detached: true, stdio: ["ignore", out, out] });
     fs.writeFileSync(PID, JSON.stringify({ pid: child.pid, port: PORT }));
     child.unref();
     console.log(`serve: started, pid ${child.pid}, http://localhost:${PORT}/ (log ${LOG})`);

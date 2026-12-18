@@ -311,6 +311,62 @@ Canon.questStoryShape = {
 };
 Canon.shape.quests.stories[1] = Canon.questStoryShape;
 
+// A quest's plan (Quest Writing.md, m1; Ken, 18 Dec 2026): written once, when the player first hears of the quest,
+// hidden from them; the steps follow it. Written by the quest's Author (tools/questPlan.js), checked by code for its
+// parts (o4), not scored.
+Canon.planStepShape = {
+	step:	['text', 'what happens, or what the player does, at this step of the path'],
+	lead:	['text', 'how the player learns where to go next: who says it, or what shows it, naming the person or place outright (Quest Writing.md, m3)'],
+	log:	['text', 'the line the player\'s quest log shows for it, short and plain: "Ask the miller what she saw"']
+};
+Canon.planEndingShape = {
+	name:	['text', 'the ending, a few words'],
+	what:	['text', 'what happens, for whom'],
+	lasts:	['text', 'what stays true in the world after it: who remembers, what changed (m4)']
+};
+Canon.planPlaceShape = {
+	existing:	['text', 'the id of a place of the world, as listed, or "new"'],
+	name:		['text', 'its name'],
+	wasFor:		['text', 'what it was for, and what it is now: a crypt, a mine, a cistern, a temple; now a lair, a ruin'],
+	builders:	['maybe', 'who built it, and who is there now'],
+	condition:	['maybe', 'kept, ruined, flooded, burned, sealed...'],
+	senses:		['maybe', 'its light, air and sound: what you see, hear and smell first'],
+	mood:		['maybe', 'its mood, in a few words'],
+	creatures:	['maybe', 'its creatures: one set of enemies (of the game\'s creatures, or people), and how they act'],
+	boss:		['maybe', 'the boss at the end: who, why there, what they hold'],
+	reveals:	['maybe', 'what exploring reveals: one to three discoveries, and where'],
+	carriesOut:	['maybe', 'what the player carries out of it'],
+	size:		['maybe', 'small, medium or large'],
+	way:		['maybe', 'the way there: who knows it, how long it takes'],
+	more:		['maybe', 'anything else it should be']
+};
+Canon.planItemShape = {
+	name:	['text', 'what it is called'],
+	what:	['text', 'what it is, and why it matters to the quest; what is special about it, if anything (m7)'],
+	where:	['text', 'where it is when the quest begins: who carries it, or the place it lies in']
+};
+Canon.planPersonShape = {
+	role:	['text', 'their part in the quest, a word or two (the card\'s roles are a minimum: m9)'],
+	who:	['text', 'who they are: what they are, where from, what they want'],
+	where:	['text', 'where they are, and when the player meets them (some come to town at a step)']
+};
+Canon.questPlanShape = {
+	careWorld:	['text', 'what is at stake in the world, and for whom (m2)'],
+	carePlayer:	['text', 'what is in it for this player (m2)'],
+	careLine:	['text', 'why this player should care, in one line'],
+	path:		['objects', Canon.planStepShape, 3, 10, 'the happy path: the steps a player is most likely to take, in order, each leaving a lead'],
+	otherPath:	['objects', Canon.planStepShape, 0, 10, 'a second path, if there is one, parting from the first at the crux or before; empty if none'],
+	cruxChoice:	['text', 'the one choice that matters (m4)'],
+	cruxEndings:	['objects', Canon.planEndingShape, 2, 3, 'the endings the choice leads to'],
+	places:		['objects', Canon.planPlaceShape, 1, 3, 'where the player goes (m5)'],
+	twist:		['maybe', 'what the player finds out that changes how they see the quest, about half the time (m6); leave out if none'],
+	items:		['objects', Canon.planItemShape, 0, 6, 'the things the quest turns on (m7)'],
+	people:		['objects', Canon.planPersonShape, 0, 6, 'people the quest needs beyond those cast: someone from outside, a boss (m9); empty if none'],
+	reward:		['text', 'what the player earns, by which path (m8)'],
+	delight:	['text', 'what the player will remember and keep'],
+	noReturn:	['list', 'the points of no return, after which what they settled is never replanned (m10)', 1, 5]
+};
+
 // Each story against its card: one each, in order; a refusal where the card has one who refuses, a note where it
 // has a note, a hook text for each hook, every thing named and every new Area named, none more.
 Canon.checkQuestStories = function(stories,cards) {

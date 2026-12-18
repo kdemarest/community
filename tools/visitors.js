@@ -262,14 +262,15 @@ must(`the happenings bring them, as real people: ${broughtBy.map(h => `"${h.text
     const step = { now: "Someone comes.", minds: [], replies: [], next: { said: "the traveller speaks with the stranger", check: null, means: null }, done: null, arrives: [arrival] };
     const wrong = [
         [{ ...step, arrives: [{ ...arrival, role: inTown }] }, "played by someone in town"],
-        [{ ...step, arrives: [{ ...arrival, role: "nobody" }] }, "isn't a role of this quest"],
+        [{ ...step, arrives: [{ ...arrival, role: "" }] }, "no role"],
         [{ ...step, done: "over" }, "is done"],
         [{ ...step, arrives: [{ ...arrival, who: "" }] }, "without who"],
         [{ ...step, arrives: [{ ...arrival, job: "wizard" }] }, "no job"],
         [{ ...step, arrives: [arrival, arrival] }, "two arrive as one role"]
     ];
-    must(`a quest's arrivals are checked: a role of it someone from outside plays, not a foe, one each, never at its end (${type.name}: ${role}, "${type.roles[role].is}")`,
+    must(`a quest's arrivals are checked: a role of it someone from outside plays, not a foe, or a role it hasn't; one each, never at its end (${type.name}: ${role}, "${type.roles[role].is}")`,
         arrivesProblem(context, step, card) === null && arrivesProblem(context, { ...step, arrives: undefined }, card) === null
+        && arrivesProblem(context, { ...step, arrives: [{ ...arrival, role: "the buyer" }] }, card) === null
         && wrong.every(([st, says]) => (arrivesProblem(context, st, card) || "").includes(says)));
     const others = Visitors.here(kt).length;
     bringArrivals(kw, context, step, at, card);
@@ -288,6 +289,13 @@ must(`the happenings bring them, as real people: ${broughtBy.map(h => `"${h.text
     step.done = "it is over";
     runHours(ks, 24);
     must("and go once it is over", !kt.personList.find(x => x === came));
+    const extra = { ...step, done: null, minds: [], arrives: [{ ...arrival, role: "the buyer", who: "a buyer from the Stair Camps" }] };
+    kw.questSteps = new Map([[at, { steps: [{ step: extra }] }]]);
+    bringArrivals(kw, context, extra, at, card);
+    const buyer = card.added && kw.find(card.added["the buyer"]);
+    must(`a role the card hasn't comes too, kept apart from its roles (${buyer && kv.name(buyer.id)}), and once come, can't come again`,
+        buyer && Visitors.isVisitor(buyer) && !card.roles["the buyer"] && extra.minds.some(m => m.person === buyer.id)
+        && (arrivesProblem(context, extra, card) || "").includes("has come already"));
     kw.questSteps = undefined;
 }
 

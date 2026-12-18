@@ -102,6 +102,11 @@ These principles stay general: examples come from elsewhere (Skyrim here), never
 - **o4.** A plan is checked by code for its parts (why care, a path, a crux with two or more endings, a place, leads), not scored.
 - **o5.** Tests draw a fresh card.
 
-## Not built yet
+## Built (18 December 2026), and what isn't yet
 
-All of it, as of 18 December 2026: the plan, the quest log, steps that make things and add people or places (g2, g3), blind testing, points of no return. Today a step may bring in someone for a role the card already has (`arrives`) and end with a tome as a reward (`reward`).
+- **The plan:** `tools/questPlan.js` writes it to `Canon.questPlanShape` (canon.js), its parts checked by code (o4). Given this file's m1 to m11, the aims (`rubric.js`), the card and its story, the world's places, vox's creatures, the culture, the town and its people.
+- **The log, in `plans/`** (tracked; Ken: "having a log of these things over time as we amend our rules and guidelines"): one folder a plan, `plans/<date>-card<N>-<type>/`, never written over. `prompt.md` is exactly what the Author was sent for the plan; `plan.md` and `plan.json` are what it made; `steps-system.md` and `steps.md` are each step's prompt and answer in play; `replan-step<N>.md` is a plan rewritten at a step.
+- **The steps follow it** (`tools/live.js`): each step is given the plan, these principles and the aims; writes the quest log's line (`log`); may make things (`makes`, g2); may bring anyone from outside, a role the card lacks too (`arrives`, g3); and may rewrite the plan (`replan`, m10).
+- **Blind testing:** `node tools/serve.js start --blind --plan plans/<folder>`. The menu shows only the quests begun and their log lines: no titles, roles, starred quest places or quest marks on things. The server's log prints each step's log line only.
+- **Fresh cards:** for now a card of the town's eight that hasn't been played, chosen at random, unread by the tester. Drawing new cards on a built town is not built: today a town's cards are drawn and given their stories when the town is made (`tools/canon.js`).
+- **Not built:** points of no return are kept only by the Author's judgement (nothing checks them); undoing a turn doesn't take back a replan.

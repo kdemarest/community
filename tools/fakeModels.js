@@ -65,7 +65,12 @@ function Actor() {
 
 // The Author (tools/live.js): a step that waits on nothing, so it never moves on by itself.
 // It is judged in talk ("moved", always none), so every turn with someone in the quest is asked it (tools/chat.js).
-const step = { now: "The fake Author's step.", minds: [], replies: [], next: { said: "the traveller says the fake words", check: "false", means: "never" }, done: null };
+const step = { now: "The fake Author's step.", minds: [], replies: [], next: { said: "the traveller says the fake words", check: "false", means: "never" }, log: "Say the fake words.", replan: null, done: null };
+// The Author's plan (tools/questPlan.js): every part present, a new place, nothing more.
+const fakeStep = x => ({ step: x, lead: "someone says so", log: x });
+const plan = { careWorld: "a fake stake", carePlayer: "a fake prize", careLine: "Because it is a test.", path: ["Hear of it.", "Go there.", "Choose."].map(fakeStep), otherPath: [],
+    cruxChoice: "this or that", cruxEndings: [{ name: "this", what: "this happens", lasts: "this stays" }, { name: "that", what: "that happens", lasts: "that stays" }],
+    places: [{ existing: "new", name: "the Fake Hole", wasFor: "a hole, now a hole" }], items: [], people: [], reward: "thanks", delight: "nothing", noReturn: ["the choice made"] };
 // The keeper: one fact on the town's first place, each time; the far check, never needed for it.
 async function ask(model, system, user, meta) {
     // The judge of things made (tools/things.js): a cyclotron couldn't exist; anything else is a new item kind, named by
@@ -81,6 +86,7 @@ async function ask(model, system, user, meta) {
     if (meta && meta.reason === "what a talk leaves behind") return { text: JSON.stringify({ memory: "You talked with a traveller, who asked about the town.", feeling: { change: 5, why: "pleasant enough" }, mind: [], plans: [] }), cost: 0.001, seconds: 0.1 };
     // A settlement's background, on first talk there (tools/chat.js BACKGROUND).
     if (meta && meta.reason === "a settlement's background") return { text: JSON.stringify({ name: "Stand-in Camp", summary: "A few folk camped here, getting by.", aspiration: "To lay in enough food for the cold months.", light: "dim" }), cost: 0.002, seconds: 0.1 };
+    if (meta && meta.reason && meta.reason.startsWith("a quest's plan")) return { text: "```json\n" + JSON.stringify(plan) + "\n```", cost: 0.01, seconds: 0.1 };
     if (meta && meta.role === "author") { await wait(200); return { text: "```json\n" + JSON.stringify(step) + "\n```", cost: 0.01, seconds: 0.2 }; }
     await wait(200);
     return { text: JSON.stringify([{ about: first.id, fact: `The traveller has heard of ${first.name}.`, mistaken: null }]), cost: 0.001, seconds: 0.2 };
