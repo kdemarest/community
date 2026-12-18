@@ -1,0 +1,122 @@
+# Staging: what the world has promised, before it is built
+
+Agreed with Ken on 18 December 2026, after the first blind playtest (card 4): the quest's boss and the fence's pack were promised by its plan and never existed in play, because nothing could hold a promise of someone or something in a place no one had built yet. Not built yet; this is the design (s-steps at the end).
+
+## The idea
+
+The community sim is a light, high-level store of what must exist and where: which Areas and settlements there are, who is to be found in them, and where the important things (a quest's items) are, in an Area or in someone's hands. Keeping such a promise costs almost nothing. Making it real is the heavy part: vox carving an Area, community rolling a person's mind, household and kin, an item given its kind and look. So the world is staged first, and made real only when the traveller comes near.
+
+Three stages of anything in the world:
+- **staged:** a promise: what it is, where, and why it exists. Nothing more.
+- **real:** a full sim object: a person with a mind, a thing with a holder, a settlement with its people and homes.
+- **rendered:** vox's body and geometry, when vox shows it.
+
+**Backstage is not staging.** Backstage people are real, with minds, homes, kin and memories, and are only off stage: a trader the traveller bargained with, gone home till next month, must come back the same person, remembering the deal. Staging is for what has never been real; nothing real is made a promise again (below).
+
+## The register: what was promised
+
+The register keeps a record of what was staged because something needed it: a quest's Areas, its people and groups, its items, a happening (Ken, 18 Dec 2026: no index of the whole world; "no one asks where some random mob of skeletons is"). Made real, a record is flagged real and points at the object. Mundane things never have a record: a spoon made in talk, the town's ordinary people, the skeletons of a crypt no quest names. They live in the sim alone, as now. So the register is small: a few records a quest.
+
+A record:
+- **uid:** its id, from staging to real and rendered, never reused; vox keys by it (`world.find` finds it, as now).
+- **type:** an Area, a person, a group, a thing, or a happening.
+- **what it is:** only what the world must keep to keep its promise:
+  - an Area: its name, its Area kind, its settlement's spec if it has one (its culture, kind, size and fortune: a settlement is part of its Area, made real with it);
+  - a person: who they are as people would know them ("a grave-fence from the Stair Camps"), their people or kind of creature (vox's entity kind), culture if it matters, job, and a difficulty if they may be fought;
+  - a group: a kind of creature or people, and a difficulty: "a mob of skeletons", "a troupe of actors", "a smugglers' crew". No number: making it real decides how many and how strong (Ken, b3);
+  - a thing: its name and item kind;
+  - a happening: what happens, and its trigger (below).
+- **where:** its parent, while it is staged (below).
+- **why:** what made it: a quest card, or a world activity (a happening, a visitor's coming). It is also when a staged thing may go (below).
+- **real:** the sim's object, once there is one (for a group, only that vox made it real).
+
+What a staged record holds is what is known of anyone before they are met: no mind, so no secret, no opinions, no goals (Ken: "who cares what their secret is?"). A step that needs a secret gives it when they are met, through their mind.
+
+## Where: one tree
+
+Each record has one parent:
+- an **Area** is in the Area it opens off: a town's sewer off the town, a nearby mine off its region (Ken, 18 Dec 2026: a quest in a town's sewer clearly starts in the town; vox will need to know where an Area's way in is). This is its `from`, always an Area; a region's is empty: the top of the tree. Regions also lie near or far from one another (travel times, `World.NEAR` and `FAR`): a different relation, kept as it is.
+- a **person** or a **group** is in an Area (with a settlement or without one).
+- a **thing** is in an Area, or with a person.
+- a **happening** is in an Area.
+
+No thing in a thing: a key in a chest is how an Area is made real (vox's, or community's), never staged (Ken, b2).
+
+**A move is a change of parent** (Ken, b4). A pursuer who sets out for town is moved there, staged or real; a pack handed over is moved to its new holder. The one verb that moves changes whichever holds the truth (below).
+
+**Where is kept once, by whichever holds the thing now** (Ken, h2): a staged thing's where is its parent in the register; a real thing's is the object's own field, as today (an item's holder or Area, a person's settlement or Area). The record of a real thing has no where of its own: "who holds the fence's pack?" is the record, then the pack's holder. Nothing searches the world for a promised thing, and no index is kept. A question about a mundane thing is rare, and uses the search there is (`world.find`); a cache only if that is ever slow.
+
+**Groups are vox's once real.** A mob of skeletons is a record until the traveller comes; vox makes it real and keeps it from then on, and community keeps nothing of it. Asking community where it is after that is a loud error (Ken, h4): no one should.
+
+**Everyone real is in an Area; there is no "away".** A person is on stage in an Area that is running (the traveller's, or a settlement still living its days) or off stage in one that isn't. Today's away list and `away` flag say "not in their settlement", which is settlement-centric (Ken, h5). Instead each person off stage is in an Area: at home in a place of the world (the Stair Camps, unbuilt: their household's home is there now), or, where they are matters to no one (a traveller on the road between visits), in **Limbo**, an Area of its own that nothing reaches and no day is lived in; the dead are in **Hades**, another such (Decided, 5). What asks after "away" today asks the person's Area instead:
+- who may come as a visitor (kin at home elsewhere, a trader's regulars not visiting);
+- who is told the news (no one in an Area not running);
+- whom a routine visits, and who works a venue;
+- how a mind names where kin are ("at home in the Stair Camps", "travelling").
+
+The sim still needs one place that holds the real people of Areas not running, as each settlement's list holds its own: that is today's away list, kept for that, its meaning "in an Area not running". People a quest places beyond town are staged in the register instead (s7).
+
+## Needs: what must exist first, beside the tree
+
+Some things need others before they can be made real, without being in them:
+- a settlement needs its culture's kit (`Canon.World.kits`; tools/kit.js writes it, the first time one is built);
+- a person of a kind needs vox's natures (tools/natures.js) for their people.
+
+Needs are made on demand, and aren't staged. A culture is canon, always there.
+
+## Happenings: future events, with a trigger
+
+Only events to come (Ken, 18 Dec 2026). The past is history (what people know and say), not staging. Quests wait on the player, so a happening has no date: it has a trigger, as a quest step's next has one: a condition over the sim (the traveller is at the crypt, the traveller has the bit), or what is said in talk with someone. Almost always it is the traveller reaching its Area.
+
+When its trigger holds, it happens: its effects done through verbs, as the Author's acts are, and seen and told by whoever is there. "When the traveller first reaches the Burying Shoal, the tide has taken the markers" waits in the world, not in the Author's head.
+
+## Made real: when the traveller comes near
+
+One code path for everything: staged first, then made real (Ken, 18 Dec 2026, item 6):
+- **When:** the traveller comes near: enters its Area. In the Area the traveller is in, staging and making real are the same call (a thing made in town in talk is real at once). A thing staged into a far town that is real already stays staged until the traveller is there: making it could be burdensome, and no one can see it (Ken, b4).
+- **In order:** a thing's parent is made real first: an Area (with its settlement), then whoever is in it, then what they hold, then what lies there. Making an Area real makes everything staged in it real: its settlement is built with them as its own (the fence one of the camp's people, with his pack), and they are of it, not visitors dropped in.
+- **Seeded by uid,** so it comes out the same whenever it happens, and true to what was promised.
+- **Scaled then:** a group's numbers and a foe's strength, from its difficulty and the traveller as they are when they come (easy, fair, hard, deadly: relative to the traveller, so a quest staged early is fair when it is reached late).
+- **By vox alone,** for what has no mind: a mob of skeletons is a body for vox, never a person for community.
+
+**Never made un-real** (Ken, b5): what was made real stays real when the traveller leaves, and only stops living its days, as a settlement does now.
+
+**Dropped:** a staged thing whose why is gone (its quest ended) before anyone met it was never promised to the player, and goes with it, never made real.
+
+## Who stages
+
+- **A quest's plan,** when it is made: its places, the creatures and the boss in them, its items.
+- **A quest's steps,** by the Author's verbs (`makePerson`, `make`, and one to stage a happening), and by moving what is staged.
+- **The sim:** visitors coming, settlements' people.
+- **Talk:** an actor sending for someone (`makePerson`, a3a): staged where they stand, and so real at once.
+
+## What it replaces
+
+- **the stand-in foes** (`world.standInHash`): a foe staged as a person or a group in its Area, with a difficulty;
+- **"carried by an outside role"** (`item.withRole`): the thing is with a staged person;
+- **play.js's own list of the cards' things:** the cards' things are staged when the town is built, each with its why;
+- **settlements built only on arrival** (`Sim.travel`): making an Area real is the one way, staged people and all;
+- **`makePerson` beyond town making a whole person at once** (Visitors.place): they are staged there, and made real as one of the settlement's;
+- **an Area's region as where it is reached from** (`area.region`): its `from`.
+
+## What vox reads
+
+The register, by uid: for an Area it is about to carve, what is staged in it (who, what groups and things, its happenings' triggers), and where its way in is (its `from`). vox makes what has no mind real by itself; for people, community makes them real first, and vox renders them. The verbs stay the contract for changing anything; the register is the contract for what exists and where. (`vox needs.md` gets it when it is built.)
+
+## Decided (Ken, 18 December 2026)
+
+1. **Difficulty** is one of four words, relative to the traveller as they are when they come: easy, fair, hard, deadly. When the player chooses to fight someone, they are told how hard that fight is, and choose (the fight's outcome stays theirs to pick, for now).
+2. **Talk about the staged:** people may speak of a staged person or thing from its record alone ("the fence at Lantern End, a grave-fence from the Stair Camps"), never with more than it holds. Ken is a little worried; tried as written, and watched.
+3. **A happening's trigger said in talk** is judged by whoever plays the person talked with, as a step's next.said is.
+4. **Limbo** is the name. For now those off stage whose where matters to no one are in Limbo, with a few special cases checked as such (a visitor's kin at home is in their home's Area). Later, something may resolve a trader asked after into one of the Areas they visit.
+5. **Hades:** the dead are in an Area of their own, Hades, which, like Limbo, never runs. Today each settlement keeps its dead (its ancestors) and death is a flag, never a deletion (Ken, 12 Dec 2026): the dead keep their household, kin and mind, and raising one brings them back to where they were; Hades keeps all of that, and makes where they are an Area like everyone else's.
+
+## Building it (proposed, each approved before it is built)
+
+- **s5.** The register: records of what was promised (the cards' Areas and things first), each flagged real once made real and pointing at the object; the one verb that moves (a staged thing's parent; a real one's, by the sim's own moves); Limbo and Hades, and each person off stage in an Area.
+- **s6.** Areas' `from` in place of what they are reached from; the cards' Areas staged, and made real (built) through the register when the traveller enters.
+- **s7.** People and things staged: `makePerson` and `make` stage, and make real at once in the traveller's Area; the cards' things staged when the town is built (play.js's list and `withRole` go).
+- **s8.** Groups and difficulty: the stand-in foes go.
+- **s9.** Happenings with triggers, and the Author's verb for them.
+- **s10.** The plan stages its world when it is made.
+- **s11.** vox's contract: the register, written into `vox needs.md`.
