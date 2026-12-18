@@ -112,8 +112,11 @@ Rubric.aimsText = function(rec) {
 // ---- The player's record --------------------------------------------------------------------------
 // What the fit half reads: { legacies (Legacy id of Rubric.classes -> its level, from 1: none until session zero, about three by
 // mid-game; the verbs gainLegacy and, for tests, setLegacyLevel change it), did (activity
-// -> times), visited (place id -> first day), recent (the last quests finished: { id, source, giver,
-// activities }), companions (ids, at most three), logAt (how much of the verbs' log is counted) }.
+// -> times), visited (place or Area id -> first day), recent (the last quests finished: { id, source, giver,
+// activities }), companions (ids, at most three), logAt (how much of the verbs' log is counted) }. And what the talk
+// simulator shows of what the traveller knows and did (tools/play.js; s4, Ken, 18 Dec 2026): learned (Area ids heard
+// of), known (thing ids told of or carried), topics (quest cards heard of), deeds ({ text, where, day, hour, ... }),
+// killed ({ id, at: the Area }), talked (person id -> the game minute the traveller last spoke with them).
 Rubric.companionsMax = 3;	// Ken, 5 Dec 2026
 Rubric.recentKept = 5;
 Rubric.freshRecord = function(legacies) {
@@ -121,7 +124,8 @@ Rubric.freshRecord = function(legacies) {
 	legacies.forEach( id => { if( !Rubric.classes[id] ) throw new Error( 'Rubric: no Legacy "'+id+'" (they are '+Object.keys(Rubric.classes).join(', ')+')' ); } );
 	let did = {};
 	Object.keys(Happen.activities).forEach( a => did[a] = 0 );
-	return { legacies: Object.fromEntries( legacies.map( id => [id,1] ) ), did, visited: {}, recent: [], companions: [], logAt: 0, questsDone: [] };
+	return { legacies: Object.fromEntries( legacies.map( id => [id,1] ) ), did, visited: {}, recent: [], companions: [], logAt: 0, questsDone: [],
+		learned: [], known: [], topics: [], deeds: [], killed: [], talked: {} };
 };
 Rubric.actsDone = rec => Object.values(rec.did).reduce( (s,n) => s+n, 0 );
 

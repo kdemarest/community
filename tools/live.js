@@ -10,7 +10,7 @@
 // steps follow, and which a step may rewrite when the player has clearly gone another way (m10). Each step also writes
 // the line the player's quest log shows (m3). The steps are logged beside the plan (steps-system.md, steps.md). With blind (Quest Writing.md, "Testing a quest"), the log prints only that.
 // The first step is written when the traveller first hears of the quest. All of it is behind the talk: the
-// Author's next step is in place for the next turn. Kept in memory, as the talk simulator's state is.
+// Author's next step is in place for the next turn. The quests are the sim's (world.liveQuests), saved with it.
 //   const live = Live({ world, model, ask, cards, stories, things, onChange, turn, plans, blind, planRoot })   turn(): the talk's turn now (chat.turnNo);
 //                                       plans: a Map, card -> { plan, dir }, of plans made already (tools/questPlan.js readPlan),
 //                                       the rest made when first heard of, into planRoot (plans/ by default)
@@ -20,7 +20,7 @@
 //   live.check()                        the steps' checks, after an act
 //   live.now(card)                      { step, writing, error, steps } or null, for the menu
 //   live.log(card)                      the quest log's lines, one a step, for the player
-//   await live.undo(mark)               what turns from mark on began, taken back once written (/undo: tools/play.js)
+//   await live.idle()                   the Author's steps in hand written (/undo then takes the quests back with the sim)
 const fs = require("fs");
 const path = require("path");
 const AUTHOR = "opus"; // the best model writes the story (Ken, 12 Dec 2026)
@@ -69,13 +69,23 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     const v = world.verbs;
     const w = new VerbHandle(world, { role: "author" }, true); // a step's check may ask, not act
     const queries = Object.values(Verbs.hash).filter(x => x.kind === "query").map(x => `  w.${x.id}(${x.args.map(a => a.id + (a.optional ? "?" : "")).join(", ")}): ${x.summary}`).join("\n");
-    const live = new Map(); // card -> { steps: [{ step, why, cost, turn }], writing: promise | null, error: string | null, errorTurn, turn }
-    // turn: the talk's turn a step (or a quest's start, or a failure) was begun in, for /undo
-    world.questSteps = live; // context.js t12: the current step's minds over the story's
+    // The quests begun, the sim's (world.liveQuests, world.js; saved with it, s3): card -> { steps: [{ step, why, cost,
+    // turn }], cast, made, plan, planDir, error: string | null, errorTurn, turn }. turn: the talk's turn a step (or a
+    // quest's start, or a failure) was begun in. context.js t12 reads the current step's minds over the story's.
+    const quests = world.liveQuests;
+    const live = {
+        get: card => quests[card],
+        has: card => card in quests,
+        cards: () => Object.keys(quests).map(Number),
+    };
+    const writing = new Map(); // card -> the Author's step being written: a promise, this process's only
+    // A plan given (tools/play.js, --plan) for a quest a resumed game began already: its plan is the game's.
+    plans.forEach((p, card) => { if (live.has(card) && live.get(card).plan) throw new Error(`live: card ${card} has its plan in the game already (${live.get(card).planDir}); a plan given (${p.dir}) is for a new game`); });
 
     // A failure's message, blind: without the step it quotes (checked's bad), which a tester mustn't read.
     const unseen = m => blind ? m.replace(/: \{[\s\S]*$/, " (the step is in the journal)") : m;
     const current = card => { const l = live.get(card); return l && l.steps.length ? l.steps[l.steps.length - 1].step : null; };
+    const planOf = card => live.has(card) && live.get(card).plan ? { plan: live.get(card).plan, dir: live.get(card).planDir } : plans.get(card) || null;
     const castOf = card => {
         const ids = new Set(Object.values(cards[card].roles).map(x => x.person).filter(Boolean));
         stories[card].minds.forEach(m => ids.add(m.person));
@@ -100,7 +110,7 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
             `# ${st.title} (${type.name}), card ${card}`,
             `What people see: ${st.surface}`, `The truth: ${st.truth}`, st.refusal ? `If refused: ${st.refusal}` : "", `The parts, as first written: ${st.parts}`,
             `Who is in it:\n${roles.join("\n")}`,
-            plans.has(card) ? `Your plan for it (the player never sees it):\n\n${planText(model, plans.get(card).plan)}` : "",
+            planOf(card) ? `Your plan for it (the player never sees it):\n\n${planText(model, planOf(card).plan)}` : "",
             `Who had what on their mind at the start:\n${st.minds.map(m => `- ${m.person}: ${m.line} (opens: ${m.opens})`).join("\n")}`,
             mine.length ? `Its things:\n${mine.join("\n")}` : "",
             c.away.length ? `Its places beyond the town:\n${c.away.map(a => `- ${a.area}: ${(st.areas.find(x => x.area === a.area) || { name: a.name || a.area }).name}`).join("\n")}` : "",
@@ -165,17 +175,17 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
 
     // A step's new plan: the quest's plan from now on, and kept beside the first in its folder (a log, as the first is).
     function replanned(card, step, n) {
-        const p = plans.get(card);
+        const p = live.get(card);
         p.plan = step.replan.plan;
-        fs.writeFileSync(path.join(p.dir, `replan-step${n}.md`), `# The plan for card ${card}, rewritten at step ${n}\n\nWhy: ${step.replan.why}\n\n${planText(model, p.plan)}\n\n## As JSON\n\n\`\`\`json\n${JSON.stringify(p.plan, null, 1)}\n\`\`\`\n`);
+        fs.writeFileSync(path.join(p.planDir, `replan-step${n}.md`), `# The plan for card ${card}, rewritten at step ${n}\n\nWhy: ${step.replan.why}\n\n${planText(model, p.plan)}\n\n## As JSON\n\n\`\`\`json\n${JSON.stringify(p.plan, null, 1)}\n\`\`\`\n`);
     }
 
     // The Author called for the next step, behind; one at a time for a quest.
     function write(card, why) {
         const started = turn();
-        const l = live.get(card) || { steps: [], cast: {}, made: [], writing: null, error: null, errorTurn: null, turn: started };
-        live.set(card, l);
-        if (l.writing || (current(card) && current(card).done)) return l.writing;
+        if (!live.has(card)) quests[card] = { steps: [], cast: {}, made: [], plan: null, planDir: null, error: null, errorTurn: null, turn: started };
+        const l = live.get(card);
+        if (writing.has(card) || (current(card) && current(card).done)) return writing.get(card);
         l.error = null;
         const meta = { role: "author", reason: l.steps.length ? "a quest's next step" : "a quest's first step", quest: stories[card].title };
         const { jsonBlock } = require("./claude.js");
@@ -183,8 +193,8 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
         // tools/chat.js); a second failure is shown on the menu.
         const attempt = async () => {
             // The plan first, when there is none yet (o1: when the player first hears of it).
-            if (!plans.has(card)) { const m = await makePlan(model, world, card, ask, { root: planRoot }); plans.set(card, { plan: m.plan, dir: m.dir }); }
-            const SYSTEM = system(model, world), dir = plans.get(card).dir;
+            if (!l.plan) { const p = plans.get(card) || await makePlan(model, world, card, ask, { root: planRoot }); l.plan = p.plan; l.planDir = p.dir; }
+            const SYSTEM = system(model, world), dir = l.planDir;
             if (!fs.existsSync(path.join(dir, "steps-system.md"))) fs.writeFileSync(path.join(dir, "steps-system.md"), `# The steps' system prompt, card ${card}\n\nExactly what the Author was sent as the system prompt for each step (steps.md has each step's message and answer).\n\n${SYSTEM}\n`);
             const a = await ask(AUTHOR, SYSTEM, brief(card, why), meta);
             fs.appendFileSync(path.join(dir, "steps.md"), `\n## Step ${l.steps.length + 1}, ${new Date().toISOString()}\n\n### What the Author was sent\n\n${brief(card, why)}\n\n### Its answer\n\n${a.text}\n`);
@@ -197,7 +207,7 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
                 return { a: { ...b, cost: a.cost + b.cost, seconds: a.seconds + b.seconds }, step };
             }
         };
-        l.writing = attempt().then(({ a, step }) => {
+        writing.set(card, attempt().then(({ a, step }) => {
             Object.assign(l.cast, step.cast);
             l.steps.push({ step, why, cost: a.cost, turn: started });
             if (step.replan) replanned(card, step, l.steps.length);
@@ -208,41 +218,33 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
             l.error = e.message;
             l.errorTurn = started;
             console.log(`${new Date().toISOString()} quest ${blind ? "card " + card : `"${stories[card].title}"`} STEP FAILED: ${unseen(e.message)}`);
-        }).finally(() => { l.writing = null; });
-        return l.writing;
+        }).finally(() => { writing.delete(card); }));
+        return writing.get(card);
     }
 
     return {
         begin: (card, why) => { if (!live.has(card)) write(card, why); },
         // What in talk with this person would move a quest they are in on, for the actor to judge in its turn.
-        watching: person => [...live.keys()].filter(card => { const s = current(card); return s && !s.done && s.next.said && !live.get(card).writing && castOf(card).has(person); })
+        watching: person => live.cards().filter(card => { const s = current(card); return s && !s.done && s.next.said && !writing.has(card) && castOf(card).has(person); })
             .map(card => ({ card, said: current(card).next.said })),
         // said: null when they spoke first, as the traveller came to them (chat.greet).
         moved: (card, person, said, reply) => write(card, `In talk with ${v.name(person)}, who judged that this did what the step said: ${said === null ? `the traveller came to them, and ${v.name(person)} said "${reply}"` : `the traveller said "${said}"; ${v.name(person)} answered "${reply}"`}`),
         check() {
-            live.forEach((l, card) => {
+            live.cards().forEach(card => {
                 const s = current(card);
-                if (!s || s.done || !s.next.check || l.writing) return;
+                if (!s || s.done || !s.next.check || writing.has(card)) return;
                 if (new Function("w", `return (${s.next.check});`)(w)) write(card, `This has happened, as the sim shows: ${s.next.means} (${s.next.check} is true now).`);
             });
         },
         now(card) {
             const l = live.get(card);
-            return l ? { step: current(card), writing: !!l.writing, error: l.error, steps: l.steps.length } : null;
+            return l ? { step: current(card), writing: writing.has(card), error: l.error, steps: l.steps.length } : null;
         },
         current,
         log: card => (live.get(card) || { steps: [] }).steps.map(s => s.step.log),
-        idle: () => Promise.all([...live.values()].map(l => l.writing).filter(Boolean)), // for a test: the Author's steps written
-        // /undo: once the Author's steps in hand are written, what turns from mark on began is taken back (a step is
-        // dropped even when written later, and a quest first heard of then is unheard of).
-        async undo(mark) {
-            await this.idle();
-            live.forEach((l, card) => {
-                if (l.turn >= mark) return live.delete(card);
-                l.steps = l.steps.filter(x => x.turn < mark);
-                if (l.errorTurn !== null && l.errorTurn >= mark) { l.error = null; l.errorTurn = null; }
-            });
-        }
+        idle: () => Promise.all([...writing.values()]), // for a test, and /undo: the Author's steps written
+        // /undo takes back the quests with the rest of the sim (tools/play.js: Save.snapshot), once the Author's steps in
+        // hand are written: a step written since the mark goes, with what its acts did in the world, even one begun before.
     };
 }
 

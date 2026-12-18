@@ -542,11 +542,11 @@ Visitors.place = function(world,areaId,call,seed) {
 	});
 };
 // A visitor a quest called stays while the quest that holds them lasts: until its Author ends it (tools/live.js keeps
-// world.questSteps).
+// world.liveQuests).
 Visitors.questHolds = function(world,p) {
 	let c = p.visit.call;
-	if( !c || c.hold === null || !world.questSteps ) return false;
-	let l = world.questSteps.get(c.hold);
+	if( !c || c.hold === null ) return false;
+	let l = world.liveQuests[c.hold];
 	return !!l && l.steps.length > 0 && !l.steps[l.steps.length-1].step.done;
 };
 

@@ -3,6 +3,7 @@
 // one run, against a test server of its own (tools/serve.js --apart, port 8094). Never a guessed wait: after a turn
 // that moved a quest on, it waits on the server (GET /api/idle) until the Author's step is written, then prints the
 // quest log's new line. Each person's talk is kept in <dir>/talks.json, as talk.html keeps it in the browser.
+// The game is saved in <dir> too (game.json, tools/chat.js): a playtest started again in its dir goes on where it was.
 //   node tools/playtest.js start <dir> [--plan plans/<folder>]...   a blind test server, its talk, journal and item kinds in <dir>
 //   node tools/playtest.js stop                                      stops it
 //   node tools/playtest.js <dir> '<move>' '<move>' ...               the moves, in order; the first that fails stops the rest

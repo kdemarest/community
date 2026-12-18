@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Serves community's page, and the author's bridge it calls (Insight, insight.js): the model through
 // claude -p on Ken's subscription (tools/claude.js). Runs detached, as dev/CLAUDE.md asks of test servers.
-//   node tools/serve.js start [--port 8091] [--fake] [--apart <dir>] [--blind] [--plan <dir>]...   starts it in the background; prints
+//   node tools/serve.js start [--port 8091] [--fake] [--apart <dir>] [--blind] [--new-game] [--plan <dir>]...   starts it in the background; prints
 //                                             the URL. --blind: a blind playtest's menu and log; --plan: a quest's plan made already
 //                                             (tools/questPlan.js), which its steps follow. --apart: real
 //                                             models, but the talk kept, the journal and item kinds in <dir>: a playtest's. --fake: the
@@ -18,6 +18,8 @@
 // GET /api/idle -> { idle: true } once the quests' steps being written are written (a test waits on it, never a guess).
 // GET /api/play -> the traveller's menu (tools/play.js view); POST /api/act { act, ... } -> the same, after the act.
 // GET /api/commands[?person=<id>] -> the slash commands, for the hint list; POST /api/command { line } -> the menu, after it.
+// The game is saved (tools/chat.js, .cache/game/<seed>.json; a playtest's in its own dir) and resumed at start; --new-game, or
+// POST /api/newgame (/newgame) -> the menu of a new game, starts it over.
 // POST /api/note { text, person?, talk? } -> { notes, save }: /note, in the journal (tools/play.js note).
 // POST /api/undo { person, answer, reason } -> { facts }: /undo, the last turn of talk taken back, and nothing more (Plan.md
 // 10.5; Ken, 14 Dec 2026: "undo should stop after the thing is undone"); the next turn, { ..., undone: { answer, reason } },
@@ -44,6 +46,7 @@ const LOG = path.join(DIR, PORT === 8091 ? "serve.log" : `serve-${PORT}.log`);
 const SAVES = argv.indexOf("--apart") < 0 ? null : argv[argv.indexOf("--apart") + 1]; // --apart <dir>: a playtest's own talk kept, journal and item kinds, there, never the town's (real models, apart from Ken's play)
 const BLIND = argv.includes("--blind"); // a blind playtest (Quest Writing.md, "Testing a quest"): the menu and the log show only what a player sees
 const PLANS = argv.flatMap((x, i) => x === "--plan" ? [path.resolve(argv[i + 1])] : []); // --plan <dir>, any number: plans made already (tools/questPlan.js)
+const NEW_GAME = argv.includes("--new-game"); // start a new game, whatever was saved (a playtest has its own game, in its --apart dir)
 const FAKE = argv.includes("--fake"); // for tests (tools/talkcheck.js): the models stood in for by tools/fakeModels.js, nothing spent
 
 const running = () => {
@@ -62,8 +65,10 @@ function serve() {
     const kinds = { insight: { system: () => context.Insight.system(), model: context.Insight.model } };
     const HOUR = 11; // late morning: most people at work, where a traveller would find them
     let chat = null; // built at the first talk, so the page alone never waits for it
-    const apart = () => { fs.mkdirSync(SAVES, { recursive: true }); const k = path.join(SAVES, "itemKinds.json"); if (!fs.existsSync(k)) fs.copyFileSync(require("./things.js").FILE, k); /* a playtest starts from the kinds judged so far */ return { Actor: require("./actor.js").Actor, ask: require("./claude.js").ask, said: path.join(SAVES, "said.json"), notes: path.join(SAVES, "notes"), kinds: path.join(SAVES, "itemKinds.json") }; };
-    const theChat = () => chat || (chat = FAKE ? Chat(HOUR, require("./fakeModels.js")) : SAVES ? Chat(HOUR, apart()) : Chat(HOUR));
+    const apart = () => { fs.mkdirSync(SAVES, { recursive: true }); const k = path.join(SAVES, "itemKinds.json"); if (!fs.existsSync(k)) fs.copyFileSync(require("./things.js").FILE, k); /* a playtest starts from the kinds judged so far */ return { Actor: require("./actor.js").Actor, ask: require("./claude.js").ask, game: path.join(SAVES, "game.json"), notes: path.join(SAVES, "notes"), kinds: path.join(SAVES, "itemKinds.json") }; };
+    // The game (tools/chat.js): resumed from its save, or a new one (--new-game, or /newgame from the menu).
+    const models = () => FAKE ? require("./fakeModels.js") : SAVES ? apart() : undefined;
+    const theChat = () => chat || (chat = Chat(HOUR, models(), { newGame: NEW_GAME }));
     // The traveller's state (tools/play.js), beside the chat; in a test, in a file of its own, never the town's.
     let play = null;
     const thePlay = () => play || (play = Play(theChat(), { blind: BLIND, plans: PLANS, planRoot: FAKE ? path.join(os.tmpdir(), "community-fake-plans") : undefined })); // plans made in play are logged in plans/, a playtest's too; the stand-ins' never // in memory: a restart starts the traveller over
@@ -72,11 +77,14 @@ function serve() {
     // The page's own commands, beside the verbs': /note anywhere, /undo in talk (Plan.md 10.4, 10.5; Ken, 14 Dec 2026).
     const PAGE_COMMANDS = [
         { command: "note", args: ["text"], summary: "Save a note on this moment in the journal (.cache/notes): what you say, the talk, their whole context, and the sim." },
-        { command: "undo", args: ["[why]"], summary: "Take back their last answer and everything it did, and ask again; they are told it was unacceptable, and why. Kept as a note.", talk: true }
+        { command: "undo", args: ["[why]"], summary: "Take back their last answer and everything it did, and ask again; they are told it was unacceptable, and why. Kept as a note.", talk: true },
+        { command: "newgame", args: [], summary: "Start a new game: the town as it began, nothing said or done, every conversation forgotten. The game so far is written over.", menu: true }
     ];
     const keepings = { last: 0 }; // what each reply said, being kept: a promise each, until the page asks for it
     const json = (res, value) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(value)); };
     const server = http.createServer((req, res) => {
+        // The game is saved after each change the page asks for (what is done behind, chat and play save themselves).
+        if (req.method === "POST" && req.url !== "/api/author") res.on("finish", () => { if (chat) chat.save(); });
         const fail = (code, msg) => { res.writeHead(code, { "Content-Type": "text/plain" }); res.end(msg); console.log(`${new Date().toISOString()} ${code} ${req.method} ${req.url}: ${msg}`); };
         if (req.method === "POST" && req.url === "/api/author") {
             let body = "";
@@ -139,12 +147,29 @@ function serve() {
         // Slash commands (tools/play.js commands): the hint list, and one done from the menu.
         if (req.method === "GET" && req.url.startsWith("/api/commands")) {
             const person = new URL(req.url, "http://x").searchParams.get("person");
-            try { json(res, [...PAGE_COMMANDS.filter(c => person || !c.talk).map(({ talk, ...c }) => c), ...thePlay().commands(person)]); } catch (e) { fail(500, e.message); }
+            try { json(res, [...PAGE_COMMANDS.filter(c => person ? !c.menu : !c.talk).map(({ talk, menu, ...c }) => c), ...thePlay().commands(person)]); } catch (e) { fail(500, e.message); }
             return;
         }
         if (req.method === "POST" && req.url === "/api/command") {
             lastTurn = null;
             body(q => thePlay().command(q.line, null).then(() => json(res, thePlay().view()), e => fail(e.message.startsWith("play:") ? 400 : 500, e.message)));
+            return;
+        }
+        // A new game (/newgame, from the menu): built now, and saved over the last; the page forgets its talk with it (its
+        // talk is kept by game, talk.html key).
+        if (req.method === "POST" && req.url === "/api/newgame") {
+            lastTurn = null;
+            body(async () => {
+                try {
+                    if (play) await play.idle(); // the Author's steps in hand, and what was said kept, written into the game being left
+                    if (chat) await chat.idle();
+                    chat = Chat(HOUR, models(), { newGame: true });
+                    play = null;
+                    chat.save();
+                    console.log(`${new Date().toISOString()} NEW GAME`);
+                    json(res, thePlay().view());
+                } catch (e) { fail(500, e.message); }
+            });
             return;
         }
         if (req.method === "POST" && req.url === "/api/note") {

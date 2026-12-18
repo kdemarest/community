@@ -396,9 +396,9 @@ function saidText(world,person,said) {
 // player can tap"). Nothing for someone in no quest, or a town without its story.
 function onMindText(world,person) {
 	if( !world.story ) return 'Nothing in particular.';
-	// A live quest's current step (tools/live.js, world.questSteps: card -> its steps) says what is on their mind
+	// A live quest's current step (tools/live.js, world.liveQuests: card -> its steps) says what is on their mind
 	// now, over the story's first word; a town with no live quests, outside the talk simulator, has none.
-	let now = i => { let l = world.questSteps && world.questSteps.get(i); return l && l.steps.length ? l.steps[l.steps.length-1].step : null; };
+	let now = i => { let l = world.liveQuests[i]; return l && l.steps.length ? l.steps[l.steps.length-1].step : null; };
 	let mine = Canon.Data.quests.stories.flatMap( (st,i) => {
 		let m = (now(i) && now(i).minds.find( x => x.person === person.id )) || st.minds.find( x => x.person === person.id );
 		return m ? [{ st, m }] : [];

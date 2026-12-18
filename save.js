@@ -172,7 +172,7 @@ Save.write = function(root) {
 // The sim as it is now, to put back later in place (Plan.md 10.5, /undo; Ken, 14 Dec 2026): each object reachable
 // now gets its own fields back, and stays the same object, so whatever holds it (the talk simulator's closures, a
 // Person found before) still holds the sim. Objects made since are dropped wherever the sim held them; transient
-// fields are left as they are (world.questSteps: tools/live.js undoes its own).
+// fields are left as they are.
 Save.snapshot = function(root) {
 	let { objects, queue } = encodeGraph(root);
 	let rng = JSON.stringify(Math.rngState());

@@ -88,7 +88,10 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     // A new thing's id, from its name: its last word, and a number when that is taken (lantern, lantern2…).
     const idFor = name => { const stem = (name.toLowerCase().match(/[a-z]+/g) || ["thing"]).pop(); let id = stem, n = 1; while (world.find(id)) id = `${stem}${++n}`; return id; };
     const fake = chat.ask !== claude.ask; // the test's stand-in models (tools/fakeModels.js): no kit is written for real
-    const state = { dead: [], visited: ["town"], deeds: [], learned: [], topics: [], known: [] };
+    // What the traveller knows and did, on their record in the sim (rubric.js, Rubric.freshRecord; Ken, 18 Dec 2026, s4):
+    // learned (Areas heard of), known (things told of or carried), topics (quests heard of), deeds, killed ({ id, at })
+    // and visited (rubric's: place or Area id -> the first day there).
+    const rec = world.playerRecord;
     const here = () => world.currentArea;
     const item = id => { const t = world.itemList.find(x => x.id === id); if (!t) throw new Error(`play: no thing "${id}" in the sim`); return t; };
     const nameOf = t => t.name || t.id;
@@ -146,7 +149,9 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     }
     const questAreas = new Set(cards.flatMap(c => c.away.map(a => a.area)));
     const giverIn = c => { const g = Object.entries(c.roles).find(([r, x]) => typeOf(c).roles[r].giver && x.person); return g && g[1].person; };
-    things.forEach(t => {
+    // Made in a new game; a resumed one has them wherever they went (chat.resumed).
+    if (chat.resumed) things.forEach(t => item(t.id));
+    else things.forEach(t => {
         if (t.holder) return v.make(t.id, t.holder, t.name);
         if (t.at !== "town") { v.make(t.id, undefined, t.name, t.at); item(t.id).withRole = t.holderRole; return; } // with the outsider who has it there, if one does
         const by = giverIn(cards[t.card]); // lying in town: where its giver stands, at the start
@@ -157,11 +162,12 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     const questThing = id => things.find(x => x.id === id) || null;
     // Live quests (tools/live.js): the Author's steps. A new step changes minds: the actor starts over with them.
     const planned = new Map(plans.map(dir => { const r = readPlan(M, world, dir); return [r.card, { plan: r.plan, dir }]; }));
-    const live = Live({ world, model: M, ask: chat.ask, cards, stories, things, turn: chat.turnNo, plans: planned, blind, planRoot, deeds: () => state.deeds.slice(-6).map(d => d.text), onChange: (card, step) => {
+    const live = Live({ world, model: M, ask: chat.ask, cards, stories, things, turn: chat.turnNo, plans: planned, blind, planRoot, deeds: () => rec.deeds.slice(-6).map(d => d.text), onChange: (card, step) => {
         chat.fresh();
         if (step.done && !world.questsDone.includes(card)) world.questsDone.push(card);
         // The quest log names where to go: the traveller has read it, so the Areas it names are known.
-        state.learned.push(...sayings.filter(x => x.re.test(step.log) && !state.learned.includes(x.id)).map(x => x.id));
+        rec.learned.push(...sayings.filter(x => x.re.test(step.log) && !rec.learned.includes(x.id)).map(x => x.id));
+        chat.save(); // a step is written behind: the game is saved with it
     } });
     const carried = () => world.itemList.list.filter(t => t.holder === world.player);
     // A reply's act (tools/chat.js REPLY_VERBS), as the traveller: its verb and arguments, to the one spoken to unless named.
@@ -179,7 +185,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         return { say: r.say, does: r.does, refused };
     };
     const told = x => typeof x === "number" ? String(x) : world.itemList.find(t => t.id === x) ? nameOf(item(x)) : world.personAnywhere(x, true) ? v.name(x) : x;
-    const remember = () => carried().forEach(t => { if (!state.known.includes(t.id)) state.known.push(t.id); }); // what they have carried, they know of
+    const remember = () => carried().forEach(t => { if (!rec.known.includes(t.id)) rec.known.push(t.id); }); // what they have carried, they know of
     // A thing as people say it: its whole name, or its last two words once owners and where it lies are dropped
     // ("Sambor's mare's brass bit": "brass bit"; "the Ostravi slate in the throne-gallery": "Ostravi slate"); and with an
     // owner, the owner's and its last word ("Sambor's bit", as Jagna said it in the real-model test, 13 Dec 2026).
@@ -201,7 +207,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     // What was done in the world in this visit's talk with each person (enact, does), told to what the talk leaves
     // behind at Goodbye (visited), so they don't mean to do again what is done.
     const visit = {};
-    const deed = (text, page) => { state.deeds.push({ text, where: here(), ...clock() }); if (page) chat.deed(page, text); };
+    const deed = (text, page) => { rec.deeds.push({ text, where: here(), ...clock() }); if (page) chat.deed(page, text); };
     const legacies = () => Object.entries(world.playerRecord.legacies).map(([id, level]) => ({ id, level })); // rubric.js
 
     // The traveller's lines in each person's context (tools/chat.js).
@@ -216,14 +222,15 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         const here = hereNow();
         const atTown = here.id === "town";
         const armour = world.plot();
-        const known = a => (!blind && questAreas.has(a.id)) || state.learned.includes(a.id) || state.visited.includes(a.id) || a.id === "town" || a.id === home;
+        const known = a => (!blind && questAreas.has(a.id)) || rec.learned.includes(a.id) || rec.visited[a.id] !== undefined || a.id === "town" || a.id === home;
         const travel = Object.values(world.areaHash).filter(a => a.id !== here.id && known(a))
             .map(a => ({ id: a.id, name: a.name, kind: a.kind || "an Area", quest: !blind && questAreas.has(a.id), hours: world.journey(here.id, a.id), region: a.kind === "region" ? null : regionName(a.region) }))
             .sort((a, b) => (b.quest - a.quest) || a.name.localeCompare(b.name)); // with quest activity first (Ken: "at the top with an asterisk")
         // Named things here: lying, or carried by someone in town (the sim's own test things have no names).
-        const knows = t => state.known.includes(t.id) || (!atTown && lyingHere(t)); // told, carried, or seen lying here
+        const knows = t => rec.known.includes(t.id) || (!atTown && lyingHere(t)); // told, carried, or seen lying here
         const findable = world.itemList.list.filter(t => t.name && knows(t) && (lyingHere(t) || (atTown && holderOf(t))));
         return {
+            game: world.said.game, // the game's id (tools/chat.js): talk.html keeps each conversation by it
             location: { id: here.id, name: here.name, kind: here.kind || "an Area", region: here.kind === "region" ? null : regionName(here.region), shows: here.shows || null },
             time: clock(),
             company: world.town.personList.list.filter(p => p.isAlive && p.following === world.player.id).map(p => ({ id: p.id, name: v.name(p.id), job: v.job(p.id) })), // following the traveller (the verb follow)
@@ -240,15 +247,15 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             // What the traveller may answer someone now, offered as taps (a live step's replies, the Author's): a reply
             // that hands a thing over can be tapped only while the traveller carries it.
             replies: cards.map((c, i) => live.current(i)).filter(s => s && !s.done).flatMap(s => s.replies).map(r => ({ person: r.person, ...offer(r.person, r) })),
-            dead: state.dead.filter(d => d.at === here.id).map(d => ({ id: d.id, name: v.name(d.id) })),
+            dead: rec.killed.filter(d => d.at === here.id).map(d => ({ id: d.id, name: v.name(d.id) })),
             travel,
             carrying: carried().map(t => ({ id: t.id, is: nameOf(t), words: questThing(t.id) ? questThing(t.id).words : null })),
             salt: v.salt("player"),
             legacies: legacies().map(l => ({ id: l.id, level: l.level, name: legacyName(l.id), text: index[l.id].entry.text })),
             allLegacies: Object.values(index).filter(x => x.list === "legacies").map(x => ({ id: x.entry.id, name: legacyName(x.entry.id), text: x.entry.text })),
-            deeds: state.deeds.slice(-8),
+            deeds: rec.deeds.slice(-8),
             // The quests' topics the traveller has heard named, and whose mind each is on (talk.html's Topics).
-            topics: state.topics.map(i => ({ card: i, topic: stories[i].topic, people: stories[i].minds.map(m => m.person) })),
+            topics: rec.topics.map(i => ({ card: i, topic: stories[i].topic, people: stories[i].minds.map(m => m.person) })),
             // Blind, only the quests begun, and of each only its log (Quest Writing.md, "Testing a quest").
             quests: blind ? cards.map((c, i) => ({ card: i, type: "a quest", slot: null, about: null, done: world.questsDone.includes(i), live: null, giver: null, log: live.log(i) })).filter(q => live.now(q.card))
                 : cards.map((c, i) => ({ card: i, log: live.log(i), type: `${stories[i].title} (${typeOf(c).name})`, slot: c.slot, about: c.subject.name, done: world.questsDone.includes(i), live: live.now(i),
@@ -260,7 +267,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         async travel({ to }) {
             await kitFor(areaOf(to)); // its people are there before the traveller comes
             pv.travel(to);
-            if (!state.visited.includes(to)) state.visited.push(to);
+            if (rec.visited[to] === undefined) rec.visited[to] = v.time().day;
         },
         wait({ hours }) {
             pv.wait(hours);
@@ -297,7 +304,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             const atTown = here() === "town";
             if (atTown) before(p);
             pv.fight(target, outcome);
-            if (outcome === "kill") state.dead.push({ id: p.id, at: here() });
+            if (outcome === "kill") rec.killed.push({ id: p.id, at: here() });
             let who = v.name(p.id);
             if (!atTown) {
                 const s = hereNow().settlement, roles = playedBy(here(), p);
@@ -307,10 +314,10 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         },
         // The dead are a flag, not gone (Ken, 12 Dec 2026: "we might raise them at any moment!"); a verb of the sim's.
         raise({ who }) {
-            const d = state.dead.find(x => x.id === who);
+            const d = rec.killed.find(x => x.id === who);
             if (!d) throw new Error(`play: "${who}" isn't among those the traveller killed`);
             v.raise(who);
-            state.dead = state.dead.filter(x => x.id !== who);
+            rec.killed = rec.killed.filter(x => x.id !== who);
             deed(`${v.name(who)} rose from the dead.`, d.at === "town" ? who : null); // only the town's have pages
         },
         // A Legacy taken up, at its first level (Ken, 13 Dec 2026); its level, or taking it away (0), only a test's.
@@ -333,15 +340,15 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             if (typeof text !== "string") throw new Error("play.learn: the text the traveller saw");
             const by = chat.find(speaker); // loud for no one
             text = text.replace(/[{}^]/g, ""); // as shown: tappable names are plain words on the screen
-            const now = sayings.filter(x => x.re.test(text) && !state.learned.includes(x.id)).map(x => x.id);
+            const now = sayings.filter(x => x.re.test(text) && !rec.learned.includes(x.id)).map(x => x.id);
             // Where things are: a thing named, and who has it (by first name or whole), or the speaker has it, or it lies loose.
-            const told = world.itemList.list.filter(t => t.name && !state.known.includes(t.id) && t.holder !== world.player && sayingsOf(t.name).some(re => re.test(text))
+            const told = world.itemList.list.filter(t => t.name && !rec.known.includes(t.id) && t.holder !== world.player && sayingsOf(t.name).some(re => re.test(text))
                 && (!t.holder || t.holder === by || [t.holder.nameFirst, v.name(t.holder.id)].some(n => word(n).test(text))));
-            state.known.push(...told.map(t => t.id));
-            const heard = topicSayings.filter(x => x.re.test(text) && !state.topics.includes(x.card)).map(x => x.card);
+            rec.known.push(...told.map(t => t.id));
+            const heard = topicSayings.filter(x => x.re.test(text) && !rec.topics.includes(x.card)).map(x => x.card);
             heard.forEach(card => live.begin(card, `The traveller has just heard of it, in what they were told: "${text}"`)); // they bite
-            state.learned.push(...now);
-            state.topics.push(...heard);
+            rec.learned.push(...now);
+            rec.topics.push(...heard);
             return now.map(id => areaOf(id).name).concat(heard.map(i => stories[i].topic), told.map(nameOf));
         },
         offered: (id, replies) => replies.map(r => offer(id, r)),
@@ -452,15 +459,11 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             fs.appendFileSync(path.join(dir, "notes.jsonl"), JSON.stringify(line) + "\n");
             return { notes: path.join(dir, "notes.jsonl"), save: file };
         },
-        mark() { return { turn: chat.mark(), world: M.Save.snapshot(world.sim), state: JSON.stringify(state) }; },
+        mark() { return { turn: chat.mark(), world: M.Save.snapshot(world.sim) }; },
         async undo(mark) {
             const facts = await chat.undo(mark.turn);
-            await live.undo(mark.turn);
-            mark.world.restore();
-            const was = JSON.parse(mark.state);
-            Object.keys(state).forEach(k => { state[k] = was[k]; });
-            // A step begun before the mark and written since stays; a quest it ended stays done.
-            cards.forEach((c, i) => { const st = live.current(i); if (st && st.done && !world.questsDone.includes(i)) world.questsDone.push(i); });
+            await live.idle(); // the Author's steps in hand written, then taken back with the rest (tools/live.js)
+            mark.world.restore(); // the sim, with what talk made true, the live quests and the traveller's record in it
             chat.fresh();
             return facts;
         },

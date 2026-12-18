@@ -62,6 +62,15 @@ class World {
 		// as the talk simulator judges things made; vox holds the master table). Empty in a sim without the talk simulator.
 		this.itemKinds = {};
 		this.questsDone = [];	// the cards whose quests are done (tools/live.js; the verb markQuestDone, for tests)
+		// What talk made true (tools/chat.js, its keeper; Ken, 11 Dec 2026, one truth): the pages it made ({ id, name,
+		// kind, text, ... }, a settlement's background among them) and the facts kept ({ page, fact, by, mistaken }), and
+		// the talk's turns counted (/undo's marks), and the game's id (when it began; the talk simulator's, null in a
+		// sim without it). The sim's, saved with it, so a game resumed tells what was said in it, and a new game nothing
+		// (Ken, 18 Dec 2026, s2).
+		this.said = { pages: [], facts: [], turns: 0, game: null };
+		// The live quests (tools/live.js), card -> { steps: [{ step, why, cost, turn }], cast: { role: person id },
+		// made: [thing id], plan, planDir, error, errorTurn, turn }: the Author's steps, saved with the sim (s3).
+		this.liveQuests = {};
 	}
 	// A person takes up a job (the verb takeUpJob, Cards.apply): at the workplace of its kind in their settlement with
 	// the fewest workers. Their routine follows the job (Routine.forJob).
@@ -209,8 +218,6 @@ class World {
 	}
 }
 
-// The talk simulator's live quests (tools/live.js), kept in memory: not the sim's, so never saved, and undone by live itself.
-World.saveTransient = ['questSteps'];
 World.NEAR = 2;	// hours, to an Area off the same region
 World.FAR = 8;	// to another region, or to or from one off no region yet
 

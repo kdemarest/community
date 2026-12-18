@@ -269,7 +269,7 @@ must(`the happenings bring them, as real people: ${broughtBy.map(h => `"${h.text
         made.ok && came && Visitors.isVisitor(came) && kt.personList.find(x => x === came) && came.jobType.id === "miner"
         && Visitors.here(kt).length === others + 1 && Visitors.cap(kt, "called") === Infinity);
     const step = { now: "Someone comes.", minds: [{ person: came.id, line: "I have come for what is mine, and I will not say so first.", opens: "no" }], done: null };
-    kw.questSteps = new Map([[0, { steps: [{ step }] }]]);
+    kw.liveQuests[0] = { steps: [{ step }] };
     const said = Context.chat(kw, came.id, []);
     const part = id => said.find(x => x.id === id).text;
     must("their talk knows what they are and what they hide", part("t4").includes(call.who) && part("t5").includes(call.secret));
@@ -279,7 +279,7 @@ must(`the happenings bring them, as real people: ${broughtBy.map(h => `"${h.text
     step.done = "it is over";
     runHours(ks, 24);
     must("and go once it is over", !kt.personList.find(x => x === came));
-    kw.questSteps = undefined;
+    delete kw.liveQuests[0];
 
     // Beyond town: made where the quest needs them, in an Area, there when the traveller comes, holding what is made for them.
     const area = Object.values(kw.areaHash).find(x => x.id !== "town" && !x.settlement);

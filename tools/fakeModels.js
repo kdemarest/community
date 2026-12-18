@@ -97,4 +97,4 @@ async function ask(model, system, user, meta) {
 const kinds = path.join(os.tmpdir(), `community-kinds-fake-${process.pid}.json`);
 fs.writeFileSync(kinds, "[]\n");
 
-module.exports = { Actor, ask, kinds, notes: path.join(os.tmpdir(), `community-notes-fake-${process.pid}`), names: { first: first.name, second: second.name, third: third.name, topic, cap }, said: path.join(os.tmpdir(), `community-said-fake-${process.pid}.json`) };
+module.exports = { Actor, ask, kinds, notes: path.join(os.tmpdir(), `community-notes-fake-${process.pid}`), names: { first: first.name, second: second.name, third: third.name, topic, cap }, game: path.join(os.tmpdir(), `community-game-fake-${process.pid}.json`) };

@@ -11,7 +11,9 @@
 // reach is checked against that page too, by a second call. A fact the world contradicts, past squaring, is kept
 // as the speaker's mistake, with a cause a player could follow ("a salesman with a plague cure told him"): only the
 // speaker believes it.
-// The kept facts and new pages are this town's play state: .cache/said/<town seed>.json. Delete it to start over.
+// The game is one save (Ken, 18 Dec 2026, s1): the sim, with all talk made true (world.said), the live quests and
+// the traveller's record in it, .cache/game/<town seed>.json (a test's or a playtest's own: models.game). It is
+// resumed when the talk starts, and written after each change (chat.save); a new game (newGame) starts it over.
 const fs = require("fs");
 const path = require("path");
 const model = require("./model.js");
@@ -94,15 +96,26 @@ function json(who, text) {
 }
 const isMistake = m => m === null || m && typeof m.truth === "string" && typeof m.source === "string";
 
-// models: optional, for tests (tools/talkcheck.js, tools/fakeModels.js): { Actor, ask, said } standing in for the
-// real ones, the same in shape, and a file of their own for what is kept; without it, the real claude.
-function Chat(hour, models = { Actor, ask }) {
+// models: optional, for tests (tools/talkcheck.js, tools/fakeModels.js): { Actor, ask, game } standing in for the
+// real ones, the same in shape, and a game file of their own; without it, the real claude and the town's game.
+// newGame: start the game over, whatever was saved (its first save writes over it).
+function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
     const context = model.load(); // the one model the server runs: play.js and live.js use it too, never a copy of their own
-    const { Sim, Context, Canon, Verbs } = context;
-    const sim = Sim.ofTown();
-    while (sim.world.verbs.time().hour < hour) sim.step(60 * 1000); // a step of 60000 is an hour of game time
+    const { Sim, Context, Canon, Verbs, Save } = context;
+    const GAME = models.game || path.join(model.ROOT, ".cache", "game", Canon.Data.town.seed + ".json");
+    const resumed = !newGame && fs.existsSync(GAME);
+    const sim = resumed ? Sim.load(fs.readFileSync(GAME, "utf8")) : Sim.ofTown();
+    if (!resumed) while (sim.world.verbs.time().hour < hour) sim.step(60 * 1000); // a step of 60000 is an hour of game time
+    if (resumed) console.log(`${new Date().toISOString()} game resumed from ${GAME}: day ${sim.world.verbs.time().day}, hour ${sim.world.verbs.time().hour}`);
     const world = sim.world, v = world.verbs;
-    const people = world.community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4); // a baby has nothing to say
+    // The game, saved whole (Save.write, about 50 ms): written beside, then moved over the last, so a crash mid-write
+    // leaves the last save whole.
+    function save() {
+        fs.mkdirSync(path.dirname(GAME), { recursive: true });
+        fs.writeFileSync(GAME + ".new", Save.write(sim));
+        fs.renameSync(GAME + ".new", GAME);
+    }
+    const people = world.town.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4); // the town's; a baby has nothing to say
     // Everyone to talk with: the town's, the people of the settlements beyond it built so far (Sim.settle, as the
     // traveller travels; the Areas plan, step 5), and those a quest made in an Area beyond town (Visitors.place).
     const placedFolk = () => world.awayList.list.filter(p => context.Visitors.isPlaced(p) && p.isAlive && p.mind);
@@ -113,9 +126,9 @@ function Chat(hour, models = { Actor, ask }) {
         if (!p) throw new Error(`chat: no one "${who}" among ${all.length} people (ids, or the town's first names: ${people.map(x => x.text.nameFirst).join(", ")})`);
         return p;
     };
-    const SAID = models.said || path.join(model.ROOT, ".cache", "said", Canon.Data.town.seed + ".json");
-    const said = fs.existsSync(SAID) ? JSON.parse(fs.readFileSync(SAID, "utf8")) : { pages: [], facts: [] }; // none yet: a town no one has talked in
-    if (!Array.isArray(said.pages) || !Array.isArray(said.facts)) throw new Error(`chat: ${SAID} is of an older shape; delete it to start the town's talk over`);
+    const said = world.said; // what talk made true, the sim's (world.js)
+    if (!resumed) said.game = new Date().toISOString(); // the game's id: talk.html keeps its talk by it
+    if (!said || !Array.isArray(said.pages) || !Array.isArray(said.facts) || !Number.isInteger(said.turns)) throw new Error(`chat: the game's world.said isn't { pages, facts, turns } (${GAME} is of an older shape: start a new game)`);
 
     // The pages facts go on: the canon's (but the Legacies and professions, which are kinds, not things), the
     // residents, and the pages talk has made. Each { id, name, kind, text }.
@@ -125,7 +138,7 @@ function Chat(hour, models = { Actor, ask }) {
     // Homes, as the town says it (Ken, 11 Dec 2026: "everyone will call the Jones house the Jones house"): the
     // family's house; where two homes share a family, the eldest's. A home a town place already is, is that place.
     const placed = new Set(world.story ? Canon.Data.settlement.places.flatMap(p => p.is) : []);
-    const lived = world.householdList.list.filter(h => !placed.has(h.id) && h.memberList.some(p => p.isAlive));
+    const lived = world.town.householdList.list.filter(h => !placed.has(h.id) && h.memberList.some(p => p.isAlive)); // the town's homes, wherever the traveller is
     const family = h => h.memberList.find(p => p.isAlive).text.nameLast;
     const homes = lived.map(h => {
         const eldest = h.memberList.filter(p => p.isAlive).sort((a, b) => b.age - a.age)[0];
@@ -155,7 +168,7 @@ function Chat(hour, models = { Actor, ask }) {
         if (!home) return null;
         const p = said.pages.find(x => x.kind === "settlement" && x.area === home.area.id);
         if (!p) throw new Error(`chat: ${home.area.name}'s background isn't written yet (chat.background, before talk there)`);
-        if (!p.aspiration) throw new Error(`chat: ${home.area.name}'s background was written before settlements had an aspiration: remove its page (${p.id}) from said.json, and it is written again on the next talk there`);
+        if (!p.aspiration) throw new Error(`chat: ${home.area.name}'s background was written before settlements had an aspiration: start a new game, and it is written again`);
         return { name: p.name, summary: p.text, aspiration: p.aspiration };
     };
     // Written for the settlement where the person talked with is: their own, or the one a follower of the traveller
@@ -185,7 +198,7 @@ function Chat(hour, models = { Actor, ask }) {
         const p = { id: pid, name: b.name.trim(), kind: "settlement", text: b.summary.trim(), aspiration: b.aspiration.trim(), light: b.light, by: "author", area: id };
         said.pages.push(p);
         world.lightArea(id, b.light);
-        keptLog.push({ turn: turnNo, facts: [], pages: [p] }); // written in this turn: /undo takes it back with the world it lit
+        keptLog.push({ turn: said.turns, facts: [], pages: [p] }); // written in this turn: /undo takes it back with the world it lit
         if (reaches[id]) reaches[id].add(pid); // its people's reach; one made later takes it up from its area (reachOf)
         writeSaid();
         console.log(`${new Date().toISOString()} background of ${home.area.name}: ${b.name} (${b.light}): ${b.summary} It wants: ${b.aspiration} (${a.seconds.toFixed(0)} s, $${a.cost.toFixed(4)} at API prices)`);
@@ -242,8 +255,7 @@ function Chat(hour, models = { Actor, ask }) {
     }
     // What each turn kept (its facts and the pages it made), for /undo: [{ turn, facts, pages }].
     const keptLog = [];
-    let turnNo = 0; // the talk's turns, counted by mark (tools/play.js mark, before each turn of talk)
-    async function keep(person, reply, turn = turnNo) {
+    async function keep(person, reply, turn = said.turns) {
         const a = await keepAsk(person, reply);
         const pagesBefore = said.pages.length;
         const facts = a.facts;
@@ -425,20 +437,17 @@ function Chat(hour, models = { Actor, ask }) {
     }
     const marked = (got, person) => ({ ...got, taps: Object.fromEntries(Object.entries(got.taps).map(([k, x]) => [k, mark(x, person, k)])) });
     const unmarked = text => text.replace(/\{\^([^}]*)\}/g, "$1");
-    function writeSaid() {
-        fs.mkdirSync(path.dirname(SAID), { recursive: true });
-        fs.writeFileSync(SAID, JSON.stringify(said, null, 1));
-    }
+    const writeSaid = save; // what talk made true is the sim's: the game is saved with it
     function keepBehind(person, text) {
         lastSpeaker = person.id;
-        const turn = turnNo;
+        const turn = said.turns;
         const keeping = settled.then(() => keep(person, text, turn));
         // Its failure is the caller's to show (talk.js, /api/kept); this turn's successor needn't fail for it.
         settled = keeping.then(() => null, e => e);
         return keeping;
     }
-    // When the traveller last spoke with each person, in game minutes (greet: how long ago); in memory, as play's state.
-    const seen = new Map();
+    // When the traveller last spoke with each person, in game minutes (greet: how long ago): their record's (rubric.js).
+    const talked = world.playerRecord.talked;
     const minutes = () => { const t = v.time(); return t.day * 24 * 60 + t.hour * 60 + t.minute; };
     function checkTalk(talk) {
         if (!Array.isArray(talk) || !talk.every(t => (t.who === "traveller" || t.who === "them") && typeof t.text === "string")) throw new Error("chat: talk is a list of { who: traveller | them, text }");
@@ -460,13 +469,16 @@ function Chat(hour, models = { Actor, ask }) {
             if (!page(pageId)) throw new Error(`chat: a deed on "${pageId}", no page's id`);
             const f = { page: pageId, fact, by: "seen", mistaken: null };
             said.facts.push(f);
-            keptLog.push({ turn: turnNo, facts: [f], pages: [] });
+            keptLog.push({ turn: said.turns, facts: [f], pages: [] });
             writeSaid();
         },
         // /undo (Plan.md 10.5): mark() before a turn of talk gives its number; undo(mark), once the keeping in hand is
         // done, takes back what turns from mark on kept, the facts and the pages they made.
-        mark: () => ++turnNo,
-        turnNo: () => turnNo,
+        mark: () => ++said.turns,
+        turnNo: () => said.turns,
+        save, // the game, whole (tools/serve.js, after each change)
+        idle: () => settled, // what was said, kept (and the game saved with it)
+        resumed, // a game saved before, taken up again (tools/play.js makes the quests' things only in a new one)
         async undo(mark) {
             await settled;
             const gone = keptLog.filter(k => k.turn >= mark);
@@ -508,11 +520,11 @@ function Chat(hour, models = { Actor, ask }) {
         async greet(id, talk, onText, opts = {}) {
             if (opts.note) throw new Error("chat: a greeting comes before the traveller says or does anything: no note");
             const person = find(id), now = minutes();
-            const last = seen.get(person.id);
+            const last = talked[person.id];
             const ago = last === undefined ? null : now - last;
             const words = ago === null ? null : ago < 60 ? "only minutes" : ago < 24 * 60 ? `about ${Math.round(ago / 60)} hour${Math.round(ago / 60) === 1 ? "" : "s"}` : `${Math.round(ago / 1440)} day${Math.round(ago / 1440) === 1 ? "" : "s"}`;
-            // A conversation the page kept from before the server started (its game clock starts over with it, so how long
-            // ago is unknown): said so, rather than a time made up.
+            // A conversation kept with no time it was last spoken in (one from before talk times were kept): said so,
+            // rather than a time made up.
             const line = !talk.length ? "Speak first, as you would to a stranger who walks up to you: greet them, and open with what is on your mind if you would."
                 : `The traveller comes back to you, ${words === null ? "some while (how long, you can't say)" : words} after you last spoke (the conversation above). Speak first, as you would to them now: greet them as the time apart calls for, and pick up whatever is unfinished between you, if anything is. Don't repeat what you already said.`;
             return speak(id, talk, undoneText(opts.undone) + line, 1, onText, opts);
@@ -574,7 +586,7 @@ function Chat(hour, models = { Actor, ask }) {
             const message = await opening(person, talk, `The traveller says: "${name}" You answered with what you wrote for it: "${unmarked(answer)}" You said none of your other answers. Now give only the answers for the names in braces in it, as the JSON object.`);
             const a = await sent(message, null, { person: person.id, reason: "talk: answers for taps" });
             at.lines = talk.length + 2;
-            seen.set(person.id, minutes());
+            talked[person.id] = minutes();
             const got = marked(await answers(person, a.text, names(answer), null), person);
             return { taps: got.taps, retries: got.retries, cost: a.cost + got.cost, seconds: a.seconds, keeping: keepBehind(person, unmarked(answer)) };
         }
@@ -600,7 +612,7 @@ function Chat(hour, models = { Actor, ask }) {
             shown = Math.max(shown, visible.length);
         }, { person: person.id });
         at.lines = talk.length + lines;
-        seen.set(person.id, minutes());
+        talked[person.id] = minutes();
         // The reply, and after its --- line the answers; without the line, the reply is what came before any JSON.
         const parts = a.text.split(/\n-{3,}\s*\n/);
         const text = (parts.length === 2 ? parts[0] : a.text.split(/\n\s*(\{|```)/)[0]).trim();
