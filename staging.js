@@ -17,8 +17,9 @@ Module.add( 'staging', ()=>{
 //
 // A record: { id, type, what, where: { area } | { holder } (staged only; null once real), why: { card } | { by },
 // real: null | the object | true }. A thing's what may also say dropped (its holder sets it down when it is made
-// real: a thing lying in town, by whoever is there) and withRole (carried by a role no one plays yet: tools/play.js,
-// until s7 and s8).
+// real: a thing lying in town, by whoever is there); its holder may be a person promised, not met yet. A person's
+// what is the verb makePerson's call (visitors.js, Visitors.checkCall): who, job, culture, entity, people, secret
+// (theirs, given by the step that made them, put in their mind when they are met) and hold (the card keeping them).
 
 let Staging = {};
 
@@ -46,7 +47,7 @@ Staging.stage = function(world,rec) {
 	let w = rec.where;
 	if( !w || !!w.area === !!w.holder ) fail( 'where it is: { area } or { holder }, one of them' );
 	if( w.holder && !t.held ) fail( 'only a thing is with someone; a '+rec.type+' is in an Area' );
-	if( w.holder && !world.find(w.holder) ) fail( 'no one "'+w.holder+'" to hold it' );
+	if( w.holder && !world.find(w.holder) && !(world.register[w.holder] && world.register[w.holder].type === 'person') ) fail( 'no one "'+w.holder+'", real or promised, to hold it' );
 	if( w.area ) world.area(w.area);	// throws, naming the Areas, if there's none
 	if( w.area === 'town' && rec.type === 'thing' ) fail( 'a thing lies in an Area beyond town; in town it is with someone, who sets it down (what.dropped)' );
 	if( rec.what.dropped && !w.holder ) fail( 'dropped: set down by its holder, so it has one' );
@@ -54,7 +55,7 @@ Staging.stage = function(world,rec) {
 	if( !y || (Number.isInteger(y.card) ? !world.cards || !world.cards[y.card] : typeof y.by !== 'string' || !y.by) ) fail( 'why it exists: { card } (a quest card\'s index) or { by } (the world activity that made it)' );
 	let record = { id: rec.id, type: rec.type, what: Object.assign( {}, rec.what ), where: Object.assign( {}, w ), why: Object.assign( {}, y ), real: null };
 	world.register[rec.id] = record;
-	if( Staging.near(world,record) ) Staging.realize(world,record);
+	if( record.type !== 'group' && Staging.near(world,record) ) Staging.realize(world,record);	// a group, when vox makes it
 	return record;
 };
 
@@ -62,23 +63,54 @@ Staging.stage = function(world,rec) {
 Staging.near = function(world,rec) {
 	let w = rec.where;
 	if( w.area ) return w.area === world.currentArea;
+	let promised = world.register[w.holder];
+	if( promised && !promised.real ) return Staging.near(world,promised);	// with someone promised: near where they are
 	let holder = world.find(w.holder);
 	if( !holder ) throw new Error( 'Staging.near: '+rec.id+' is with "'+w.holder+'", who is no one' );
 	return world.areaOf(holder) === world.currentArea;
 };
 
-// Made real now, as it was promised. A thing is made by the sim (the verb make): carried by its holder (and set down
-// by them, if dropped), or lying in its Area. A group is vox's to make real, and a person's making isn't built yet
-// (Staging.md, s7): both are loud here.
+// Made real now, as it was promised, seeded by its id so it comes out the same whenever it happens.
+// A thing (Staging.makeThing): carried by its holder, made real first if promised (and set down by them, if
+// dropped), or lying in its Area. A person (Staging.md, s7; visitors.js): in town, a visitor come for a quest; in a
+// settlement beyond it, one come to stay, of its people from then on (Visitors.settle); where no one lives, placed
+// there (Visitors.place). A group is vox's to make real: loud here.
 Staging.realize = function(world,rec) {
 	if( rec.real ) throw new Error( 'Staging.realize: '+rec.id+' is real already' );
-	if( rec.type !== 'thing' ) throw new Error( 'Staging.realize: '+rec.id+' is a '+rec.type+' where the traveller is, and making '+(rec.type === 'group' ? 'a group real is vox\'s' : 'one real isn\'t built yet (Staging.md, s7)') );
-	let w = rec.where, v = world.verbs;
-	v.make( rec.id, w.holder || undefined, rec.what.name, w.area || undefined );
-	if( rec.what.dropped ) v.drop( w.holder, rec.id );
-	let t = world.find(rec.id);
-	if( rec.what.withRole ) t.withRole = rec.what.withRole;
-	Staging.madeReal(world,rec.id,t);
+	let w = rec.where;
+	if( rec.type === 'thing' ) {
+		let promised = w.holder && world.register[w.holder];
+		if( promised && !promised.real ) Staging.realize(world,promised);	// parents first
+		Staging.makeThing( world, rec.id, rec.what.name, w.holder ? world.find(w.holder) : null, w.area || null );
+		if( rec.what.dropped ) world.verbs.drop( w.holder, rec.id );
+		return Staging.madeReal(world,rec.id,world.find(rec.id));
+	}
+	if( rec.type !== 'person' ) throw new Error( 'Staging.realize: '+rec.id+' is a '+rec.type+' where the traveller is, and making '+(rec.type === 'group' ? 'a group real is vox\'s' : 'one real isn\'t built') );
+	let x = rec.what, seed = world.sim.seed;
+	let call = { id: rec.id, who: x.who, job: x.job || null, secret: x.secret || null, culture: x.culture || null, entity: x.entity || null, people: x.people || null, hold: Number.isInteger(x.hold) ? x.hold : null };
+	let community = w.area === 'town' ? world.town : world.communityHash[w.area];
+	if( !community && world.area(w.area).settlement ) throw new Error( 'Staging.realize: '+rec.id+' is promised in '+w.area+', whose settlement isn\'t built yet: the Area is made real first (Sim.travel)' );
+	let p;
+	if( !community ) p = Visitors.place( world, w.area, call, seed );
+	else {
+		p = Visitors.call( world, community, call, seed );
+		if( !p ) throw new Error( 'Staging.realize: '+rec.id+' can\'t come to '+w.area+': nowhere to sleep there' );
+		if( community !== world.town ) Visitors.settle( world, community, p );	// of its people, not a visitor dropped in (u2)
+	}
+	return Staging.madeReal(world,rec.id,p);
+};
+
+// A thing made real (the verb make; Staging.realize): carried by holder, or lying in areaId beyond town.
+Staging.makeThing = function(world,id,name,holder,areaId) {
+	if( !holder === !areaId ) throw new Error( 'Staging.makeThing: '+id+' is carried by someone or lies in an Area: one of them' );
+	let at = holder ? holder.circle : null;
+	let item = new Item( id, at ? new Circle( id, at.x, at.y, at.radius ) : null );
+	item.name = name || null;
+	world.itemList.push( item );
+	if( areaId ) { item.area = areaId; return item; }
+	holder.inventory.add( item );
+	item.holder = holder;
+	return item;
 };
 
 // The traveller has come to an Area (Sim.travel; a new game, in the Area it begins in: tools/play.js): what is staged
@@ -86,7 +118,8 @@ Staging.realize = function(world,rec) {
 // is left to vox, who makes it real when it carves the Area.
 Staging.enter = function(world,areaId) {
 	if( areaId !== world.currentArea ) throw new Error( 'Staging.enter: the traveller is in '+world.currentArea+', not '+areaId );
-	Object.values(world.register).filter( r => !r.real && r.type !== 'group' && Staging.near(world,r) ).forEach( r => Staging.realize(world,r) );
+	let here = Object.values(world.register).filter( r => !r.real && r.type !== 'group' && Staging.near(world,r) );
+	here.filter( r => r.type === 'person' ).concat( here.filter( r => r.type !== 'person' ) ).forEach( r => { if( !r.real ) Staging.realize(world,r); } );	// people before what they hold
 };
 
 Staging.record = function(world,id) {
@@ -123,7 +156,6 @@ Staging.moveRefusal = function(world,rec,holder,area) {
 	if( rec.real && rec.type === 'group' ) return rec.id+' is real, and vox\'s: it moves only as vox moves it';
 	if( rec.real && rec.type === 'person' ) return rec.id+' is real, and goes by their own life (travel, visits), not moved';
 	if( area && area.id === 'town' && rec.type === 'thing' ) return 'a thing lies in an Area beyond town; in town it is with someone, who may drop it';
-	if( area && !rec.real && rec.type === 'person' && area.id === world.currentArea ) return 'moved into the traveller\'s Area, they would be made real at once, and making a person real isn\'t built yet (Staging.md, s7)';
 	return null;
 };
 
@@ -133,12 +165,11 @@ Staging.move = function(world,rec,holder,area) {
 	if( no ) throw new Error( 'Staging.move: '+rec.id+': '+no );
 	if( !rec.real ) {
 		rec.where = holder ? { holder: holder.id } : { area: area.id };
-		if( rec.type === 'thing' && Staging.near(world,rec) ) Staging.realize(world,rec);	// where the traveller is: real at once
+		if( Staging.near(world,rec) && rec.type !== 'group' ) Staging.realize(world,rec);	// where the traveller is: real at once (a group, when vox makes it)
 		return;
 	}
 	let t = rec.real;
 	if( t.holder ) t.holder.inventory.remove( x => x === t );
-	t.withRole = null;
 	Tomes.lifted(t);
 	if( holder ) {
 		holder.inventory.add(t);

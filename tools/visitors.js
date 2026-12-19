@@ -281,23 +281,29 @@ must(`the happenings bring them, as real people: ${broughtBy.map(h => `"${h.text
     must("and go once it is over", !kt.personList.find(x => x === came));
     delete kw.liveQuests[0];
 
-    // Beyond town: made where the quest needs them, in an Area, there when the traveller comes, holding what is made for them.
+    // Beyond town: promised where the quest needs them (Staging.md, s7), made real when the traveller comes there: in
+    // an Area no one lives in, placed there, holding what is made for them; in a settlement, one of its own.
     const area = Object.values(kw.areaHash).find(x => x.id !== "town" && !x.settlement);
     if (!area) throw new Error("visitors: the world has no Area beyond town without a settlement, to place someone in");
     const placed = asAuthor("makePerson", { person: "fenceQ9", who: "a grave-fence", at: area.id, job: "trader", secret: "you sold the salt" });
-    const fence = kw.find("fenceQ9");
     const thing = asAuthor("make", { thing: "fencePackQ9", name: "a fence's pack", holder: "fenceQ9" });
-    must(`made beyond town (${area.name}), they are there, keeping no day, and hold what is made for them`,
-        placed.ok && thing.ok && fence && Visitors.isPlaced(fence) && fence.area === area.id && kw.awayList.find(x => x === fence) && !kt.personList.find(x => x === fence)
+    must(`made beyond town (${area.name}), they are promised there, holding what is made for them, nothing real yet${placed.ok ? "" : ": " + placed.refused}`,
+        placed.ok && thing.ok && !kw.find("fenceQ9") && !kw.find("fencePackQ9") && kw.register.fencePackQ9.where.holder === "fenceQ9");
+    ks.travel(area.id);
+    const fence = kw.find("fenceQ9");
+    must("the traveller come there, they are there, keeping no day, and hold it",
+        fence && Visitors.isPlaced(fence) && fence.area === area.id && kw.awayList.find(x => x === fence) && !kt.personList.find(x => x === fence)
         && kw.find("fencePackQ9").holder === fence);
     const fenceSaid = Context.chat(kw, fence.id, []);
     must("their talk knows where they are, not the town", fenceSaid.find(x => x.id === "t1").text.includes(area.name) && fenceSaid.find(x => x.id === "t4").text.includes(area.name));
-    runHours(ks, 48);
-    must("and stay there, days on", kw.awayList.find(x => x === fence) && fence.area === area.id);
     // As vox shows them (tools/natures.js): a kind of one of the world's peoples, of one of that people's cultures.
     const archer = asAuthor("makePerson", { person: "archerQ9", who: "a goblin archer keeping the ford", at: area.id, entity: "goblin archer" });
     const a9 = kw.find("archerQ9");
-    must(`a goblin archer made there is of a goblin culture (${a9 && a9.culture.id}), with a mind, there`, archer.ok && Canon.culture(a9.culture.id).people === "goblins" && a9.mind && a9.entity === "goblin archer" && a9.area === area.id);
+    must(`a goblin archer made there, where the traveller is, is real at once, of a goblin culture (${a9 && a9.culture.id}), with a mind, there`, archer.ok && a9 && Canon.culture(a9.culture.id).people === "goblins" && a9.mind && a9.entity === "goblin archer" && a9.area === area.id);
+    ks.travel("town");
+    runHours(ks, 48);
+    must("and stay there, days on", kw.awayList.find(x => x === fence) && fence.area === area.id);
+    ks.travel("town");
 }
 
 // A settlement's newcomers (its Mix; Ken, 16 Dec 2026): forced to half, of an Outland and another culture.
@@ -318,6 +324,19 @@ if (mixArea) mixArea.light = "dim";	// its background would give it (tools/chat.
 const ncTalk = nc && Context.chat(kw, nc.id, [], { name: mixArea.name, summary: "a settlement", aspiration: "to get by" });
 must(`a newcomer talks as one of their own people living among others ("${ncTalk && ncTalk[2].title}")`, ncTalk && ncTalk[2].cache === "person" && ncTalk[2].text.includes("a newcomer"));
 must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id)));
+
+// Promised in a settlement beyond town (Staging.md, s7): one of its own once the traveller comes there (the Mix's, built above).
+{
+    const home = mixArea;
+    if (!home || !kw.communityHash[home.id]) throw new Error("visitors: no settlement beyond town was built above (the Mix), to promise someone in");
+    const stays = context.Verbs.call(kw, "makePerson", { person: "wellwifeQ9", who: "a well-keeper who settled there", at: home.id }, { role: "author", card: 0 });
+    must(`promised in ${home.name}, where the traveller isn't: nothing real${stays.ok ? "" : ": " + stays.refused}`, stays.ok && !kw.find("wellwifeQ9"));
+    ks.travel(home.id);
+    const ww = kw.find("wellwifeQ9"), there = kw.communityHash[home.id];
+    must(`the traveller come to ${home.name}, they are one of its own (${ww && ww.jobType.id}), no visitor`,
+        ww && there.personList.find(x => x === ww) && ww.community === there && !ww.visit && !ww.offStage);
+    ks.travel("town");
+}
 
 // They come by themselves: the canon's town over two months.
 const fresh = Sim.ofTown();

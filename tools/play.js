@@ -112,9 +112,9 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     // by hearing them named: the 18 Dec 2026 playtest was told of the Burying Shoal and could not go).
     const sayings = Object.values(world.areaHash).filter(a => a.id !== "town").map(p => ({ id: p.id, re: new RegExp("\\b" + p.name.replace(/^the /i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b") }));
     const areaOf = id => world.area(id);
-    // A thing a card puts in the world: { id, is, at (an Area id), holder (a resident's id), holderRole (a role
-    // not in town, who has it at the card's first Area, until the traveller takes it), card }. Each is made in the
-    // sim below, and is wherever the sim has it from then on.
+    // A thing a card puts in the world: { id, is, at (an Area id), holder (a resident's id), holderRole (a role no
+    // one in town plays: someone promised at the card's first Area, holding it: Staging.md, s7), card }. Each is staged
+    // below, and is wherever the sim has it from then on.
     const things = cards.flatMap((c, i) => c.things.map((t, j) => {
         const holder = t.with ? personIn(c, t.with) : null;
         const outside = t.with && !holder;
@@ -156,8 +156,11 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     else things.forEach(t => {
         const by = t.holder || t.at !== "town" ? null : giverIn(cards[t.card]); // lying in town: set down by its giver, where they stand
         if (!t.holder && t.at === "town" && !by) throw new Error(`play: ${t.name} lies in town, and its card (${cards[t.card].type}) has no giver in town to put it by`);
-        M.Staging.stage(world, { id: t.id, type: "thing", what: { name: t.name, ...(by ? { dropped: true } : {}), ...(t.holderRole ? { withRole: t.holderRole } : {}) },
-            where: t.holder || by ? { holder: t.holder || by } : { area: t.at }, why: { card: t.card } });
+        // One no one in town plays, who has it (u3): promised there, by their role, and holding it.
+        const outsider = t.holderRole ? `c${t.card + 1}${t.holderRole.replace(/[^A-Za-z0-9]/g, "")}` : null;
+        if (outsider && !world.register[outsider]) M.Staging.stage(world, { id: outsider, type: "person", what: { who: `the ${t.holderRole} of ${stories[t.card].title}`, job: null, secret: null, culture: null, entity: null, people: null, hold: null }, where: { area: t.at }, why: { card: t.card } });
+        M.Staging.stage(world, { id: t.id, type: "thing", what: { name: t.name, ...(by ? { dropped: true } : {}) },
+            where: t.holder || by || outsider ? { holder: t.holder || by || outsider } : { area: t.at }, why: { card: t.card } });
     });
     const questThing = id => things.find(x => x.id === id) || null;
     // Live quests (tools/live.js): the Author's steps. A new step changes minds: the actor starts over with them.
@@ -197,9 +200,8 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         return [name.replace(/^(the|a|an) /i, ""), core.split(" ").slice(-2).join(" "), ...(owner ? [owner[1] + " " + core.split(" ").pop()] : [])].map(word);
     };
     const lyingHere = t => !t.holder && (here() === "town" ? !t.area : t.area === here());
-    // Who has it, if anyone the traveller would get it from: a living resident, or the outsider it lies with.
-    const holderOf = t => t.holder && t.holder !== world.player && t.holder.isAlive ? v.name(t.holder.id)
-        : lyingHere(t) && t.withRole ? `the ${t.withRole}` : null;
+    // Who has it, if anyone the traveller would get it from: someone living (of the town, or met beyond it).
+    const holderOf = t => t.holder && t.holder !== world.player && t.holder.isAlive ? v.name(t.holder.id) : null;
 
     const clock = () => { const t = v.time(); return { day: t.day, hour: t.hour }; };
     const hereNow = () => areaOf(here());
@@ -226,9 +228,9 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         const travel = Object.values(world.areaHash).filter(a => a.id !== here.id && known(a))
             .map(a => ({ id: a.id, name: a.name, kind: a.kind || "an Area", quest: !blind && questAreas.has(a.id), hours: world.journey(here.id, a.id), from: fromName(a) }))
             .sort((a, b) => (b.quest - a.quest) || a.name.localeCompare(b.name)); // with quest activity first (Ken: "at the top with an asterisk")
-        // Named things here: lying, or carried by someone in town (the sim's own test things have no names).
+        // Named things here: lying, or carried by someone here (the sim's own test things have no names).
         const knows = t => rec.known.includes(t.id) || (!atTown && lyingHere(t)); // told, carried, or seen lying here
-        const findable = world.itemList.list.filter(t => t.name && knows(t) && (lyingHere(t) || (atTown && holderOf(t))));
+        const findable = world.itemList.list.filter(t => t.name && knows(t) && (lyingHere(t) || (holderOf(t) && world.areaOf(t.holder) === here.id)));
         return {
             game: world.said.game, // the game's id (tools/chat.js): talk.html keeps each conversation by it
             location: { id: here.id, name: here.name, kind: here.kind || "an Area", from: fromName(here), shows: here.shows || null },

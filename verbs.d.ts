@@ -298,7 +298,7 @@ interface World {
     raise(who: PersonId): void;
 
     /**
-     * Get a thing someone has, by a way done rather than said (buy, bribe, steal, force...): it works, as chosen (Ken, 12 Dec 2026, d1). Someone of the world hands it over; from the outsider it lies with beyond town, it is taken.
+     * Get a thing someone has, by a way done rather than said (buy, bribe, steal, force...): it works, as chosen (Ken, 12 Dec 2026, d1). Its holder hands it over.
      * Refused when: who is dead; who has it already; no one has it (take it); its holder is dead; it is out of who's reach (inReach).
      * @example w.acquire('player', 't1a', 'buy')
      */
@@ -410,7 +410,7 @@ interface World {
     gainLegacy(who: PersonId, legacy: LegacyId): void;
 
     /**
-     * Make a new thing, carried by someone, or lying in an Area beyond town: what a quest needs that the world doesn't have. name is what it is called, when its id won't do.
+     * Make a new thing, carried by someone (real, or promised and not met yet), or lying in an Area beyond town: what a quest needs that the world doesn't have. name is what it is called, when its id won't do. It is promised, and real once the traveller is where it is (Staging.md): at once, where they are.
      * Refused when: something already has the id; neither or both of holder and area; the holder is dead; a quest makes a thing its makes doesn't list.
      * @example w.make('smokedEel', 'Dawson.child.Q')
      */

@@ -138,7 +138,9 @@ Verbs.typeHash = {
 		resolve: (world,v) => {
 			if( typeof v !== 'string' ) return no( 'a person is named by their id (a string), not '+JSON.stringify(v) );
 			let p = personById(world,v);
-			return p ? ok(p) : no( 'no person has the id "'+v+'"' );
+			if( p ) return ok(p);
+			let r = world.register[v];	// promised, not met yet (Staging.md, s7): only make and move reach them till then (u4)
+			return r && r.type === 'person' && !r.real ? no( v+' ('+r.what.who+') is promised in '+r.where.area+', and isn\'t met yet: no verb reaches them till the traveller comes there but make (a thing for them to hold) and move' ) : no( 'no person has the id "'+v+'"' );
 		}
 	},
 	thing: {
@@ -226,7 +228,7 @@ Verbs.typeHash = {
 		schema: { type: 'string' },
 		resolve: (world,v) => {
 			if( typeof v !== 'string' || !/^[A-Za-z][A-Za-z0-9]*$/.test(v) ) return no( 'a new thing\'s id is letters and digits, starting with a letter, not '+JSON.stringify(v) );
-			return world.find(v) ? no( 'something already has the id "'+v+'"' ) : ok(v);
+			return world.find(v) || world.register[v] ? no( 'something already has the id "'+v+'"'+(world.register[v] ? ', promised' : '') ) : ok(v);
 		}
 	},
 	newPerson: {
@@ -235,7 +237,19 @@ Verbs.typeHash = {
 		schema: { type: 'string' },
 		resolve: (world,v) => {
 			if( typeof v !== 'string' || !/^[a-z][A-Za-z0-9]*$/.test(v) ) return no( 'a new person\'s id is letters and digits, starting with a small letter, not '+JSON.stringify(v) );
-			return world.find(v) ? no( 'something already has the id "'+v+'"' ) : ok(v);
+			return world.find(v) || world.register[v] ? no( 'something already has the id "'+v+'"'+(world.register[v] ? ', promised' : '') ) : ok(v);
+		}
+	},
+	// Someone to carry a thing made (the verb make): a person, or one promised and not met yet (Staging.md, s7).
+	bearer: {
+		ts: 'PersonId',
+		doc: 'A person\'s id, or the id of someone promised and not met yet (made by makePerson where the traveller isn\'t).',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'a person is named by their id (a string), not '+JSON.stringify(v) );
+			let p = personById(world,v), r = world.register[v];
+			if( p ) return ok(p);
+			return r && r.type === 'person' && !r.real ? ok(r) : no( 'no person, real or promised, has the id "'+v+'"' );
 		}
 	},
 	culture: {
@@ -437,6 +451,8 @@ Verbs.returnTypeHash = {
 //       checks, in words, for the typed file), example, check(world,a,caller) -> a refusal or null, run(world,a,caller),
 //       rolls (an action that rolls the dice returns what it rolled, which is recorded with it) }
 
+// Why something is promised (Staging.md, the record's why): the quest card of the step that made it, or its caller.
+let whyOf = caller => Number.isInteger(caller.card) ? { card: caller.card } : { by: 'made by the '+caller.role+(caller.person ? ' '+caller.person : '')+(caller.quest ? ' of quest '+caller.quest : '') };
 let alive = (p,what) => p.isAlive ? null : p.id+' is dead'+(what ? ', and can\'t '+what : '');
 // What is wrong with changing a fear (changeMind), or null: one at most, of the fears the world knows (MindTables.fears).
 function fearProblem(a) {
@@ -1039,7 +1055,7 @@ Verbs.hash = {
 	},
 	acquire: {
 		kind: 'action',
-		summary: 'Get a thing someone has, by a way done rather than said (buy, bribe, steal, force...): it works, as chosen (Ken, 12 Dec 2026, d1). Someone of the world hands it over; from the outsider it lies with beyond town, it is taken.',
+		summary: 'Get a thing someone has, by a way done rather than said (buy, bribe, steal, force...): it works, as chosen (Ken, 12 Dec 2026, d1). Its holder hands it over.',
 		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' }, { id: 'how', type: 'way' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
@@ -1047,11 +1063,10 @@ Verbs.hash = {
 		example: 'w.acquire(\'player\', \'t1a\', \'buy\')',
 		check: (world,a) => alive(a.who,'get anything') ||
 			(a.thing.holder === a.who ? a.who.id+' has '+a.thing.id+' already' : null) ||
-			(!a.thing.holder && !a.thing.withRole ? 'no one has '+a.thing.id+': take it' : null) ||
+			(!a.thing.holder ? 'no one has '+a.thing.id+': take it' : null) ||
 			(a.thing.holder ? alive(a.thing.holder,'hand it over') || reach(world,a.who,a.thing.holder) : reach(world,a.who,a.thing)),
 		run: (world,a) => {
-			if( a.thing.holder ) a.thing.holder.inventory.remove( t => t === a.thing );
-			else a.thing.withRole = null;
+			a.thing.holder.inventory.remove( t => t === a.thing );
 			a.who.inventory.add( a.thing );
 			a.thing.holder = a.who;
 			a.thing.area = null;
@@ -1348,23 +1363,17 @@ Verbs.hash = {
 	},
 	make: {
 		kind: 'action',
-		summary: 'Make a new thing, carried by someone, or lying in an Area beyond town: what a quest needs that the world doesn\'t have. name is what it is called, when its id won\'t do.',
-		args: [ { id: 'thing', type: 'newThing' }, { id: 'holder', type: 'person', optional: true }, { id: 'name', type: 'text', optional: true }, { id: 'area', type: 'area', optional: true } ],
+		summary: 'Make a new thing, carried by someone (real, or promised and not met yet), or lying in an Area beyond town: what a quest needs that the world doesn\'t have. name is what it is called, when its id won\'t do. It is promised, and real once the traveller is where it is (Staging.md): at once, where they are.',
+		args: [ { id: 'thing', type: 'newThing' }, { id: 'holder', type: 'bearer', optional: true }, { id: 'name', type: 'text', optional: true }, { id: 'area', type: 'area', optional: true } ],
 		callers: ['sim','author'],
 		refuses: [ 'something already has the id', 'neither or both of holder and area', 'the holder is dead', 'a quest makes a thing its makes doesn\'t list' ],
 		example: 'w.make(\'smokedEel\', \'Dawson.child.Q\')',
 		check: (world,a,caller) => (!a.holder === !a.area ? 'a new thing is carried by someone (holder) or lies in an Area beyond town (area): one of them' : null) ||
 			(a.area && a.area.id === 'town' ? 'a thing made lies in an Area beyond town; in town, make it carried by someone, who may drop it' : null) ||
-			(a.holder ? alive(a.holder,'carry it') : null) ||
+			(a.holder && !a.holder.what ? alive(a.holder,'carry it') : null) ||	// one promised (a record: what) is alive to be met
 			(caller.quest && !(Quest.Data[caller.quest].makes || []).includes(a.thing) ? 'quest '+caller.quest+' makes "'+a.thing+'" without listing it: add makes: [\''+a.thing+'\'] to the quest' : null),
-		run: (world,a) => {
-			let at = a.holder ? a.holder.circle : null;
-			let item = new Item( a.thing, at ? new Circle( a.thing, at.x, at.y, at.radius ) : null );
-			item.name = a.name || null;
-			world.itemList.push( item );
-			if( a.area ) { item.area = a.area.id; return; }
-			a.holder.inventory.add( item );
-			item.holder = a.holder;
+		run: (world,a,caller) => {
+			Staging.stage( world, { id: a.thing, type: 'thing', what: { name: a.name || a.thing }, where: a.holder ? { holder: a.holder.id } : { area: a.area.id }, why: whyOf(caller) } );
 		}
 	},
 	move: {
@@ -1390,10 +1399,12 @@ Verbs.hash = {
 			(a.entity && a.culture && a.culture.people !== a.entity.people ? 'the '+a.culture.name.replace(/^the /i,'')+' are '+a.culture.people+', and a '+a.entity.id+' is of the '+a.entity.people : null) ||
 			(!Visitors.origins(world,world.town).some( o => (!a.culture || o.culture.id === a.culture.id) && (!a.entity || o.culture.people === a.entity.people) ) ? 'no place of the world is home to the '+(a.culture ? a.culture.name.replace(/^the /i,'') : a.entity.people) : null) ||
 			(a.at.id === 'town' && !Folk.lodging(world.town,['tavern','field']) ? 'nowhere to sleep in town: no tavern, no field' : null),
-		run: (world,a) => {
+		run: (world,a,caller) => {
 			let call = { id: a.person, who: a.who, job: a.job ? a.job.id : null, secret: a.secret || null, culture: a.culture ? a.culture.id : null, entity: a.entity ? a.entity.id : null, people: a.entity ? a.entity.people : null, hold: a.hold === undefined ? null : a.hold };
-			let p = a.at.id === 'town' ? Visitors.call( world, world.town, call, world.sim.seed ) : Visitors.place( world, a.at.id, call, world.sim.seed );
-			if( !p ) throw new Error( 'makePerson: '+a.person+' couldn\'t come to town, though its check found somewhere to sleep' );
+			Visitors.checkCall(call);
+			let what = Object.assign( {}, call );
+			delete what.id;
+			Staging.stage( world, { id: a.person, type: 'person', what, where: { area: a.at.id }, why: Number.isInteger(call.hold) ? { card: call.hold } : whyOf(caller) } );	// real at once where the traveller is (Staging.realize)
 		}
 	},
 	setStage: {

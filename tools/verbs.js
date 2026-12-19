@@ -99,33 +99,40 @@ function test() {
     world.areaHash.town = { id: "town", name: "the town", kind: "town", from: null, shows: null, card: null, settlement: null, light: null }; // as Sim.addStoryAreas makes it
     world.areaHash.drownedChapel = { id: "drownedChapel", name: "the drowned chapel", kind: "crypt", from: null, shows: null, card: null, settlement: null, light: null };
     refuses("make: a thing lies only in an Area there is", () => w.make("lostBell", undefined, "a bell", "noSuchArea"), "no Area has the id");
+    const { Staging } = context;
+    // Made where the traveller isn't, a thing or a person is promised (Staging.md, s7), and made real when they come.
     w.make("oldBell", undefined, "the old bell", "drownedChapel");
-    check("make: a named thing lying in an Area beyond town", w.whereIs("oldBell") === "drownedChapel" && world.find("oldBell").name === "the old bell");
+    check("make: a thing made where the traveller isn't is promised there, nothing real yet", !world.find("oldBell") && Staging.where(world, "oldBell").area === "drownedChapel");
     refuses("make: neither holder nor area", () => w.make("nowhere"), "one of them");
-    refuses("take what lies in an Area the player isn't in", () => w.take("player", "oldBell"), "go to them first");
+    w.makePerson("hermitQ", "a hermit of the drowned chapel", "drownedChapel", "fisher", undefined, undefined, "you rang the bell");
+    w.make("hermitsNet", "hermitQ");
+    check("makePerson: made where the traveller isn't, promised there, holding what is made for them", !world.find("hermitQ") && Staging.where(world, "hermitQ").area === "drownedChapel" && Staging.where(world, "hermitsNet").holder === "hermitQ" && !world.find("hermitsNet"));
+    refuses("a person promised, not met yet, is reached by no verb but make and move (u4)", () => w.isAlive("hermitQ"), "isn't met yet");
+    refuses("makePerson: an id someone promised has", () => w.makePerson("hermitQ", "a second hermit", "drownedChapel"), "already has the id");
+    refuses("makePerson: no such Area", () => w.makePerson("hermitR", "a hermit", "noSuchArea"), "no Area has the id");
+    world.currentArea = "drownedChapel"; // the traveller comes there (Sim.travel calls Staging.enter)
     world.player.area = "drownedChapel";
+    Staging.enter(world, "drownedChapel");
+    const hermitMade = world.find("hermitQ");
+    check("enter: no one lives there, so the one promised is placed there, the secret they were made with in their mind, holding what was made for them", hermitMade && w.whereIs("hermitQ") === "drownedChapel" && hermitMade.mind.secrets.some(x => x.text === "you rang the bell") && w.has("hermitQ", "hermitsNet") && Staging.record(world, "hermitQ").real === hermitMade);
+    check("enter: a thing promised lying there is made real there", world.find("oldBell").area === "drownedChapel" && world.find("oldBell").name === "the old bell");
     w.take("player", "oldBell");
     w.drop("player", "oldBell");
     check("taken and dropped in that Area, it lies there", w.whereIs("oldBell") === "drownedChapel" && !world.find("oldBell").holder);
-    world.player.area = null;
-    // Someone a quest needs, made where it needs them (visitors.js): beyond town, there, holding what is made for them.
-    w.makePerson("hermitQ", "a hermit of the drowned chapel", "drownedChapel", "fisher", undefined, undefined, "you rang the bell");
-    w.make("hermitsNet", "hermitQ");
-    check("makePerson: made in an Area beyond town, they are there and hold what is made for them", w.whereIs("hermitQ") === "drownedChapel" && w.has("hermitQ", "hermitsNet") && world.find("hermitQ").mind);
-    refuses("makePerson: an id someone has", () => w.makePerson("hermitQ", "a second hermit", "drownedChapel"), "already has the id");
-    refuses("makePerson: no such Area", () => w.makePerson("hermitR", "a hermit", "noSuchArea"), "no Area has the id");
     // As vox shows them (tools/natures.js, vox's Natures): a kind of a people is one of that people's cultures; a kind
-    // with no mind yet is refused.
+    // with no mind yet is refused. Made where the traveller is, real at once.
     w.makePerson("archerQ", "a goblin archer at the ford", "drownedChapel", undefined, "goblin archer");
     const archer = world.find("archerQ");
-    check(`makePerson: a goblin archer is of a goblin culture (${archer.culture.id}), shown by vox as its kind`, Canon.culture(archer.culture.id).people === "goblins" && archer.entity === "goblin archer");
+    check(`makePerson: where the traveller is, real at once; a goblin archer is of a goblin culture (${archer && archer.culture.id}), shown by vox as its kind`, archer && Canon.culture(archer.culture.id).people === "goblins" && archer.entity === "goblin archer");
+    world.player.area = null;
+    world.currentArea = "town";
+    refuses("take what lies in an Area the player isn't in", () => w.take("player", "oldBell"), "go to them first");
     refuses("makePerson: a kind with no mind yet", () => w.makePerson("ghoulQ", "a ghoul", "drownedChapel", undefined, "ghoul"), "has no mind yet");
     refuses("makePerson: a kind vox hasn't", () => w.makePerson("ogreQ", "an ogre", "drownedChapel", undefined, "ogre"), "vox has no entity kind");
     refuses("makePerson: a culture not of the kind's people", () => w.makePerson("archerR", "a goblin", "drownedChapel", undefined, "goblin", "saltmeadow"), "are humans");
     const asActor = context.Verbs.call(world, "makePerson", { person: "cousinQ", who: "Jagna's cousin, come to help", at: "town" }, { role: "actor", person: "jagna" });
     check(`makePerson: an actor may send for someone, who comes to town${asActor.ok ? "" : ": " + asActor.refused}`, asActor.ok && world.find("cousinQ") && world.town.personList.find(x => x.id === "cousinQ"));
     // The register (staging.js, Staging.md): what was promised, staged or real; a move is a change of parent.
-    const { Staging } = context;
     Staging.stage(world, { id: "pBell", type: "thing", what: { name: "the sunk bell" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
     check("stage: a thing promised beyond the traveller's Area lies where it was staged, and is nothing real", Staging.where(world, "pBell").area === "drownedChapel" && !world.find("pBell"));
     Staging.stage(world, { id: "pCup", type: "thing", what: { name: "a pewter cup" }, where: { holder: "hermitQ" }, why: { by: "a test" } });
