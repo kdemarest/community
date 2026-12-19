@@ -4,7 +4,7 @@
 // copy. context.js (Context.around) says them to the actor; nothing here is tracked: it is assumed, until vox conveys
 // what is actually there.
 //
-//   const vox = require("./environs.js").read()   { purposes, homes, dungeons, traps }, as vox prints them
+//   const vox = require("./environs.js").read()   { purposes, names, venues, homes, dungeons, traps }, as vox prints them
 //   node tools/environs.js                        prints the homes' rule and each dungeon's rooms
 //
 // vox prints them in a process of its own (vox loads into Node's own globals: vox/tools/voxload.js). About 1 s, once a
@@ -24,7 +24,7 @@ function read() {
     try { text = execFileSync(process.execPath, [TOOL], { cwd: VOX, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); }
     catch (e) { throw new Error(`environs: vox's tools/purposes.js failed: ${String(e.stderr || e.message).split("\n").filter(l => l && !/^\s+at /.test(l)).slice(0, 6).join(" | ")}`, { cause: e }); }
     const j = JSON.parse(text);
-    ["purposes", "homes", "dungeons", "traps"].forEach(k => { if (!j[k]) throw new Error(`environs: vox's tools/purposes.js printed no ${k} (its shape changed: read its header, then this)`); });
+    ["purposes", "names", "venues", "homes", "dungeons", "traps"].forEach(k => { if (!j[k]) throw new Error(`environs: vox's tools/purposes.js printed no ${k} (its shape changed: read its header, then this)`); });
     read_ = j;
     return read_;
 }
