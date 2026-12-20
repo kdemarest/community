@@ -173,6 +173,20 @@ function playerText(world,person) {
 	});
 }
 
+// How they stand toward the traveller now, in talk (Ken, 20 Dec 2026): the attitude meter (influence.js), for anyone; beaten
+// by them, if so (Staging.foughtTo); and a foe's part (one promised with wants, Staging.md s8): what they are there for, and
+// how close to a fight any word brings them.
+function stanceText(world,person) {
+	let n = Influence.attitude(person), lines = [ 'Your attitude to them now: '+(n > 0 ? '+' : '')+n+', '+Influence.attitudeWord(n)+' (0 is neutral, 5 warm friendship, '+Influence.fightAt+' or worse ready to fight). Your act feel, about "traveller", moves it: a change of 10 is one step.' ];
+	if( person.subdued ) lines.push( 'The traveller has beaten you in a fight: you are at their mercy, hurt and unable to fight or flee, and you both know it. Talk as someone in that state would.' );
+	let r = world.register[person.id];
+	if( !r || !r.what.wants ) return lines.join('\n');
+	lines.push( 'Why you are here, yours alone to tell or keep: '+r.what.wants );
+	if( !person.subdued ) lines.push( 'You did not ask for this stranger, and you assume the worst of why they came. The talk is precarious: a wrong word, a threat, a lie you see through or a step too close, and you may attack after anything they say (your act fight). Each time they speak, judge what it does to you, and if it moves you, add your act feel about "traveller", from -20 to 20: at '+Influence.fightAt+' the fight starts.',
+		'A thing they show you or hand you, if it means something to you (a token of your people, what you came for, proof of what they say), can win you round faster than words. They can show only what they are listed as carrying: a thing they only claim to have, they haven\'t.' );
+	return lines.join('\n');
+}
+
 // c11: what they remember of earlier talks with the player (m22, memory: written after each talk, from
 // phase 10 on).
 function historyText(person) {
@@ -414,7 +428,7 @@ function onMindText(world,person) {
 }
 
 // Someone of a settlement beyond town (Quests.md, the Areas plan, step 5; Ken, 14 Dec 2026): { community, area, region
-// (its place of the world), culture (Canon.culture), settlement (its story's: kind, population, fortune, foe) }, or
+// (its place of the world), culture (Canon.culture), settlement (its story's: kind, population, fortune) }, or
 // null for the town's own (and those following the traveller from it).
 // ---- What is around them (Ken, 18 Dec 2026: environs) ---------------------------------------------------------
 // vox's furnishing of the space they are in, assumed, never counted or tracked here: vox's tables (vox/tools/purposes.js,
@@ -483,8 +497,8 @@ Context.around = function(world,person) {
 	let at = world.areaOf(person), c = person.community;
 	let area = c && c.areaId === at ? { id: at } : world.area(at);	// their own settlement's needs no Area record (a test town has none)
 	let { space, lines } = aroundIn(V,world,person,area,c);
-	let promised = Object.values(world.register).filter( r => !r.real && (r.type === 'group' || r.type === 'person') && r.where.area === at );
-	if( promised.length ) lines.push( 'Also here: '+promised.map( r => r.type === 'group' ? 'a group of '+r.what.kind+' ('+r.what.difficulty+', for the traveller as they are)' : r.what.who ).join('; ')+'.' );
+	let promised = Object.values(world.register).filter( r => !r.real && (r.type === 'group' || r.type === 'person') && r.fate !== 'killed' && r.where.area === at );
+	if( promised.length ) lines.push( 'Also here: '+promised.map( r => r.type === 'group' ? r.what.name+(r.fate === 'subdued' ? ' (beaten by the traveller, and at their mercy)' : '')+': '+r.what.who : r.what.who ).join(' ') );
 	if( space && space.purpose ) lines.push( 'These are assumed, not counted: speak of them as they would be. Anything taken, given or used becomes a real thing.' );
 	return { text: lines.join('\n'), space };
 };
@@ -542,7 +556,7 @@ Context.chat = function(world,personId,said,told = null) {
 		part('t5','Self','author','person',selfText(person)),
 		part('t6','Your people around you','sim','person',socialText(person)),
 		part('t7','What you know','sim','person',gossipText(world,person)),
-		part('t8','The traveller, as you know them','actor','person',playerText(world,person)),
+		part('t8','The traveller, as you know them','actor','person',playerText(world,person)+'\n'+stanceText(world,person)),
 		part('t9','Where you are, and what you are doing','sim','fresh',placeText(world,person)+'\n'+activityText(world,person)),
 		part('t9b','Around you','vox','fresh',Context.around(world,person).text),
 		part('t10','How you are','sim','fresh',Context.lines(state)),
@@ -584,14 +598,14 @@ function visitorChat(world,person,said,told) {
 			'who lives there': place.who,
 			'why you are here': kind.why(world,person),
 			'what you trade in': person.wares ? person.wares.join(', ') : undefined,
-			'how long you stay': at ? undefined : days > 0 ? days+' more days' : 'you leave tomorrow',
+			'how long you stay': at ? undefined : Visitors.questHolds(world,person) ? 'until what you came for is done' : days > 0 ? days+' more days' : 'you leave tomorrow',
 			'where you are': at ? at.name+(at.shows ? ': '+at.shows : '') : undefined,
 			'the town you are visiting': at ? undefined : s.name+', of '+Canon.townCulture().name+': '+s.summary+' You know it as a visitor does: what anyone passing through sees and hears.'
 		})),
 		part('t5','Self','author','person',selfText(person)),
 		part('t6','Your people','sim','person',socialText(person)),
 		part('t7','What you know','sim','person',gossipText(world,person)),
-		part('t8','The traveller, as you know them','actor','person',playerText(world,person)),
+		part('t8','The traveller, as you know them','actor','person',playerText(world,person)+'\n'+stanceText(world,person)),
 		part('t9','Where you are, and what you are doing','sim','fresh',placeText(world,person)+'\n'+activityText(world,person)),
 		part('t9b','Around you','vox','fresh',Context.around(world,person).text),
 		part('t10','How you are','sim','fresh',Context.lines(state)),

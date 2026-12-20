@@ -32,7 +32,7 @@ function prompt(context, world, card) {
     const { resident, cardText } = require("./questText.js")(context, world);
     const c = world.cards[card], story = Canon.Data.quests.stories[card];
     if (!c || !story) throw new Error(`questPlan: the town has no card ${card} with a story (it has ${world.cards.length}: canonData.js quests)`);
-    const people = world.community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player);
+    const people = world.town.personList.list.filter(p => p.isAlive && p.mind && p !== world.player);
     const parts = Context.build(world, people[0].id, {});
     const part = id => { const x = parts.find(p => p.id === id); if (!x) throw new Error(`questPlan: the context has no part ${id} (context.js)`); return x.text; };
     const places = Canon.World.places.map(p => `- ${p.id}: ${p.name}, ${p.areaKind}${p.region ? ", off " + p.region : ""}. ${p.summary} Who: ${p.who}. Dangers: ${p.dangers}.`);

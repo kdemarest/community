@@ -1,6 +1,6 @@
 Module.add('canonData',function() {
 
-// The town, built by the sim from seed 357643312 and its story written over it by its writer, its quests' settlements filled by sonnet through node tools/canon.js --fill on 2026-12-13.
+// The town, built by the sim from seed 357643312 and its story written over it by its writer, its quests' foes filled by sonnet through node tools/canon.js --fill on 2026-12-20.
 // Of this game's world (canonWorld.js), inside vox's Core Canon. canon.js says what each field is, and checks it here;
 // the sim checks each resident it names when it builds the town (Sim.ofTown).
 Canon.Data = {
@@ -999,7 +999,8 @@ Canon.Data = {
 						"opens": "no"
 					}
 				],
-				"settlements": []
+				"settlements": [],
+				"foes": []
 			},
 			{
 				"title": "Jolán's Sun",
@@ -1036,7 +1037,8 @@ Canon.Data = {
 						"opens": "yes"
 					}
 				],
-				"settlements": []
+				"settlements": [],
+				"foes": []
 			},
 			{
 				"title": "The Bell Under the Water",
@@ -1069,7 +1071,20 @@ Canon.Data = {
 						"opens": "yes"
 					}
 				],
-				"settlements": []
+				"settlements": [],
+				"foes": [
+					{
+						"role": "evil",
+						"name": "the Buried Overseer",
+						"who": "A dwarf who drove the pit slaves in the old Carcite days, walled in alive under a fallen seam, and now stirring in the dark beneath the Tally Pits.",
+						"wants": "You are waking, and you want the seam off you and the hands that dug you under made to pay. A bell-note is the only thing that has kept you down. You take anyone who comes into the pits for a runaway or a digger to be driven, and you hate being counted. Someone who names the debt owed to the dead and does not flinch could win you into lying still.",
+						"kind": "dwarf",
+						"many": "one",
+						"difficulty": "hard",
+						"culture": "ostravi",
+						"job": "mineForeman"
+					}
+				]
 			},
 			{
 				"title": "The Eye-Shot",
@@ -1120,8 +1135,20 @@ Canon.Data = {
 						"culture": "none",
 						"kind": "none",
 						"population": 0,
-						"fortune": "none",
-						"foe": "none"
+						"fortune": "none"
+					}
+				],
+				"foes": [
+					{
+						"role": "power",
+						"name": "the Net-Taker",
+						"who": "A warped brine-beast of the deep water that drags nets and the hands holding them under, and lairs in the grotto across the Mere.",
+						"wants": "You drag under whatever wades or rows into your water, and you take hands and nets first. You have learned that the bottles you push out on the tide bring warm things to you, and you guard the gallery where they come. You do not bargain. Only an arrow in the eye or the mouth turns you.",
+						"kind": "cave lamprey",
+						"many": "one",
+						"difficulty": "hard",
+						"culture": "none",
+						"job": "none"
 					}
 				]
 			},
@@ -1168,8 +1195,31 @@ Canon.Data = {
 						"culture": "saltmeadow",
 						"kind": "camp",
 						"population": 4,
-						"fortune": "struggling",
-						"foe": "miner"
+						"fortune": "struggling"
+					}
+				],
+				"foes": [
+					{
+						"role": "defiler",
+						"name": "the grave-fence",
+						"who": "A stranger from the Stair Camps who digs the Burying Shoal for surface keepsakes and sells them to collectors as Ambershore relics.",
+						"wants": "You are here for one more night's digging, then you are gone with the keepsakes. You take any stranger on the Shoal for a rival or an informer, and you will have your hired hands deal with them. You would sooner pay a share or leave than fight where the Mere's people could hear.",
+						"kind": "smuggler",
+						"many": "one",
+						"difficulty": "fair",
+						"culture": "corrani",
+						"job": "peddler"
+					},
+					{
+						"role": "defiler",
+						"name": "the fence's hired hands",
+						"who": "Two hired hands who dig and carry for the grave-fence and keep watch over the tarp at the Shoal's far end.",
+						"wants": "You are paid by the night to dig, carry and watch, and you want your salt and nothing more. You take a stranger who comes near the lantern for trouble. You would not fight for the fence if the pay stopped or the odds turned against you.",
+						"kind": "cutthroat",
+						"many": "many",
+						"difficulty": "easy",
+						"culture": "corrani",
+						"job": "bum"
 					}
 				]
 			},
@@ -1210,7 +1260,8 @@ Canon.Data = {
 						"opens": "no"
 					}
 				],
-				"settlements": []
+				"settlements": [],
+				"foes": []
 			},
 			{
 				"title": "Whose Stilts",
@@ -1238,7 +1289,8 @@ Canon.Data = {
 						"opens": "no"
 					}
 				],
-				"settlements": []
+				"settlements": [],
+				"foes": []
 			},
 			{
 				"title": "The Bercsényes Cut",
@@ -1278,8 +1330,20 @@ Canon.Data = {
 						"culture": "drofnung",
 						"kind": "camp",
 						"population": 9,
-						"fortune": "steady",
-						"foe": "priest"
+						"fortune": "steady"
+					}
+				],
+				"foes": [
+					{
+						"role": "usurper",
+						"name": "the drum-priests",
+						"who": "A band of Dröfnung drum-priests who drove the Bercsényes family from their brine-cut and are packing its deepest gallery shut with stone.",
+						"wants": "You are here to seal the wound where Balgur's mana weeps into the brine, and you will finish it. You take any stranger for a miner come to reopen it, and you answer with drums and spears. You can be won over by someone who helps carry stone, or who shows you the cut will stay closed.",
+						"kind": "goblin",
+						"many": "many",
+						"difficulty": "hard",
+						"culture": "drofnung",
+						"job": "priest"
 					}
 				]
 			}

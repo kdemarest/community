@@ -151,7 +151,7 @@ Visitors.kinds = {
 			if( c.job ) { p.jobType = JobTypeHash[c.job]; p.jobFocus = p.jobType; }
 			if( c.secret ) p.mind.secrets.push({ text: c.secret, about: [] });
 		},
-		why: (world,p) => 'you are '+p.visit.call.who+' (what is on your mind says the rest)' }
+		why: (world,p) => 'you are: '+p.visit.call.who+' (what is on your mind says the rest)' }
 };
 let firstSentence = text => text.split(/(?<=\.) /)[0];
 // An entry of the world's powers or conflicts, by id.
@@ -248,10 +248,9 @@ Visitors.homeOf = function(world,p) {
 Visitors.origins = function(world,community) {
 	let W = Canon.World;
 	let here = community === world.town ? W.places.find( p => p.name === Canon.Data.town.place ) : W.places.find( p => p.id === world.regionOf(community.areaId) );
-	let bare = name => name.replace(/^the /i,'');
 	let out = [];
 	W.places.filter( p => p !== here && p.who ).forEach( place => {
-		W.cultures.filter( c => place.who.includes( bare(c.name) ) ).forEach( culture => {
+		W.cultures.filter( c => Canon.livesAt(place,c) ).forEach( culture => {
 			if( !W.kits[culture.id] ) throw new Error( 'Visitors: '+culture.name+' live in '+place.name+' and have no kit: node tools/kit.js '+culture.id+' writes one' );
 			out.push({ place, culture });
 		});
@@ -549,7 +548,8 @@ Visitors.place = function(world,areaId,call,seed) {
 // A visitor a quest called stays while the quest that holds them lasts: until its Author ends it (tools/live.js keeps
 // world.liveQuests).
 Visitors.questHolds = function(world,p) {
-	let c = p.visit.call;
+	let c = p.visit.call, r = world.register[p.id];
+	if( r && r.what.wants ) return true;	// a foe (Staging.md, s8) stays where the story has them
 	if( !c || c.hold === null ) return false;
 	let l = world.liveQuests[c.hold];
 	return !!l && l.steps.length > 0 && !l.steps[l.steps.length-1].step.done;

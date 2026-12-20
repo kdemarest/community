@@ -303,22 +303,28 @@ Verbs.typeHash = {
 		schema: { type: 'string' },
 		resolve: (world,v) => typeof v === 'string' && world.register[v] ? ok(world.register[v]) : no( 'nothing was promised by the id '+JSON.stringify(v)+' (the register holds only what was promised)' )
 	},
-	// A foe a card put where no one lives yet (world.standInHash), until everyone met there is someone.
-	foe: {
-		ts: 'FoeId',
-		doc: 'A stand-in foe\'s id, such as "f3-evil": one a quest put in an Area where no one lives yet.',
-		schema: { type: 'string' },
-		resolve: (world,v) => typeof v === 'string' && world.standInHash[v] ? ok(world.standInHash[v]) : no( 'no stand-in foe has the id '+JSON.stringify(v) )
-	},
-	// Whom a fight is with: a person, or a stand-in foe.
+	// Whom a fight is with: a person, or a group the world promised (its record); the one who speaks for a group is the group.
 	opponent: {
-		ts: 'PersonId | FoeId',
-		doc: 'A person\'s id, or a stand-in foe\'s ("f3-evil"): one a quest put where no one lives yet.',
+		ts: 'PersonId | PromisedId',
+		doc: 'A person\'s id, or a group\'s, such as "f8ausurper": creatures or people promised in an Area (Staging.md).',
 		schema: { type: 'string' },
 		resolve: (world,v) => {
 			if( typeof v !== 'string' ) return no( 'whom to fight is an id (a string), not '+JSON.stringify(v) );
-			let e = personById(world,v) || world.standInHash[v];
-			return e ? ok(e) : no( 'no person or stand-in foe has the id "'+v+'"' );
+			let r = world.register[v];
+			if( r && r.type === 'group' ) return ok(r);
+			let p = Verbs.typeHash.person.resolve(world,v);
+			let group = p.refused ? null : Staging.groupOf(world,p.value);
+			return group && group.fate !== 'killed' ? ok(group) : p;	// the group killed, one raised is their own
+		}
+	},
+	// Anyone who may be fought, met or only promised yet: their id.
+	foe: {
+		ts: 'PersonId | PromisedId',
+		doc: 'A person\'s or a group\'s id, met or only promised yet ("f3aevil").',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			let r = typeof v === 'string' && world.register[v];
+			return r && (r.type === 'group' || r.type === 'person') || typeof v === 'string' && personById(world,v) ? ok(v) : no( 'no person or group, real or promised, has the id '+JSON.stringify(v) );
 		}
 	},
 	outcome: {
@@ -710,6 +716,15 @@ Verbs.hash = {
 		example: 'w.feeling(\'jagna\', \'jarosz\') < 0',
 		run: (world,a) => (a.who.mind.relationships[a.other.id] || { value: 0 }).value	// no feelings yet: 0, as the summary says
 	},
+	fate: {
+		kind: 'query',
+		summary: 'How someone stands after a fight: \'killed\', \'subdued\' (beaten, and at the traveller\'s mercy) or null (neither). A person or a group, met or only promised yet.',
+		args: [ { id: 'who', type: 'foe' } ],
+		returns: { ts: '\'killed\' | \'subdued\' | null' },
+		callers: ['sim','author','actor'],
+		example: 'w.fate(\'f3aevil\') !== null',
+		run: (world,a) => Staging.fate(world,a.who)
+	},
 	members: {
 		kind: 'query',
 		summary: 'Who belongs to a guild.',
@@ -1026,20 +1041,22 @@ Verbs.hash = {
 	},
 	fight: {
 		kind: 'action',
-		summary: 'Fight someone, or a foe a quest put where no one lives yet; outcome says how it ends (chosen, until the game has combat). Killed, a person is dead (raise() brings them back); a foe killed or subdued is beaten.',
+		summary: 'Fight a person or a group in your Area; outcome says how it ends (chosen, until the game has combat). Killed, a person is dead (raise() brings them back). Subdued, they are at your mercy from then on: to talk with, or kill (fate says which).',
 		args: [ { id: 'who', type: 'person' }, { id: 'target', type: 'opponent' }, { id: 'outcome', type: 'outcome' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
-		refuses: [ 'either is dead, or the foe is beaten', 'who is the target', 'the target is out of who\'s reach (inReach; a foe, in another Area)', 'kill, and the target is plot: a quest needs them (World.plot)' ],
+		refuses: [ 'either is dead', 'who is the target', 'the target is out of who\'s reach (inReach; a group, in another Area)', 'the target is subdued already, and the outcome isn\'t kill', 'who is subdued', 'kill, and the target is plot: a quest needs them (World.plot)' ],
 		example: 'w.fight(\'player\', \'jarosz\', \'subdue\')',
-		check: (world,a) => alive(a.who,'fight') || (a.target.role ? (a.target.beaten ? 'the '+a.target.role+' is beaten already' : null) : alive(a.target,'be fought')) ||
-			(a.target === a.who ? 'fighting oneself' : null) ||
-			(a.target.role ? (areaOf(a.who) !== a.target.at ? 'the '+a.target.role+' is in '+a.target.at+', not here' : null) : reach(world,a.who,a.target)) ||
-			(a.outcome === 'kill' && !a.target.role && world.plot().get(a.target.id) ? a.target.id+' is plot, and can\'t be killed while '+world.plot().get(a.target.id) : null),
-		run: (world,a) => {
-			if( a.target.role ) { if( a.outcome === 'kill' || a.outcome === 'subdue' ) a.target.beaten = true; return; }
-			if( a.outcome === 'kill' ) world.kill( a.target.id, 'killed by '+a.who.id );
-		}
+		check: (world,a) => {
+			let group = a.target.type === 'group', t = a.target;	// a group: its record (Staging.md)
+			return alive(a.who,'fight') || (a.who.subdued ? a.who.id+' is beaten, and can\'t fight' : null) ||
+			(group ? (t.fate === 'killed' ? t.what.name+' ('+t.id+') is dead' : null) : alive(t,'be fought')) ||
+			(t === a.who ? 'fighting oneself' : null) ||
+			(group ? (t.real ? t.id+' is real, and vox\'s to fight' : world.areaOf(a.who) !== t.where.area ? t.what.name+' ('+t.id+') is in '+t.where.area+', not here' : null) : reach(world,a.who,t)) ||
+			(a.outcome !== 'kill' && Staging.fate(world,t.id) === 'subdued' ? t.id+' is subdued already: at your mercy, to talk with or kill' : null) ||
+			(a.outcome === 'kill' && !group && world.plot().get(a.target.id) ? a.target.id+' is plot, and can\'t be killed while '+world.plot().get(a.target.id) : null);
+		},
+		run: (world,a) => Staging.foughtTo( world, a.target, a.outcome, a.who )
 	},
 	raise: {
 		kind: 'action',

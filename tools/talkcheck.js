@@ -37,11 +37,12 @@ const TOLD = (() => {
     })).filter(Boolean);
     return `Word is: ${parts.join("; ")}.`;
 })();
-// A new Area its story says people hold, with a foe among them if any has one (canonData.js, stories' settlements):
+// A new Area its story says people hold, where its card fights someone too, if any does (canonData.js, stories' settlements):
 // Travel builds its settlement (tools/play.js; the Areas plan, step 4). Not every draw has one.
 const SETTLED = (() => {
-    const all = require("./model.js").load().Canon.Data.quests.stories.flatMap(st => st.settlements).filter(x => x.kind !== "none");
-    return all.find(x => x.foe !== "none") || all[0] || null;
+    const { cards, stories } = require("./model.js").load().Canon.Data.quests;
+    const all = stories.flatMap(st => st.settlements).filter(x => x.kind !== "none");
+    return all.find(x => cards.some(c => c.foes.some(f => f.at === x.area))) || all[0] || null;
 })();
 try {
     serve(["stop"]);
@@ -153,7 +154,7 @@ try {
     click(`[data-to="${dest.id}"]`);
     until(`play.location.id === ${JSON.stringify(dest.id)}`);
     must(`travelling there took its ${dest.hours} hours`, js("play.time.day * 24 + play.time.hour") - before === dest.hours);
-    // A settlement in an Area: its people there on arrival, each at a job; talked with, from their own settlement; fought, those the story makes the card's foe marked so; the dead raised there.
+    // A settlement in an Area: its people there on arrival, each at a job; talked with, from their own settlement; fought; the dead raised there.
     if (!SETTLED) console.log("  (not checked: a settlement beyond town; no story in this draw says anyone lives in its Areas)");
     else {
         if (js("play.location.id") !== SETTLED.area) { click(`[data-to="${SETTLED.area}"]`); until(`play.location.id === ${Q(SETTLED.area)}`); }
@@ -171,8 +172,7 @@ try {
         js('document.getElementById("bye").click(), 1');
         until('document.getElementById("pick").classList.contains("on")');
         click('[data-head="fight"]');
-        if (SETTLED.foe !== "none") must(`Fight marks its ${SETTLED.foe}s as the card's foe, with no stand-in`, js(`play.fight.some(f => f.plays) && play.fight.every(f => !f.plays || f.job === ${Q(SETTLED.foe)}) && play.fight.every(f => play.talk.some(p => p.id === f.id))`));
-        const them = js("play.fight.find(f => f.plays) || play.fight[0]");
+        const them = js("play.fight.find(f => !f.difficulty)");
         click(`[data-fight="${them.id}"]`);
         click('[data-outcome="kill"]');
         until(`play.dead.some(d => d.id === ${Q(them.id)})`);
@@ -182,20 +182,61 @@ try {
         must("and raised there", !js("play.dead.length"));
         click('[data-head="fight"]');
     }
-    click('[data-to="town"]');
-    until('play.location.id === "town"');
+    // Whom the cards fight (Staging.md, s8), wherever they are: Fight says how hard a fight each is. A group with minds is
+    // come up to, and one of them speaks, hostile; what has no mind makes no answer, once subdued.
+    const foes = js("play.travel.filter(p => p.quest).map(p => p.id)").concat(js("play.location.id"));
+    let minded = null, mindless = null;
+    for (const at of foes) {
+        if (minded && mindless) break;
+        if (js("play.location.id") !== at) { click(`[data-to="${at}"]`); until(`play.location.id === ${Q(at)}`); }
+        const foe = js("play.fight.filter(f => f.difficulty)"), band = js("play.approach.find(g => !g.subdued) || null");
+        if (foe.length) must(`at ${js("play.location.name")}, Fight says how hard: ${foe.map(f => `${f.name}, ${f.difficulty}`).join("; ")}`, foe.every(f => ["easy", "fair", "hard", "deadly"].includes(f.difficulty)));
+        if (band && !minded) {
+            minded = band;
+            click(`[data-approach="${band.id}"]`);
+            until('document.getElementById("talk").classList.contains("on") && talk.length > 0 && partial === undefined');
+            const stance = js('document.getElementById("attitude").innerText');
+            must(`${band.name}: ${js("who.name")} steps forward and speaks, under their name "${stance}"`, /−3 hostile/i.test(stance));
+            js('document.getElementById("input").value = "Have at you", document.getElementById("form").requestSubmit(), 1');
+            until('document.querySelector("[data-fought=subdue]")');
+            must("attacking the one who speaks is attacking them all", js('document.querySelector("[data-fought=subdue]").dataset.with') === band.id);
+            click("[data-fought=subdue]");
+            until('/subdued/i.test(document.getElementById("attitude").innerText)');
+            js('document.getElementById("input").value = "Now talk", document.getElementById("form").requestSubmit(), 1');
+            until('talk.filter(t => t.who === "traveller").length === 2 && partial === undefined && taps');
+            must("subdued, they can still be talked with", js('talk[talk.length - 1].who') === "them");
+            js('document.getElementById("bye").click(), 1');
+            until('document.getElementById("pick").classList.contains("on")');
+        }
+        const beast = foe.find(f => /^a /.test(f.job) && f.job !== "a group");
+        if (beast && !mindless) {
+            mindless = beast;
+            must(`${beast.name} (no mind) can't be talked to before a fight`, !js(`play.approach.some(g => g.id === ${Q(beast.id)})`));
+            if (!js('document.querySelector("[data-fight]")')) click('[data-head="fight"]');
+            click(`[data-fight="${beast.id}"]`);
+            click('[data-outcome="subdue"]');
+            until(`play.approach.some(g => g.id === ${Q(beast.id)})`);
+            click(`[data-approach="${beast.id}"]`);
+            until('document.getElementById("remembered")');
+            must(`subdued, it can be tried: "${js('document.getElementById("remembered").innerText')}"`, /makes no answer/.test(js('document.getElementById("remembered").innerText')) && /tried to talk/.test(js("play.deeds[play.deeds.length - 1].text")));
+            click('[data-head="fight"]');
+        }
+    }
+    if (!minded) console.log("  (not checked: coming up to a group with minds; no card in this draw fights one)");
+    if (!mindless) console.log("  (not checked: one with no mind; no card in this draw fights one)");
+    if (js("play.location.id") !== "town") { click('[data-to="town"]'); until('play.location.id === "town"'); }
     click('[data-head="fight"]');
-    const foe = js("play.fight[0]");
+    const foe = js("play.fight[play.fight.length - 1]"); // not the first, who is talked with below
     click(`[data-fight="${foe.id}"]`);
     click('[data-outcome="subdue"]');
     until(`play.deeds.length && play.deeds[play.deeds.length - 1].text.includes(${JSON.stringify(foe.name)})`);
     must("a fight's outcome is a deed, shown", js('document.querySelector("#menu .deed").innerText').includes(foe.name));
     // Plot armour: someone a quest still needs can't be killed; anyone else can, and be raised again.
-    const armoured = js("play.fight.find(f => f.plot) || null");
+    const armoured = js("play.fight.find(f => f.plot && !f.subdued) || null");
     if (!armoured) throw new Error("talkcheck: no one in town is plot, though every card's giver is while its quest isn't done");
     click(`[data-fight="${armoured.id}"]`);
     must(`${armoured.name} is plot (${armoured.plot}), and Fight offers no kill`, !js('document.querySelector("[data-outcome=kill]")') && !!js('document.querySelector("[data-outcome=subdue]")'));
-    const victim = js("play.fight.find(f => !f.plot)");
+    const victim = js("play.fight.find(f => !f.plot && !f.subdued)");
     click(`[data-fight="${victim.id}"]`);
     click('[data-outcome="kill"]');
     until(`play.dead.some(d => d.id === ${JSON.stringify(victim.id)})`);

@@ -18,8 +18,6 @@ type QuestId = string;
 type AreaId = string;
 /** The id of something the world has promised (its register, Staging.md): a quest's thing, person or group, such as "t2a", staged or made real. */
 type PromisedId = string;
-/** A stand-in foe's id, such as "f3-evil": one a quest put in an Area where no one lives yet. */
-type FoeId = string;
 /** A Legacy's id, such as "airMage" (Canon.legacies). */
 type LegacyId = string;
 /** An item kind's id, such as "crowbar": the specific thing, whose use is its broad class (itemKinds.json; vox holds the master table). */
@@ -153,6 +151,12 @@ interface World {
     feeling(who: PersonId, other: PersonId): number;
 
     /**
+     * How someone stands after a fight: 'killed', 'subdued' (beaten, and at the traveller's mercy) or null (neither). A person or a group, met or only promised yet.
+     * @example w.fate('f3aevil') !== null
+     */
+    fate(who: PersonId | PromisedId): 'killed' | 'subdued' | null;
+
+    /**
      * Who belongs to a guild.
      * @example w.members('openHandsLodge').includes('player')
      */
@@ -284,11 +288,11 @@ interface World {
     travel(who: PersonId, to: AreaId): void;
 
     /**
-     * Fight someone, or a foe a quest put where no one lives yet; outcome says how it ends (chosen, until the game has combat). Killed, a person is dead (raise() brings them back); a foe killed or subdued is beaten.
-     * Refused when: either is dead, or the foe is beaten; who is the target; the target is out of who's reach (inReach; a foe, in another Area); kill, and the target is plot: a quest needs them (World.plot).
+     * Fight a person or a group in your Area; outcome says how it ends (chosen, until the game has combat). Killed, a person is dead (raise() brings them back). Subdued, they are at your mercy from then on: to talk with, or kill (fate says which).
+     * Refused when: either is dead; who is the target; the target is out of who's reach (inReach; a group, in another Area); the target is subdued already, and the outcome isn't kill; who is subdued; kill, and the target is plot: a quest needs them (World.plot).
      * @example w.fight('player', 'jarosz', 'subdue')
      */
-    fight(who: PersonId, target: PersonId | FoeId, outcome: 'kill' | 'subdue' | 'flee' | 'lose'): void;
+    fight(who: PersonId, target: PersonId | PromisedId, outcome: 'kill' | 'subdue' | 'flee' | 'lose'): void;
 
     /**
      * Bring someone dead back to life, with their household, work, kin and mind (Ken, 12 Dec 2026: "we might raise them at any moment!").

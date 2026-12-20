@@ -48,6 +48,14 @@ Influence.standing = function(world,personId) {
 	return { total: parts.reduce( (s,p) => s+p.amount, 0 ), parts };
 };
 
+// ---- Attitude (Ken, 20 Dec 2026) -----------------------------------------------------------------
+
+// "zero is neutral, 5 is warm friendship, -5 or worse prompts fighting": a person's own feeling about the traveller, a step
+// for every ten, so from -10 to 10. talk.html shows it by their name; context.js tells them theirs.
+Influence.fightAt = -5;
+Influence.attitude = p => Math.trunc( (p.mind.relationships[p.world.player.id] || { value: 0 }).value / 10 ) + 0;	// no feeling yet: 0; + 0: never -0
+Influence.attitudeWord = n => n <= Influence.fightAt ? 'ready to fight' : n <= -3 ? 'hostile' : n < 0 ? 'wary' : n === 0 ? 'neutral' : n < 3 ? 'friendly' : n < 5 ? 'warm' : 'a warm friend';
+
 // ---- Earning standing (Ken, d2, 5 Dec 2026) ------------------------------------------------------
 
 // What wins someone's liking, and how much (their relationship toward the player, -100 to 100).

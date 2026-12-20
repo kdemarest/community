@@ -22,6 +22,7 @@ const fs = require("fs");
 const path = require("path");
 const model = require("./model.js");
 const { ask, jsonBlock } = require("./claude.js");
+const natures = require("./natures.js").read(); // vox's entity kinds, for whom a card fights (Canon.foeStoryShape)
 
 const argv = process.argv.slice(2);
 const value = name => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1]; }; // optional flags
@@ -124,6 +125,10 @@ const writes = {
     quests: { stories: ["objects", Canon.questStoryShape, cards.length, cards.length, "each card's story, in the cards' order"] }
 };
 const shape = Canon.describe(writes);
+const creatures = ["The game's creatures (for a foe's kind), each with its people, if it has a mind:", ...Object.entries(natures).map(([k, n]) => `- ${k}: ${n.people ? "of the " + n.people : "no mind"} (${n.is.join(", ")})`),
+    "The cultures a foe with a mind may be of, by id:", ...Canon.culturesAway(town).map(c => `- ${c.id}: ${c.name}, of the ${c.people}`)];
+// A town's stories, checked against its shape, its residents as built, and vox's creatures.
+const errorsIn = data => { const e = Canon.validate(data); return e.length ? e : [...Canon.checkResidents(data, ids, sims), ...Canon.checkFoeKinds(data.quests.stories, natures, data.town)]; };
 
 const system = [
     "You write the story of one town of a game's world, over the town as the game has already built it: its people, homes, workplaces, feelings, secrets and wants are given, and are true. AI-played townsfolk will speak from what you write, and quests will be written against it, so it must be concrete and usable in conversation, and about these people.",
@@ -147,6 +152,7 @@ const user = [
     "", "The town as built:", built,
     "", `Its quests, drawn first and cast onto its people (their minds lean to their parts). Write each card's story in quests.stories, in order, over the card as given: the people cast are its people, its subject and places are the world's; a new Area gets a name and a kind its region lets onto, or a new kind in their spirit. The town's troubles and rumors touch these cards; its arc grows from the world arc card; its opening is one card's hook as it shows when the player arrives.`,
     cardsText,
+    "", ...creatures,
     "", "This game's world:", JSON.stringify(worldBrief, null, 1),
     "", "The place, as the world has it:", JSON.stringify(place, null, 1),
     "", "The town's culture, whole:", JSON.stringify(Object.assign({}, culture, { names: undefined }), null, 1),
@@ -190,6 +196,7 @@ if (FILL) {
         "", "The world's cultures (name, people, id: where they live):", ...worldBrief.cultures.map(c => "- " + c),
         "", "Its quests, each card with its story as written:",
         cards.map((c, i) => cardText(c, i) + "\n  Its story: " + JSON.stringify(stored.quests.stories[i], null, 1)).join("\n\n"),
+        "", ...creatures,
         "", `Answer with one \`\`\`json block: { "stories": [ one object per card, in order, with exactly these fields ] }, and nothing else:`, Canon.describe(fields, "  ")
     ].join("\n");
     if (argv.includes("--prompt")) { console.log(`--- system (${system.length} characters) ---\n${system}\n\n--- the fill (${fillUser.length} characters) ---\n${fillUser}`); process.exit(0); }
@@ -204,8 +211,7 @@ if (FILL) {
             if (!Array.isArray(got.stories) || got.stories.length !== cards.length) { errors = [`stories: one for each of the ${cards.length} cards`]; continue; }
             const data = JSON.parse(JSON.stringify(stored));
             data.quests.stories.forEach((st, i) => lacking.forEach(k => { st[k] = got.stories[i][k]; }));
-            errors = Canon.validate(data);
-            if (!errors.length) errors = Canon.checkResidents(data, ids, sims);
+            errors = errorsIn(data);
             if (errors.length) continue;
             const size = writeTown(data, `its writer, its quests' ${lacking.join(" and ")} filled by ${MODEL} through node tools/canon.js --fill on ${new Date().toISOString().slice(0, 10)}`);
             console.log(`canon --fill: wrote canonData.js (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} at API prices`);
@@ -245,8 +251,7 @@ if (argv.includes("--prompt")) {
             newcomers: answer.newcomers,
             quests: { cards, stories: answer.quests && answer.quests.stories }
         };
-        errors = Canon.validate(data);
-        if (!errors.length) errors = Canon.checkResidents(data, ids, sims);
+        errors = errorsIn(data);
         if (!errors.length) break;
     }
     if (errors.length) throw new Error("canon: the answer doesn't fit canon.js's shape or the town as built; nothing written:\n  " + errors.join("\n  "));

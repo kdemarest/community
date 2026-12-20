@@ -86,10 +86,17 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     const unseen = m => blind ? m.replace(/: \{[\s\S]*$/, " (the step is in the journal)") : m;
     const current = card => { const l = live.get(card); return l && l.steps.length ? l.steps[l.steps.length - 1].step : null; };
     const planOf = card => live.has(card) && live.get(card).plan ? { plan: live.get(card).plan, dir: live.get(card).planDir } : plans.get(card) || null;
+    // Whom a card fights, as the world promised them (Sim.addStoryAreas).
+    const foesOf = card => Object.values(world.register).filter(r => r.why.card === card && r.what.difficulty);
+    const foeLine = r => {
+        const fate = v.fate(r.id), met = r.type === "group" ? r.speaker && `${v.name(r.speaker)} (${r.speaker}) speaks for them` : r.real && `met: ${v.name(r.id)}`;
+        return `- ${r.id}: ${r.what.name} (the ${r.what.role}), ${r.type === "group" ? `${r.what.many ? "a group" : "one"}, ${r.what.culture ? "with minds" : "no mind"}` : "a person"}, how hard a fight: ${r.what.difficulty}; ${r.real ? `in ${world.areaOf(r.real)}` : `in ${r.where.area}`}. ${r.what.who} ${r.what.wants}${met ? ` ${met}.` : ""}${fate ? ` The traveller has ${fate} them.` : ""}`;
+    };
     const castOf = card => {
         const ids = new Set(Object.values(cards[card].roles).map(x => x.person).filter(Boolean));
         stories[card].minds.forEach(m => ids.add(m.person));
         Object.values((live.get(card) || { cast: {} }).cast).forEach(id => ids.add(id));
+        foesOf(card).forEach(r => ids.add(r.type === "group" ? r.speaker : r.id)); // whom it fights, once there is someone to talk with
         const s = current(card);
         if (s) s.minds.forEach(m => ids.add(m.person));
         return ids;
@@ -113,7 +120,7 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     };
     function brief(card, why) {
         const c = cards[card], st = stories[card], type = QuestTypes.find(c.type);
-        const roles = Object.entries(c.roles).map(([r, x]) => `- ${r}${type.roles[r].giver ? " (the giver)" : ""}: ${x.person ? `${v.name(x.person)} (${x.person}), ${v.job(x.person)}${v.isAlive(x.person) ? "" : ", dead"}` : type.roles[r].foe ? "someone from outside the town, met where the quest goes" : "someone from outside the town, not yet in the world (makePerson, then cast)"}`);
+        const roles = Object.entries(c.roles).map(([r, x]) => `- ${r}${type.roles[r].giver ? " (the giver)" : ""}: ${x.person ? `${v.name(x.person)} (${x.person}), ${v.job(x.person)}${v.isAlive(x.person) ? "" : ", dead"}` : type.roles[r].foe ? "whom it fights (its foes, below)" : "someone from outside the town, not yet in the world (makePerson, then cast)"}`);
         const l = live.get(card) || { cast: {}, made: [] };
         Object.entries(l.cast).forEach(([r, id]) => roles.push(`- ${r}: ${someone(id)}, cast by a step`));
         const mine = things.filter(t => t.card === card).map(t => t.id).concat(l.made).map(id => world.itemList.find(x => x.id === id) || staged(id)).map(t => `- ${t.id}: ${t.name || t.id}, ${t.promised || where(t)}`);
@@ -127,8 +134,8 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
             `Who had what on their mind at the start:\n${st.minds.map(m => `- ${m.person}: ${m.line} (opens: ${m.opens})`).join("\n")}`,
             mine.length ? `Its things:\n${mine.join("\n")}` : "",
             c.away.length ? `Its places beyond the town:\n${c.away.map(a => `- ${a.area}: ${(st.areas.find(x => x.area === a.area) || { name: a.name || a.area }).name}`).join("\n")}` : "",
-            c.away.length ? `Who lives there:\n${c.away.map(a => st.settlements.find(x => x.area === a.area)).filter(x => x && x.kind !== "none").map(x => `- ${x.area}: a ${x.kind} of ${x.population} ${x.culture}, ${x.fortune}${x.foe !== "none" ? `; its ${x.foe}s are the card's foe there` : ""}`).join("\n") || "- no one"}` : "",
-            c.foes.length ? `Its foes: ${c.foes.map(f => f.role + (f.at ? " at " + f.at : "")).join(", ")}` : "",
+            c.away.length ? `Who lives there:\n${c.away.map(a => st.settlements.find(x => x.area === a.area)).filter(x => x && x.kind !== "none").map(x => `- ${x.area}: a ${x.kind} of ${x.population} ${x.culture}, ${x.fortune}`).join("\n") || "- no one"}` : "",
+            c.foes.length ? `Its foes, in the world already (never made again; each "you" is them). One with a mind may be talked with, won round, or subdued and talked with after; w.fate(id) says how each stands:\n${foesOf(card).map(foeLine).join("\n")}` : "",
             `The traveller carries: ${carried.join(", ") || "nothing"}. Salt: ${v.salt("player")}.`,
             deeds().length ? `What the traveller has done lately:\n${deeds().map(d => "- " + d).join("\n")}` : "",
             done.length ? `The steps so far:\n${done.join("\n")}` : "No steps yet: this is its first.",
@@ -145,7 +152,7 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
         if (extra.length) bad(`has fields a step hasn't: ${extra.join(", ")} (a step is ${FIELDS.join(", ")})`);
         if (!Array.isArray(s.does) || !s.does.every(d => d && typeof d === "object" && typeof d.verb === "string")) bad("has does that isn't [{ verb, ...its arguments }] ([] for none)");
         const made = new Set(s.does.filter(d => d.verb === "makePerson").map(d => d.person));
-        const someone = id => person(id) || made.has(id);
+        const someone = id => person(id) || made.has(id) || (world.register[id] && world.register[id].type === "person"); // promised, not met yet: what is on their mind when they are
         if (!Array.isArray(s.minds) || !s.minds.every(m => someone(m.person) && typeof m.line === "string" && ["yes", "no"].includes(m.opens))) bad("has minds that aren't [{ person: a person's id, line, opens: yes | no }]");
         if (!Array.isArray(s.replies)) bad("has no replies ([] for none)");
         s.replies.forEach(r => { const p = replyProblem(r); if (p || !someone(r.person)) bad(`has a reply that isn't { person: a person's id, say, does }: ${p || "no one is " + r.person}`); });

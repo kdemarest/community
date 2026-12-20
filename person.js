@@ -36,6 +36,7 @@ class Person {
 		this.destination = null;	// a place's circle while goTo() overrides the routine
 		this.area		= null;	// the Area they are in when it isn't their settlement's: beyond town with the traveller (the verbs travel and follow), or off stage (Folk.sendAway: Limbo, or a place of the world); null at home (World.areaOf)
 		this.following	= null;
+		this.subdued	= false;	// beaten in a fight by the traveller, and at their mercy (Staging.foughtTo)
 		this.habits		= { givenUp: [], takenUp: [] };	// their own habits over their routine's (Routine.habitual; the verbs takeUpHabit, giveUpHabit)	// whom they follow (the verb follow; only the traveller, for now), until resume()
 
 		this.wounded	= false;

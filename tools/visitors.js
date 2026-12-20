@@ -338,6 +338,49 @@ must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id
     ks.travel("town");
 }
 
+// Foes (Staging.md, s8; Ken, 20 Dec 2026: "enemies should be able to exist in any area"): the same three, staged in town,
+// in a settlement beyond it and where no one lives, are the same in each: promised till the traveller comes, then one with
+// a mind a person, hostile and not one of the place's; a group, one of whom steps forward, and who fights for them all;
+// what has no mind, fought as it is. Each subdued, then still there to be talked to, or killed.
+{
+    const { Staging, Influence } = context;
+    const errors = Canon.checkFoeKinds(Canon.Data.quests.stories, require("./natures.js").read(), Canon.Data.town);
+    must(`the town's foes are each of a kind vox has, of its people${errors.length ? ": " + errors.join("; ") : ""}`, !errors.length);
+    const wilds = Object.values(kw.areaHash).find(a => a.id !== "town" && !a.settlement && a.card !== null);
+    if (!wilds) throw new Error("visitors: no Area of the town's cards has no settlement, to put a foe in");
+    if (!wilds.light) wilds.light = "dark";
+    const c = Canon.culture(Canon.culturesAway(Canon.Data.town)[0].id);
+    const of = { wants: "You want to be left alone.", culture: c.id, job: "bum", difficulty: "fair", role: "foe" };
+    const told = {};
+    ["town", mixArea.id, wilds.id].forEach((at, i) => {
+        if (kw.currentArea !== (i === 0 ? wilds.id : "town")) ks.travel(i === 0 ? wilds.id : "town"); // staged from elsewhere
+        const why = { card: 0 }, where = { area: at }, id = x => x + "Q10" + "abc"[i];
+        Staging.stage(kw, { id: id("lone"), type: "person", what: { ...of, name: "the lone foe", who: "someone with a grudge", people: c.people, entity: null }, where, why });
+        Staging.stage(kw, { id: id("band"), type: "group", what: { ...of, name: "the band", who: "three with grudges", kind: "cutthroat", many: true }, where, why });
+        Staging.stage(kw, { id: id("bear"), type: "group", what: { ...of, name: "the bear", who: "a bear", kind: "cave bear", many: false, culture: null, job: null }, where, why });
+        const before = !kw.find(id("lone")) && kv.fate(id("lone")) === null;
+        ks.travel(at);
+        const lone = kw.find(id("lone")), pv = kw.verbsFor({ role: "actor", person: "player" });
+        const here = Staging.foesIn(kw, at).filter(r => /Q10/.test(r.id)).map(r => r.id.slice(0, 4));
+        const speaker = Staging.speaker(kw, kw.register[id("band")]);
+        const meter = [lone, speaker].map(Influence.attitude), words = Context.chat(kw, speaker.id, []).find(x => x.id === "t8").text;
+        const homed = Staging.speaker(kw, kw.register[id("band")]) === speaker && [lone, speaker].every(x => kw.areaOf(x) === at && kv.inReach("player", x.id) && x.visit);
+        pv.fight(speaker.id, "subdue"); // fighting the one who speaks is fighting them all
+        const all = [id("band"), speaker.id].map(x => kv.fate(x)), after = Context.chat(kw, speaker.id, []).find(x => x.id === "t8").text;
+        pv.fight(lone.id, "subdue");
+        pv.fight(id("bear"), "subdue");
+        pv.fight(id("band"), "kill");
+        told[at] = JSON.stringify({ before, here, meter, homed, all, precarious: /precarious/.test(words) && !/precarious/.test(after), mercy: /at their mercy/.test(after), lone: kv.fate(lone.id), bear: kv.fate(id("bear")), dead: !speaker.isAlive });
+    });
+    const want = JSON.stringify({ before: true, here: ["band", "bear"], meter: [-3, -3], homed: true, all: ["subdued", "subdued"], precarious: true, mercy: true, lone: "subdued", bear: "subdued", dead: true });
+    must(`foes in town, in ${mixArea.name} (a settlement) and in ${wilds.name} (no one's) are the same: promised, met, talked with, fought, subdued, killed${Object.values(told).every(x => x === want) ? "" : ":\n" + JSON.stringify(told, null, 1)}`,
+        Object.values(told).every(x => x === want));
+    ks.travel("town");
+    const stayer = kw.find("loneQ10a");
+    runHours(ks, 24 * 12);
+    must("a foe in town stays where the story has them, past any visitor's days", stayer.isAlive && kw.town.personList.find(x => x === stayer) && kw.areaOf(stayer) === "town");
+}
+
 // They come by themselves: the canon's town over two months.
 const fresh = Sim.ofTown();
 const fw = fresh.world, fv = fw.verbs;

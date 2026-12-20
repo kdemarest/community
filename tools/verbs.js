@@ -158,7 +158,7 @@ function test() {
     Staging.enter(world, "drownedChapel");
     check("enter: what was staged there, lying or with one there, is made real", !world.find("pBell").holder && world.find("pBell").area === "drownedChapel" && w.has("hermitQ", "pCup") && Staging.record(world, "pBell").real && Staging.record(world, "pCup").real);
     world.currentArea = "town";
-    Staging.stage(world, { id: "pMob", type: "group", what: { kind: "skeletons", difficulty: "fair" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
+    Staging.stage(world, { id: "pMob", type: "group", what: { name: "the skeletons", who: "skeletons, risen", kind: "skeleton", difficulty: "fair" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
     refuses("move: a group to a holder", () => w.move("pMob", "jagna"), "only a thing is with someone");
     Staging.madeReal(world, "pMob", true);
     threw = null;
@@ -174,9 +174,9 @@ function test() {
     check(`areaOf: kin off stage at home are in their home's place (${homeAway && world.areaOf(homeAway)})`, homeAway && world.areaOf(homeAway) === homeAway.household.away.place && /^at home in /.test(context.Visitors.whereAway(homeAway)));
     check(`areaOf: one of the town's away is in Limbo, travelling (${travelling && world.areaOf(travelling)})`, travelling && world.areaOf(travelling) === "limbo" && context.Visitors.whereAway(travelling) === "away, travelling" && world.area("limbo").name === "Limbo");
     // What is around one (Context.around, vox's purposes): in a crypt, its rooms, creatures and master, and who is promised there.
-    Staging.stage(world, { id: "pBand", type: "group", what: { kind: "skeletons", difficulty: "hard" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
+    Staging.stage(world, { id: "pBand", type: "group", what: { name: "the skeletons", who: "skeletons, risen", kind: "skeleton", difficulty: "hard" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
     const around = context.Context.around(world, world.find("hermitQ")).text;
-    check("around: in a crypt, vox's rooms, creatures and master, and the group promised there", /is the crypt/.test(around) && /tomb/.test(around) && /barrow lord/.test(around) && /a group of skeletons \(hard/.test(around));
+    check("around: in a crypt, vox's rooms, creatures and master, and the group promised there", /is the crypt/.test(around) && /tomb/.test(around) && /barrow lord/.test(around) && /the skeletons: skeletons, risen/.test(around));
     world.kill("cousinQ", "a test");
     check("areaOf: the dead are in Hades, the Area they died in kept (diedAt)", world.areaOf(world.find("cousinQ")) === "hades" && world.find("cousinQ").diedAt === "town");
     world.raise("cousinQ");
@@ -358,12 +358,12 @@ function test() {
     check("save and load keep who carries what, the salt and the record", loaded.world.verbs.has("jagna", "mug") && loaded.world.verbs.salt("player") === 30 && loaded.world.verbLog.length === log.length && loaded.save() === text);
 
     // The menu's acts as verbs (Ken, 13 Dec 2026: "nothing on the menu seems like it is not a verb"), and a test's
-    // verbs, which happen unilaterally. Areas for travel: the town and a test wilds, with a stand-in foe there.
+    // verbs, which happen unilaterally. Areas for travel: the town and a test wilds, with a beast promised there.
     const pv = world.verbsFor({ role: "actor", person: "player" }), test = world.verbsFor({ role: "test" });
     const jv = world.verbsFor({ role: "actor", person: "jagna" });
     world.areaHash.town = { id: "town", name: "the town", kind: "town", from: null, shows: null, card: null, settlement: null };
     world.areaHash.testWilds = { id: "testWilds", name: "the test wilds", kind: "cave", from: null, shows: null, card: null, settlement: null, light: "dark" };
-    world.standInHash["f1-beast"] = { id: "f1-beast", role: "beast", at: "testWilds", card: 0, beaten: false };
+    Staging.stage(world, { id: "fBeast", type: "group", what: { name: "the Beast", who: "a beast of the wilds", kind: "cave bear", many: false, culture: null, difficulty: "hard" }, where: { area: "testWilds" }, why: { by: "a test" } });
     const hour = () => { const t = w.time(); return t.day * 24 + t.hour; };
     let h = hour();
     pv.wait(2);
@@ -373,7 +373,9 @@ function test() {
     jv.follow("player");
     check("follow: Jagna goes along with the traveller", world.find("jagna").following === "player");
     refuses("follow twice", () => w.follow("jagna", "player"), "already follows");
-    refuses("fight a stand-in foe from another Area", () => pv.fight("f1-beast", "kill"), "not here");
+    refuses("fight a group from another Area", () => pv.fight("fBeast", "kill"), "not here");
+    check("fate: one promised and not fought stands as it was", w.fate("fBeast") === null && w.fate("jagna") === null);
+    refuses("the fate of no one", () => w.fate("nobodyQ"), "no person or group");
     // Presence (world.presence; the verb meet): whom the traveller is with, the last they talked with, till a journey.
     w.meet("jagna");
     const met = world.presence;
@@ -389,10 +391,19 @@ function test() {
     refuses("travel where one is", () => pv.travel("testWilds"), "already at the test wilds");
     refuses("only the traveller travels", () => jv.travel("town"), "only the traveller travels");
     check("in the wilds, Jagna is still in the traveller's reach", w.inReach("player", "jagna"));
-    pv.fight("f1-beast", "subdue");
-    check("fight: the stand-in foe there, subdued, is beaten", world.standInHash["f1-beast"].beaten);
+    pv.fight("fBeast", "flee");
+    check("fight: fled from, the beast there stands as it was", w.fate("fBeast") === null);
+    pv.fight("fBeast", "subdue");
+    check("fight: subdued, it is at the traveller's mercy", w.fate("fBeast") === "subdued");
     check("isAt an Area: the traveller is in it, and in no place of the town", w.isAt("player", world.currentArea) && !w.isAt("player", "town") && !w.isAt("player", community.venueList.list[0].id));
-    refuses("fight a beaten foe", () => pv.fight("f1-beast", "kill"), "beaten already");
+    refuses("subdue one subdued", () => pv.fight("fBeast", "subdue"), "subdued already");
+    pv.fight("fBeast", "kill");
+    check("fight: one subdued may still be killed", w.fate("fBeast") === "killed");
+    refuses("fight the dead beast", () => pv.fight("fBeast", "kill"), "is dead");
+    pv.fight("jagna", "subdue");
+    check("fight: a person subdued lives, and is at the traveller's mercy", w.fate("jagna") === "subdued" && w.isAlive("jagna"));
+    refuses("one subdued can't fight", () => jv.fight("player", "kill"), "can't fight");
+    world.find("jagna").subdued = false; // well again, for the tests after
     pv.travel("town");
     w.resume("jagna");
     check("travelled back, and resume: Jagna home, following no one", world.currentArea === "town" && !world.player.area && !world.find("jagna").area && !world.find("jagna").following);

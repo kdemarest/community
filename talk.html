@@ -162,7 +162,7 @@ body {
 </section>
 
 <section id="talk" class="screen">
-	<div class="plate"><h1 id="name"></h1><div class="sub" id="job"></div><button id="aroundbtn" class="unfurl" type="button">What's around ▸</button></div>
+	<div class="plate"><h1 id="name"></h1><div class="sub" id="job"></div><div class="sub" id="attitude"></div><button id="aroundbtn" class="unfurl" type="button">What's around ▸</button></div>
 	<div id="around" hidden></div>
 	<div id="lines"></div>
 	<div class="options">
@@ -248,6 +248,19 @@ async function act(q) {
 	pickList();
 }
 
+// How someone stands toward the traveller (influence.js; Ken, 20 Dec 2026: 0 neutral, 5 warm friendship, -5 a fight).
+const standing = p => (p.attitude.n > 0 ? '+' : '') + String(p.attitude.n).replace('-', '−') + ' ' + p.attitude.word + (p.subdued ? ' · subdued' : '');
+// Under the name of the one the traveller is with, in talk. One killed, or gone, is no more in Talk to.
+function showAttitude() {
+	const p = play.talk.find( x => x.id === who.id );
+	$('attitude').textContent = p ? 'attitude ' + standing(p) : 'gone';
+}
+// The outcomes a fight may have: no killing one a quest needs (plot); one subdued already can only be killed.
+function outcomeRow(f, button) {
+	const some = play.outcomes.filter( o => o === 'kill' ? !f.plot : !f.subdued );
+	return some.length ? '<div class="row">' + some.map( o => '<button ' + button(o) + '>' + o + '</button>' ).join('') + '</div>' : '<div class="note">at your mercy already, and a quest needs them alive</div>';
+}
+
 const hh = t => 'day ' + t.day + ', ' + String(t.hour).padStart(2, '0') + ':00';
 function pickList(error) {
 	people = play.talk;
@@ -260,15 +273,17 @@ function pickList(error) {
 	const sec = (id, title, n, body) => '<button class="head' + (opened.has(id) ? ' open' : '') + '" data-head="' + id + '">' + esc(title) + (n !== null ? '<span class="n">' + n + '</span>' : '') + '</button>' +
 		(opened.has(id) ? '<div class="items"' + (id === 'talk' ? ' id="people"' : '') + '>' + body + '</div>' : '');
 	// Someone of another settlement (away) talks from their own settlement and culture (the Areas plan, step 5).
-	const talkBody = people.length ? people.map( p => '<button data-id="' + esc(p.id) + '">' + esc(p.name) + (load(p.id).length ? '<span class="was">· again</span>' : '') + '<span class="job">' + esc(p.job) + ', ' + p.age + '</span></button>' ).join('') : none('No one to talk to here.');
+	const talkBody = (people.length ? people.map( p => '<button data-id="' + esc(p.id) + '">' + esc(p.name) + (load(p.id).length ? '<span class="was">· again</span>' : '') + '<span class="job">' + esc(p.job) + ', ' + p.age + (p.attitude.n || p.subdued ? ' · ' + esc(standing(p)) : '') + '</span></button>' ).join('') : '') +
+		play.approach.map( g => '<button data-approach="' + esc(g.id) + '">' + esc(g.name) + '<span class="job">' + (g.subdued ? 'subdued' : 'come up to them') + '</span></button>' ).join('') +
+		(people.length || play.approach.length ? '' : none('No one to talk to here.'));
 	// A thing someone carries: carried by whom, and the ways to get it (asking is talk).
 	const findBody = play.find.length ? play.find.map( t => t.carriedBy
 		? '<button data-get="' + t.id + '">' + esc(t.is) + '<span class="job">carried by ' + esc(t.carriedBy) + (t.quest ? ' · ' + esc(t.quest) : '') + '</span></button>' +
 			(getting === t.id ? '<div class="row">' + play.ways.map( w => '<button data-how="' + w.id + '" title="' + esc(w.is + (w.needs ? '; needs ' + w.needs : '')) + '">' + esc(w.id) + '</button>' ).join('') + '</div><div class="note">or in talk with them: ' + play.talkWays.join(', ') + '</div>' : '')
 		: '<button data-take="' + t.id + '">' + esc(t.is) + (t.quest ? '<span class="job">' + esc(t.quest) + '</span>' : '') + '</button>' ).join('') : none('Nothing here to find.');	// quest: null for a thing no quest put there (one bought, sold, dropped)
 	// Plot armour: no killing someone a quest still needs (tools/play.js); they may still be beaten.
-	const fightBody = (play.fight.length ? play.fight.map( f => '<button data-fight="' + esc(f.id) + '">' + esc(f.name) + '<span class="job">' + esc(f.job) + (f.plays ? ' · ' + esc(f.plays) : '') + (f.plot ? ' · plot: ' + esc(f.plot) : '') + '</span></button>' +
-		(fighting === f.id ? '<div class="row">' + play.outcomes.filter( o => !(f.plot && o === 'kill') ).map( o => '<button data-outcome="' + o + '">' + o + '</button>' ).join('') + '</div>' : '') ).join('') : none('No one to fight here.')) +
+	const fightBody = (play.fight.length ? play.fight.map( f => '<button data-fight="' + esc(f.id) + '">' + esc(f.name) + '<span class="job">' + esc(f.job) + (f.plays ? ' · ' + esc(f.plays) : '') + (f.difficulty ? ' · ' + esc(f.difficulty) + ' fight' : '') + (f.subdued ? ' · subdued' : '') + (f.plot ? ' · plot: ' + esc(f.plot) : '') + '</span></button>' +
+		(fighting === f.id ? outcomeRow(f, o => 'data-outcome="' + o + '"') : '') ).join('') : none('No one to fight here.')) +
 		play.dead.map( d => '<div class="row"><button disabled>' + esc(d.name) + '</button><button data-raise="' + esc(d.id) + '">raise</button></div>' ).join('');
 	const travelBody = play.travel.map( p => '<button data-to="' + esc(p.id) + '">' + (p.quest ? '<span class="star">* </span>' : '') + esc(p.name) +
 		'<span class="job">' + esc(p.kind) + (p.from ? ', off ' + esc(p.from) : '') + ' · ' + p.hours + ' hours</span></button>' ).join('');
@@ -288,7 +303,7 @@ function pickList(error) {
 	const companyBody = play.company.map( p => '<button data-id="' + esc(p.id) + '">' + esc(p.name) + '<span class="job">' + esc(p.job) + ' · following you</span></button>' ).join('');
 	$('menu').innerHTML = (error ? '<div class="line error">' + esc(error) + '</div>' : '') + (remembered ? '<div class="none" id="remembered">' + esc(remembered) + '</div>' : '') +
 		(play.company.length ? sec('company', 'Following you', play.company.length, companyBody) : '') +
-		sec('talk', 'Talk to', people.length, talkBody) + sec('find', 'Find', play.find.length, findBody) + sec('fight', 'Fight', play.fight.length, fightBody) +
+		sec('talk', 'Talk to', people.length + play.approach.length, talkBody) + sec('find', 'Find', play.find.length, findBody) + sec('fight', 'Fight', play.fight.length, fightBody) +
 		sec('travel', 'Travel', play.travel.length, travelBody) + sec('wait', 'Wait', null, waitBody) +
 		sec('carry', 'Carrying', play.carrying.length, carryBody) + sec('legacies', 'Legacies', play.legacies.length, legBody) +
 		sec('quests', 'Quests (all, for testing)', play.quests.length, questBody) +
@@ -312,6 +327,7 @@ function open(id) {
 	resumed = talk.length > 0;
 	$('name').textContent = who.name;
 	$('job').textContent = who.job;
+	showAttitude();
 	unfurled(null);
 	$('cost').textContent = '';
 	spent = 0;
@@ -483,6 +499,12 @@ $('menu').addEventListener('click', e => {
 	const d = b.dataset;
 	if( d.head ) { opened.has(d.head) ? opened.delete(d.head) : opened.add(d.head); return pickList(); }
 	if( d.id ) return open(d.id);
+	// Coming up to a group: one of them steps forward and speaks, or what has no mind makes no answer (tools/play.js approach).
+	if( d.approach ) return void act({ act: 'approach', who: d.approach }).then( () => {
+		if( play.came.person ) return open(play.came.person);
+		remembered = play.came.silence;
+		pickList();
+	}).catch(failed);
 	if( d.fight ) { fighting = fighting === d.fight ? null : d.fight; return pickList(); }
 	if( d.read ) { reading = reading === d.read ? null : d.read; return pickList(); }
 	if( d.adding ) { adding = !adding; return pickList(); }
@@ -664,14 +686,16 @@ async function enacted(done) {
 	const f = done.fight && play.fight.find( x => x.id === done.fight );
 	if( done.fight && !f ) throw new Error('a fight with ' + done.fight + ', who is not in Fight');
 	$('dealt').innerHTML = esc( done.acts.map( a => a[0].toUpperCase() + a.slice(1) + '.' ).join(' ') + (done.refused ? ' Refused: ' + done.refused + '.' : '') + ' You have ' + play.salt + ' salt.' ) +
-		(f ? '<div class="row">' + play.outcomes.filter( o => !(f.plot && o === 'kill') ).map( o => '<button data-fought="' + o + '" data-with="' + esc(f.id) + '">' + o + '</button>' ).join('') + '</div>' : '');
+		(f ? outcomeRow(f, o => 'data-fought="' + o + '" data-with="' + esc(f.id) + '"') : '');
 	$('dealt').hidden = false;
+	showAttitude();
 }
 $('dealt').addEventListener('click', e => {
 	const b = e.target.closest('[data-fought]');
 	if( !b || busy() ) return;
 	act({ act: 'fight', target: b.dataset.with, outcome: b.dataset.fought }).then( () => {
 		$('dealt').textContent = play.deeds[play.deeds.length - 1].text;
+		showAttitude();
 	}).catch( e => { $('dealt').textContent = e.message; } );
 });
 $('topiclist').addEventListener('click', e => {

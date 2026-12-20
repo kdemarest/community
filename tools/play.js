@@ -15,7 +15,7 @@
 //                                              made in play go (plans/ by default)
 //   play.view()                                what the menu shows
 //   play.act({ act, ... })                     travel { to }, wait { hours }, take { thing }, drop { thing },
-//                                              acquire { thing, how }, fight { target, outcome }, raise { who },
+//                                              acquire { thing, how }, fight { target, outcome }, approach { who } (a group), raise { who },
 //                                              legacy { add }, legacyLevel { legacy, level } (a test's), done { card }
 //                                              (a test's); returns a promise of view() (travel may build a settlement first)
 //   play.enact(person, acts)                   what a turn of talk did (tools/chat.js "acts"), done by the sim in order
@@ -48,8 +48,10 @@
 // (canonData.js, stories' settlements) is built when the traveller first goes there: its culture's kit written if
 // missing (tools/kit.js needKit), then the settlement built by the sim (Sim.settle), every person in it at once,
 // each at their work. The Area the traveller is in is the world's current Area, and the one they left the last: both
-// tick. Its people are listed to talk to (talking with them is step 5) and to fight; those whose job the story says
-// is the card's foe there are that foe, in place of a stand-in.
+// tick. Its people are listed to talk to (talking with them is step 5) and to fight.
+// Whom the cards fight (Staging.md, s8; Ken, 20 Dec 2026) are in any Area, whoever else is there: a person, met as
+// anyone is, or a group (world.register), with how hard a fight it is. One with a mind may be talked with before a fight
+// (the group's by one who steps forward: approach), and their attitude at -5 starts one; anyone subdued may be tried.
 const { Live } = require("./live.js");
 const { readPlan } = require("./questPlan.js");
 const { needKit } = require("./kit.js");
@@ -128,12 +130,15 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         if (!x) throw new Error(`play: the story of card ${i + 1} (${cards[i].type}) doesn't name "${is}"`);
         return x.name;
     }
-    const foes = Object.values(world.standInHash); // where no one lives yet (Sim.addStoryAreas)
+    if (chat.resumed) stories.forEach((st, i) => { if (st.foes.length && !Object.values(world.register).some(r => r.why.card === i && r.what.wants)) throw new Error(`play: whom card ${i + 1} fights isn't in the register: a game saved before s8 (20 Dec 2026); start a new game (/newgame)`); });
     // The settlement in an Area, once built; null in the wilds, and where the traveller hasn't been yet.
     const settlementAt = id => world.communityHash[id] || null;
-    // Those a settlement's story says are a card's foe there (its job): the foe's roles they play, or [] (a stand-in
-    // foe stays where no settlement plays it).
-    const playedBy = (areaId, p) => { const s = areaOf(areaId).settlement; return s && s.foe === v.job(p.id) ? cards[areaOf(areaId).card].foes.filter(f => f.at === areaId).map(f => f.role) : []; };
+    // What Fight shows of someone beside their name: what people call them and how hard a fight it is, if the world
+    // promised them as a foe (their record's difficulty), and whether they are subdued (then only killing them is left).
+    const foeOf = id => { const r = world.register[id], w = r && r.what.difficulty ? r.what : null; return { plays: w ? w.name : null, difficulty: w ? w.difficulty : null, subdued: v.fate(id) === "subdued" }; };
+    // Whom a fight with someone is with: the group they step forward for, or themselves.
+    const inFight = id => { const g = M.Staging.groupOf(world, world.find(id)); return g && g.fate !== "killed" ? g.id : id; };
+    const attitudeOf = p => { const n = M.Influence.attitude(p); return { n, word: M.Influence.attitudeWord(n) }; };
     // Who is in the Area the traveller is in, beyond town: its settlement's living people (a baby has nothing to say),
     // and those a quest made there (Visitors.place), settlement or none.
     const folk = id => (settlementAt(id) ? settlementAt(id).personList.list.filter(p => p.isAlive && p !== world.player && p.age >= 4) : [])
@@ -238,13 +243,17 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             company: world.town.personList.list.filter(p => p.isAlive && p.following === world.player.id).map(p => ({ id: p.id, name: v.name(p.id), job: v.job(p.id) })), // following the traveller (the verb follow)
             // Beyond town, a settlement's people are listed (away: of that settlement, talking from its context: the Areas plan, step 5).
             // and those of the town following the traveller, to talk with anywhere.
-            talk: atTown ? chat.people() : chat.people().filter(p => world.find(p.id).following === world.player.id).concat(folk(here.id).map(p => ({ id: p.id, name: v.name(p.id), age: p.age, job: v.job(p.id), away: true }))),
+            // attitude: how they stand toward the traveller (influence.js; Ken, 20 Dec 2026).
+            talk: (atTown ? chat.people() : chat.people().filter(p => world.find(p.id).following === world.player.id).concat(folk(here.id).map(p => ({ id: p.id, name: v.name(p.id), age: p.age, job: v.job(p.id), away: true }))))
+                .map(p => ({ ...p, attitude: attitudeOf(world.find(p.id)), subdued: v.fate(p.id) === "subdued" })),
+            // Groups here to come up to (the act approach): those with minds, till one has stepped forward (then they are in talk), and any subdued.
+            approach: M.Staging.foesIn(world, here.id).filter(g => g.what.culture ? !g.speaker : g.fate === "subdued").map(g => ({ id: g.id, name: g.what.name, subdued: g.fate === "subdued" })),
             find: findable.map(t => ({ id: t.id, is: t.name, quest: !blind && questThing(t.id) ? typeOf(cards[questThing(t.id).card]).name : null, carriedBy: holderOf(t) })),
             ways: Object.entries(ACQUIRE).map(([id, r]) => ({ id, is: r.is, needs: r.needs || null })),
             talkWays: TALKED,
-            fight: atTown ? chat.people().map(p => ({ id: p.id, name: p.name, job: p.job, plot: armour.get(p.id) || null }))
-                : folk(here.id).map(p => ({ id: p.id, name: v.name(p.id), job: v.job(p.id), plot: null, plays: playedBy(here.id, p).map(r => `the ${r}`).join(", ") || null }))
-                    .concat(foes.filter(f => f.at === here.id && !f.beaten).map(f => ({ id: f.id, name: `the ${f.role}`, job: typeOf(cards[f.card]).name, plot: null, plays: null }))),
+            fight: M.Staging.foesIn(world, here.id).map(g => ({ id: g.id, name: g.what.name, job: g.what.many ? "a group" : `a ${g.what.kind}`, plot: null, ...foeOf(g.id), plays: null }))
+                .concat((atTown ? chat.people() : folk(here.id).map(p => ({ id: p.id, name: v.name(p.id), job: v.job(p.id) }))).filter(p => inFight(p.id) === p.id)
+                    .map(p => ({ id: p.id, name: p.name, job: p.job, plot: armour.get(p.id) || null, ...foeOf(p.id) }))),
             outcomes: OUTCOMES,
             // What the traveller may answer someone now, offered as taps (a live step's replies, the Author's): a reply
             // that hands a thing over can be tapped only while the traveller carries it.
@@ -296,10 +305,11 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             pv.drop(item(id).id); // where the traveller stands, or in the Area they are in
         },
         fight({ target, outcome }) {
-            const foe = world.standInHash[target];
-            if (foe) {
+            const group = world.register[target] && world.register[target].type === "group" ? world.register[target] : null;
+            if (group) {
                 pv.fight(target, outcome);
-                return deed(`The traveller fought the ${foe.role} at ${hereNow().name}, and ${{ kill: "killed them", subdue: "beat them", flee: "fled", lose: "lost" }[outcome]}.`);
+                if (outcome === "kill" && group.speaker) rec.killed.push({ id: group.speaker, at: here() }); // the one who stepped forward fell with them
+                return deed(`The traveller fought ${group.what.name} at ${hereNow().name}, and ${{ kill: "killed them", subdue: "beat them: they are at the traveller's mercy", flee: "fled", lose: "lost" }[outcome]}.`);
             }
             const p = world.find(target);
             if (!p || !p.mind) throw new Error(`play: no one "${target}" to fight`);
@@ -309,10 +319,20 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             if (outcome === "kill") rec.killed.push({ id: p.id, at: here() });
             let who = v.name(p.id);
             if (!atTown) {
-                const s = hereNow().settlement, roles = playedBy(here(), p);
-                who = `${who}, ${v.job(p.id)} of ${Canon.culture(s.culture).name} ${s.kind} at ${hereNow().name}${roles.length ? ` (the ${roles.join(", ")} of ${stories[hereNow().card].title})` : ""}`;
+                const s = hereNow().settlement, foe = foeOf(p.id).plays;
+                who = `${who}${foe ? ` (${foe})` : ""}, ${v.job(p.id)}${s ? ` of ${Canon.culture(s.culture).name} ${s.kind}` : ""} at ${hereNow().name}`;
             }
-            deed({ kill: `The traveller killed ${who}.`, subdue: `The traveller beat ${who} in a fight.`, flee: `The traveller attacked ${who}, and fled.`, lose: `${who[0].toUpperCase() + who.slice(1)} beat the traveller in a fight.` }[outcome], atTown ? p.id : null);
+            deed({ kill: `The traveller killed ${who}.`, subdue: `The traveller beat ${who} in a fight, and has them at their mercy.`, flee: `The traveller attacked ${who}, and fled.`, lose: `${who[0].toUpperCase() + who.slice(1)} beat the traveller in a fight.` }[outcome], atTown ? p.id : null);
+        },
+        // Coming up to a group to talk (Ken, 20 Dec 2026): one of those with minds steps forward, a real person from then on,
+        // and is talked with; what has no mind can be tried once subdued, and makes no answer. Returns { person } or { silence }.
+        approach({ who }) {
+            const g = world.register[who];
+            if (!g || g.type !== "group" || g.fate === "killed" || g.where.area !== here()) throw new Error(`play: no group "${who}" here to come up to`);
+            if (g.what.culture) return { person: M.Staging.speaker(world, g).id, silence: null };
+            if (g.fate !== "subdued") throw new Error(`play: ${g.what.name} has no mind to talk with, and isn't subdued`);
+            deed(`The traveller tried to talk to ${g.what.name}, subdued at ${hereNow().name}: it made no answer.`);
+            return { person: null, silence: `You speak to ${g.what.name}. It makes no answer.` };
         },
         // The dead are a flag, not gone (Ken, 12 Dec 2026: "we might raise them at any moment!"); a verb of the sim's.
         raise({ who }) {
@@ -375,7 +395,9 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         async enact(id, acts) {
             const p = chat.find(id), name = v.name(id);
             const out = { done: [], refused: null, fight: null };
-            if (!acts.length) return out;
+            // A foe's attitude at -5 or worse starts the fight, whatever they chose (Ken, 20 Dec 2026: "-5 or worse prompts fighting").
+            const boils = () => { if (!out.fight && !p.subdued && world.register[id] && world.register[id].what.wants && M.Influence.attitude(p) <= M.Influence.fightAt) { out.fight = inFight(id); out.done.push(`${name} has had enough, and attacks you`); } };
+            if (!acts.length) { boils(); return out; }
             const gives = by => acts.some(a => a.by === by && (a.verb === "give" || a.verb === "pay"));
             const trade = gives("you") && gives("traveller");
             const renamed = {}; // a thing crafted under an id already taken: its id here
@@ -383,7 +405,8 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             remember();
             for (const a of acts) {
                 const mine = a.by === "you", other = mine ? world.player.id : id;
-                if (a.verb === "fight") { out.fight = id; out.done.push(mine ? `${name} attacks you` : `you attack ${name}`); break; }
+                if (a.verb === "fight" && mine && p.subdued) { out.refused = `${name} fight: they are beaten, at the traveller's mercy, and can't`; break; }
+                if (a.verb === "fight") { out.fight = inFight(id); out.done.push(mine ? `${name} attacks you` : `you attack ${name}`); break; }
                 const thing = a.thing === undefined ? undefined : renamed[a.thing] || a.thing;
                 let args;
                 if (a.verb === "give") args = { to: other, thing };
@@ -429,6 +452,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
                 (visit[id] = visit[id] || []).push(what().replace(/\byou\b/g, "the traveller"));
                 deed(`Talking with ${name}: ${what().replace(/\byou\b/g, "the traveller")}.`);
             }
+            boils();
             remember();
             live.check();
             return out;
@@ -536,10 +560,10 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             const f = acts[q.act];
             if (!f) throw new Error(`play: no act "${q.act}" (the acts: ${Object.keys(acts).join(", ")})`);
             remember(); // what they carry before the act (sold, dropped), they know where it went
-            await f(q);
+            const came = await f(q);
             remember();
             live.check(); // a step's check may hold now: the Author is called back
-            return view();
+            return q.act === "approach" ? { ...view(), came } : view(); // came: who steps forward, or the silence
         }
     };
 }

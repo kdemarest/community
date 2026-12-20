@@ -68,7 +68,7 @@ or, for a mistake: "mistaken": {"truth": "<what is really so>", "source": "<who 
 // Someone of a settlement beyond town is first talked with (Quests.md, the Areas plan, step 5; Ken, 14 Dec 2026): its
 // background is written once, kept as its page (kind "settlement") with the town's talk, and given to all its people.
 const BACKGROUND_MODEL = "sonnet";
-const BACKGROUND = `You write for a fantasy game set in Delkus. A small settlement stands in a place with a story of its own, where a traveller may find adventure. Its people have intents of their own, and the settlement has its own purpose. Write its background, true from now on: its name, as its people call it, and its story in three to five plain sentences, told in the third person: who they are, why they are here and what the settlement is for, how they live, what they want now, and what stirs among them. Every one of its people is given it as what all of them know, so leave out whatever they don't know. It must fit everything given: the quest's story is true, and so is the settlement's part in it (if its people are the quest's foe, they stand on the other side of it, with their own reasons). The quest's truth is given so that the background fits it, not to be told: tell only what its people know of it. Their culture is given: keep to it. Then say the one thing the settlement as a whole wants now, which its people work toward together, in a sentence: something a traveller could help with, or stand in the way of. Then say how lit the settlement is where its people live, from its place and their light: "bright", "dim" or "dark".
+const BACKGROUND = `You write for a fantasy game set in Delkus. A small settlement stands in a place with a story of its own, where a traveller may find adventure. Its people have intents of their own, and the settlement has its own purpose. Write its background, true from now on: its name, as its people call it, and its story in three to five plain sentences, told in the third person: who they are, why they are here and what the settlement is for, how they live, what they want now, and what stirs among them. Every one of its people is given it as what all of them know, so leave out whatever they don't know. It must fit everything given: the quest's story is true, and so is the settlement's part in it (the quest's foes there are named below: if they are its own people, it stands on the other side of the quest, with its own reasons; if not, its people know them as whoever lives beside them would). The quest's truth is given so that the background fits it, not to be told: tell only what its people know of it. Their culture is given: keep to it. Then say the one thing the settlement as a whole wants now, which its people work toward together, in a sentence: something a traveller could help with, or stand in the way of. Then say how lit the settlement is where its people live, from its place and their light: "bright", "dim" or "dark".
 
 Answer with JSON only, no other words: {"name": "...", "summary": "...", "aspiration": "...", "light": "bright" | "dim" | "dark"}`;
 
@@ -115,13 +115,14 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         fs.writeFileSync(GAME + ".new", Save.write(sim));
         fs.renameSync(GAME + ".new", GAME);
     }
-    const people = world.town.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4); // the town's; a baby has nothing to say
+    const talkers = community => community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4); // a baby has nothing to say
+    const townsfolk = () => talkers(world.town); // asked each time: visitors, and those a quest brings, come while the game runs
     // Everyone to talk with: the town's, the people of the settlements beyond it built so far (Sim.settle, as the
     // traveller travels; the Areas plan, step 5), and those a quest made in an Area beyond town (Visitors.place).
     const placedFolk = () => world.awayList.list.filter(p => context.Visitors.isPlaced(p) && p.isAlive && p.mind);
-    const everyone = () => [...people, ...placedFolk(), ...Object.values(world.communityHash).filter(c => c !== world.town).flatMap(c => c.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4))];
+    const everyone = () => [...townsfolk(), ...placedFolk(), ...Object.values(world.communityHash).filter(c => c !== world.town).flatMap(talkers)];
     const find = who => {
-        const all = everyone();
+        const all = everyone(), people = townsfolk();
         const p = all.find(x => x.id === who) || people.find(x => x.text.nameFirst.toLowerCase() === String(who).toLowerCase());
         if (!p) throw new Error(`chat: no one "${who}" among ${all.length} people (ids, or the town's first names: ${people.map(x => x.text.nameFirst).join(", ")})`);
         return p;
@@ -134,7 +135,8 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
     // residents, and the pages talk has made. Each { id, name, kind, text }.
     const canon = Object.values(Canon.refIndex(Canon.World, Canon.Data)).filter(x => !["legacies", "professions"].includes(x.list))
         .map(x => ({ id: x.entry.id, name: x.entry.name, kind: x.list, text: x.entry.text || x.entry.seed || x.entry.summary || x.entry.what || "" }));
-    const residents = () => everyone().map(p => ({ id: p.id, name: v.name(p.id), kind: "person", text: `${v.name(p.id)}, ${p.age}, ${v.job(p.id)}` }));
+    const died = () => world.communities.flatMap(c => c.ancestorList.list.filter(p => p.diedAt && p.mind)); // in play (World.kill): what is said of them stays on their page
+    const residents = () => [...everyone(), ...died()].map(p => ({ id: p.id, name: v.name(p.id), kind: "person", text: `${v.name(p.id)}, ${p.age}, ${v.job(p.id)}` }));
     // Homes, as the town says it (Ken, 11 Dec 2026: "everyone will call the Jones house the Jones house"): the
     // family's house; where two homes share a family, the eldest's. A home a town place already is, is that place.
     const placed = new Set(world.story ? Canon.Data.settlement.places.flatMap(p => p.is) : []);
@@ -186,7 +188,8 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         const brief = [
             `The quest: ${st.title}. What people see: ${st.surface} The truth: ${st.truth}`,
             `The place: ${area ? area.name : home.area.name}${area && area.shows ? `. What one finds there: ${area.shows}` : ""}`,
-            `The settlement: a ${s.kind} of ${s.population} ${Context.bare(c.name)}, ${s.fortune}.${s.foe !== "none" ? ` Its ${s.foe}s are the quest's foe there.` : ""}`,
+            `The settlement: a ${s.kind} of ${s.population} ${Context.bare(c.name)}, ${s.fortune}.`,
+            ...(st.foes.length ? [`The quest's foes there: ${st.foes.map(f => `${f.name}: ${f.who}`).join(" ")}`] : []),
             `Their culture: ${c.name}, ${c.people}. Their home: ${c.home}\nTheir light: ${c.light}`,
             `The town nearby: ${Canon.Data.settlement.name}, of ${Canon.townCulture().name}.`
         ].join("\n\n");
@@ -292,7 +295,7 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
     // The shared context is a settlement's: the town's, or one beyond it (the Areas plan, step 5); talk with someone of
     // another starts the actor over with theirs.
     const sharedOf = person => Context.text(contextOf(person).filter(p => p.cache === "everyone"));
-    let shared = sharedOf(people[0]);
+    let shared = sharedOf(townsfolk()[0]);
     let actor = null;
     let at = { person: null, lines: 0 };
     const theActor = () => actor || (actor = models.Actor(MODEL, shared, { role: "actor", reason: "talk" }));
@@ -497,7 +500,7 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
             return facts.size;
         },
         town: Canon.Data.settlement.name,
-        people: () => people.filter(p => p.isAlive).map(p => ({ id: p.id, name: v.name(p.id), age: p.age, job: v.job(p.id) })),
+        people: () => townsfolk().map(p => ({ id: p.id, name: v.name(p.id), age: p.age, job: v.job(p.id) })),
         system,
         keep: (id, reply) => keep(find(id), reply), // for a test of the keeper alone
         keepPrompt: (id, reply) => keepPrompt(find(id), reply), // what the keeper is sent, to read

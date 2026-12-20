@@ -49,15 +49,12 @@ class World {
 		this.questList = [];	// each quest's run: where it stands (quest.js)
 		this.talk = null;		// the player's conversation, while one is open (quest.js)
 		// The Areas the traveller may go (Sim.addStoryAreas, from the story: the town, the world's places, the cards' new
-		// Areas): id -> { id, name, kind, from, shows, card, settlement: { culture, kind, population, fortune, foe } | null, light }.
+		// Areas): id -> { id, name, kind, from, shows, card, settlement: { culture, kind, population, fortune } | null, light }.
 		// light (Ken, 15 Dec 2026: "a light level per location, just as a temporary value to help our sim until we
 		// integrate" with vox): bright, dim or dark. Where no one lives it is dark: Delkus has no sun, and no one lights it.
 		// A settlement's is its background's (tools/chat.js, lightArea), null until that is written; the town's is
 		// null, since its sun is hoisted by the hour (Perception.lightAt).
 		this.areaHash = {};
-		// The foes a card puts in an Area where no one lives yet (Sim.addStoryAreas): id -> { id, role, at, card, beaten }.
-		// The verb fight fights them as it does people, until everyone met there is someone (Quests.md, "Everyone is from somewhere").
-		this.standInHash = {};
 		// Who holds each of the town's offices (the verb appoint): office name -> person id. Filled from the town's canon
 		// (Canon.Data.settlement.offices) when its story is laid over it; empty without one.
 		this.officeHash = {};
@@ -471,8 +468,9 @@ class Sim {
 
 	// The Areas of the town's story (world.areaHash): the town, the world's places (each a region, or an Area off one:
 	// Canon.regionOf), and its cards' new Areas (off the card's region, or off the town for a kind that lies under a
-	// settlement: Cards.underSettlement), with who lives in each (the stories' settlements); and the foes cards
-	// put where no one lives (world.standInHash).
+	// settlement: Cards.underSettlement), with who lives in each (the stories' settlements); and whom the cards fight, each
+	// promised in its card's Area, whoever else is there (Staging.md, s8; Ken, 20 Dec 2026): one with a mind a person, many
+	// or a mindless one a group.
 	addStoryAreas() {
 		let world = this.world, cards = world.cards, stories = Canon.Data.quests.stories;
 		let homePlace = Canon.World.places.find( p => p.name === Canon.Data.town.place );
@@ -489,11 +487,12 @@ class Sim {
 			if( !held ) throw new Error( 'Sim: the story of card '+(i+1)+' ('+c.type+') doesn\'t say who lives in '+a.area+' (settlements: node tools/canon.js --fill)' );
 			world.areaHash[a.area] = { id: a.area, name: story.name, kind: story.kind, from: Cards.underSettlement.includes(story.kind) ? 'town' : a.region, shows: story.shows, card: i, settlement: held.kind === 'none' ? null : held, light: held.kind === 'none' ? 'dark' : null };
 		}));
-		cards.forEach( (c,i) => c.foes.filter( f => f.at ).forEach( f => {
-			let s = world.area(f.at).settlement;
-			if( s && s.foe !== 'none' ) return;	// people live there, and those of the story's job are this foe (tools/play.js)
-			let id = 'f'+(i+1)+'-'+f.role;
-			world.standInHash[id] = { id, role: f.role, at: f.at, card: i, beaten: false };
+		stories.forEach( (st,i) => st.foes.forEach( (f,j) => {
+			let at = cards[i].foes.find( x => x.role === f.role ).at;	// Canon.checkQuestStories: every foe's role is one the card fights
+			let mind = f.culture !== 'none', person = mind && f.many === 'one';
+			let what = { who: f.who, name: f.name, wants: f.wants, role: f.role, difficulty: f.difficulty, job: mind ? f.job : null, culture: mind ? f.culture : null };
+			Object.assign( what, person ? { entity: f.kind, people: Canon.culture(f.culture).people, secret: null, hold: null } : { kind: f.kind, many: f.many === 'many' } );
+			Staging.stage( world, { id: 'f'+(i+1)+String.fromCharCode(97+j)+f.role, type: person ? 'person' : 'group', what, where: { area: at }, why: { card: i } } );
 		}));
 	}
 	// Time passing, an hour at a time (the verbs wait and travel); a step of 60000 is an hour of game time.

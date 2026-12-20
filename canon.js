@@ -279,14 +279,27 @@ Canon.areaStoryShape = {
 // Who lives in a card's new Area (Quests.md, the Areas plan, step 4; Ken, 13 Dec 2026: the entities "actually exist
 // so that when the player walks into an area they can see the entities walking around"): a settlement the sim builds
 // from the culture's kit when the traveller first comes (tools/play.js), or no one. Checked by checkQuestStories.
-Canon.settlementJobs = kind => [...new Set( (SettlementKindHash[kind].venues || Object.keys(VenueTypeHash)).flatMap( v => Object.keys(VenueTypeHash[v].jobTypeHash || {}) ) )].filter( j => j !== 'child' );
 Canon.settlementStoryShape = {
 	area:		['text', 'the new Area\'s id, as in areas (area3a)'],
 	culture:	['text', 'the id of the world\'s culture whose people live there now, or "none" when no one lives there (a crypt, a sealed vault, a lair of beasts)'],
 	kind:		['text', 'their settlement, or "none": '+Object.values(SettlementKindHash).map( k => k.id+' ('+k.is+')' ).join('; ')],
 	population:	['number', 'how many live there, 0 when no one does', 0, 60],
-	fortune:	['text', 'how they are faring, as a town\'s fortune is said (thriving, steady, struggling, failing, dying), or "none"'],
-	foe:		['text', 'when the card fights someone at this Area and it is these people (or some of them): the sim\'s job of those among them who are, one of the kind\'s jobs ('+Object.keys(SettlementKindHash).map( k => k+': '+Canon.settlementJobs(k).join(', ') ).join('; ')+'); else "none"']
+	fortune:	['text', 'how they are faring, as a town\'s fortune is said (thriving, steady, struggling, failing, dying), or "none"']
+};
+// Whom a card fights (Staging.md, s8; Ken, 20 Dec 2026: "enemies should be able to exist in any area. to not matter whether
+// there are other creatures there or a settlement there"): staged in the card's Area whatever else is there
+// (Sim.addStoryAreas): one with a mind as a person, many or a mindless one as a group. kind is checked against vox's
+// entities where vox can be read (Canon.checkFoeKinds).
+Canon.foeStoryShape = {
+	role:		['text', 'the card\'s role they are, word for word, of those it fights ("evil")'],
+	name:		['text', 'what people call it, or them, a few words: "the Net-Taker", "the grave-fence"'],
+	who:		['text', 'what it is, or they are, as anyone who had met them would know it, a sentence: no secret told'],
+	wants:		['text', 'told to them alone, as "you": what you are doing there, what you want, what you take a stranger who comes for, and what could calm you or win you round, two or three sentences; for a creature with no mind, what it does'],
+	kind:		['text', 'the nearest of the game\'s creatures to it, one of those listed, word for word: how it is shown until it has a body of its own'],
+	many:		['oneOf', 'one, or many (a band, a pack, two hired hands)', ['one','many']],
+	difficulty:	['oneOf', 'how hard a fight it is, or they are together, for the traveller as they are when they come', Staging.difficulties],
+	culture:	['text', 'the id of the world\'s culture they are of, one of the kind\'s people, living somewhere beyond the town\'s own place (those listed with the creatures); "none" for a creature with no mind'],
+	job:		['text', 'their work, the nearest of the sim\'s jobs: '+Object.keys(JobTypeHash).filter( j => JobTypeHash[j].isJobType && !JobTypeHash[j].isChild ).join(', ')+'; "none" for a creature with no mind']
 };
 // What is on one person's mind about a card (Ken, 12 Dec 2026: "most should probably open with what is on their
 // mind. only if [the] player is not taking the bait is that needed"; context.js, the talk's t12).
@@ -307,7 +320,8 @@ Canon.questStoryShape = {
 	note:		['maybe', 'only when the card has a note: its words, as written'],
 	things:		['objects', Canon.thingStoryShape, 0, 8, 'each thing the card puts in the world, named'],
 	areas:		['objects', Canon.areaStoryShape, 0, 4, 'each new Area the card goes to, named'],
-	settlements:	['objects', Canon.settlementStoryShape, 0, 4, 'for each new Area in areas, who lives there, if anyone']
+	settlements:	['objects', Canon.settlementStoryShape, 0, 4, 'for each new Area in areas, who lives there, if anyone'],
+	foes:		['objects', Canon.foeStoryShape, 0, 4, 'whom the card fights, at least one for each role it says is fought, as the truth has them; two for one role when they are of two sorts (a fence, and their hired hands); none when it fights no one. People who live there are no foe for living there']
 };
 Canon.shape.quests.stories[1] = Canon.questStoryShape;
 
@@ -391,25 +405,45 @@ Canon.checkQuestStories = function(stories,cards) {
 		let held = s.settlements.map( x => x.area );
 		areas.filter( x => !held.includes(x) ).forEach( x => errors.push(at+'.settlements: who lives in '+x+', or "none"') );
 		held.filter( (x,j) => !areas.includes(x) || held.indexOf(x) !== j ).forEach( x => errors.push(at+'.settlements: '+x+' '+(areas.includes(x) ? 'twice' : 'is no new Area of the card\'s')) );
-		s.settlements.forEach( (x,j) => errors.push( ...Canon.checkSettlement( x, c, at+'.settlements['+j+']' ) ) );
+		s.settlements.forEach( (x,j) => errors.push( ...Canon.checkSettlement( x, at+'.settlements['+j+']' ) ) );
+		let fought = c.foes.map( f => f.role );
+		fought.filter( r => !s.foes.some( f => f.role === r ) ).forEach( r => errors.push(at+'.foes: who the '+r+' is, whom the card fights') );
+		s.foes.forEach( (f,j) => {
+			let here = at+'.foes['+j+']', mind = f.culture !== 'none';
+			if( !fought.includes(f.role) ) errors.push(here+'.role: the card fights no "'+f.role+'"'+(fought.length ? ' (it fights: '+fought.join(', ')+')' : ''));
+			if( mind && Canon.World && !Canon.World.cultures.some( x => x.id === f.culture ) ) errors.push(here+'.culture: no culture "'+f.culture+'" in the world, nor "none"');
+			if( mind !== (f.job !== 'none') ) errors.push(here+': culture and job are both "none" (no mind) or neither');
+			if( f.job !== 'none' && !(JobTypeHash[f.job] && JobTypeHash[f.job].isJobType && !JobTypeHash[f.job].isChild) ) errors.push(here+'.job: no job "'+f.job+'"');
+		});
 	});
 	return errors;
 };
+// Each foe's kind against vox's entities (natures: tools/natures.js read(), so only in Node: tools/canon.js as it writes,
+// tools/visitors.js --check): one vox has, of the people its culture is, or of none for one with no mind.
+// And a people who live somewhere away from the town's own place, for that is where one made comes from (Visitors.origins).
+Canon.livesAt = (place,culture) => place.who.includes( culture.name.replace(/^the /i,'') );
+Canon.culturesAway = town => Canon.World.cultures.filter( c => Canon.World.places.some( p => p.name !== town.place && p.who && Canon.livesAt(p,c) ) );
+Canon.checkFoeKinds = function(stories,natures,town) {
+	let away = Canon.culturesAway(town).map( c => c.id );
+	return stories.flatMap( (s,i) => s.foes.flatMap( (f,j) => {
+		let at = 'quests.stories['+i+'].foes['+j+']', n = natures[f.kind];
+		if( !n ) return [at+'.kind: the game has no creature "'+f.kind+'"'];
+		if( f.culture !== 'none' && !away.includes(f.culture) ) return [at+'.culture: the '+f.culture+' live nowhere in the world but the town\'s own place, and a foe comes from elsewhere: one of '+away.join(', ')];
+		let people = f.culture === 'none' ? null : Canon.culture(f.culture).people;
+		return n.people === people ? [] : [at+': a '+f.kind+' is of '+(n.people ? 'the '+n.people : 'no people: it has no mind')+', so its culture is '+(n.people ? 'one of theirs' : '"none"')+', not "'+f.culture+'"'];
+	}));
+};
 
-// One new Area's settlement against its card: all "none" and 0, or a culture of the world, a kind, people, a fortune; and
-// a foe only where the card fights someone there, of a job the kind has.
-Canon.checkSettlement = function(x,card,at) {
+// One new Area's settlement: all "none" and 0, or a culture of the world, a kind, people, a fortune.
+Canon.checkSettlement = function(x,at) {
 	let none = ['culture','kind','fortune'].filter( k => x[k] === 'none' );
-	if( none.length === 3 ) return x.population === 0 && x.foe === 'none' ? [] : [at+': no one lives there: population 0 and foe "none"'];
+	if( none.length === 3 ) return x.population === 0 ? [] : [at+': no one lives there: population 0'];
 	if( none.length ) return [at+': '+none.join(' and ')+' "none", but not all of culture, kind and fortune: either people live there or no one does'];
 	let errors = [];
 	if( Canon.World && !Canon.World.cultures.some( c => c.id === x.culture ) ) errors.push(at+'.culture: no culture "'+x.culture+'" in the world ('+Canon.World.cultures.map( c => c.id ).join(', ')+')');
 	if( !SettlementKindHash[x.kind] ) errors.push(at+'.kind: one of '+Object.keys(SettlementKindHash).join(', ')+', or "none"');
 	if( !Canon.fortunes.some( f => f.id === x.fortune ) ) errors.push(at+'.fortune: one of '+Canon.fortunes.map( f => f.id ).join(', ')+', or "none"');
 	if( x.population < 4 ) errors.push(at+'.population: 4 or more, where people live');
-	let fought = card.foes.some( f => f.at === x.area );
-	if( x.foe !== 'none' && !fought ) errors.push(at+'.foe: the card fights no one at '+x.area+': "none"');
-	if( x.foe !== 'none' && SettlementKindHash[x.kind] && !Canon.settlementJobs(x.kind).includes(x.foe) ) errors.push(at+'.foe: one of the jobs a '+x.kind+' has ('+Canon.settlementJobs(x.kind).join(', ')+'), not "'+x.foe+'"');
 	return errors;
 };
 

@@ -14,9 +14,18 @@ Module.add( 'staging', ()=>{
 //   Staging.where(world, id)                                { area } or { holder }: where it is now
 //   Staging.moveRefusal(world, rec, holder, area)           why it can't move there, or null (the verb move)
 //   Staging.move(world, rec, holder, area)                  a change of parent: its record's, or the real thing's own
+//   Staging.foesIn(world, areaId)                           the groups there to be met or fought, none killed
+//   Staging.groupOf(world, p)                               the group a person steps forward for, or null
+//   Staging.speaker(world, rec)                             one of a group with minds steps forward: a real person from then on
+//   Staging.fate(world, id)                                 how a person or a group stands: 'killed', 'subdued' or null
+//   Staging.foughtTo(world, e, outcome, by)                 a fight's outcome kept (the verb fight)
 //
 // A record: { id, type, what, where: { area } | { holder } (staged only; null once real), why: { card } | { by },
-// real: null | the object | true }. A thing's what may also say dropped (its holder sets it down when it is made
+// real: null | the object | true }; a group's also fate ('killed', 'subdued' or null) and speaker (the id of the one
+// who stepped forward, or null).
+// A foe (s8), in any Area, whoever else is there (Sim.addStoryAreas): a person, or a group (many, or one with no mind)
+// whose what also says its name, its role in its card, what they want (told to them alone; one with wants takes a stranger
+// for trouble: Staging.foeAttitude) and a difficulty. A thing's what may also say dropped (its holder sets it down when it is made
 // real: a thing lying in town, by whoever is there); its holder may be a person promised, not met yet. A person's
 // what is the verb makePerson's call (visitors.js, Visitors.checkCall): who, job, culture, entity, people, secret
 // (theirs, given by the step that made them, put in their mind when they are met) and hold (the card keeping them).
@@ -27,7 +36,7 @@ let Staging = {};
 Staging.types = {
 	area:      { what: ['name','kind'] },
 	person:    { what: ['who'] },
-	group:     { what: ['kind','difficulty'] },
+	group:     { what: ['name','who','kind','difficulty'] },	// what.culture: the people they are of, if they have minds
 	thing:     { what: ['name'], held: true },
 	happening: { what: ['text','trigger'] }
 };
@@ -54,6 +63,7 @@ Staging.stage = function(world,rec) {
 	let y = rec.why;
 	if( !y || (Number.isInteger(y.card) ? !world.cards || !world.cards[y.card] : typeof y.by !== 'string' || !y.by) ) fail( 'why it exists: { card } (a quest card\'s index) or { by } (the world activity that made it)' );
 	let record = { id: rec.id, type: rec.type, what: Object.assign( {}, rec.what ), where: Object.assign( {}, w ), why: Object.assign( {}, y ), real: null };
+	if( record.type === 'group' ) Object.assign( record, { fate: null, speaker: null } );
 	world.register[rec.id] = record;
 	if( record.type !== 'group' && Staging.near(world,record) ) Staging.realize(world,record);	// a group, when vox makes it
 	return record;
@@ -91,13 +101,56 @@ Staging.realize = function(world,rec) {
 	let community = w.area === 'town' ? world.town : world.communityHash[w.area];
 	if( !community && world.area(w.area).settlement ) throw new Error( 'Staging.realize: '+rec.id+' is promised in '+w.area+', whose settlement isn\'t built yet: the Area is made real first (Sim.travel)' );
 	let p;
-	if( !community ) p = Visitors.place( world, w.area, call, seed );
+	// A foe (one with wants) is set down in the Area whoever lives there: never one of the settlement's, nor given its work.
+	if( !community || x.wants && community !== world.town ) p = Visitors.place( world, w.area, call, seed );
 	else {
 		p = Visitors.call( world, community, call, seed );
 		if( !p ) throw new Error( 'Staging.realize: '+rec.id+' can\'t come to '+w.area+': nowhere to sleep there' );
 		if( community !== world.town ) Visitors.settle( world, community, p );	// of its people, not a visitor dropped in (u2)
 	}
+	if( x.wants ) world.verbs.feel( p.id, world.player.id, Staging.foeAttitude, 'a stranger who comes here is likely trouble' );
 	return Staging.madeReal(world,rec.id,p);
+};
+
+// What a foe feels about the traveller before a word is said (Ken, 20 Dec 2026, d1: "enemies likely make some assumptions
+// about your intent"): -3 on the meter (Influence.attitude), two steps from fighting.
+Staging.foeAttitude = -30;
+
+// The groups in an Area, not killed: to fight, and to talk with (one with minds by its speaker, any once subdued).
+Staging.foesIn = (world,areaId) => Object.values(world.register).filter( r => r.type === 'group' && !r.real && r.fate !== 'killed' && r.where.area === areaId );
+Staging.groupOf = function(world,p) {
+	let r = world.register[p.id];
+	return r && r.what.of ? Staging.record(world,r.what.of) : null;
+};
+// One of a group with minds steps forward to talk (Ken, 20 Dec 2026): made once, a real person from then on, the group's
+// still: fighting them is fighting it.
+Staging.speaker = function(world,rec) {
+	if( rec.type !== 'group' || !rec.what.culture ) throw new Error( 'Staging.speaker: '+rec.id+' is no group with minds' );
+	if( rec.speaker ) return world.find(rec.speaker);
+	if( rec.where.area !== world.currentArea ) throw new Error( 'Staging.speaker: '+rec.id+' is in '+rec.where.area+', not where the traveller is' );
+	let x = rec.what, id = rec.id+'Speaker';
+	let made = Staging.stage( world, { id, type: 'person', where: { area: rec.where.area }, why: rec.why, what: { who: 'one of '+x.name+', who speaks for them: '+x.who, wants: x.wants, of: rec.id,
+		job: x.job, culture: x.culture, entity: x.kind, people: Canon.culture(x.culture).people, secret: null, hold: null } } );
+	rec.speaker = id;
+	made.real.subdued = rec.fate === 'subdued';
+	return made.real;
+};
+// Someone promised and not met yet stands as they were: null.
+Staging.fate = function(world,id) {
+	let r = world.register[id];
+	if( r && r.type === 'group' ) return r.fate;
+	if( r && r.type === 'person' && !r.real ) return null;
+	let p = world.personAnywhere(id,true);
+	if( !p ) throw new Error( 'Staging.fate: no person or group "'+id+'"' );
+	return p.dead ? 'killed' : p.subdued ? 'subdued' : null;
+};
+// Subdued, they are at the traveller's mercy until killed: nothing here mends it yet. A group's speaker shares its fate.
+Staging.foughtTo = function(world,e,outcome,by) {
+	if( outcome !== 'kill' && outcome !== 'subdue' ) return;	// fled or lost: they stand as they did
+	let group = e.type === 'group' ? e : null, p = group ? (group.speaker ? world.find(group.speaker) : null) : e;
+	if( group ) group.fate = outcome === 'kill' ? 'killed' : 'subdued';
+	if( p ) p.subdued = outcome === 'subdue';
+	if( p && outcome === 'kill' && p.isAlive ) world.kill( p.id, 'killed by '+by.id );
 };
 
 // A thing made real (the verb make; Staging.realize): carried by holder, or lying in areaId beyond town.

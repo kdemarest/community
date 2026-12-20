@@ -126,7 +126,7 @@ function place(rng,world,town,c,i) {
 	c.things = (type.things || []).map( x => ({ is: x.is, at: Number.isInteger(x.at) ? n2(c, x.at) : null, with: x.with || null, town: !!x.town }) );
 	// A hook by note: the note lies where the trouble shows; in town when the card goes nowhere.
 	if( c.hooks.includes('note') ) c.things.push({ is: 'a note that leads to it', at: c.away.length ? n2(c, 0) : null, with: null, town: !c.away.length });
-	c.foes = Object.entries(type.roles).filter( ([,r]) => r.foe ).map( ([role]) => ({ role, at: c.away.length ? n2(c, 0) : null }) );
+	c.foes = Object.entries(type.roles).filter( ([,r]) => r.foe ).map( ([role]) => ({ role, at: c.away.length ? n2(c, 0) : 'town' }) );
 }
 const n2 = (c,n) => c.away[n].area;	// an away place's id
 
