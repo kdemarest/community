@@ -254,9 +254,16 @@ Verbs.typeHash = {
 	},
 	culture: {
 		ts: 'CultureId',
-		doc: 'A culture of the world\'s id, such as "saltmeadow" (canonWorld.js, cultures).',
+		doc: 'A culture of the world\'s id, such as "saltmeadow", or a faction\'s whose culture is written (canonWorld.js, cultures and factions).',
 		schema: { type: 'string' },
-		resolve: (world,v) => { let c = typeof v === 'string' && Canon.World.cultures.find( x => x.id === v ); return c ? ok(c) : no( 'no culture "'+v+'" (the world\'s: '+Canon.World.cultures.map( x => x.id ).join(', ')+')' ); }
+		resolve: (world,v) => {
+			let c = typeof v === 'string' && Canon.World.cultures.find( x => x.id === v );
+			if( c ) return ok(c);
+			let f = typeof v === 'string' && Canon.faction(v);
+			if( f && f.culture ) return ok(f.culture);
+			if( f ) return no( 'the faction '+f.name+' ("'+v+'") has only its sketch: node tools/faction.js '+v+' writes its culture first' );
+			return no( 'no culture or faction "'+v+'" (the world\'s: '+[ ...Canon.World.cultures, ...Canon.World.factions ].map( x => x.id ).join(', ')+')' );
+		}
 	},
 	entity: {
 		ts: 'EntityKind',
@@ -1409,12 +1416,13 @@ Verbs.hash = {
 		args: [ { id: 'person', type: 'newPerson' }, { id: 'who', type: 'text' }, { id: 'at', type: 'area' }, { id: 'job', type: 'job', optional: true }, { id: 'entity', type: 'entity', optional: true }, { id: 'culture', type: 'culture', optional: true }, { id: 'secret', type: 'text', optional: true }, { id: 'hold', type: 'card', optional: true } ],
 		callers: ['sim','author','actor'],	// an actor too: someone a person sends for in talk (Ken, 18 Dec 2026, a3a)
 		actorAs: false,
-		refuses: [ 'someone already has the id', 'a child\'s is no job', 'an entity kind with no mind yet (not of a people)', 'a culture not of the entity\'s people', 'no place of the world is home to the culture or people', 'in town, nowhere to sleep (no tavern, no field)' ],
+		refuses: [ 'someone already has the id', 'a child\'s is no job', 'an entity kind with no mind yet (not of a people)', 'a culture not of the entity\'s people', 'a people living only in factions, none with its culture written (tools/faction.js)', 'no place of the world is home to the culture or people', 'in town, nowhere to sleep (no tavern, no field)' ],
 		example: 'w.makePerson(\'ambrus\', \'a grave-fence from the Stair Camps\', \'area5a\', \'trader\')',
 		check: (world,a) => (a.job && a.job.isChild ? 'a child\'s is no job' : null) ||
 			(a.entity && !a.entity.people ? 'the '+a.entity.id+' has no mind yet: only the kinds of the world\'s peoples have one (vox/js/entities.js, Natures)' : null) ||
+			(a.entity && !a.culture && Canon.factionPeoples(Canon.World).includes(a.entity.people) && !Canon.World.factions.some( f => f.people === a.entity.people && f.culture ) ? 'the '+a.entity.people+' live only in factions, none with its culture written yet: node tools/faction.js <one of '+Canon.World.factions.filter( f => f.people === a.entity.people ).map( f => f.id ).join(', ')+'> writes one' : null) ||
 			(a.entity && a.culture && a.culture.people !== a.entity.people ? 'the '+a.culture.name.replace(/^the /i,'')+' are '+a.culture.people+', and a '+a.entity.id+' is of the '+a.entity.people : null) ||
-			(!Visitors.origins(world,world.town).some( o => (!a.culture || o.culture.id === a.culture.id) && (!a.entity || o.culture.people === a.entity.people) ) ? 'no place of the world is home to the '+(a.culture ? a.culture.name.replace(/^the /i,'') : a.entity.people) : null) ||
+			(!Visitors.origins(world,world.town,{ culture: a.culture ? a.culture.id : null, people: a.entity ? a.entity.people : null }).some( o => (!a.culture || o.culture.id === a.culture.id) && (!a.entity || o.culture.people === a.entity.people) ) ? 'no place of the world is home to the '+(a.culture ? a.culture.name.replace(/^the /i,'') : a.entity.people) : null) ||
 			(a.at.id === 'town' && !Folk.lodging(world.town,['tavern','field']) ? 'nowhere to sleep in town: no tavern, no field' : null),
 		run: (world,a,caller) => {
 			let call = { id: a.person, who: a.who, job: a.job ? a.job.id : null, secret: a.secret || null, culture: a.culture ? a.culture.id : null, entity: a.entity ? a.entity.id : null, people: a.entity ? a.entity.people : null, hold: a.hold === undefined ? null : a.hold };

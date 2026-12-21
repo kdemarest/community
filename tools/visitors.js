@@ -381,6 +381,35 @@ must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id
     must("a foe in town stays where the story has them, past any visitor's days", stayer.isAlive && kw.town.personList.find(x => x === stayer) && kw.areaOf(stayer) === "town");
 }
 
+// A faction's people (Generation.md, rule 24): none made while its culture is only sketched, nor of a people only factions
+// are of while none of theirs is written; once one is (here a made-up culture, standing in for tools/faction.js's), one of
+// it made where it holds, named from it, and knowing its secret as its own.
+{
+    const call = (verb, args) => context.Verbs.call(kw, verb, args, { role: "author", card: 0 });
+    const natures = require("./natures.js").read();
+    const lacking = Canon.factionPeoples(Canon.World);
+    const [kind, nature] = Object.entries(natures).find(([, n]) => n.people && lacking.includes(n.people)) || [];
+    if (!kind) throw new Error(`visitors: vox has no creature of a people only factions are of (${lacking.join(", ")}), to make one of`);
+    const f = Canon.World.factions.find(x => x.people === nature.people);
+    const wilds = Object.values(kw.areaHash).find(a => a.id !== "town" && !a.settlement && a.card !== null);
+    ks.travel(wilds.id);
+    const sketched = call("makePerson", { person: "factionQ11", who: "one of " + f.name, at: wilds.id, entity: kind, culture: f.id });
+    must(`one of ${f.name} isn't made while its culture is only sketched: "${sketched.refused}"`, !sketched.ok && /only its sketch/.test(sketched.refused));
+    const anyOf = call("makePerson", { person: "factionQ11", who: "a " + kind, at: wilds.id, entity: kind });
+    must(`nor a ${kind}, the ${nature.people} living only in factions: "${anyOf.refused}"`, !anyOf.ok && /live only in factions/.test(anyOf.refused));
+    const words = (k, n) => Array.from({ length: n }, (_, i) => `${k}${i}x`);
+    f.culture = { id: f.id, name: f.name, selfName: "s.", people: f.people, gods: "g.", spearing: "s.", government: "g.", family: "f.", norms: ["debt: a test's."], opinions: ["the gods: a test's."],
+        superstitions: ["s."], sayings: ["a", "b", "c"], oaths: ["o."], address: ["a stranger: x", "a child: y"], language: "l.", names: "n.", speech: "s.", heroes: ["h", "i"], mysteries: ["m."],
+        regard: ["r", "s"], men: words("Faman", 80), women: words("Fawoman", 80), families: words("Fafam", 60).map(x => [x, x]), refs: f.traces.map(t => t.id) };
+    const made = call("makePerson", { person: "factionQ11", who: "one of " + f.name, at: wilds.id, entity: kind, culture: f.id });
+    const q = kw.find("factionQ11");
+    must(`once it is written, one of ${f.name} is made, of it, named from it, from where it holds${made.ok ? "" : ": " + made.refused}`, made.ok && q && q.culture.id === f.id && /^Fa(man|woman)\d+x$/.test(q.text.nameFirst || kv.name(q.id).split(" ")[0]) && f.places.includes(q.visit.from));
+    const theirs = Context.chat(kw, q.id, []).map(x => x.text).join("\n");
+    must("and knows its secret and its traces' truth as its own", theirs.includes(f.secret) && f.traces.every(t => theirs.includes(t.truth)));
+    delete f.culture;
+    ks.travel("town");
+}
+
 // They come by themselves: the canon's town over two months.
 const fresh = Sim.ofTown();
 const fw = fresh.world, fv = fw.verbs;

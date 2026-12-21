@@ -25,7 +25,10 @@ Axes.list = [
 	{ num: 6,  id: 'legacy',         name: 'Legacies',                entries: () => index('legacies') },
 	{ num: 7,  id: 'profession',     name: 'Professions',             entries: () => index('professions') },
 	// The gods every game shares, and this world's deep powers.
-	{ num: 8,  id: 'god',            name: 'Gods, demons and powers', entries: w => Canon.Core.gods.map(entry).concat( w.powers.map(entry) ) },
+	// And its factions and their traces (Generation.md, rule 24), with their truths: an axis is the Author's, never a townsperson's.
+	{ num: 8,  id: 'god',            name: 'Gods, demons and powers', entries: w => Canon.Core.gods.map(entry).concat( w.powers.map(entry),
+		w.factions.map( f => ({ id: f.id, name: f.name, text: 'Known: '+f.known+' Secret: '+f.secret, refs: f.refs }) ),
+		w.factions.flatMap( f => f.traces.map( t => ({ id: t.id, name: t.name, text: 'Seen: '+t.seen+' Truth: '+t.truth, refs: t.refs.concat( f.id ) }) ) ) ) },
 	{ num: 9,  id: 'gift',           name: 'Extraordinary powers',    entries: w => w.gifts.map(entry) },
 	{ num: 10, id: 'transformation', name: 'Transformations',         entries: w => w.transformations.map(entry) },
 	// The creatures: the lineages that aren't playable peoples (Canon.Core.lineages, kind 'creature').

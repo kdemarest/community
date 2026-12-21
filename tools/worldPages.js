@@ -33,6 +33,10 @@ function writePages(world) {
         (e.ways || []).forEach(w => { links[w.id] = `[[${file}#${heading(w.name)}|${w.name}]]`; });
     })));
     world.outlands.forEach(o => { links[o.id] = `[[Outlands#${heading(o.name)}|${o.name}]]`; });
+    world.factions.forEach(f => {
+        links[f.id] = `[[Factions#${heading(f.name)}|${f.name}]]`;
+        f.traces.forEach(t => { links[t.id] = `[[Factions#${heading(t.name)}|${t.name}]]`; });
+    });
     world.cultures.forEach(c => {
         links[c.id] = `[[${cultureFile(c)}|${c.name}]]`;
         c.ways.forEach(w => { links[w.id] = `[[${cultureFile(c)}#${heading(w.name)}|${w.name}]]`; });
@@ -55,7 +59,14 @@ function writePages(world) {
     const pages = {};
     const note = "*Written from `canonWorld.js` by `tools/worldPages.js` each time the world is written; edits here are lost.*\n\n";
     pages.World = `# The world\n\n${note}${world.summary}\n\n**The ceiling.** ${world.ceiling}\n\n## History\n\n${world.history.map(x => `- ${x}`).join("\n")}\n\n## Pages\n\n` +
-        PAGES.map(([file, t]) => `- [[${file}|${t}]]`).join("\n") + "\n- Cultures: " + world.cultures.map(c => links[c.id]).join(", ") + "\n- [[Outlands|The Outlands]]\n";
+        PAGES.map(([file, t]) => `- [[${file}|${t}]]`).join("\n") + "\n- Cultures: " + world.cultures.map(c => links[c.id]).join(", ") + "\n- [[Factions|The factions]]\n- [[Outlands|The Outlands]]\n";
+    // The factions (Generation.md, rule 24): each with its secret, and its traces' face and truth side by side, and its
+    // culture once written whole (tools/faction.js).
+    const trace = t => `### ${heading(t.name)}\n\n**Seen.** ${t.seen}\n\n**Truth.** ${t.truth}\n\n${refs(t)}`;
+    pages.Factions = `# The factions\n\n${note}*The peoples with no culture in the world's towns, in factions (Generation.md, rule 24). What the free know of each, its secret, and its traces: what anyone sees, and the truth only a quest reveals.*\n\n` +
+        world.factions.map(f => `## ${heading(f.name)}\n\n*${title(f.people)}; holds ${f.places.map(id => links[id] || id).join(", ")}.*\n\n**Known.** ${f.known}\n\n**Secret.** ${f.secret}\n\n**Regard**\n\n${f.regard.map(x => `- ${x}`).join("\n")}\n\n${refs(f)}` +
+            f.traces.map(trace).join("") +
+            (f.culture ? `### Their culture\n\n${entry(f.culture, 3, ["id", "name", "people"])}` : `### Their culture\n\nOnly sketched: \`node tools/faction.js ${f.id}\` writes it, when a quest first needs one of them.\n\n`)).join("");
     pages.Outlands = `# The Outlands\n\n${note}*Far lands, each with its one people: cultures never visited, so kept to two lines apiece. No traveller of this game will reach them; they are known only from their people who turn up in the world's towns, who may tell anything of home that fits these lines.*\n\n` +
         world.outlands.map(o => `## ${heading(o.name)}\n\n${o.land}\n\n*${title(o.people)}.* ${o.folk}\n\n**Names.** ${o.names.join(", ")}\n\n`).join("");
     PAGES.forEach(([file, t, lists]) => {

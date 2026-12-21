@@ -587,7 +587,7 @@ Sim.cultureBase = function(cultureId) {
 		c.id = o.id;
 		return c;
 	}
-	let names = Canon.kit(cultureId);
+	let names = Canon.faction(cultureId) ? Canon.culture(cultureId) : Canon.kit(cultureId);	// a faction's culture, whole, holds its names (no kit: no settlement of theirs is built)
 	let c = new CultureBase({ male: names.men, female: names.women }, names.families.map( f => f[0] ), names.families);
 	c.id = cultureId;	// which of the world's cultures (Canon.culture): a visitor's own, though they stand in another's town
 	return c;

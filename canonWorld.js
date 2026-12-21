@@ -8,6 +8,7 @@ Module.add('canonWorld',function() {
 // Kits: saltmeadow, corrani, drofnung, ostravi, myeongol, stillwater, amberWoken, written by node tools/kit.js (latest 2026-12-16).
 // Its Outlands and Mixes written by opus through node tools/world.js --outlands on 2026-12-16.
 // The Kalvasti Pipelands renamed by hand from "Kalvasti of the Pipes" (Ken, 16 Dec 2026: no "of" in an Outland's name).
+// Its factions written by opus through node tools/world.js --factions on 2026-12-21.
 Canon.World = {
 	"summary": "Thirty-one years after the Spearing, Delkus is a black sky over ice, with a dead sun hanging cold in it. Below, a thousand caverns are held by whoever can keep a light burning. The dwarves of the Ostravi Free Halls were already in the deep when everyone else came down, and they own the roads, the salt and the say. Their bells sound the hours along the reopened Deep Ways, and they let refugees in as tenants, debtors and diggers, never as equals. The humans are a rabble of the Downcome, scattered across a dozen failing settlements, each still arguing about which surface homeland it lost. The gnomes sit warm and smug on their vents. The goblin drum-clans raid anyone who digs. Below them all, the Chain Below takes its tithe of gold and people every season the Squall runs long. What marks this game is the Thaw-Trade. Crews climb to the Frostlands to cut the frozen dead out of the ice and carry them down: some to bury, some to wake, and some to question about the old crafts and the old roads. Whether the thawed are blessings, burdens or something worse is the argument in every town. Meanwhile the Squall has been running a few breaths longer each year, and the elders who remember the sun swear the dead disc has lately shown a seam of dull red.",
 	"ceiling": "The ceiling is steam, sprung clockwork, water wheels and gears, with no electricity. The Myeongol gnomes stand highest. Their vent-boilers drive pistons, bellows and hammer-trains, and their steam lamps keep a white light behind thick glass without a sun crystal. A few of their great clocks run whole galleries of doors and lifts off a single wound spring-tower. The Ostravi dwarves match them in pumps, sluices and bells, but not in fine work. Humans have pulleys, hand-cranks, the odd water wheel, and a few bought gnomish lamps. Goblins refuse tools on principle. Two older peoples went past this ceiling and are gone. The Stilled City of Ohwan built walking automata that no living gnome can rebuild. The Ilargians worked mana into objects in ways no one below understands; when one of their crafted things turns up, it is treated as wonder or curse.",
@@ -5919,6 +5920,540 @@ Canon.World = {
 			"from": [
 				"corrani",
 				"kalvasti"
+			]
+		}
+	],
+	"factions": [
+		{
+			"id": "kindlingCourt",
+			"name": "the Kindling Court",
+			"people": "demons",
+			"known": "nothing",
+			"secret": "Within the Chain Below, the Kindling Court means to make a second Burning Eye of the dead sun. The Tally Pits' endless digging is their work: a flue lined with Carcite, cut upward from the far deep. Each long Squall pushes Balgur's fire a little higher up it, and the red seam on the disc is where that fire has begun to touch the empty shell. They raised the tithes to feed the flue with souls and labour. The flue's root has also reached under the Gilt Grotto and drinks its sun-mana. The Ember Penitents are their hands, though no Penitent has ever seen a member of the Court. The Court is in a hurry, because the Letter House would rather keep the world bargaining than burn it.",
+			"places": [
+				"tallyPits",
+				"giltGrotto",
+				"teodrinHalls"
+			],
+			"regard": [
+				"The Letter House: clerks who would trade the sky away one promise at a time. The Court means to finish the flue before the Envoy's ledgers make it pointless.",
+				"The Overseers: useful whips who think the pits exist to dig for them. The Court lets them hunt their dwarven trinket so long as the digging never slows.",
+				"The Myeongol: their oil readers have begun to see the Court's fire in their dishes. The Court would like a few of them to stop sleeping for good."
+			],
+			"traces": [
+				{
+					"id": "redThreadOil",
+					"name": "the red thread in the dish",
+					"seen": "For two years, some vent-oil readings in every Myeongol town have shown a thin red line through the amber. The readers will not discuss it, and one at Hwaro has stopped sleeping.",
+					"truth": "The flue's heat has cracked into the oil seams that feed the gnomes' vents. Balgur's mana bleeds up into the vent-oil with it, and the thread is its colour. If a reader traced the thread's seeps downward, they would find the flue's line.",
+					"refs": [
+						"hwaroTerraces",
+						"myeongol",
+						"oilReading",
+						"balgurMana",
+						"redSeam"
+					]
+				},
+				{
+					"id": "fontOilJars",
+					"name": "the jars at the cracks",
+					"seen": "On the Stair Camps' lower ledges, lamp oil goes missing in the night. Small clay jars of it turn up later, set neatly beside cracks in the rock that feel warm to the hand.",
+					"truth": "The Ember Penitents leave oil to keep the dark fonts warm and open, as the Court's whispers taught them. Each jar marks a font that is quietly widening. The warm cracks line up with the flue's path as it climbs.",
+					"refs": [
+						"stairCamps",
+						"emberPenitents",
+						"balgurMana",
+						"downcome"
+					]
+				},
+				{
+					"id": "darkeningRoof",
+					"name": "the dark patches on the gold roof",
+					"seen": "Each year another stretch of the Gilt Grotto's glowing roof goes dark. People blame crystal-thieves, or say the Grotto is simply old.",
+					"truth": "The flue's root lies under the Grotto and drinks the solar font from beneath, and the dark patches spread outward from a single point. A crystal set back in its place would slow the flue for a season.",
+					"refs": [
+						"giltGrotto",
+						"lastGoldRoof",
+						"solarMana",
+						"goldPalm"
+					]
+				}
+			],
+			"refs": [
+				"demons",
+				"chainBelow",
+				"balgur",
+				"balgurMana",
+				"solarus",
+				"solarMana",
+				"tallyPits",
+				"giltGrotto",
+				"teodrinHalls",
+				"stairCamps",
+				"hwaroTerraces",
+				"emberPenitents",
+				"titheTakers",
+				"redSeam",
+				"lastGoldRoof",
+				"myeongol",
+				"oilReading",
+				"downcome",
+				"mining"
+			]
+		},
+		{
+			"id": "letterHouse",
+			"name": "the Letter House",
+			"people": "demons",
+			"known": "The free know the Envoy Who Bargains, and that some of the Chain Below would sooner strike terms than raid. People say his kind keep their word to the letter, and that this is worse than lying.",
+			"secret": "The Letter House believes a soul promised freely is worth ten taken in a raid, and it keeps a ledger of every promise made to it for a generation: unborn children, silences, volunteers. When the ledger is full it means to call every debt in on one night, and to stand in Balgur's favour above the Kindling Court. Gyula's Lost Column did not die. The forty were paid as the price of the Ebbing Mere's safety, which is why no demon has crossed its river since, and the bargain ends the night Gyula dies. The House buys captives from the Black Oars at the river mouth, and debts sold on by the Ostravi wardens, through a human agent.",
+			"places": [
+				"stairCamps",
+				"varnitaGate",
+				"ebbingMere",
+				"tallyPits"
+			],
+			"regard": [
+				"The Kindling Court: arsonists who would burn the whole ledger to light one lamp in the sky. The House would sell them out to the Ostravi if it could do so to the letter.",
+				"The Saltmeadow folk: the House's best customers, clever bargainers who never read a promise twice. The forty they think are dead are the House's proudest entry.",
+				"The Ostravi: the only people below who bargain as it does, by the word said twice. The House admires them, and buys their tenants' debts as fast as the wardens sell them."
+			],
+			"traces": [
+				{
+					"id": "boughtDebts",
+					"name": "the quiet buyer of debts",
+					"seen": "At Varnita Gate a soft-spoken human broker buys sold-on tenant debts for more salt than they are worth, and never comes to collect. Tenants whose debts he holds say they sleep badly.",
+					"truth": "The broker is a Letter House agent who bears the Owed Mark. Every debt he buys is carried down and entered on the tally-walls as a promise, and each will come due on the night the House calls in its ledger.",
+					"refs": [
+						"varnitaGate",
+						"debtWardens",
+						"debtStrike",
+						"owedMark",
+						"envoy"
+					]
+				},
+				{
+					"id": "quietRiver",
+					"name": "the river no demon crosses",
+					"seen": "The Saltmeadow fishers say the Ebbing Mere is safe on Squall nights because demons fear its flowing river. Old Gyula insists on it loudest of all.",
+					"truth": "Demons fear flowing water, but they would have tried the Mere long ago. They have not tried because Gyula promised forty souls for its safety, said twice, for as long as he lives. He is old, and the House is counting the days.",
+					"refs": [
+						"ebbingMere",
+						"saltmeadow",
+						"owedMark",
+						"spokenTerms"
+					]
+				},
+				{
+					"id": "paidNames",
+					"name": "the names marked paid",
+					"seen": "Freed slaves at Varnita Gate say Saltmeadow names are scratched on a Tally Pits wall and marked as paid, not owed. No one there knows what that means.",
+					"truth": "The forty of the Lost Column are alive, kept in a sealed gallery of the pits as the bargain's surety, since a promise needs its price still breathing. Their tally is the first page of the Letter House's ledger.",
+					"refs": [
+						"tallyPits",
+						"saltmeadow",
+						"chainBelow"
+					]
+				}
+			],
+			"refs": [
+				"demons",
+				"chainBelow",
+				"balgur",
+				"envoy",
+				"owedMark",
+				"blackOars",
+				"debtWardens",
+				"debtStrike",
+				"stairCamps",
+				"varnitaGate",
+				"ebbingMere",
+				"tallyPits",
+				"saltmeadow",
+				"ostravi",
+				"spokenTerms",
+				"logiko",
+				"redSeam"
+			]
+		},
+		{
+			"id": "overseers",
+			"name": "the Overseers",
+			"people": "demons",
+			"known": "The freed say the pits have masters who never raise their voices, and who count every slave by name. To the free, they are simply the Chain Below's whips.",
+			"secret": "The Overseers want the Unstruck Link, the one thing in the world that could bind their father's jailers or their father himself, and they have never believed it left the dwarves' hands. For years they have let a trickle of slaves escape by the hidden road so that it stays in use. Now they strike Teodrin's cracked bell from beneath, through the dark font they keep open in the throne-gallery. They hope it will lure a loud rescue that they can follow home to Varnita Gate's deepest vault. The Tongue of Teodrin is their bait for the day the young Ostravi come.",
+			"places": [
+				"tallyPits",
+				"teodrinHalls"
+			],
+			"regard": [
+				"The Ostravi: runaway property who stole a link of the chain they were made to forge. The Overseers will have it back, and the Ostravi with it.",
+				"The Letter House: liars who spread the tale that the Link went to the moon, so that the Overseers would look the wrong way.",
+				"The Kindling Court: wastrels who spend good diggers on a flue to nowhere. The Overseers count every slave the Court burns as stolen from them."
+			],
+			"traces": [
+				{
+					"id": "ringingBell",
+					"name": "the bell that rings itself",
+					"seen": "Freed slaves and rescuers swear Teodrin's cracked bell has begun to ring with no hand on it. Every Ostravi who hears of it says a name of the pit-dead aloud.",
+					"truth": "Overseers strike the bell from below, reaching through the throne-gallery's font. Each ringing makes the young Ostravi angrier and readier for a loud rescue, which is what the Overseers want.",
+					"refs": [
+						"teodrinHalls",
+						"selfRingingBell",
+						"tongueOfTeodrin",
+						"ostravi"
+					]
+				},
+				{
+					"id": "transaHummers",
+					"name": "the hummers in the lodging",
+					"seen": "In Varnita Gate's freed-slave lodging, a few of the newly broken-out hum the same slow work-chant in their transa. The Ostravi think it is an old habit from the pits and let it be.",
+					"truth": "The Overseers let those slaves go on purpose. In transa their chant carries whatever they hear through the listening walls down to any dark font nearby, so the Overseers hear what the hall hears. Two of the hummers have lately heard talk of the deepest vault.",
+					"refs": [
+						"varnitaGate",
+						"listeningWalls",
+						"ostraviHalls",
+						"unstruckLink"
+					]
+				}
+			],
+			"refs": [
+				"demons",
+				"chainBelow",
+				"balgur",
+				"balgurMana",
+				"titheTakers",
+				"tallyPits",
+				"teodrinHalls",
+				"varnitaGate",
+				"teodrin",
+				"unstruckLink",
+				"tongueOfTeodrin",
+				"selfRingingBell",
+				"ostravi",
+				"ostraviHalls",
+				"listeningWalls",
+				"dwarves"
+			]
+		},
+		{
+			"id": "rowKeepers",
+			"name": "the Row-Keepers",
+			"people": "lunars",
+			"known": "Thaw crews know the Lunars set the frozen dead in rows on the ice at Vennick, and swear the rows move between visits. Nobody knows why they do it.",
+			"secret": "The Row-Keepers hold that the ice and everything frozen in it belongs to Ilargia's cold, and that the frozen dead are theirs. Into the rows they press slivers of their own minds, so that some of the dead who are cut out and thawed wake with a Lunar riding behind their eyes. Most of those who woke wrong are ridden badly, but a few are ridden well, and those watch the deep for the Vigil. Their ring of ice-pillars over the Sunglass is there to keep it buried, because it holds a little true sunlight, and a crowned king of the Crowns would bring the sun-folk back up onto their ice.",
+			"places": [
+				"vennick",
+				"greywaterHollow",
+				"stairCamps"
+			],
+			"regard": [
+				"The Moon-Climbers: kin who would crawl back to the elves who abandoned them all. The Row-Keepers would sooner see them frozen in a row.",
+				"The Amber Court in Waiting: grave-robbers of their own dead. Yet the Court is the Row-Keepers' best door into the deep, since it carries the ridden down the Stair and seats them by rank.",
+				"The Corrani: stubborn sun-folk still living on the Row-Keepers' ice. The Row-Keepers drift along Greywater's ridge, waiting for the springs to die."
+			],
+			"traces": [
+				{
+					"id": "movingRows",
+					"name": "the rows on the harbour ice",
+					"seen": "On the ice of Vennick harbour the Lunars have laid frozen dead in careful rows. Crews swear the rows are in a different order each time they come.",
+					"truth": "The Row-Keepers reorder the rows as they ready each body, and the ones nearest the pillars carry the deepest slivers. The Glassmaker's place near the front is no accident.",
+					"refs": [
+						"vennick",
+						"frostWatch",
+						"glassmaker",
+						"frostVigil"
+					]
+				},
+				{
+					"id": "unaskingWoken",
+					"name": "the woken who never ask",
+					"seen": "In the Landing Tower some of the old woken have never asked what year it is, and the Court is kind enough not to tell them. They are quiet, keep good rank, and like to sit by the windows at moonrise.",
+					"truth": "A few of them never ask because the Lunar behind their eyes already knows. They watch the Stair and pass what they see to the Vigil at moonrise. One of them sat in the Wrong Count's room before the guild learned to count twice.",
+					"refs": [
+						"stairCamps",
+						"amberWoken",
+						"gentleYear",
+						"wrongCount"
+					]
+				},
+				{
+					"id": "sunglassRing",
+					"name": "the ring over the temple",
+					"seen": "A ring of ice-pillars stands over the place in Vennick where the Sunglass is thought to lie. Crews who dig inside the ring come back with their count wrong.",
+					"truth": "The Row-Keepers raised the ring to keep the Sunglass buried. They fear its sunlight more than any crew's pick, and the illusions inside the ring are thickest wherever the digging comes close.",
+					"refs": [
+						"vennick",
+						"sunglass",
+						"ambershore",
+						"secondSelf"
+					]
+				}
+			],
+			"refs": [
+				"lunars",
+				"frostVigil",
+				"ilargia",
+				"lunarMana",
+				"frostWatch",
+				"vennick",
+				"greywaterHollow",
+				"stairCamps",
+				"amberWoken",
+				"corrani",
+				"ambershore",
+				"sunglass",
+				"glassmaker",
+				"secondSelf",
+				"gentleYear",
+				"wrongCount",
+				"illusionist"
+			]
+		},
+		{
+			"id": "moonClimbers",
+			"name": "the Moon-Climbers",
+			"people": "lunars",
+			"known": "nothing",
+			"secret": "A few Lunars want back inside the moon, among the Ilargians who left them behind, and they have made themselves the hands of the Far Buyers trade. They carry the Ostravi gold through a gate to the moon whose cold leaks into a deep cavern the gnomes of Rimewell listen at. They keep a share for themselves, and hope it will one day buy their way in. The Ostravi never meet them: things move between vaults while no one watches. The price the Moon-Hollow named for their return is the Unstruck Link, and the Climbers are certain the freed slaves' rumour is wrong and it still lies in Varnita Gate.",
+			"places": [
+				"varnitaGate",
+				"longSaltRoad"
+			],
+			"regard": [
+				"The Row-Keepers: kin who would keep all of the fallen frozen out on the ice forever. They must not learn where the Climbers' road runs.",
+				"The Ostravi: careless partners who leave gold in a vault and never ask who takes it. The Climbers mean to keep them careless until the Link is in hand.",
+				"The Overseers: the only other hunters of the Link, and far closer to the vault than the Climbers would like."
+			],
+			"traces": [
+				{
+					"id": "frostedMoonMetal",
+					"name": "the frost on the moon-metal",
+					"seen": "When a Far Buyers' piece of lunarium turns up in Varnita Gate's sealed vault, it is always furred with frost, though the vault is dry and mild. The Ostravi wipe it off and say nothing.",
+					"truth": "The frost is the Moon-Climbers' touch, carried down from the cold gate. Each piece is a little lighter than the moon-craft should weigh, because the Climbers shave lunarium from every piece for their own price.",
+					"refs": [
+						"varnitaGate",
+						"moonHollow",
+						"ostraviHalls",
+						"lunarMana"
+					]
+				},
+				{
+					"id": "blueLampNights",
+					"name": "the blue-lamp nights",
+					"seen": "Some nights on the Long Salt Road the ribbed stone glows brighter, every caravan lamp burns blue, and porters wake to frost on their packs. They call these bad-luck nights and do not travel the next day.",
+					"truth": "Those are the nights a Moon-Climber passes along the old Deep Way to or from the vault. The Ilargian stone answers the Lunar's mana by brightening, as it once did for its builders.",
+					"refs": [
+						"longSaltRoad",
+						"openHandsLodge",
+						"moonHollow"
+					]
+				}
+			],
+			"refs": [
+				"lunars",
+				"ilargia",
+				"lunarMana",
+				"moonHollow",
+				"elves",
+				"ostraviHalls",
+				"ostravi",
+				"varnitaGate",
+				"longSaltRoad",
+				"unstruckLink",
+				"moonHollowDoor",
+				"frostVigil",
+				"openHandsLodge",
+				"trading"
+			]
+		},
+		{
+			"id": "slagSpinners",
+			"name": "the Slag-Spinners",
+			"people": "kobolds",
+			"known": "nothing",
+			"secret": "Kobolds of the lava isles far under the Charlands climb a long crust-tunnel to the Glass Shore and spin its slag into glass. The Myeongol's thick green lamp-glass is theirs, bought in secret and passed off as gnome work. The tunnel the gnomes accuse the Ostravi of hiding is the kobolds', and the Ostravi guards found it and struck a quiet bargain for glass in return for iron. The kobolds can spin clear glass and sell neither people any. Their lava lake is rising, by the Kindling Court's fire, and they mean to sell clear glass for a new home before the isles go under.",
+			"places": [
+				"glassShore"
+			],
+			"regard": [
+				"The Myeongol: vain buyers who would melt every Spinner into a lamp sooner than admit who makes their glass.",
+				"The Ostravi: fair dealers who keep the kobolds' tunnel quiet and pay in iron. Their silence is worth more to the Spinners than their iron.",
+				"The Kindling Court: whatever pours fire downward has set the Spinners' lake rising, and they have begun to map where it comes from on their cords."
+			],
+			"traces": [
+				{
+					"id": "greenLampGlass",
+					"name": "the green lamp-glass",
+					"seen": "Every Myeongol steam lamp burns behind thick green glass. The gnomes say it is a Works recipe and send anyone who asks away.",
+					"truth": "No gnome alive can make it. It comes up the kobolds' tunnel and is bought through one Hwaro family that keeps the secret, and the Glass Quarrel would end in an hour if it were told.",
+					"refs": [
+						"hwaroTerraces",
+						"myeongol",
+						"glassQuarrel",
+						"glassblowing"
+					]
+				},
+				{
+					"id": "knotCords",
+					"name": "the knotted cords on the glass",
+					"seen": "Gnome scouts on the Glass Shore find lengths of cord knotted in long patterns and left weighted with slag. They take them for Ostravi tally-cords, and proof of the dwarves' secret dealings.",
+					"truth": "They are Spinner maps of the crust-bridges and of the shore's hot pockets, dropped or left as markers. Anyone who could read them would find the way down to the isles.",
+					"refs": [
+						"glassShore",
+						"glassQuarrel",
+						"myeongolWorks"
+					]
+				},
+				{
+					"id": "quietTunnel",
+					"name": "the tunnel nobody admits",
+					"seen": "Ostravi guards stand at a tunnel mouth near the Glass Shore that neither they nor anyone else admits exists.",
+					"truth": "The Ostravi did not dig it. It is the Spinners' road, and the guards keep it as half of a bargain: they keep the gnomes away, and are paid in glass.",
+					"refs": [
+						"glassShore",
+						"ostraviHalls",
+						"ostravi",
+						"glassQuarrel"
+					]
+				}
+			],
+			"refs": [
+				"kobolds",
+				"jerdh",
+				"glassShore",
+				"hwaroTerraces",
+				"myeongol",
+				"myeongolWorks",
+				"ostravi",
+				"ostraviHalls",
+				"glassQuarrel",
+				"glassmaker",
+				"glassblowing",
+				"trading",
+				"solarMana"
+			]
+		},
+		{
+			"id": "ropedLines",
+			"name": "the Roped Lines",
+			"people": "trolls",
+			"known": "Ransom-carriers and runaways tell of giants walking roped together through the dry deep, mouths wrapped in cloth. Most take it for a story to frighten porters.",
+			"secret": "The trolls' secret seeps are failing, and a whole line followed the scent of water into the Chalk Beds. The Chalk Queen took them, dried them to leather and wrapped them, and she keeps them unwatered as hostages. The Lines now carry what she asks for out of the wild deep in exchange for single cups to keep their kin alive. Their scouts creep nearer the towns for water. A troll that withers past waking can still come back if it is watered, and some of the dried corpses found in the side passages are not dead.",
+			"places": [
+				"chalkBeds",
+				"longSaltRoad",
+				"ebbingMere"
+			],
+			"regard": [
+				"The Saltmeadow folk: they bury the leather dead with salt in the mouth, and salt dries a troll past any watering. The Lines count those burials as murders.",
+				"The Dröfnung: they share the worm-trails and trade a little water for a troll's strength in a raid. The goblins have never asked where the trolls go after.",
+				"The Ostravi: they own every spring near the road and would never sell a cup to a giant."
+			],
+			"traces": [
+				{
+					"id": "leatherMen",
+					"name": "the leather men",
+					"seen": "Runaway debtors hiding in the Long Salt Road's side passages find huge withered bodies, brown and hard as old hide, curled in the dust. People say they are the Ancients' dead, and porters leave them be.",
+					"truth": "They are troll scouts who ran out of water and withered on the way to the Mere. A cup or two poured on one would start it growing back, hungry and grateful or simply hungry.",
+					"refs": [
+						"longSaltRoad",
+						"debtStrike",
+						"openHandsLodge"
+					]
+				},
+				{
+					"id": "movingWrappings",
+					"name": "the wrappings that move",
+					"seen": "In the Chalk Queen's lowest chambers of wrapped bodies, some of the wrappings are said to move.",
+					"truth": "Those are the Roped Lines' hostages, dried but alive, stirring whenever the hive's stored water is moved past them. Their kin carry the Queen's errands to keep them that way.",
+					"refs": [
+						"chalkBeds",
+						"chalkHive",
+						"queensScent"
+					]
+				},
+				{
+					"id": "brineDrinkers",
+					"name": "the brine-drinkers at the drying pans",
+					"seen": "Fishers on the Ebbing Mere find the brine of the drying pans drunk low overnight, with great handprints in the salt crust. They blame the far shore, as they blame it for everything.",
+					"truth": "Troll scouts drink the brine in desperation. It keeps them moving but not whole, and they cannot drink enough of it to grow back.",
+					"refs": [
+						"ebbingMere",
+						"farShoreFeud",
+						"saltmeadow"
+					]
+				}
+			],
+			"refs": [
+				"trolls",
+				"jerdh",
+				"chalkBeds",
+				"chalkHive",
+				"longSaltRoad",
+				"ebbingMere",
+				"saltmeadow",
+				"drofnung",
+				"ostravi",
+				"queensScent",
+				"debtStrike",
+				"farShoreFeud",
+				"openHandsLodge"
+			]
+		},
+		{
+			"id": "deepHulls",
+			"name": "the Deep Hulls",
+			"people": "ogres",
+			"known": "nothing",
+			"secret": "A handful of ogres hold a black rock island in the Ebbing Mere's middle water, beyond any lamp. The Black Oars row for them, human and dwarf debtors paying off what they owe in captives and salt. The ogres burned the stilt-house and keep the Far Shore Feud alive, because while the fishers and the Kin hate each other, no boat crosses the middle water to find the island. They sell captives to the Letter House at the river mouth. What they want most is the Stillwater Kin's Drowned Stair, a way up and out that they are too big to swim.",
+			"places": [
+				"ebbingMere"
+			],
+			"regard": [
+				"The Stillwater Kin: keepers of the only road out of the Mere. The Hulls mean to have their channels, their cord-map and a Kin who can swim the Stair for them.",
+				"The Saltmeadow folk: loud, easy prey who blame everyone but the Hulls. Every grudge they shout across the water is worth a boatload to the island.",
+				"The Letter House: honest buyers at the river mouth. The Hulls are careful to promise them nothing, having seen what a promise costs."
+			],
+			"traces": [
+				{
+					"id": "burnedStiltHouse",
+					"name": "the burned stilt-house",
+					"seen": "A stilt-house on the near shore burned one night, and each side of the Mere blames the other for it. Its charred posts still stand in the water as a grudge.",
+					"truth": "Ogres waded in from the middle water under the Squall and fired it to keep the feud hot. Ogre-sized handholds are still scorched into the posts below the waterline, where no one has looked.",
+					"refs": [
+						"ebbingMere",
+						"farShoreFeud",
+						"stillwater",
+						"saltmeadow",
+						"spokenGrudge"
+					]
+				},
+				{
+					"id": "emptyBoats",
+					"name": "the boats that come back empty",
+					"seen": "Boats that go out past the lamplight sometimes drift home with no one in them and the nets cut. The fishers say something in the deep water takes them.",
+					"truth": "The Hulls take the crews to their island and sell them on through the Black Oars, and they cut the nets so it looks like the water's doing. Some of those taken are still on the island, hauling stone.",
+					"refs": [
+						"ebbingMere",
+						"blackOars",
+						"fishing",
+						"chainBelow"
+					]
+				}
+			],
+			"refs": [
+				"ogres",
+				"jerdh",
+				"ebbingMere",
+				"blackOars",
+				"farShoreFeud",
+				"stillwater",
+				"saltmeadow",
+				"unaskedQuestion",
+				"spokenGrudge",
+				"chainBelow",
+				"fishing"
 			]
 		}
 	]

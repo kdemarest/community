@@ -245,9 +245,15 @@ Visitors.homeOf = function(world,p) {
 // it names in who, but not the place the settlement itself stands in. Every culture there must have its kit (Ken, 16
 // Dec 2026: "we need to pull randomly from all cultures that exist. and if that culture's kit is not written, then
 // we'll just have to write it"). Each: { place, culture }.
-Visitors.origins = function(world,community) {
+// call: { culture, people } of one a quest needs (optional). A faction's people come only when called (Generation.md, rule
+// 24), never as a passing visitor: one called of a faction, or of a people only factions are of, comes from the faction's
+// places, the settlement's own among them, its culture written whole (Canon.culture: loud while a faction called by id has
+// only its sketch).
+Visitors.origins = function(world,community,call = null) {
 	let W = Canon.World;
 	let here = community === world.town ? W.places.find( p => p.name === Canon.Data.town.place ) : W.places.find( p => p.id === world.regionOf(community.areaId) );
+	let factions = !call ? [] : call.culture ? W.factions.filter( f => f.id === call.culture ) : call.people && Canon.factionPeoples(W).includes(call.people) ? W.factions.filter( f => f.people === call.people && f.culture ) : [];	// of a people: its factions written whole (the verb makePerson refuses when none is)
+	if( factions.length ) return factions.flatMap( f => W.places.filter( p => f.places.includes(p.id) ).map( place => ({ place, culture: Canon.culture(f.id) }) ) );	// the settlement's own place too: a faction is never its own
 	let out = [];
 	W.places.filter( p => p !== here && p.who ).forEach( place => {
 		W.cultures.filter( c => Canon.livesAt(place,c) ).forEach( culture => {
@@ -327,7 +333,7 @@ function fromMade(world,community,rng,taken) {
 // news of home theirs to tell.
 // call: for one a quest needs (the verb makePerson), their id, culture and people, if it names them.
 function make(world,community,k,rng,seed,call = null) {
-	let origins = Visitors.origins(world,community).filter( o => !call || ((!call.culture || o.culture.id === call.culture) && (!call.people || o.culture.people === call.people)) );
+	let origins = Visitors.origins(world,community,call).filter( o => !call || ((!call.culture || o.culture.id === call.culture) && (!call.people || o.culture.people === call.people)) );
 	if( !origins.length ) throw new Error( 'Visitors: no place of the world is home to '+(call.culture || call.people)+' (the verb makePerson checks it first)' );
 	let { place, culture: c } = rng.one(origins);
 	let culture = Sim.cultureBase(c.id);

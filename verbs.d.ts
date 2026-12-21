@@ -10,7 +10,7 @@ type PersonId = string;
 type ThingId = string;
 /** A place's id: a venue ("garden.4"), a home ("Waller-21") or a spot within one ("innBedroom"). */
 type PlaceId = string;
-/** A culture of the world's id, such as "saltmeadow" (canonWorld.js, cultures). */
+/** A culture of the world's id, such as "saltmeadow", or a faction's whose culture is written (canonWorld.js, cultures and factions). */
 type CultureId = string;
 /** A quest's id, such as "theKeepersSecret". */
 type QuestId = string;
@@ -429,7 +429,7 @@ interface World {
 
     /**
      * Bring someone new into the world, who isn't in it yet, of a culture of the world and from a place where it lives: in town, a visitor lodging at the tavern or the field; in an Area beyond town, someone met there (a fence at a camp, a goblin archer at a ford). who is what they are, as people would know them; entity what they are as vox shows them (a goblin archer: of the goblins, so of a goblin culture); secret what they hide; hold the quest card whose quest keeps them in town while it lasts.
-     * Refused when: someone already has the id; a child's is no job; an entity kind with no mind yet (not of a people); a culture not of the entity's people; no place of the world is home to the culture or people; in town, nowhere to sleep (no tavern, no field).
+     * Refused when: someone already has the id; a child's is no job; an entity kind with no mind yet (not of a people); a culture not of the entity's people; a people living only in factions, none with its culture written (tools/faction.js); no place of the world is home to the culture or people; in town, nowhere to sleep (no tavern, no field).
      * @example w.makePerson('ambrus', 'a grave-fence from the Stair Camps', 'area5a', 'trader')
      */
     makePerson(person: PersonId, who: string, at: AreaId, job?: JobId, entity?: EntityKind, culture?: CultureId, secret?: string, hold?: number): void;

@@ -22,6 +22,7 @@ const fs = require("fs");
 const path = require("path");
 const model = require("./model.js");
 const { ask, jsonBlock } = require("./claude.js");
+const { needFaction } = require("./faction.js");
 const natures = require("./natures.js").read(); // vox's entity kinds, for whom a card fights (Canon.foeStoryShape)
 
 const argv = process.argv.slice(2);
@@ -126,7 +127,17 @@ const writes = {
 };
 const shape = Canon.describe(writes);
 const creatures = ["The game's creatures (for a foe's kind), each with its people, if it has a mind:", ...Object.entries(natures).map(([k, n]) => `- ${k}: ${n.people ? "of the " + n.people : "no mind"} (${n.is.join(", ")})`),
-    "The cultures a foe with a mind may be of, by id:", ...Canon.culturesAway(town).map(c => `- ${c.id}: ${c.name}, of the ${c.people}`)];
+    "The cultures and factions a foe with a mind may be of, by id:", ...Canon.culturesAway(town).map(c => c.traces ? `- ${c.id}: ${c.name}, a faction of the ${c.people}. Known: ${c.known} Secret: ${c.secret}` : `- ${c.id}: ${c.name}, of the ${c.people}`)];
+// A foe of a faction whose culture is only sketched has it written now (Ken, 21 Dec 2026, hp3: when a card first needs one).
+const factionsFor = async data => {
+    let spent = 0;
+    for (const id of new Set(data.quests.stories.flatMap(st => st.foes.map(f => f.culture)).filter(id => Canon.faction(id) && !Canon.faction(id).culture))) {
+        const s = await needFaction(Canon, id);
+        console.log(`canon: the faction ${id}'s culture written for its foe: $${s.toFixed(2)} at API prices`);
+        spent += s;
+    }
+    return spent;
+};
 // A town's stories, checked against its shape, its residents as built, and vox's creatures.
 const errorsIn = data => { const e = Canon.validate(data); return e.length ? e : [...Canon.checkResidents(data, ids, sims), ...Canon.checkFoeKinds(data.quests.stories, natures, data.town)]; };
 
@@ -214,6 +225,7 @@ if (FILL) {
             errors = errorsIn(data);
             if (errors.length) continue;
             const size = writeTown(data, `its writer, its quests' ${lacking.join(" and ")} filled by ${MODEL} through node tools/canon.js --fill on ${new Date().toISOString().slice(0, 10)}`);
+            spent += await factionsFor(data);
             console.log(`canon --fill: wrote canonData.js (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} at API prices`);
             return;
         }
@@ -256,6 +268,7 @@ if (argv.includes("--prompt")) {
     }
     if (errors.length) throw new Error("canon: the answer doesn't fit canon.js's shape or the town as built; nothing written:\n  " + errors.join("\n  "));
     const size = writeTown(data, `${MODEL}, through node tools/canon.js on ${new Date().toISOString().slice(0, 10)}${MORE ? ", with the brief: " + JSON.stringify(MORE) : ""}`);
+    spent += await factionsFor(data);
     console.log(`canon: wrote ${path.relative(process.cwd(), OUT)} (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} at API prices`);
     console.log(`  ${data.settlement.name}, of ${culture.name}, with ${newcomers.name}; seed ${SEED}, ${people.length} people. node tools/canon.js --print shows it all.`);
 })().catch(e => {

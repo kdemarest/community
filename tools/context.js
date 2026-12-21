@@ -73,6 +73,18 @@ if (argv.includes("--check")) {
     must("presence: no one else is", !/here with you/.test(place(people[1].id)));
     const first = Context.build(world, people[0].id).filter(x => x.cache === "everyone").map(x => x.text).join();
     must("the parts cached for everyone are the same for everyone", Context.build(world, people[5].id).filter(x => x.cache === "everyone").map(x => x.text).join() === first);
+    // The factions' traces (Generation.md, rule 24): those at the town's place or of its cultures are known in town by their
+    // face, never their truth; a faction no one knows exists is never spoken of.
+    const { Canon } = context;
+    const town = Canon.Data.town, home = Canon.World.places.find(p => p.name === town.place);
+    const near = [home.id, town.culture, town.newcomers];
+    const told = Context.chatWorldText();
+    const traces = Canon.World.factions.flatMap(f => f.traces.map(t => Object.assign({ f }, t)));
+    const here = traces.filter(t => t.refs.some(r => near.includes(r)));
+    must(`the factions' traces at ${home.name} or of the town's cultures are told by their face (${here.map(t => t.name).join(", ") || "none here"})`, here.every(t => told.includes(t.seen.split(/(?<=\.) /)[0])));
+    must("no trace's truth is told", traces.every(t => !told.includes(t.truth.split(/(?<=\.) /)[0])));
+    must("no faction's secret is told", Canon.World.factions.every(f => !told.includes(f.secret.split(/(?<=\.) /)[0])));
+    must("a faction no one knows exists is never named", Canon.World.factions.filter(Canon.unknown).every(f => !told.includes(f.name + ":")));
     console.log(`Context check passed: ${checks} checks on ${people.length} people; the longest is ${biggest.id}'s, ${biggest.n} characters.`);
     process.exit(0);
 }

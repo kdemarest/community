@@ -128,7 +128,7 @@ function test() {
     world.currentArea = "town";
     refuses("take what lies in an Area the player isn't in", () => w.take("player", "oldBell"), "go to them first");
     refuses("makePerson: a kind with no mind yet", () => w.makePerson("ghoulQ", "a ghoul", "drownedChapel", undefined, "ghoul"), "has no mind yet");
-    refuses("makePerson: a kind vox hasn't", () => w.makePerson("ogreQ", "an ogre", "drownedChapel", undefined, "ogre"), "vox has no entity kind");
+    refuses("makePerson: a kind vox hasn't", () => w.makePerson("wyrmQ", "a glass wyrm", "drownedChapel", undefined, "glass wyrm"), "vox has no entity kind");	// a made-up kind: vox has gained ogres (20 Dec 2026)
     refuses("makePerson: a culture not of the kind's people", () => w.makePerson("archerR", "a goblin", "drownedChapel", undefined, "goblin", "saltmeadow"), "are humans");
     const asActor = context.Verbs.call(world, "makePerson", { person: "cousinQ", who: "Jagna's cousin, come to help", at: "town" }, { role: "actor", person: "jagna" });
     check(`makePerson: an actor may send for someone, who comes to town${asActor.ok ? "" : ": " + asActor.refused}`, asActor.ok && world.find("cousinQ") && world.town.personList.find(x => x.id === "cousinQ"));

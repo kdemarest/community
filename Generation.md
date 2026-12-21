@@ -24,7 +24,7 @@
 
 1. **The layers** (Opus; Ken, 11 Dec 2026), each reading everything before it and free to rewrite any of it (rule 21):
    1. the bones: the world now, the tech ceiling, the civilizations ranked, the history;
-   2. where: the places, the deep powers;
+   2. where: the places, the deep powers, and the factions of the peoples with no culture in the towns, with their secrets and traces (rule 24), so everything after can grow around them;
    3. the stakes: the arcs, the conflicts;
    4. the peoples: each culture sketched in a few sentences, so they are made together and set against each other; the shared human Ways;
    5. what a player collects: the three guilds, the extraordinary powers, the great objects, the transformations.
@@ -34,7 +34,7 @@
    **The world is a wiki** (Ken, 11 Dec 2026: "I'm almost wondering if world gen is wiki generation"): each entry is a page, and its refs are its links. The town's places are pages too (`settlement.places`: id, name, text, links), each tied to the sim: one or more of its workplaces or homes (`is`, whose names they take), or a spot of its own beside one (`by`, a Site). The world is one truth: people tell what is so or say they don't know; a misbelief, a group's or one person's, comes only from a quest, and a rumor is true or a vague push onto a lead. What a person makes up in talk becomes true, kept on the page it is about (a new page if none names it), and reaches everyone whose reach holds that page; if the world contradicts it past squaring, it is that person's mistake, with a cause a player can follow (`tools/chat.js`). Pages not yet needed need not be written: later, the world may be a spine of names and links, its pages written when first reached.
 
    Nobody reviews between layers (Ken: "that is the whole point"); only the machine's checks run.
-2. **Each culture whole** (Opus, four at a time), from its sketch, so each knows the others.
+2. **Each culture whole** (Opus, four at a time), from its sketch, so each knows the others. A faction's culture isn't: `tools/faction.js` (`needFaction`) writes it when a quest first needs one of them (`tools/canon.js`, when a foe is of a faction), keeping its sketch and traces. This world was written before factions, so `node tools/world.js --factions` laid them into it (21 Dec 2026, Opus, $1.65), rewriting nothing; `world/Factions.md` shows them. Talk tells a trace's face and what the free know of a faction (`Context.face`), never a truth or a secret; the Author's seeds (`axes.js`, axis 8) carry both.
 3. **The editor's pass** (Opus): the whole world read once, mending what breaks the rules (asks above all) and making it better as fiction, without tidying away the contradictions people hold.
 4. **Checks** (`Canon.validateWorld`, loud): every field of its shape; each history event names a fixed age; each culture's people is one Core Canon.md allows (no elves); a norm for every dimension and an opinion on every topic, in order; each culture regards every other.
 5. A step whose answer fails its checks is asked once more, with the errors. Each step's answer is kept in `.cache/world/`, so a failure costs only that step; a step asked anew makes every later one asked anew; `--again` writes it all anew.
@@ -46,7 +46,7 @@ The writer is given Core Canon.md, the rules below, and the Flogue material (`vo
 <!-- tools/world.js gives the writer everything from here to the end of the list below. -->
 
 1. **Core Canon.md holds.** Every culture keeps its six bounds ("What every generated culture keeps"): one people and its fixed body; its people's Elder God first, the rest of the pantheon bent its own way; salt for money, under its own name; the fixed ages, and a belief about the Spearing, true or not; the scarcities (stalk, oil, salt, fish, scarce water, light); nothing owed to borrowed works.
-2. **The cultures:** five to eight living ones. At least two human (refugees of different surface homelands, and different in how they have taken to the deep: some keep the surface ways, some adapt), one dwarven, one gnomish, one goblin. Kobolds, ogres or trolls only if they earn a place. No elves anywhere in the world's towns: they live only on the moon. Lunars and demons are not among the cultures: they are hostile powers.
+2. **The cultures:** five to eight living ones. At least two human (refugees of different surface homelands, and different in how they have taken to the deep: some keep the surface ways, some adapt), one dwarven, one gnomish, one goblin. Kobolds, ogres or trolls only if they earn a place. No elves anywhere in the world's towns: they live only on the moon. Lunars and demons are never among the cultures of the towns: they are hostile, but minded, and live in factions of their own (rule 24; Ken, 21 Dec 2026, hp4).
 3. **When:** the Spearing was about a generation ago. Elders remember the sun; refugees still arrive. *(Core Canon.md's open question 1; Claude's lean, Ken to confirm.)*
 4. **Food and farms** (Ken, 5 Dec 2026):
    - Most farms are caverns of fungus: many varieties, some up to three feet tall.
@@ -83,6 +83,12 @@ The writer is given Core Canon.md, the rules below, and the Flogue material (`vo
    - **g4. Vary the cracks:** no kind used more than twice in a culture (it has some sixteen prose fields), and at least one tied to the world's arcs (the Spearing, the Chain Below).
    - **g5. Cut the machinery:** procedures, edge cases and exceptions ("by the letter, 'anyone' includes a human") are for play to find (rule 16).
    - **g6. One concrete image** beats three general statements; a number or a name stays only if it bites.
+24. **Factions and their traces** (Ken, 21 Dec 2026: "if we don't write them right off the bat then worldwide ramifications of the cultures' existence could get lost"). The peoples with no culture in the world's towns live in factions: the demons and the lunars always, and any of the peoples the cultures leave out (kobolds, ogres, trolls). One to three factions each, set against each other within a people and across peoples (rivals for Balgur's favor, a sect that wants the moon back and one that claims the ice). Each faction:
+   - **Is known, or not:** what the free know of it, or nothing at all, for one no one knows exists (agents disguised among a people, a hand behind events).
+   - **Has a secret:** what it really wants, what it did, what it is doing now behind the scenes.
+   - **Leaves traces,** two to four, seeded long before a player meets it, as Skyrim's dragons have their graves and word walls and its princes their shrines: an artifact found here and there, a shrine, a grave, agents among a people, an event of the history it caused, a custom or a fear whose root no one remembers, a mystery's first clues, a hold on one of the cultures (a debt, a pact). Each has a face, what anyone sees and says of it, with no hint of the truth; and its truth, kept from the world until a quest reveals it. Round stones found here and there that turn out, much later, to be lunar eggs: that kind of thing, never that exact thing. At least one trace of each faction lies in the inhabited deep, where the towns are, so the early game touches it.
+   - **Is tied to the world:** its places, the cultures it preys on or uses, the deep powers that are its hands (a power can be a faction's work), the arcs and conflicts it drives, the relics it wants.
+   - Its culture is written whole only when a quest first needs one of them, and keeps every trace.
 <!-- end of the rules for the writer -->
 
 ## People, and what they cost (Ken, 5 Dec 2026)

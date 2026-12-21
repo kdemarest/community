@@ -337,8 +337,9 @@ function chatTouch(home) {
 	let place = home ? W.places.find( p => p.id === home.region ) : W.places.find( p => p.name === town.place );
 	if( !place ) throw new Error( 'Context: no place of the world for '+(home ? home.area.name+'\'s region "'+home.region+'"' : 'the town ("'+town.place+'")') );
 	let near = home ? [ place.id, ...(home.culture ? [home.culture.id] : []) ] : [ place.id, town.culture, town.newcomers ];	// an outlander's people are of no place here
-	let lists = ['places','civilizations','conflicts','powers','arcs','guilds'];
-	return { place, near, touch: Object.values(index).filter( x => lists.includes(x.list) && x.entry.id !== place.id &&
+	// and a faction's traces and the faction, as the free know them (Context.face; Generation.md, rule 24), unless no one knows it exists
+	let lists = ['places','civilizations','conflicts','powers','arcs','guilds','factions','traces'];
+	return { place, near, touch: Object.values(index).filter( x => lists.includes(x.list) && x.entry.id !== place.id && !(x.list === 'factions' && Canon.unknown(x.entry)) &&
 		(near.some( id => index[id].entry.refs.includes(x.entry.id) ) || x.entry.refs.some( r => near.includes(r) )) ) };
 }
 // The pages within a townsperson's reach: what their chat context gives them (the town's place, cultures and what
@@ -354,6 +355,9 @@ Context.chatReach = function(world) {
 		...(world.story ? s.places.map( p => p.id ) : []), ...s.ways.map( w => w.id ),
 		...world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player ).map( p => p.id ) ]);
 };
+// What the free know of an entry of the world (index: Canon.refIndex's { list, entry }): a trace's face, never its truth, and
+// what is known of a faction, never its secret; of any other, its words.
+Context.face = x => x.list === 'traces' ? x.entry.seen : x.list === 'factions' ? x.entry.known : x.entry.text || x.entry.seed || x.entry.summary;
 // The world in brief (also tools/things.js, judging whether a thing could exist in it).
 Context.chatWorldText = () => chatWorldText(null);
 function chatWorldText(home) {
@@ -362,15 +366,16 @@ function chatWorldText(home) {
 	let first = text => text.split(/(?<=\.) /)[0];
 	return Context.lines({
 		'the world': W.summary,
-		'near you': touch.map( x => x.entry.name+': '+first( x.entry.text || x.entry.seed || x.entry.summary ) )
+		'near you': touch.map( x => x.entry.name+': '+first( Context.face(x) ) )
 	});
 }
 // Their own people, for one who isn't of the settlement's culture: a newcomer settled there (its Mix), or a visitor. An
 // Outland's (canonWorld.js, outlands) are its two sentences, and leave to tell of it freely: no one will ever check
 // (Ken, 16 Dec 2026: "people from those lands can make up any background they want"). Returns [heading, text].
 function chatPeopleText(cultureId,among) {
-	let { culture: c, outland: o } = Canon.origin(cultureId);
+	let { culture: c, outland: o, faction: f } = Canon.origin(cultureId);
 	let living = among ? { 'where you live': 'among '+among.name+', a newcomer: their ways are not yours, though you know them' } : {};
+	if( f ) return [ 'Your people: '+c.name, chatFactionText(f) ];
 	if( c ) return [ 'Your people: '+c.name, (among ? Context.lines(living)+'\n' : '')+chatCultureText(c) ];
 	return [ 'Your people: of '+o.name, Context.lines( Object.assign( { 'your land': o.name+': '+o.land, 'your folk': o.people+'. '+o.folk,
 		'telling of home': 'No one here has been to '+o.name+' or ever will. Tell of it as you like, so long as it fits the two lines above, and keep to what you have said.' }, living ) ) ];
@@ -380,6 +385,18 @@ function chatCultureText(c) {
 	let keep = ['name','people','gods','family','food','norms','superstitions','sayings','oaths','address','words','speech'];
 	let out = Object.fromEntries( keep.map( k => [k, c[k]] ) );
 	out.ways = c.ways.map( w => w.name+': '+w.what );
+	return Context.lines(out);
+}
+// A faction's own (Generation.md, rule 24): its culture, what the free know of it, and its secret and its traces' truth,
+// which are theirs to keep: a faction's culture has no food, words or Ways (Canon.factionCultureShape).
+function chatFactionText(f) {
+	let c = f.culture;
+	let out = Object.fromEntries( ['name','people','gods','government','family','norms','superstitions','sayings','oaths','address','speech'].map( k => [k, c[k]] ) );
+	Object.assign( out, {
+		'what the free know of you': f.known,
+		'what your people keep from the world (never told lightly)': f.secret,
+		'what you know of your people\'s traces in the world': f.traces.map( t => t.name+': '+t.truth )
+	});
 	return Context.lines(out);
 }
 // Their town: what it is, who holds its offices, what worries it, its places.

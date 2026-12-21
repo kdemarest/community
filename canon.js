@@ -181,6 +181,9 @@ Canon.ages = ['the Making', 'the Age of the Moon', 'the Moonfall', 'the Age of t
 // The peoples a culture may belong to (Core Canon.md, Peoples: the bodies are fixed). No Ilargians: elves
 // live only on the moon, and none are in the world's towns.
 Canon.peoples = ['humans', 'dwarves', 'gnomes', 'goblins', 'kobolds', 'ogres', 'trolls'];
+// The hostile peoples (Core Canon.md: Balgur's demons, Ilargia's lunars): never a culture of the world's towns, but minded,
+// in factions of their own (Canon.factionShape; Ken, 21 Dec 2026, hp4: "that rule doesn't seem right to me").
+Canon.hostilePeoples = ['demons', 'lunars'];
 
 // The norms' dimensions (Flogue Cultures.md): each culture takes a stance on every one.
 Canon.normDimensions = ['servitude', 'magic', 'same-gender love', 'marriage', 'outsiders and refugees', 'debt', 'the dead', 'salvage and ruins', 'the surface', 'light and fire', 'justice', 'gender and work', 'age', 'food', 'honor and face'];
@@ -248,6 +251,46 @@ Canon.cultureSketchShape = {
 	home:		['text', 'where they live now, and where their forebears came from'],
 	sketch:		['text', 'the culture in three or four sentences: its god, its belief about the Spearing, its ways, its tech and light, what sets it apart and against whom']
 };
+
+// Factions (Generation.md, "Factions and their traces"; Ken, 21 Dec 2026): the peoples with no culture in the world's
+// towns, the hostile peoples always and any of the peoples the world gives no culture, each in one to three factions,
+// sketched with the world so its places, arcs and relics can grow around them. Each has a secret, and traces: things
+// in the world that come from it, whose face anyone sees and whose truth stays on the faction's page until a quest
+// reveals it (Ken: "some kind of insinuation of future cultures into map generation"). Its culture is written whole
+// only when first needed (tools/faction.js needFaction), and keeps its sketch and its traces.
+Canon.traceShape = {
+	id:		['id', 'a short id, lower camelCase, unique in the world'],
+	name:		['text', 'what people call it, a few words ("the round stones")'],
+	seen:		['text', 'what anyone who comes on it sees, finds or hears of it, and what is said of it, a sentence or two, with no hint of the truth: this is all the world knows'],
+	truth:		['text', 'what it really is, and how it ties to the faction, a few sentences: kept from the world until a quest reveals it'],
+	refs:		['refs', 'the ids of the places, cultures, civilizations, powers, relics or other entries it is found at or tied to (Canon.refIndex lists every id)']
+};
+Canon.factionSketchShape = {
+	id:		['id', 'a short id, lower camelCase, unique in the world'],
+	name:		['text', 'its short name, as the others would say it ("the Lantern House")'],
+	people:		['text', 'its people: one of '+Canon.hostilePeoples.join(', ')+', or one of the peoples that has no culture in the world'],
+	known:		['text', 'what the free know of it, a sentence or two; or "nothing", for a faction no one knows exists'],
+	secret:		['text', 'the truth the world does not know: what it really wants, what it did, what it is doing now behind the scenes, a few sentences'],
+	places:		['refs', 'the ids of the world\'s places where it holds or lives'],
+	regard:		['list', 'how it regards the one to three other factions or cultures it feels most strongly about, each by name, a sentence each: rivals within its own people, enemies, prey, those it uses', 1, 3],
+	traces:		['objects', Canon.traceShape, 2, 4, 'two to four traces: things in the world that come from it, seeded long before a player meets it (an artifact found here and there, a shrine, a grave, agents disguised among a people, an event of the history it caused, a custom or a fear whose root no one remembers, a mystery\'s first clues). At least one in a place of the inhabited deep, where the towns are, so the early game touches it'],
+	refs:		Canon.refsDoc
+};
+// A faction's culture, whole (tools/faction.js): of a culture, what a mind of it uses in talk, and its names; none of
+// what a town of it needs (food, tech, money, housing, customs, Ways, words: no settlement of theirs is built yet).
+Canon.factionCultureShape = Object.assign( Object.fromEntries( ['id','name','selfName','people','gods','spearing','government','family','norms','opinions','superstitions','sayings','oaths','address','language','names','speech','heroes','mysteries'].map( k => [k, Canon.cultureShape[k]] ) ), {
+	id:		['text', 'its id, as the faction\'s sketch gave it'],
+	name:		['text', 'its short name, exactly as the faction\'s sketch gave it'],
+	people:		['text', 'its people, as the faction\'s sketch gave it. They keep that people\'s fixed body (Core Canon.md)'],
+	regard:		['list', 'how they regard the two or three other factions or cultures of the world they feel most strongly about, each by name, a sentence each; of the rest they hold '+Canon.regardOfOthers, 2, 3],
+	men:		Canon.kitShape.men,
+	women:		Canon.kitShape.women,
+	families:	Canon.kitShape.families,
+	refs:		['refs', 'the ids of what it touches, every one of its faction\'s traces among them (Canon.refIndex lists every id)']
+});
+Canon.factionShape = Object.assign( {}, Canon.factionSketchShape, {
+	culture:	['whole', 'its culture whole, once written (tools/faction.js); absent until it is first needed', Canon.factionCultureShape]
+});
 
 // One place of the world (Core Canon.md, Places: the layers).
 Canon.placeShape = {
@@ -411,7 +454,7 @@ Canon.checkQuestStories = function(stories,cards) {
 		s.foes.forEach( (f,j) => {
 			let here = at+'.foes['+j+']', mind = f.culture !== 'none';
 			if( !fought.includes(f.role) ) errors.push(here+'.role: the card fights no "'+f.role+'"'+(fought.length ? ' (it fights: '+fought.join(', ')+')' : ''));
-			if( mind && Canon.World && !Canon.World.cultures.some( x => x.id === f.culture ) ) errors.push(here+'.culture: no culture "'+f.culture+'" in the world, nor "none"');
+			if( mind && Canon.World && !Canon.isCulture(f.culture) ) errors.push(here+'.culture: no culture or faction "'+f.culture+'" in the world, nor "none"');
 			if( mind !== (f.job !== 'none') ) errors.push(here+': culture and job are both "none" (no mind) or neither');
 			if( f.job !== 'none' && !(JobTypeHash[f.job] && JobTypeHash[f.job].isJobType && !JobTypeHash[f.job].isChild) ) errors.push(here+'.job: no job "'+f.job+'"');
 		});
@@ -421,15 +464,18 @@ Canon.checkQuestStories = function(stories,cards) {
 // Each foe's kind against vox's entities (natures: tools/natures.js read(), so only in Node: tools/canon.js as it writes,
 // tools/visitors.js --check): one vox has, of the people its culture is, or of none for one with no mind.
 // And a people who live somewhere away from the town's own place, for that is where one made comes from (Visitors.origins).
-Canon.livesAt = (place,culture) => place.who.includes( culture.name.replace(/^the /i,'') );
-Canon.culturesAway = town => Canon.World.cultures.filter( c => Canon.World.places.some( p => p.name !== town.place && p.who && Canon.livesAt(p,c) ) );
+// A faction lives at its places (Canon.factionShape), a culture where a place's who names it.
+Canon.livesAt = (place,culture) => culture.places ? culture.places.includes( place.id ) : place.who.includes( culture.name.replace(/^the /i,'') );
+// The cultures living away from the town's place, and every faction (sketched or whole: { id, name, people, places... }),
+// which is never the town's own, wherever it holds (the Deep Hulls' island in the town's own lake).
+Canon.culturesAway = town => Canon.World.cultures.filter( c => Canon.World.places.some( p => p.name !== town.place && p.who && Canon.livesAt(p,c) ) ).concat( Canon.World.factions );
 Canon.checkFoeKinds = function(stories,natures,town) {
 	let away = Canon.culturesAway(town).map( c => c.id );
 	return stories.flatMap( (s,i) => s.foes.flatMap( (f,j) => {
 		let at = 'quests.stories['+i+'].foes['+j+']', n = natures[f.kind];
 		if( !n ) return [at+'.kind: the game has no creature "'+f.kind+'"'];
 		if( f.culture !== 'none' && !away.includes(f.culture) ) return [at+'.culture: the '+f.culture+' live nowhere in the world but the town\'s own place, and a foe comes from elsewhere: one of '+away.join(', ')];
-		let people = f.culture === 'none' ? null : Canon.culture(f.culture).people;
+		let people = f.culture === 'none' ? null : Canon.peopleOf(f.culture);
 		return n.people === people ? [] : [at+': a '+f.kind+' is of '+(n.people ? 'the '+n.people : 'no people: it has no mind')+', so its culture is '+(n.people ? 'one of theirs' : '"none"')+', not "'+f.culture+'"'];
 	}));
 };
@@ -525,6 +571,7 @@ Canon.worldShape = {
 	powers:		['objects', Canon.entryShape, 4, 10, 'the deep powers that prey on the free: slavers, priesthoods, demon cults: who, where, what they take'],
 	places:		['objects', Canon.placeShape, 8, 14],
 	cultures:	['objects', Canon.cultureShape, 5, 8],
+	factions:	['objects', Canon.factionShape, 2, 15, 'the factions of the peoples with no culture in the world: the hostile peoples ('+Canon.hostilePeoples.join(', ')+') and any of the peoples the cultures leave out, one to three each'],
 	outlands:	['objects', Canon.outlandShape, 4, 4, 'four Outlands, far lands no traveller of this game will reach'],
 	mixes:		['objects', Canon.mixShape, 5, 8, 'each culture\'s Mix, one each'],
 	kits:		['kits', 'each culture\'s kit (Canon.kitShape), by its id: written by tools/kit.js, a culture at a time, before a town of it is built']
@@ -640,6 +687,8 @@ Canon.check = function(data,shape,where) {
 			let ok = kind === 'culture' ? Canon.World.cultures.some( c => c.id === v ) : Canon.World.places.some( p => p.name === v );
 			if( !ok ) errors.push(at+': no '+kind+' "'+v+'" in the world (canonWorld.js)');
 		}
+		// Written later, when first needed (a faction's culture): absent until then, then whole.
+		if( type === 'whole' && v !== undefined ) errors.push( ...(v && typeof v === 'object' && !Array.isArray(v) ? Canon.check(v,rest[1],at) : [at+': an object, or absent until written']) );
 		if( type === 'objects' ) {
 			let [sub,min,max] = rest;
 			if( !Array.isArray(v) || v.length < min || v.length > max ) { errors.push(at+': a list of '+min+' to '+max); return; }
@@ -727,9 +776,10 @@ Canon.refIndex = function(world,town = null,partial = false) {
 	Object.entries(Canon.Core).forEach( ([list,entries]) => entries.forEach( x => put(list,x) ) );
 	Object.entries(Canon.legacies).forEach( ([id,gist]) => put( 'legacies', { id, name: id, text: gist, refs: [] } ) );
 	Canon.professions.forEach( id => put( 'professions', { id, name: id, text: 'a trade', refs: [] } ) );
-	let lists = ['cultures','places','civilizations','guilds','arcs','conflicts','powers','gifts','relics','transformations','humanWays'];
+	let lists = ['cultures','places','civilizations','guilds','arcs','conflicts','powers','gifts','relics','transformations','humanWays','factions'];
 	lists.forEach( list => { if( !world[list] && !partial ) throw new Error( 'Canon.refIndex: the world has no '+list ); } );
 	lists.filter( list => list !== 'humanWays' && world[list] ).forEach( list => world[list].forEach( x => put(list,x) ) );
+	(world.factions || []).forEach( f => f.traces.forEach( t => put( 'traces', t ) ) );	// a faction's culture, once whole, has the faction's id
 	let ways = (world.humanWays || []).concat( ...(world.cultures || []).map( c => c.ways || [] ), ...(world.guilds || []).map( g => g.ways ), town ? town.settlement.ways : [] );
 	ways.forEach( w => put( 'ways', w ) );
 	if( town ) town.settlement.places.forEach( p => put( 'townPlaces', p ) );
@@ -782,8 +832,46 @@ Canon.validateWorld = function(data,later = []) {
 	});
 	errors.push( ...Canon.checkAreas(data.places) );
 	errors.push( ...Canon.checkRefs(data) );
+	if( !later.includes('factions') ) errors.push( ...Canon.checkFactions(data) );
 	if( !later.includes('outlands') ) errors.push( ...Canon.checkOutlands(data) );
 	return errors;
+};
+
+// The peoples who have factions in this world: the hostile ones, and those of the peoples no culture of it is of.
+Canon.factionPeoples = world => Canon.hostilePeoples.concat( Canon.peoples.filter( p => !world.cultures.some( c => c.people === p ) ) );
+// The factions against the rest of the world (Generation.md, "Factions and their traces"): every people with no culture
+// in one to three; each of a people that has none; its places the world's; its regard naming another faction or a
+// culture; a trace of each in the inhabited deep; and its culture, once whole, keeping its sketch and naming its traces.
+// world.cultures may be only sketched, or not yet written (tools/world.js, the layers).
+Canon.checkFactions = function(world) {
+	let errors = [], factions = world.factions;
+	// Before the cultures are sketched (tools/world.js, the layers), only the hostile peoples must have factions, and any people may.
+	let peoples = world.cultures ? Canon.factionPeoples(world) : Canon.hostilePeoples;
+	let allowed = world.cultures ? peoples : Canon.hostilePeoples.concat( Canon.peoples );
+	let names = [ ...(world.cultures || []).map( c => c.name ), ...factions.map( f => f.name ) ];
+	peoples.forEach( p => {
+		let n = factions.filter( f => f.people === p ).length;
+		if( n < 1 || n > 3 ) errors.push('world.factions: one to three of the '+p+', who have no culture in the world, not '+n);
+	});
+	factions.forEach( (f,i) => {
+		let at = 'world.factions['+i+'] ('+f.id+')';
+		if( !allowed.includes(f.people) ) errors.push(at+'.people: one of '+allowed.join(', ')+' (the peoples with no culture in the world), not "'+f.people+'"');
+		f.places.forEach( id => { if( !world.places.some( p => p.id === id ) ) errors.push(at+'.places: "'+id+'" is no place of the world'); } );
+		f.regard.forEach( (r,j) => { if( !names.some( n => n !== f.name && r.toLowerCase().includes( n.replace( /^the /i, '' ).toLowerCase() ) ) ) errors.push(at+'.regard['+j+']: names none of the world\'s other factions or cultures'); } );
+		let shallow = world.places.filter( p => p.layer === 'the inhabited deep' ).map( p => p.id );
+		if( !f.traces.some( t => t.refs.some( r => shallow.includes(r) ) ) ) errors.push(at+'.traces: none in a place of the inhabited deep ('+shallow.join(', ')+'), where the towns are: the early game must touch it');
+		if( f.culture ) errors.push( ...Canon.checkFactionCulture( f, names.filter( n => n !== f.name ), at+'.culture', world ) );
+	});
+	return errors;
+};
+// A faction's culture, whole, against its sketch: the sketch's id, name and people; every trace in its refs; and a
+// culture's bounds (Canon.checkCulture), regarding other factions or cultures by name.
+// world: the world it is of (Canon.World, or one being written).
+Canon.checkFactionCulture = function(f,others,at,world) {
+	let c = f.culture, errors = [];
+	['id','name','people'].forEach( k => { if( c[k] !== f[k] ) errors.push(at+'.'+k+': "'+f[k]+'", as the faction\'s sketch gave it, not "'+c[k]+'"'); } );
+	f.traces.filter( t => !c.refs.includes(t.id) ).forEach( t => errors.push(at+'.refs: its trace '+t.id+' ("'+t.name+'") is missing: the culture keeps every trace of its faction') );
+	return errors.concat( Canon.checkCulture( c, others, at, Canon.factionPeoples(world) ) );
 };
 
 // The Outlands and the Mixes against the rest of the world: an Outland's id unique and its people one of the peoples;
@@ -864,9 +952,10 @@ Canon.checkCivilizations = function(list) {
 
 // One culture's bounds that a machine can check, past its shape: its people; each norm and opinion on one of
 // their dimensions or topics, none twice; its regard of other cultures, by name; its address to Canon.addressees; no elves.
-Canon.checkCulture = function(c,others,at) {
+// peoples: those it may be of (a faction's culture: its own; optional, Canon.peoples by default).
+Canon.checkCulture = function(c,others,at,peoples = Canon.peoples) {
 	let errors = [];
-	if( !Canon.peoples.includes(c.people) ) errors.push(at+'.people: one of '+Canon.peoples.join(', ')+', not "'+c.people+'"');
+	if( !peoples.includes(c.people) ) errors.push(at+'.people: one of '+peoples.join(', ')+', not "'+c.people+'"');
 	let keyed = (list,keys,field,what) => {
 		let seen = [];
 		list.forEach( (n,j) => {
@@ -909,25 +998,40 @@ Canon.ways = function(world,town) {
 		.concat( town && town.settlement.ways ? own( town.settlement.ways, 'town' ) : [] );	// a town's frame, its cards drawn before its story (tools/canon.js), has no Ways of its own yet
 };
 
-// A culture of the world, by id.
+// A culture of the world, by id: one of its cultures, or a faction's culture, once written whole; loud for a faction
+// with only its sketch (its people: Canon.peopleOf).
 Canon.culture = function(id) {
 	console.assert( Canon.World, 'Canon.culture: no world loaded (canonWorld.js; node tools/world.js writes it)' );
 	let c = Canon.World.cultures.find( c => c.id === id );
-	console.assert( c, 'Canon.culture: the world has no culture "'+id+'" (it has '+Canon.World.cultures.map( c => c.id ).join(', ')+')' );
-	return c;
+	if( c ) return c;
+	let f = Canon.faction(id);
+	if( f && !f.culture ) throw new Error( 'Canon.culture: the faction '+f.name+' ('+id+') has only its sketch: node tools/faction.js '+id+' writes its culture (tools/faction.js needFaction)' );
+	if( f ) return f.culture;
+	throw new Error( 'Canon.culture: the world has no culture or faction "'+id+'" (it has '+[ ...Canon.World.cultures, ...Canon.World.factions ].map( c => c.id ).join(', ')+')' );
 };
+// A faction of the world, by id; null when it is none (a culture's id).
+Canon.faction = id => Canon.World.factions.find( f => f.id === id ) || null;
+// A faction no one knows exists (its known: "nothing"): no townsperson speaks of it.
+Canon.unknown = f => /^nothing\.?$/i.test( f.known.trim() );
+// Whether the id is a culture's or a faction's (sketched or whole): what a foe may be of.
+Canon.isCulture = id => Canon.World.cultures.some( c => c.id === id ) || !!Canon.faction(id);
+// The people of a culture or a faction, sketched or whole.
+Canon.peopleOf = id => { let f = Canon.faction(id); return f ? f.people : Canon.culture(id).people; };
 
 // An Outland of the world, by id; null when it is none (a culture's id).
 Canon.outland = id => Canon.World.outlands.find( o => o.id === id ) || null;
 // A person's people, by id (their CultureBase's id): one of the world's cultures, or one of its Outlands, a far people
 // never visited (Ken, 16 Dec 2026). The one place that tells the two apart: { id, name, culture (Canon.culture's) | null, outland | null }. Loud
 // when it is neither.
+// A faction's people have its faction too: { ..., faction } (null for any other), its culture being the faction's, whole.
 Canon.origin = function(id) {
 	let o = Canon.outland(id);
-	if( o ) return { id, name: o.name, culture: null, outland: o };
+	if( o ) return { id, name: o.name, culture: null, outland: o, faction: null };
+	let f = Canon.faction(id);
+	if( f ) return { id, name: f.name, culture: Canon.culture(id), outland: null, faction: f };	// loud while it has only its sketch
 	let c = Canon.World.cultures.find( x => x.id === id );
-	if( !c ) throw new Error( 'Canon.origin: "'+id+'" is no culture or Outland of the world ('+[ ...Canon.World.cultures, ...Canon.World.outlands ].map( x => x.id ).join(', ')+')' );
-	return { id, name: c.name, culture: c, outland: null };
+	if( !c ) throw new Error( 'Canon.origin: "'+id+'" is no culture, faction or Outland of the world ('+[ ...Canon.World.cultures, ...Canon.World.factions, ...Canon.World.outlands ].map( x => x.id ).join(', ')+')' );
+	return { id, name: c.name, culture: c, outland: null, faction: null };
 };
 // A culture's Mix, by its id.
 Canon.mix = function(cultureId) {
