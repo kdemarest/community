@@ -13,9 +13,7 @@ View.Person = class extends View.Showable {
 			let person = payload;
 			let cap = String.capitalize;
 			let [anchor,finish] = new Markup( this.div, person=>[
-				{ on: 'click',		action: ()=>guiMessage('showPerson',person) },
-				{ on: 'mouseover',	action: ()=>guiMessage('hoverPerson',person.isAlive?person:null) },
-				{ on: 'mouseout',	action: ()=>guiMessage('hoverPerson',null) }
+				{ on: 'click',		action: ()=>guiMessage('showPerson',person) }
 			]).convenient();
 			let s = '<div style="color:green;"><b>'+cap(person.text.nameFull)+', '+person.text.skillLevel+' '+person.text.job+'</b></div>';
 			s += person.age+' year old '+person.text.informalGender+'<br/>';
@@ -40,9 +38,6 @@ View.Person = class extends View.Showable {
 			}
 			finish(s);
 			guiMessage( 'viewShow', this.divId );
-			if( person.isAlive ) {
-				guiMessage( 'cityFocus', person );
-			}
 		}
 	}
 }

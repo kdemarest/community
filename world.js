@@ -25,7 +25,8 @@ class EventSink {
 EventSink.saveTransient = ['listenerList'];
 
 // The world holds Areas (Ken, 13 Dec 2026: "in vox, areas tick - your current, and the last you were in"): each
-// settlement is a Community of its own, keyed by its Area's id; the town is 'town'. world.community is the current
+// settlement is a Community of its own, keyed by its Area's id; the home settlement (the one the stories are drawn in) is
+// in world.homeArea, an id from its name (Sim.homeAreaId). world.community is the current
 // Area's, so code that works on "the settlement here" needs no change; the current and the last Area tick
 // (Sim.step). People are found in every Area, and each knows its own community (person.community).
 class World {
@@ -42,7 +43,8 @@ class World {
 		this.presence = null;
 		this.rares = {};	// the visitors who rotate through every settlement, by role: role -> [person id] (visitors.js)
 		this.communityHash = {};	// Area id -> its settlement (a Community); an Area with none (the wilds) isn't here
-		this.currentArea = 'town';	// the traveller's Area
+		this.homeArea = null;		// the home settlement's Area (Sim sets it first)
+		this.currentArea = null;	// the traveller's Area (Sim: the home settlement's, at first)
 		this.lastArea = null;		// the one they were in before, which still ticks
 		this.player = null;
 		this.verbLog = [];	// every action and refusal through the verbs (verbs.js)
@@ -111,21 +113,21 @@ class World {
 		if( p.offStage ) throw new Error( 'World.areaOf: '+p.id+' is off stage in no Area (p.area): a save from before Limbo (18 Dec 2026); start a new game (/newgame)' );
 		return p.community.areaId;
 	}
-	// A journey's hours (Ken, 12 Dec 2026, d3: stated numbers until the world has distances): within a region, and to
-	// another region, or to or from an Area off no region yet.
+	// A journey's hours (Ken, 12 Dec 2026, d3: stated numbers until the world has distances): within a largo, and to
+	// another largo, or to or from an Area off no largo yet.
 	journey(from,to) {
 		let a = this.area(from), b = this.area(to);
-		let ra = this.regionOf(a.id), rb = this.regionOf(b.id);
+		let ra = this.largoOf(a.id), rb = this.largoOf(b.id);
 		return ra && ra === rb ? World.NEAR : World.FAR;
 	}
-	// The region an Area lies in, by the Areas it opens off (from; Staging.md, "Where: one tree"): a region's is its own;
-	// null for an Area off no region yet. Kept once, as from, never as a region of its own.
-	regionOf(id) {
+	// The largo an Area lies in, by the Areas it opens off (from; Staging.md, "Where: one tree"): a largo's is its own;
+	// null for an Area off no largo yet. Kept once, as from, never as a largo of its own.
+	largoOf(id) {
 		let seen = [];
 		for( let a = this.area(id); ; a = this.area(a.from) ) {	// area() throws, naming the Areas, for a from that is none
-			if( a.kind === 'region' ) return a.id;
+			if( a.kind === 'largo' ) return a.id;
 			if( !a.from ) return null;
-			if( seen.includes(a.id) ) throw new Error( 'World.regionOf: the Areas open off one another in a loop: '+seen.concat(a.id).join(' -> ') );
+			if( seen.includes(a.id) ) throw new Error( 'World.largoOf: the Areas open off one another in a loop: '+seen.concat(a.id).join(' -> ') );
 			seen.push(a.id);
 		}
 	}
@@ -145,7 +147,7 @@ class World {
 		Object.entries(Quest.Data).forEach( ([qid,q]) => {
 			let run = this.questList.find( r => r.id === qid );
 			if( run && run.isEnded ) return;
-			Object.values(q.aliases || {}).forEach( id => { if( this.town.personList.find( p => p.id === id ) && !out.has(id) ) out.set( id, q.title+' is not done' ); } );
+			Object.values(q.aliases || {}).forEach( id => { if( this.home.personList.find( p => p.id === id ) && !out.has(id) ) out.set( id, q.title+' is not done' ); } );
 		});
 		return out;
 	}
@@ -169,11 +171,11 @@ class World {
 		this.communityHash[areaId] = community;
 		return community;
 	}
-	// The town's own settlement, wherever the traveller is: its quests, happenings, knowledge and rubric are the
-	// town's (Sim.step), and run while the traveller is in another settlement or in the wilds.
-	get town() {
-		let c = this.communityHash.town;
-		if( !c ) throw new Error( 'World: no town yet (Sim builds it first)' );
+	// The home settlement, wherever the traveller is: the one its quests are drawn in (their people its people, until
+	// quests are drawn from anyone: Parked.md, gq1).
+	get home() {
+		let c = this.communityHash[this.homeArea];
+		if( !c ) throw new Error( 'World: no home settlement yet (Sim builds it first, in world.homeArea)' );
 		return c;
 	}
 	get communities() {
@@ -214,6 +216,7 @@ class World {
 		p.diedAt = this.areaOf(p);	// the Area they died in: vox leaves a memorial there for one who mattered (vox's HANDOFF-environs.md, memorials); they are in Hades
 		p.dead = true;
 		p.death = why;
+		Staging.died(this,p);	// the things promised that they carried lie where they fell
 		(p.diedAbroad ? this.awayList : p.community.personList).remove( x => x === p );
 		p.community.ancestorList.add(p);	// in Hades (World.areaOf); kept with their settlement's dead, kin and mind and all
 		if( p.venue && !p.diedAbroad ) delete p.venue.workerHash.hash[p.id];	// works there no more; raise puts them back (one off stage works nowhere now)
@@ -244,8 +247,8 @@ class World {
 	}
 }
 
-World.NEAR = 2;	// hours, to an Area off the same region
-World.FAR = 8;	// to another region, or to or from one off no region yet
+World.NEAR = 2;	// hours, to an Area off the same largo
+World.FAR = 8;	// to another largo, or to or from one off no largo yet
 // The Areas nothing reaches (Staging.md, Decided 4 and 5): Limbo, where the living off stage are when where they are
 // matters to no one (a traveller between visits), and Hades, where the dead are. Neither runs, and neither is one the
 // traveller may go to, so they are not among the story's (world.areaHash); world.area finds them.
@@ -254,23 +257,111 @@ World.beyond = {
 	hades: { id: 'hades', name: 'Hades', kind: 'hades', from: null, shows: null, card: null, settlement: null, light: 'dark' }
 };
 
+// A spot in a building, or in another spot (a hidden room in a room): an object or a corner one can be beside or in, by
+// its words ("Jagna's own room", "Dobromir's stall", "a stone plinth"). in: the building or spot it is in.
+// A spot: an object or part of a place that matters (the font, a plinth, Jagna's room), in a building or in another spot;
+// or, given an Area's id, a spot out in the open of it (a plaza, the landing, a ledge; Ken, 22 Dec 2026, sp1), in no
+// building. by (optional): the id of the building or spot it lies beside, for words and for vox to set it near.
 class Site {
-	constructor(id,circle,words) {
+	constructor(id,inPlace,words,by = null) {
 		console.assert( typeof words === 'string' && words, 'Site '+id+': needs words, what the place is (the context builder says them, never the id)' );
+		let open = typeof inPlace === 'string';
+		if( !open && !(inPlace && (inPlace.isVenue || inPlace.isHousehold || inPlace.isField || inPlace instanceof Site)) ) throw new Error( 'Site '+id+': is in a building (a workplace, a home, the field), in another site, or in the open of an Area (its id), not '+(inPlace && inPlace.id) );
 		this.id = id;
-		this.circle = circle;
+		this.in = open ? null : inPlace;
+		this.area = open ? inPlace : null;	// an open spot's Area; null for one in a place (it is where that place is)
 		this.words = words;
+		this.by = by;
 	}
 }
 
+// Where someone or something is (Ken, 22 Dec 2026, tw: "a town lives in an area and is an abstraction"; the map is
+// gone): an Area, and a place in it (at: a building of its settlement, or a site in one), or none: out in the open of
+// that Area. A carried thing is where its holder is. No distances: within one place, all are within reach (tw2).
+//   Where.placeOf(e)            the place someone or something is at, or null in the open (a carried thing: its holder's)
+//   Where.areaOf(world, e)      the Area they are in (a carried thing: its holder's)
+//   Where.building(place)       the building a place is (a site's, a home within a workplace's, a camp's field), or null
+//   Where.outer(place)          the place around one, or null
+//   Where.within(e, place)      whether e is at place, or at a place inside it
+//   Where.target(t)             the place an errand goes to: a place, or where a person or thing is
+//   Where.placeIn(world, a, id) the place of that id in Area a (a building of its settlement, or a site in one); loud
+//   Where.surfaces              what something may be on there (on: Ken, 22 Dec 2026, sp2)
+//   Where.byRefusal(world,a,by) why by can't say what something lies beside in Area a, or null (sp3)
+let Where = {};
+// What something is on, in the place it is at. In the open the floor is the ground and the ceiling the cavern's roof;
+// wallOutdoors is any outward wall, tried in order (Ken, via vox, 22 Dec 2026: "a series of fallbacks and best effort
+// placements"): the face of the building its spot is beside or it is by, then the nearest building's outer face, then the
+// cavern's nearest wall. Exactly where is vox's, and vox fails loudly when none fits.
+Where.surfaces = { floor: 'on the floor', wallIndoors: 'on a wall indoors', wallOutdoors: 'on an outside wall', ceiling: 'on the ceiling', roof: 'on the roof' };
+Where.onRefusal = on => Where.surfaces[on] ? null : 'on: one of '+Object.keys(Where.surfaces).join(', ')+', not '+JSON.stringify(on);
+Where.placeOf = e => e.holder ? e.holder.at : e.at;
+Where.areaOf = function(world,e) {
+	let x = e.holder || e;
+	if( x.isPerson ) return world.areaOf(x);
+	if( !x.area ) throw new Error( 'Where.areaOf: '+x.id+' lies in no Area (Item.area)' );
+	return x.area;
+};
+Where.outer = place => place instanceof Site ? place.in : place.venueHome || place.fieldHome || null;
+let outermost = place => { while( Where.outer(place) ) place = Where.outer(place); return place; };
+// The Area of a spot in the open, or of a site in one (Site.area); loud for a place in a building.
+Where.openArea = function(place) {
+	let o = outermost(place);
+	if( !(o instanceof Site) ) throw new Error( 'Where.openArea: '+place.id+' is in a building, '+o.id+', not in the open' );
+	return o.area;
+};
+Where.building = function(place) {
+	let b = place ? outermost(place) : null;
+	return b instanceof Site ? null : b;	// a spot in the open (Site.area) is in no building: within reach of all in the open
+};
+Where.within = function(e,place) {
+	for( let p = Where.placeOf(e); p; p = Where.outer(p) ) if( p === place ) return true;
+	return false;
+};
+Where.target = t => t.isPerson || t instanceof Item ? Where.placeOf(t) : t;
+// The places of an Area: its settlement's buildings (none where no settlement is built), its spots in the open, and the
+// sites in either.
+Where.placesOf = function(world,areaId) {
+	let c = world.communityHash[areaId];
+	let buildings = c ? [ ...c.venueList.list, ...c.householdList.list, ...(c.field ? [c.field] : []) ] : [];
+	return buildings.concat( world.siteList.filter( s => { let o = outermost(s); return o instanceof Site ? o.area === areaId : buildings.includes(o); } ) );
+};
+Where.placeIn = function(world,areaId,id) {
+	let all = Where.placesOf(world,areaId);
+	if( !all.length ) throw new Error( 'Where.placeIn: '+world.area(areaId).name+' ('+areaId+') has no places, so none "'+id+'": no settlement is built there, and no spot made (the verb makeSpot)' );
+	let p = all.find( x => x.id === id );
+	if( !p ) throw new Error( 'Where.placeIn: '+world.area(areaId).name+' has no place "'+id+'" (its places: '+all.map( x => x.id ).join(', ')+')' );
+	return p;
+};
+// What something lies beside (by): the id of a spot, or of a thing lying there, real or promised; or words ("beside the
+// smelter"). A single word is taken for an id, and must be one there.
+Where.byRefusal = function(world,areaId,by) {
+	if( typeof by !== 'string' || !by.trim() ) return 'by: the id of a spot or a thing there, or words';
+	if( /\s/.test(by.trim()) ) return null;
+	let site = world.siteList.find( s => s.id === by );
+	if( site ) return Where.placesOf(world,areaId).includes(site) ? null : 'by: the spot '+by+' isn\'t in '+world.area(areaId).name;
+	let t = world.itemList.find( x => x.id === by ), r = world.register[by];
+	if( t ) return !t.holder && t.area === areaId ? null : 'by: '+by+(t.holder ? ' is carried' : ' lies in '+t.area)+', not in '+world.area(areaId).name;
+	if( r && r.type === 'thing' && !r.real ) return r.where.area === areaId ? null : 'by: '+by+' is promised elsewhere, not lying in '+world.area(areaId).name;
+	return 'by: no spot or thing "'+by+'" in '+world.area(areaId).name+'; words for what it lies beside need more than one word';
+};
+// Puts p where e is, in the same place of the same Area: a test's or a tool's setup (the sim moves people by their
+// routines and by goTo), as the traveller stepping up to someone to talk.
+Where.standBy = function(world,p,e) {
+	if( Where.areaOf(world,e) !== Where.areaOf(world,p) ) throw new Error( 'Where.standBy: '+p.id+' is in '+Where.areaOf(world,p)+', and '+e.id+' in '+Where.areaOf(world,e)+': only travel goes between Areas' );
+	p.at = Where.placeOf(e);
+	p.on = null;
+};
+
 class Item {
-	constructor(id,circle) {
+	constructor(id) {
 		this.id = id;
-		this.circle = circle;	// where it lies; while someone carries it, it is where they are
+		this.area = null;		// the Area it lies in; null while someone carries it (it is where they are: Where)
+		this.at = null;			// the place in that Area it lies at, or null in the open
+		this.by = null;			// what it lies by there: the id of a spot or thing there, or words ("the shut room's door frame"); or null
+		this.on = null;			// what it is on there (Where.surfaces: roof, wallIndoors...), or null
 		this.holder = null;		// the person carrying it (verbs.js: give, take, drop)
 		this.isOpen = null;		// a door, chest or the like: true or false; null for things that don't open
 		this.name = null;		// what it is called ("Sambor's mare's brass bit"); null for things known by their id
-		this.area = null;		// the Area beyond town it lies in (tools/play.js), until vox's Areas are in the sim; null in town
 		this.kind = null;		// its item kind's id (world.itemKinds; tools/things.js): null for things from before item kinds
 		this.tome = null;		// a tome (tomes.js): { job, level }; null for anything else
 		this.plinth = null;		// a tome standing on a plinth: the plinth's Site id, and the workplace's id (plinthVenue); null otherwise
@@ -286,10 +377,8 @@ function placeTown(world) {
 		p.is.map( id => world.venueList.find( v => v.id === id ) ).filter( v => v ).forEach( v => v.text.name = p.name );	// a home in is: a household, named by its family
 		if( !p.by.length ) return;
 		let near = world.find(p.by[0]);
-		let d = near.circle;
-		if( !d ) throw new Error( 'placeTown: '+p.id+' lies by "'+p.by[0]+'", which has no circle on the map to put it in' );
-		let [x,y] = Distance.clockPick(d.x,d.y,d.radius*0.8);
-		world.siteList.push( new Site( p.id, new Circle( p.id, x, y, d.radius*0.2 ), p.name+': '+p.text ) );
+		if( !near || !(near.isVenue || near.isHousehold) ) throw new Error( 'placeTown: '+p.id+' lies by "'+p.by[0]+'", which is no workplace or home of the town' );
+		world.siteList.push( new Site( p.id, world.homeArea, p.name+': '+p.text, near.id ) );	// a spot of its own, in the open beside the building it lies by (sp1)
 	});
 }
 
@@ -307,23 +396,16 @@ function placeQuestTestCast(world) {
 		return person;
 	}
 
-	function within(id,venue) {
-		let d = venue.circle;
-		let pos = {x:0,y:0};
-		// Halfway out from the middle, so all of it (0.3 of the place's size around that) is inside: on
-		// the edge, as it was, the place's middle lay just outside, and whereIs said "outdoors".
-		[pos.x,pos.y] = Distance.clockPick(d.x,d.y,d.radius*0.5);
-		return new Circle( id, pos.x, pos.y, d.radius*0.3 )
-	}
-
-	function makeSite(id,venue,words) {
-		let site = new Site( id, within(id,venue), words );
+	function makeSite(id,inPlace,words) {
+		let site = new Site( id, inPlace, words );
 		world.siteList.push( site );
 		return site;
 	}
 
-	function makeItem(id,venue) {
-		let item = new Item( id, within(id,venue) );
+	function makeItem(id,place) {
+		let item = new Item( id );
+		item.area = world.community.areaId;
+		item.at = place;
 		world.itemList.push( item );
 		return item;
 	}
@@ -336,11 +418,12 @@ function placeQuestTestCast(world) {
 
 	let jagnasRoom = makeSite( 'jagnasRoom', jagna.venue, 'Jagna\'s own room, at the back of the Pod Stropnikiem' );
 	makeSite( 'innBedroom', jagna.venue, 'the room under the roof-tree, the Pod Stropnikiem\'s room to let' );
-	// Jagna got to the lamp first (The Keeper's Secret): it starts in her hands. Made where it lay,
-	// at Sambor's, so the random numbers, and the town, stay as they were.
+	// Jagna got to the lamp first (The Keeper's Secret): it starts in her hands.
 	let lamp = makeItem( 'foundersLamp', sambor.venue );
 	jagna.inventory.add( lamp );
 	lamp.holder = jagna;
+	lamp.area = null;
+	lamp.at = null;
 	makeItem( 'jagnasRoomDoor', jagnasRoom ).isOpen = true;
 	makeItem( 'jagnasWardrobe', jagnasRoom ).isOpen = false;
 	makeSite( 'hiddenRoom', jagnasRoom, 'a hidden room behind the wardrobe in Jagna\'s room' );
@@ -395,7 +478,12 @@ class Sim {
 		// The town is a settlement like any other, of its culture (its kit, canonWorld.js; Ken, 5 Dec 2026).
 		// Its newcomers are the canon's, as many as it says (canonData.js town: newcomers, newcomerShare).
 		let mix = { share: Canon.Data.town.newcomerShare, from: [ Canon.Data.town.newcomers ] };
-		let community = this.makeSettlement( 'town', { culture: Canon.Data.town.culture, kind: 'town', population, fortune: Canon.fortune(), venues: cards ? Cards.venues(cards) : [], mix } );
+		// Its Area, as any settlement's: the story names it and says the largo it is off (addStoryAreas); a town without
+		// its story has no name, and is off nothing.
+		let name = story ? Canon.Data.settlement.name : 'an unnamed settlement';
+		world.homeArea = world.currentArea = Sim.homeAreaId(name);
+		world.areaHash[world.homeArea] = { id: world.homeArea, name, kind: 'town', from: null, shows: null, card: null, settlement: null, light: null };
+		let community = this.makeSettlement( world.homeArea, { culture: Canon.Data.town.culture, kind: 'town', population, fortune: Canon.fortune(), venues: cards ? Cards.venues(cards) : [], mix } );
 		// The builder fills out families, so a few more may live in town than it aimed at (Ken, 5 Dec 2026:
 		// that is fine, and must cause no trouble); Sim.populationFor allows for it.
 
@@ -466,8 +554,8 @@ class Sim {
 		return community;
 	}
 
-	// The Areas of the town's story (world.areaHash): the town, the world's places (each a region, or an Area off one:
-	// Canon.regionOf), and its cards' new Areas (off the card's region, or off the town for a kind that lies under a
+	// The Areas of the town's story (world.areaHash): the town, the world's places (each a largo, or an Area off one:
+	// Canon.largoOf), and its cards' new Areas (off the card's largo, or off the town for a kind that lies under a
 	// settlement: Cards.underSettlement), with who lives in each (the stories' settlements); and whom the cards fight, each
 	// promised in its card's Area, whoever else is there (Staging.md, s8; Ken, 20 Dec 2026): one with a mind a person, many
 	// or a mindless one a group.
@@ -475,22 +563,23 @@ class Sim {
 		let world = this.world, cards = world.cards, stories = Canon.Data.quests.stories;
 		let homePlace = Canon.World.places.find( p => p.name === Canon.Data.town.place );
 		if( !homePlace ) throw new Error( 'Sim: the town\'s place "'+Canon.Data.town.place+'" is no place of the world' );
-		let home = Canon.regionOf(homePlace);
-		if( !home ) throw new Error( 'Sim: the town\'s place, '+homePlace.name+', is off no region (its region, canonWorld.js)' );
-		world.areaHash.town = { id: 'town', name: Canon.Data.settlement.name, kind: 'town', from: home.id, shows: null, card: null, settlement: null, light: null };
-		Canon.World.places.forEach( p => { let r = p.areaKind === 'region' ? null : Canon.regionOf(p); world.areaHash[p.id] = { id: p.id, name: p.name, kind: p.areaKind, from: r ? r.id : null, shows: null, card: null, settlement: null, light: 'dark' }; } );
+		// The home settlement opens off its place: the Ebbing Mere's, a giant cave off the Long Salt Road (Ken, 22 Dec
+		// 2026, hb2 and mh2), or a largo itself; either way its place lies off a largo.
+		if( !Canon.largoOf(homePlace) ) throw new Error( 'Sim: the town\'s place, '+homePlace.name+', is off no largo (its largo, canonWorld.js)' );
+		world.area(world.homeArea).from = homePlace.id;
+		Canon.World.places.forEach( p => { let r = p.areaKind === 'largo' ? null : Canon.largoOf(p); world.areaHash[p.id] = { id: p.id, name: p.name, kind: p.areaKind, from: r ? r.id : null, shows: null, card: null, settlement: null, light: 'dark' }; } );
 		cards.forEach( (c,i) => c.away.forEach( a => {
 			if( world.areaHash[a.area] ) return;
 			let story = stories[i].areas.find( x => x.area === a.area );
 			if( !story ) throw new Error( 'Sim: the story of card '+(i+1)+' ('+c.type+') doesn\'t name its new Area '+a.area );
 			let held = stories[i].settlements.find( x => x.area === a.area );
 			if( !held ) throw new Error( 'Sim: the story of card '+(i+1)+' ('+c.type+') doesn\'t say who lives in '+a.area+' (settlements: node tools/canon.js --fill)' );
-			world.areaHash[a.area] = { id: a.area, name: story.name, kind: story.kind, from: Cards.underSettlement.includes(story.kind) ? 'town' : a.region, shows: story.shows, card: i, settlement: held.kind === 'none' ? null : held, light: held.kind === 'none' ? 'dark' : null };
+			world.areaHash[a.area] = { id: a.area, name: story.name, kind: story.kind, from: Cards.underSettlement.includes(story.kind) ? world.homeArea : a.largo, shows: story.shows, card: i, settlement: held.kind === 'none' ? null : held, light: held.kind === 'none' ? 'dark' : null };
 		}));
 		stories.forEach( (st,i) => st.foes.forEach( (f,j) => {
-			let at = cards[i].foes.find( x => x.role === f.role ).at;	// Canon.checkQuestStories: every foe's role is one the card fights
+			let at = cards[i].foes.find( x => x.role === f.role ).at || world.homeArea;	// Canon.checkQuestStories: every foe's role is one the card fights; at null: the home settlement
 			let mind = f.culture !== 'none', person = mind && f.many === 'one';
-			let what = { who: f.who, name: f.name, wants: f.wants, role: f.role, difficulty: f.difficulty, job: mind ? f.job : null, culture: mind ? f.culture : null };
+			let what = { who: f.who, name: f.name, wants: f.wants, role: f.role, difficulty: f.difficulty, job: mind ? f.job : null, culture: mind ? f.culture : null, newKind: f.newKind || null };
 			Object.assign( what, person ? { entity: f.kind, people: Canon.culture(f.culture).people, secret: null, hold: null } : { kind: f.kind, many: f.many === 'many' } );
 			Staging.stage( world, { id: 'f'+(i+1)+String.fromCharCode(97+j)+f.role, type: person ? 'person' : 'group', what, where: { area: at }, why: { card: i } } );
 		}));
@@ -512,13 +601,25 @@ class Sim {
 			let s = a.settlement, fortune = Canon.fortunes.find( f => f.id === s.fortune );
 			this.settle( areaId, { culture: s.culture, kind: s.kind, population: s.population, fortune, seed: this.seedOf(areaId) } );
 		}
-		let going = [ world.player, ...world.town.personList.list.filter( p => p.isAlive && p.following === world.player.id ) ];
+		let going = [ world.player, ...world.communities.flatMap( c => c.personList.list ).filter( p => p.isAlive && p !== world.player && p.following === world.player.id ) ];
 		this.advance( world.journey(from,areaId) );
 		world.lastArea = from;
 		world.currentArea = areaId;
-		going.forEach( p => { p.area = areaId === 'town' ? null : areaId; } );
+		going.forEach( p => {
+			p.area = p.community.areaId === areaId ? null : areaId;	// p.area: an Area away from their own settlement's
+			p.at = null;	// together, in the open where they come in; a routine takes one home from there
+			p.on = null;
+		});
 		world.presence = null;	// with no one, till they talk with someone there (the verb meet)
 		Staging.enter( world, areaId );	// what was promised there is made real, now the traveller is there (Staging.md)
+	}
+
+	// The home settlement's Area id, from its name (Ken, 22 Dec 2026, tw3): "the Ebbing Mere" is ebbingMereSettlement. Its
+	// name may be a world place's too (the largo it lies in, here), so the id says it is the settlement.
+	static homeAreaId(name) {
+		let words = name.replace(/^(the|an?) /i,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^A-Za-z0-9]+/).filter( w => w );
+		if( !words.length ) throw new Error( 'Sim.homeAreaId: no words in the settlement\'s name "'+name+'"' );
+		return words.map( (w,i) => i ? w[0].toUpperCase()+w.slice(1) : w[0].toLowerCase()+w.slice(1) ).join('')+'Settlement';
 	}
 
 	// The canon's town, with its story: its seed, and the population for its residents.
@@ -551,7 +652,6 @@ class Sim {
 		let community = this.world.community;
 		let player = new Person( community.culture, community, JobTypeHash.adventurer, null, {
 			id: 'player',
-			circle: new Circle('player',0,0,community.personRadius),
 			journal: new Journal(),
 			noHabits: true,	// the player stands still, until they goTo somewhere (habit.js)
 			dialog: null
@@ -608,6 +708,7 @@ return {
 	World: World,
 	Site: Site,
 	Item: Item,
+	Where: Where,
 	Sim: Sim
 }
 

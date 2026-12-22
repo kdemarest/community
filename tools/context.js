@@ -32,7 +32,7 @@ const OUT_TOKENS = 150; // a reply of one to four sentences, its tool calls and 
 const CHARS_PER_TOKEN = 2.64; // measured with --count on seed 42, Jarosz at 11:00, 5 Dec 2026 (Polish names, diacritics and the verbs' JSON make it far lower than English prose's 4)
 
 const context = model.load();
-const { Sim, Context, Quest } = context;
+const { Sim, Context, Quest, Where } = context;
 const sim = new Sim({ population: 30, clockRate: 1.0, seed: SEED, story: false });
 const world = sim.world, v = world.verbs;
 const withProse = require("./prose.js").applyProse(context, world, SEED); // backstory prose and sample lines, where written (tools/prose.js)
@@ -45,9 +45,7 @@ function find(name) {
     return p;
 }
 function besidePlayer(p) {
-    const c = p.circle;
-    world.player.circle.x = c.x + c.radius;
-    world.player.circle.y = c.y;
+    Where.standBy(world, world.player, p);
 }
 
 if (argv.includes("--check")) {

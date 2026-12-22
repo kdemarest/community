@@ -7,7 +7,7 @@ Module.add('canon',function() {
 //   Delkus as this game has it, generated inside vox's fixed bedrock (/sdcard/dev/vox/guidance/Core Canon.md:
 //   the Spearing of the Sun, the gods, the ages, the lineages, mana, the winds, the scarcities). Its
 //   cultures, its history within the fixed ages, its lost civilizations, its places.
-// - The town (Canon.Data, canonData.js, written by node tools/canon.js): one town, its region, its
+// - The town (Canon.Data, canonData.js, written by node tools/canon.js): one town, its largo, its
 //   culture, its settlement. Lanternfall, of the Ostrel, with Vesari newcomers (written 5 Dec 2026; Ken had said
 //   "wait on the town itself", then "d3 your call").
 
@@ -301,9 +301,10 @@ Canon.placeShape = {
 	yields:		['text', 'what it gives, and what it lacks'],
 	who:		['text', 'who lives there or goes there, and why'],
 	dangers:	['text', 'what threatens there'],
-	areaKind:	['text', 'what kind of Area it is (an Area: a whole place one enters, a navigable map of blocks): "region" for a hub, open country or a vast cave that other Areas open off and that lets onto those that suit it; otherwise what it is for, in a few words: a buried city, a toll hall, a hive, a cave maze'],
-	regionKind:	['maybe', 'for a region only: its kind of region, one of the ids of Canon.regionKinds (set below)'],
-	region:		['maybe', 'for any Area but a region: the id of the region (a place here) it opens off; left out when no region of the world suits it yet'],
+	areaKind:	['text', 'what kind of Area it is (an Area: a whole place one enters, a navigable map of blocks): "largo" for one with many attachment points, many Areas opening off it (a valley, a broad plain, a road of many branches; a road only from one place to another is no largo), which lets onto those that suit it; otherwise what it is for, in a few words: a buried city, a toll hall, a hive, a cave maze'],
+	largoKind:	['maybe', 'for a largo only: its kind of largo, one of the ids of Canon.largoKinds (set below), or a new kind of largo in a few words (Ken, 21 Dec 2026, vc1: the game builds one it lacks as a big empty plain with doors)'],
+	letsOnto:	['maybe', 'for a largo of a new kind only: the kinds of Area that suit opening off it, in words, separated by commas ("camp, ruin, lair")'],
+	largo:		['maybe', 'for any Area but a largo: the id of the largo (a place here) it opens off; left out when no largo of the world suits it yet'],
 	refs:		Canon.refsDoc
 };
 
@@ -311,12 +312,13 @@ Canon.placeShape = {
 // in its own names; Canon.checkQuestStories checks it against its card.
 Canon.thingStoryShape = {
 	is:		['text', 'the thing as the card gives it, word for word ("the stolen thing")'],
-	name:	['text', 'what it really is, as people would name it: a few words']
+	name:	['text', 'what it really is, as people would name it: a few words'],
+	kind:	['maybe', 'never yours to write: its item kind, which code gives after (tools/canon.js, tools/things.js), as the game builds it']
 };
 Canon.areaStoryShape = {
 	area:	['text', 'the new Area\'s id, as the card gives it (area3a)'],
 	name:	['text', 'its name, as people say it'],
-	kind:	['text', 'what kind of Area it is, a few words: one its region lets onto (listed with the card), or a new kind in their spirit'],
+	kind:	['text', 'what kind of Area it is, a few words: one its largo lets onto (listed with the card), or a new kind in their spirit'],
 	shows:	['text', 'what one finds on arriving, a sentence or two: what shows the trouble']
 };
 // Who lives in a card's new Area (Quests.md, the Areas plan, step 4; Ken, 13 Dec 2026: the entities "actually exist
@@ -339,6 +341,7 @@ Canon.foeStoryShape = {
 	who:		['text', 'what it is, or they are, as anyone who had met them would know it, a sentence: no secret told'],
 	wants:		['text', 'told to them alone, as "you": what you are doing there, what you want, what you take a stranger who comes for, and what could calm you or win you round, two or three sentences; for a creature with no mind, what it does'],
 	kind:		['text', 'the nearest of the game\'s creatures to it, one of those listed, word for word: how it is shown until it has a body of its own'],
+	newKind:	['maybe', 'only when it is a creature new to the world, none of those listed, which should be rare (Ken, 21 Dec 2026): what it is, a sentence for the game to make it from: its body, how it moves, what it does'],
 	many:		['oneOf', 'one, or many (a band, a pack, two hired hands)', ['one','many']],
 	difficulty:	['oneOf', 'how hard a fight it is, or they are together, for the traveller as they are when they come', Staging.difficulties],
 	culture:	['text', 'the id of the world\'s culture they are of, one of the kind\'s people, living somewhere beyond the town\'s own place (those listed with the creatures); "none" for a creature with no mind'],
@@ -364,7 +367,7 @@ Canon.questStoryShape = {
 	things:		['objects', Canon.thingStoryShape, 0, 8, 'each thing the card puts in the world, named'],
 	areas:		['objects', Canon.areaStoryShape, 0, 4, 'each new Area the card goes to, named'],
 	settlements:	['objects', Canon.settlementStoryShape, 0, 4, 'for each new Area in areas, who lives there, if anyone'],
-	foes:		['objects', Canon.foeStoryShape, 0, 4, 'whom the card fights, at least one for each role it says is fought, as the truth has them; two for one role when they are of two sorts (a fence, and their hired hands); none when it fights no one. People who live there are no foe for living there']
+	foes:		['objects', Canon.foeStoryShape, 0, 4, 'whom the card fights, at least one for each role it says is fought, as the truth has them; two for one role when they are of two sorts (a fence, and their hired hands); none when it fights no one. People who live there are no foe for living there. For now, every foe can be beaten by killing them: no card\'s only way on is talking a foe down or subduing them, for the game can only report a kill yet']
 };
 Canon.shape.quests.stories[1] = Canon.questStoryShape;
 
@@ -493,16 +496,23 @@ Canon.checkSettlement = function(x,at) {
 	return errors;
 };
 
-// Region kinds (Ken, 12 Dec 2026: "a region IS a type of area (a navigable map of blocks). but any area can
+// Largo kinds (Ken, 12 Dec 2026: "a region IS a type of area (a navigable map of blocks). but any area can
 // contain whatever content; it just happens to be a hub"; "an appropriate region lets onto matching areas").
-// vox builds Areas; asked for regions, the subterranean valley first (12 Dec 2026). vox: whether vox builds this
+// Called regions until 22 Dec 2026, then largos (Ken: "instead of hub use largo. a valley is a largo. a broad plains is a largo").
+// vox builds Areas; asked for largos, the subterranean valley first (12 Dec 2026). vox: whether vox builds this
 // kind yet. letsOnto: the kinds of Area that suit opening off it, in words, for whoever names a new Area there.
-Canon.regionKinds = {
+Canon.largoKinds = {
 	subterraneanValley:	{ vox: true, text: 'a valley under a cavern roof: open floor, walls rising to a roof out of a lamp\'s reach, water through it', letsOnto: ['town','village','cave','mines','crypt','cistern','ruin','grotto','camp','deep halls','vault','lair'] },
 	surfaceValley:		{ vox: false, text: 'a valley under the open, dark sky, frozen or nearly', letsOnto: ['town','village','cave','ruin','buried city','camp','tomb','lair'] },
 	frozenPlain:		{ vox: false, text: 'open ice or glass under the sky, with no shelter', letsOnto: ['buried city','ruin','cave','camp','tunnel','lair'] },
 	shaft:				{ vox: false, text: 'a vast natural shaft between the layers, its ledges and stairs a hub', letsOnto: ['camp','village','cave','tunnel','tower','lair'] },
 	deepWay:			{ vox: false, text: 'a great road of the deep, a tall Ilargian tunnel, with side ways and halls off it', letsOnto: ['toll hall','town','vault','deep halls','camp','side way','ruin','lair'] }
+};
+
+// A largo's kind, as a row of Canon.largoKinds: its own, or for a new kind (vc1) the place's words and its letsOnto.
+Canon.largoKind = function(place) {
+	if( place.areaKind !== 'largo' ) throw new Error( 'Canon.largoKind: '+place.id+' is no largo' );
+	return Canon.largoKinds[place.largoKind] || { vox: false, text: place.largoKind, letsOnto: place.letsOnto.split(/\s*,\s*/).filter( Boolean ) };
 };
 
 // A civilization: a people's organized life, ranked by weight (Axes.md, 3; Ken, 11 Dec 2026). The dwarves are
@@ -897,33 +907,35 @@ Canon.checkOutlands = function(world) {
 	return errors;
 };
 
-// Each place is an Area: a region has a kind of region and opens off nothing; any other names the region it
-// opens off, a region of the world, or nothing when none suits yet.
+// Each place is an Area: a largo has a kind of largo and opens off nothing; any other names the largo it
+// opens off, a largo of the world, or nothing when none suits yet.
 Canon.checkAreas = function(places) {
 	let errors = [];
 	places.forEach( (p,i) => {
 		let at = 'world.places['+i+'] ('+p.id+')';
-		if( p.areaKind === 'region' ) {
-			if( !Canon.regionKinds[p.regionKind] ) errors.push(at+'.regionKind: a region has one of '+Object.keys(Canon.regionKinds).join(', ')+', not "'+p.regionKind+'"');
-			if( p.region !== undefined ) errors.push(at+'.region: a region opens off nothing');
+		if( p.areaKind === 'largo' ) {
+			if( typeof p.largoKind !== 'string' || !p.largoKind.trim() ) errors.push(at+'.largoKind: a largo has one, of '+Object.keys(Canon.largoKinds).join(', ')+', or a new kind in a few words');
+			else if( Canon.largoKinds[p.largoKind] ? p.letsOnto !== undefined : !p.letsOnto ) errors.push(at+'.letsOnto: '+(Canon.largoKinds[p.largoKind] ? 'only a largo of a new kind says it; a '+p.largoKind+' lets onto what Canon.largoKinds says' : 'a largo of a new kind ("'+p.largoKind+'") says the kinds of Area that open off it'));
+			if( p.largo !== undefined ) errors.push(at+'.largo: a largo opens off nothing');
 		} else {
-			if( p.regionKind !== undefined ) errors.push(at+'.regionKind: only a region has one');
-			if( p.region !== undefined && !places.some( r => r.id === p.region && r.areaKind === 'region' ) ) errors.push(at+'.region: "'+p.region+'" is no region of the world');
+			if( p.largoKind !== undefined ) errors.push(at+'.largoKind: only a largo has one');
+			if( p.letsOnto !== undefined ) errors.push(at+'.letsOnto: only a largo has one');
+			if( p.largo !== undefined && !places.some( r => r.id === p.largo && r.areaKind === 'largo' ) ) errors.push(at+'.largo: "'+p.largo+'" is no largo of the world');
 		}
 	});
 	return errors;
 };
-// The Areas that open off a region, for vox to set at its gates (vox, 12 Dec 2026: "which areas open off a given
-// place"): the world's places off it, the town if it stands there, and the town's quests' new Areas off it, named
-// by their stories. Each { id, name, kind, from: 'world' | 'town' | 'quest' }; kind is free words (vox maps it).
-Canon.areasOff = function(regionId) {
-	let region = Canon.World.places.find( p => p.id === regionId );
-	if( !region || region.areaKind !== 'region' ) throw new Error( 'Canon.areasOff: "'+regionId+'" is no region of the world' );
-	let out = Canon.World.places.filter( p => p.region === regionId ).map( p => ({ id: p.id, name: p.name, kind: p.areaKind, from: 'world' }) );
+// The Areas that open off a largo, for vox to set at its gates (vox, 12 Dec 2026: "which areas open off a given
+// place"): the world's places off it, the home settlement if its place is this largo (it opens off its place), and its quests' new Areas off it, named
+// by their stories. Each { id, name, kind, from: 'world' | 'home' | 'quest' }; kind is free words (vox maps it).
+Canon.areasOff = function(largoId) {
+	let largo = Canon.World.places.find( p => p.id === largoId );
+	if( !largo || largo.areaKind !== 'largo' ) throw new Error( 'Canon.areasOff: "'+largoId+'" is no largo of the world' );
+	let out = Canon.World.places.filter( p => p.largo === largoId ).map( p => ({ id: p.id, name: p.name, kind: p.areaKind, from: 'world' }) );
 	if( !Canon.Data ) return out;	// the world alone, before any town is written (tools/canon.js, kit.js)
 	let home = Canon.World.places.find( p => p.name === Canon.Data.town.place );
-	if( home && Canon.regionOf(home) === region ) out.push({ id: 'town', name: Canon.Data.settlement.name, kind: 'town', from: 'town' });
-	if( Canon.Data.quests ) Canon.Data.quests.cards.forEach( (c,i) => c.away.filter( a => a.kind === null && a.region === regionId ).forEach( a => {
+	if( home === largo ) out.push({ id: Sim.homeAreaId(Canon.Data.settlement.name), name: Canon.Data.settlement.name, kind: 'town', from: 'home' });
+	if( Canon.Data.quests ) Canon.Data.quests.cards.forEach( (c,i) => c.away.filter( a => a.kind === null && a.largo === largoId ).forEach( a => {
 		let st = Canon.Data.quests.stories[i].areas.find( x => x.area === a.area );
 		if( !st ) throw new Error( 'Canon.areasOff: card '+(i+1)+'\'s story doesn\'t name its new Area '+a.area );
 		out.push({ id: a.area, name: st.name, kind: st.kind, from: 'quest' });
@@ -931,12 +943,12 @@ Canon.areasOff = function(regionId) {
 	return out;
 };
 
-// The region a place is in or is: itself for a region, its region for an Area, else null (none suits yet).
-Canon.regionOf = function(place) {
-	return place.areaKind === 'region' ? place : place.region ? Canon.World.places.find( r => r.id === place.region ) : null;
+// The largo a place is in or is: itself for a largo, its largo for an Area, else null (none suits yet).
+Canon.largoOf = function(place) {
+	return place.areaKind === 'largo' ? place : place.largo ? Canon.World.places.find( r => r.id === place.largo ) : null;
 };
 
-Canon.placeShape.regionKind[1] = 'for a region only: its kind of region, one of: '+Object.entries(Canon.regionKinds).map( ([id,k]) => id+' ('+k.text+')' ).join('; ');
+Canon.placeShape.largoKind[1] = 'for a largo only: its kind of largo, one of: '+Object.entries(Canon.largoKinds).map( ([id,k]) => id+' ('+k.text+')' ).join('; ');
 
 // The civilizations' axioms (Ken, 11 Dec 2026): the dwarves alone are rank 1, and living; the elves are
 // half-lost; the humans rank below the dwarves; two or more are lost.
@@ -974,7 +986,7 @@ Canon.checkCulture = function(c,others,at,peoples = Canon.peoples) {
 	return errors;
 };
 
-// One part as text, for a prompt (c3 world and region, c4 culture, c5 settlement).
+// One part as text, for a prompt (c3 world and largo, c4 culture, c5 settlement).
 Canon.text = function(part) {
 	console.assert( Canon.Data, 'Canon: no canon loaded (canonData.js; node tools/canon.js writes it)' );
 	let d = Canon.Data[part];

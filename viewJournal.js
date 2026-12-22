@@ -11,18 +11,15 @@ View.Journal = class extends View.Showable {
 		super.message(...arguments);
 		if( msg == 'showJournal' ) {
 			let journal = this.observer.journal;
-			let [anchor,finish] = new Markup( this.div, entry=>[
-				{ on: 'click', action: ()=>guiMessage('showMark',entry) }
-			]).convenient();
-		
+
 			let s = '<div><b>Journal</b></div>';
 			let esc = String.escapeHtml;
 			journal.traverse( entry => {
-				s += (entry.status||'open')+' '+anchor(entry,esc(entry.text))+'<br/>';
+				s += (entry.status||'open')+' '+esc(entry.text)+'<br/>';
 				entry.logList.forEach( text => s += '<i>'+esc(text)+'</i><br/>' );
 				entry.objectiveList.forEach( o => s += (o.done ? '# ' : '')+esc(o.text)+'<br/>' );
 			});
-			finish(s);
+			this.div.innerHTML = s;
 			guiMessage( 'viewShow', this.divId );
 		}
 	}

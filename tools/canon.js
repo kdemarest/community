@@ -15,6 +15,10 @@
 //   node tools/canon.js ... --prompt                                  prints what the writer is given, asking nothing
 //   node tools/canon.js --fill [--model opus] [--prompt]              the town as it is, its quests' stories given only the
 //                                                                     fields canon.js has gained since (Canon.questStoryShape)
+//   node tools/canon.js --kinds                                       each thing of its quests' stories given its item kind,
+//                                                                     where it has none (tools/things.js; Sonnet, about $0.003 a thing)
+// Each thing a story names gets its item kind from code, after the story is written (Ken, 21 Dec 2026, vc6): the game
+// builds it as that kind (vox reads it with the verb staged).
 // Through claude -p on the subscription (tools/claude.js). The answer is kept in .cache/town/ before it
 // is checked, and checked against canon.js's shape, and every resident it names against the town as
 // built, before anything is written; a bad answer is asked once more with its errors.
@@ -23,6 +27,7 @@ const path = require("path");
 const model = require("./model.js");
 const { ask, jsonBlock } = require("./claude.js");
 const { needFaction } = require("./faction.js");
+const { Things, FILE: KINDS_FILE } = require("./things.js");
 const natures = require("./natures.js").read(); // vox's entity kinds, for whom a card fights (Canon.foeStoryShape)
 
 const argv = process.argv.slice(2);
@@ -44,8 +49,8 @@ if (argv.includes("--print")) {
 const context = model.load({}, { without: ["canonData.js"] });
 const { Canon, Sim, Cards, Generate } = context;
 // --fill: the town as written, read as data (it may no longer pass canon.js's checks, which is why it is filled).
-const FILL = argv.includes("--fill");
-const stored = FILL ? (() => {
+const FILL = argv.includes("--fill"), KINDS = argv.includes("--kinds");
+const stored = FILL || KINDS ? (() => {
     const text = fs.readFileSync(OUT, "utf8"), m = text.match(/Canon\.Data = ([\s\S]*?);\n\nlet errors/);
     if (!m) throw new Error("canon --fill: canonData.js has no 'Canon.Data = ...;' to read");
     const data = JSON.parse(m[1]);
@@ -138,6 +143,20 @@ const factionsFor = async data => {
     }
     return spent;
 };
+// Each thing of the stories given its item kind where it has none (vc6): judged by tools/things.js, which proposes a
+// placeholder kind for one vox lacks. One that couldn't exist in the world is loud: its story names it.
+const kindsFor = async data => {
+    const judge = Things({ ask, world: context.Context.chatWorldText(), file: KINDS_FILE });
+    let spent = 0;
+    for (const [i, st] of data.quests.stories.entries()) for (const t of st.things.filter(x => !x.kind)) {
+        const j = await judge.judge(t.name);
+        spent += j.cost;
+        if (!j.ok) throw new Error(`canon: card ${i + 1}'s thing "${t.name}" couldn't exist in this world (${j.why}): its story is to be written again`);
+        t.kind = j.kind.id;
+        console.log(`canon: "${t.name}" is ${j.fresh ? "a new item kind, " : "the item kind "}${j.kind.id}${j.cost ? `, $${j.cost.toFixed(4)} at API prices` : ""}`);
+    }
+    return spent;
+};
 // A town's stories, checked against its shape, its residents as built, and vox's creatures.
 const errorsIn = data => { const e = Canon.validate(data); return e.length ? e : [...Canon.checkResidents(data, ids, sims), ...Canon.checkFoeKinds(data.quests.stories, natures, data.town)]; };
 
@@ -161,7 +180,7 @@ const user = [
     `Its fortune (rule 15): ${FORTUNE.text}. Its offices, troubles and rumors grow from what the town as built holds: its fortune, its people's feelings, secrets and wants, its empty houses.`,
     "The newcomers: no resident below is of their culture yet (the game names everyone from the town's own culture for now), so write them as a household or two who are here, without naming them; they come in later.",
     "", "The town as built:", built,
-    "", `Its quests, drawn first and cast onto its people (their minds lean to their parts). Write each card's story in quests.stories, in order, over the card as given: the people cast are its people, its subject and places are the world's; a new Area gets a name and a kind its region lets onto, or a new kind in their spirit. The town's troubles and rumors touch these cards; its arc grows from the world arc card; its opening is one card's hook as it shows when the player arrives.`,
+    "", `Its quests, drawn first and cast onto its people (their minds lean to their parts). Write each card's story in quests.stories, in order, over the card as given: the people cast are its people, its subject and places are the world's; a new Area gets a name and a kind its largo lets onto, or a new kind in their spirit. The town's troubles and rumors touch these cards; its arc grows from the world arc card; its opening is one card's hook as it shows when the player arrives.`,
     cardsText,
     "", ...creatures,
     "", "This game's world:", JSON.stringify(worldBrief, null, 1),
@@ -195,6 +214,20 @@ function writeTown(data, how) {
     return text.length;
 }
 
+// --kinds: the stories as written, each thing given its item kind where it has none.
+if (KINDS) {
+    (async () => {
+        const data = JSON.parse(JSON.stringify(stored));
+        const errors = errorsIn(data);
+        if (errors.length) throw new Error("canon --kinds: the town has errors; node tools/canon.js --fill or anew first:\n  " + errors.join("\n  "));
+        if (data.quests.stories.every(st => st.things.every(t => t.kind))) { console.log("canon --kinds: every thing has its kind"); return; }
+        const spent = await kindsFor(data);
+        const size = writeTown(data, `its writer, its things' item kinds judged by tools/things.js through node tools/canon.js --kinds on ${new Date().toISOString().slice(0, 10)}`);
+        console.log(`canon --kinds: wrote canonData.js (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(4)} at API prices`);
+    })().catch(e => { console.error(e.message); process.exit(1); });
+    return;
+}
+
 // --fill: ask only for the story fields each card's story lacks, and keep the rest as written.
 if (FILL) {
     const lacking = Object.keys(Canon.questStoryShape).filter(k => Canon.questStoryShape[k][0] !== "maybe" && stored.quests.stories.some(st => st[k] === undefined));
@@ -224,6 +257,7 @@ if (FILL) {
             data.quests.stories.forEach((st, i) => lacking.forEach(k => { st[k] = got.stories[i][k]; }));
             errors = errorsIn(data);
             if (errors.length) continue;
+            spent += await kindsFor(data);
             const size = writeTown(data, `its writer, its quests' ${lacking.join(" and ")} filled by ${MODEL} through node tools/canon.js --fill on ${new Date().toISOString().slice(0, 10)}`);
             spent += await factionsFor(data);
             console.log(`canon --fill: wrote canonData.js (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} at API prices`);
@@ -267,6 +301,7 @@ if (argv.includes("--prompt")) {
         if (!errors.length) break;
     }
     if (errors.length) throw new Error("canon: the answer doesn't fit canon.js's shape or the town as built; nothing written:\n  " + errors.join("\n  "));
+    spent += await kindsFor(data);
     const size = writeTown(data, `${MODEL}, through node tools/canon.js on ${new Date().toISOString().slice(0, 10)}${MORE ? ", with the brief: " + JSON.stringify(MORE) : ""}`);
     spent += await factionsFor(data);
     console.log(`canon: wrote ${path.relative(process.cwd(), OUT)} (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} at API prices`);

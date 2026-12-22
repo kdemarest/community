@@ -43,7 +43,7 @@ class Journal extends HashManager {
 		return open ? open.text : null;
 	}
 	mark(id,entity) {
-		console.assert( entity && entity.circle, 'Journal.mark: '+id+' marks something with no place' );
+		if( !entity ) throw new Error( 'Journal.mark: '+id+' marks no one and nothing (the quest\'s marker names no one in it)' );
 		this.entry(id).mark = entity;
 	}
 	setStatus(id,status) {

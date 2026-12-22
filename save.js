@@ -23,7 +23,7 @@ Module.add( 'save', ()=>{
 //   data, {u:1} undefined, {n:'NaN'} a number JSON can't hold.
 
 let FORMAT = 'community-save';
-let VERSION = 1;
+let VERSION = 2;	// 2: where is an Area and a place, the town's map gone (22 Dec 2026); a save of 1 has circles
 
 // Live objects of these classes in static data would mean the sim's state leaked into it.
 let LIVE_CLASS_NAMES = ['Sim','World','Community','Person','Venue','Household'];
@@ -226,7 +226,7 @@ function settersOf(obj) {
 Save.read = function(text) {
 	let data = JSON.parse(text);
 	if( data.format !== FORMAT ) throw new Error( 'Save.read: not a community save (format '+data.format+')' );
-	if( data.version !== VERSION ) throw new Error( 'Save.read: save version '+data.version+', but this code reads version '+VERSION );
+	if( data.version !== VERSION ) throw new Error( 'Save.read: save version '+data.version+', but this code reads version '+VERSION+(data.version === 1 ? ': a save from before the town\'s map was gone (22 Dec 2026), its people placed by circles; start a new game (/newgame)' : '') );
 	let cat = catalog();
 
 	// First every object, empty, so references can point anywhere; then their fields.

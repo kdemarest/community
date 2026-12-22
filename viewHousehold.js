@@ -12,9 +12,7 @@ View.Household = class extends View.Showable {
 		if( msg == 'showHousehold' ) {
 			let household = payload;
 			let [anchor,finish] = new Markup( this.div, person=>[
-				{ on: 'click',		action: ()=>guiMessage('showPerson',person) },
-				{ on: 'mouseover',	action: ()=>guiMessage('hoverPerson',person.isAlive?person:null) },
-				{ on: 'mouseout',	action: ()=>guiMessage('hoverPerson',null) }
+				{ on: 'click',		action: ()=>guiMessage('showPerson',person) }
 			]).convenient();
 		
 			let s = '<div><b>The '+household.text.title+' Home</b></div>';

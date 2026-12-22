@@ -41,7 +41,7 @@ if (argv.includes("--check")) {
     const rendered = Object.keys(Happen.kinds).filter(id => {
         const k = Happen.kinds[id];
         const targets = k.scope === "person" ? people() : k.scope === "place" ? world.venueList.list.concat(world.community.derelictList.list) : [people().slice(0, 3)];
-        return targets.some(t => Happen.render(world, id, t));
+        return targets.some(t => Happen.render(world, id, t, world.home));
     });
     const unrendered = Object.keys(Happen.kinds).filter(id => !rendered.includes(id));
     must(`every kind fits someone or somewhere in seed 42's town, but ${unrendered.join(", ") || "none"}`, unrendered.length <= 2);
@@ -63,6 +63,20 @@ if (argv.includes("--check")) {
     // Troubles come from the town's story, which a test town of another seed hasn't (story: false).
     must(`every source gives leads${world.story ? "" : ", but trouble (no story here)"}`, Happen.sources.filter(s => world.story || s !== "trouble").every(s => leads.some(l => l.source === s)));
     must("a person's happening is brought by the person; a place's by one who knows of it", leads.filter(l => l.source === "happening" && l.giver).every(l => Knowledge.holding(world, l.giver, Object.values(world.knowledge.facts).find(f => f.text === l.text))));
+    // tw4 (Ken, 22 Dec 2026): happenings and news run in every running settlement, each its own.
+    const camp = sim.settle("testCamp", { culture: "saltmeadow", kind: "camp", population: 12, fortune: context.Canon.fortunes[0], seed: 7 });
+    world.areaHash.testCamp = { id: "testCamp", name: "the test camp", kind: "camp", from: world.homeArea, light: null };
+    world.lastArea = world.homeArea; world.currentArea = "testCamp"; // the camp ticks, the home settlement still too
+    const campBefore = world.happenings.list.length;
+    run(20);
+    const inCamp = world.happenings.list.slice(campBefore).filter(h => h.settlement === "testCamp");
+    const campFolk = new Set(camp.personList.list.map(p => p.id));
+    must(`a running settlement beyond home has happenings of its own (${inCamp.length} in 20 days in the camp), about its people and places`, inCamp.length
+        && inCamp.every(h => h.about.every(id => campFolk.has(id) || camp.venueList.list.some(x => x.id === id) || camp.derelictList.list.some(x => x.id === id))));
+    must("every happening names its settlement", world.happenings.list.every(h => world.communityHash[h.settlement]));
+    const life = Object.values(world.knowledge.facts).find(f => f.scope === "settlement" && f.settlement === world.homeArea);
+    must("what everyone in one settlement knows, the other's people don't", camp.personList.list.filter(p => p.mind).every(p => !Knowledge.holding(world, p.id, life)));
+    world.currentArea = world.homeArea; world.lastArea = null;
     const loaded = Sim.load(sim.save());
     must("a save keeps the happenings", JSON.stringify(loaded.world.happenings) === JSON.stringify(world.happenings));
     console.log(`Happenings check passed: ${checks} checks; ${world.happenings.list.length} happenings in ${DAYS} days, ${leads.length} leads.`);
@@ -72,7 +86,7 @@ if (argv.includes("--check")) {
 if (argv.includes("--all-kinds")) {
     Object.entries(Happen.kinds).forEach(([id, k]) => {
         const targets = k.scope === "person" ? people() : k.scope === "place" ? world.venueList.list.concat(world.community.derelictList.list) : [people().slice(0, 3)];
-        const out = targets.map(t => Happen.render(world, id, t)).find(x => x);
+        const out = targets.map(t => Happen.render(world, id, t, world.home)).find(x => x);
         console.log(`${id.padEnd(16)} ${k.scope.padEnd(6)} ${k.urgency.padEnd(5)} ${out ? out.text : "(fits no one in this town)"}\n${" ".repeat(30)}ways: ${k.ways.map(w => w.text + " [" + w.activities.join(", ") + "]").join("; ")}`);
     });
     process.exit(0);

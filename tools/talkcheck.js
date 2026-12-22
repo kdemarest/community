@@ -145,7 +145,7 @@ try {
     // deed; a Legacy added; something a quest put somewhere, found and carried. Holds for any town's draw.
     js('document.getElementById("bye").click(), 1');
     until('document.getElementById("pick").classList.contains("on") && play && document.getElementById("where").textContent.includes("day")');
-    must("the menu shows where the traveller is, and when", js('document.getElementById("town").textContent === play.location.name'));
+    must("the menu shows where the traveller is, and when", js('document.getElementById("here").textContent === play.location.name'));
     const click = sel => js(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return false; b.click(); return true; })()`);
     const before = js("play.time.day * 24 + play.time.hour");
     click('[data-head="travel"]');
@@ -224,7 +224,7 @@ try {
     }
     if (!minded) console.log("  (not checked: coming up to a group with minds; no card in this draw fights one)");
     if (!mindless) console.log("  (not checked: one with no mind; no card in this draw fights one)");
-    if (js("play.location.id") !== "town") { click('[data-to="town"]'); until('play.location.id === "town"'); }
+    if (!js("play.location.home")) { const homeId = js("play.travel.find(t => t.home).id"); click(`[data-to="${homeId}"]`); until("play.location.home"); }
     click('[data-head="fight"]');
     const foe = js("play.fight[play.fight.length - 1]"); // not the first, who is talked with below
     click(`[data-fight="${foe.id}"]`);
@@ -283,7 +283,7 @@ try {
 
     // Trade (Ken, 12 Dec 2026): typed, said, and decided by the person at a price they name (the test actor always
     // agrees, for 1 salt), done by the turn's acts; then sold back from what the traveller carries.
-    if (js("play.location.id") !== "town") { js("act({ act: 'travel', to: 'town' }), 1"); until('play.location.id === "town" && document.querySelector("#people button")'); }
+    if (!js("play.location.home")) { const homeId = js("play.travel.find(t => t.home).id"); js(`act({ act: 'travel', to: '${homeId}' }), 1`); until('play.location.home && document.querySelector("#people button")'); }
     const salt = js("play.salt");
     js('document.querySelector("#people button").click(), 1');
     until('document.getElementById("talk").classList.contains("on") && talk.length > 0 && partial === undefined'); // greeted, or a conversation picked up

@@ -87,6 +87,15 @@ if (argv.includes("--check")) {
     must("a faction's culture that drops a trace is refused", has(Canon.validateWorld(w), /its trace .* is missing/));
     f.culture = Object.assign({}, c, { name: "the Renamed" });
     must("a faction's culture that renames it is refused", has(Canon.validateWorld(w), /culture\.name:/));
+    // A largo of a kind of its own (Ken, 21 Dec 2026, vc1): its words, and the kinds of Area that open off it.
+    const largo = world.places.find(p => p.areaKind === "largo");
+    const largoAs = x => { const r = Object.assign({}, largo, x); for (const k of Object.keys(x)) if (x[k] === undefined) delete r[k]; return Object.assign({}, made(), { places: world.places.map(p => p === largo ? r : p) }); };
+    must("a largo of a new kind that says what opens off it passes, and Canon.largoKind reads it", (e => e.length ? (console.log("  " + e.join("\n  ")), false) : true)(Canon.validateWorld(largoAs({ largoKind: "a drowned forest", letsOnto: "camp, ruin, lair" }))) && Canon.largoKind(Object.assign({}, largo, { largoKind: "a drowned forest", letsOnto: "camp, ruin, lair" })).letsOnto.join() === "camp,ruin,lair");
+    must("a largo of a new kind that doesn't say what opens off it is refused", has(Canon.validateWorld(largoAs({ largoKind: "a drowned forest", letsOnto: undefined })), /letsOnto: a largo of a new kind/));
+    must(`a largo of a listed kind (${largo.largoKind}) that says what opens off it is refused`, has(Canon.validateWorld(largoAs({ letsOnto: "camp" })), /letsOnto: only a largo of a new kind/));
+    // A creature new to the world (vc2): a sentence, or left out.
+    const foe = { role: "evil", name: "the Net-Taker", who: "w.", wants: "w.", kind: "deep spider", many: "one", difficulty: "hard", culture: "none", job: "none" };
+    must("a foe that is a new creature, said in a sentence, passes its shape; an empty one is refused", !Canon.check(Object.assign({ newKind: "a glass-shelled crab that hums." }, foe), Canon.foeStoryShape, "foe").length && has(Canon.check(Object.assign({ newKind: " " }, foe), Canon.foeStoryShape, "foe"), /newKind: a text, or left out/));
     Canon.World = null;
     console.log(`world --check: ${n - failed} of ${n} passed`);
     process.exit(failed ? 1 : 0);

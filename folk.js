@@ -10,7 +10,7 @@ Module.add( 'folk', ()=>{
 //   Folk.homeAway(place, cultureId, people)        their household at a home in no settlement made (household.away)
 //   Folk.sendAway(world, people)                   off stage: in their home's Area or Limbo (p.area), in world.awayList, keeping no day
 //   Folk.lodging(community, lodge)                 where one may sleep there: the first of lodge it has, or null
-//   Folk.lodge(community, p, lodging, shared)      into a lodging's household (a new one, or one shared), at its circle
+//   Folk.lodge(community, p, lodging, shared)      into a lodging's household (a new one, or one shared), there now
 
 let Folk = {};
 
@@ -49,6 +49,8 @@ Folk.sendAway = function(world,people) {
 	people.forEach( p => {
 		if( !p.household ) throw new Error( 'Folk.sendAway: '+p.id+' has no household, so no home to be off stage from' );
 		p.area = p.household.away ? p.household.away.place : 'limbo';
+		p.at = null;	// no place of a settlement here
+		p.habit.doing = null;	// a day off stage keeps no round: one come again starts it afresh
 		world.awayList.add(p);
 	});
 };
@@ -72,7 +74,7 @@ Folk.lodging = function(community,lodge) {
 };
 
 // p sleeps at a lodging (a tavern or the field): in a household of their own made there, or in shared (a troupe's one),
-// and stands at its circle. Returns the household.
+// and is there now. Returns the household.
 Folk.lodge = function(community,p,lodging,shared = null) {
 	let lodge = shared;
 	if( lodge ) lodge.add(p);
@@ -85,8 +87,7 @@ Folk.lodge = function(community,p,lodging,shared = null) {
 		community.householdList.add(lodge);
 		lodge.freezeId();
 	}
-	let at = lodging.at === 'tavern' ? lodging.venue.circle : community.field.circle;
-	p.circle = new Circle( p.id, at.x, at.y, community.personRadius );
+	p.at = lodging.at === 'tavern' ? lodging.venue : community.field;
 	return lodge;
 };
 

@@ -14,7 +14,7 @@ type PlaceId = string;
 type CultureId = string;
 /** A quest's id, such as "theKeepersSecret". */
 type QuestId = string;
-/** An Area's id: "town", one of the world's places ("ebbingMere"), or a quest's new Area ("area8a"). */
+/** An Area's id: a settlement's ("ebbingMereSettlement"), one of the world's places ("ebbingMere"), or a quest's new Area ("area8a"). */
 type AreaId = string;
 /** The id of something the world has promised (its register, Staging.md): a quest's thing, person or group, such as "t2a", staged or made real. */
 type PromisedId = string;
@@ -32,6 +32,9 @@ type QuestState = { stage: number | null, status: 'waiting' | 'running' | 'compl
 type Gender = 'male' | 'female';
 type Skill = 'unskilled' | 'skilled' | 'excellent' | 'epic';
 type Mood = { mood: number, word: 'miserable' | 'unhappy' | 'uneasy' | 'content' | 'happy' | 'cheerful', needs: { food: number, rest: number, joy: number } };
+type Area = { id: AreaId, name: string, kind: string, from: AreaId | null, layer: string | null, shows: string | null, light: string | null, settlement: { culture: string, kind: string, population: number, fortune: string } | null, off: AreaId[], largo: { kind: string, words: string, letsOnto: string[] } | null };
+type Staged = ({ uid: PromisedId, type: 'person', parent: AreaId, name: null, who: string, kind: string | null, newKind: string | null, people: string | null, difficulty: 'easy' | 'fair' | 'hard' | 'deadly' | null } | { uid: PromisedId, type: 'group', parent: AreaId, name: string, who: string, kind: string, newKind: string | null, people: string | null, difficulty: 'easy' | 'fair' | 'hard' | 'deadly', many: boolean } | { uid: PromisedId, type: 'thing', parent: AreaId | PromisedId, name: string, kind: string | null })[];
+type Resident = { id: PersonId, name: string, kind: string | null, people: string | null, job: string, works: string | null, household: string | null, at: PlaceId | null, on: string | null }[];
 type Doing = { activity: 'sleep' | 'rise' | 'eat' | 'work' | 'shop' | 'visit' | 'drink' | 'rest' | 'play' | 'school' | 'pray' | 'beg' | 'perform' | 'errand' | 'idle', at: string | null, until: number | null };
 
 interface World {
@@ -57,13 +60,13 @@ interface World {
     isAt(who: PersonId | ThingId, place: PlaceId | AreaId): boolean;
 
     /**
-     * The place a person or thing is in: the smallest one around them, or null when outdoors; for one in an Area beyond town, the Area's id.
+     * The place a person or thing is at: the smallest one around them (a spot, a room, a building); out in the open, the id of the Area they are in.
      * @example w.whereIs('jarosz')
      */
-    whereIs(who: PersonId | ThingId): PlaceId | null;
+    whereIs(who: PersonId | ThingId): PlaceId | AreaId;
 
     /**
-     * Whether two are close enough to hand something over, open it, or talk: in one place no bigger than a building, or a step apart. Giving, paying, taking, opening, closing, persuading and talking all need it.
+     * Whether two are close enough to hand something over, open it, or talk: in the same building of the same Area, or both out in the open of it. Giving, paying, taking, opening, closing, persuading and talking all need it.
      * @example w.inReach('player', 'jagna')
      */
     inReach(who: PersonId | ThingId, other: PersonId | ThingId): boolean;
@@ -219,13 +222,13 @@ interface World {
 
     /**
      * Walk to a place, a person or a thing, and stay there, instead of the daily routine, until resume(). A person is followed as they walk; so is a carried thing's holder.
-     * Refused when: who is dead; who is the player, and the caller isn't (the player moves themselves); to is who; to is dead.
+     * Refused when: who is dead; who is the player, and the caller isn't (the player moves themselves); to is who; to is dead; to is in another Area (only the traveller journeys).
      * @example w.goTo('jagna', 'innBedroom')
      */
     goTo(who: PersonId, to: PlaceId | PersonId | ThingId): void;
 
     /**
-     * Go back to the daily routine after goTo() or follow(); one following the traveller beyond town goes home.
+     * Go back to the daily routine after goTo() or follow(); one following the traveller beyond their settlement goes home.
      * Refused when: who is dead; who is already following their routine.
      * @example w.resume('jagna')
      */
@@ -254,13 +257,13 @@ interface World {
 
     /**
      * Go along with the traveller: where they travel, who goes too, until resume().
-     * Refused when: either is dead; leader isn't the traveller (only the traveller is followed, for now); who is the traveller; who isn't of the town (for now); who already follows them; leader is out of who's reach (inReach).
+     * Refused when: either is dead; leader isn't the traveller (only the traveller is followed, for now); who is the traveller; who isn't of the home settlement (for now); who already follows them; leader is out of who's reach (inReach).
      * @example w.follow('jagna', 'player')
      */
     follow(who: PersonId, leader: PersonId): void;
 
     /**
-     * The traveller hires a hireling, an adventurer for hire with their Legacy: its price (Hirelings.price, 1 salt), and they follow the traveller until dismissed. A visiting one becomes one of the town's own hirelings from then on.
+     * The traveller hires a hireling, an adventurer for hire with their Legacy: its price (Hirelings.price, 1 salt), and they follow the traveller until dismissed. A visiting one becomes one of the home settlement's own hirelings from then on.
      * Refused when: either is dead; by isn't the traveller (only the traveller hires); who is no hireling; who is hired already; by carries less than the price; who is out of by's reach (inReach).
      * @example w.hire('player', 'jagna')
      */
@@ -281,7 +284,7 @@ interface World {
     wait(hours: number): void;
 
     /**
-     * The traveller goes to an Area, and those following them go too. The journey takes hours (2 within a region, 8 to another). A settlement there is built when first come to.
+     * The traveller goes to an Area, and those following them go too. The journey takes hours (2 within a largo, 8 to another). A settlement there is built when first come to.
      * Refused when: who is dead; who isn't the traveller (others follow them); who is there already; the settlement there isn't built and its culture has no kit yet (tools/kit.js needKit writes it).
      * @example w.travel('player', 'area8a')
      */
@@ -414,25 +417,32 @@ interface World {
     gainLegacy(who: PersonId, legacy: LegacyId): void;
 
     /**
-     * Make a new thing, carried by someone (real, or promised and not met yet), or lying in an Area beyond town: what a quest needs that the world doesn't have. name is what it is called, when its id won't do. It is promised, and real once the traveller is where it is (Staging.md): at once, where they are.
-     * Refused when: something already has the id; neither or both of holder and area; the holder is dead; a quest makes a thing its makes doesn't list.
+     * Make a new thing, carried by someone (real, or promised and not met yet), or lying in an Area, in the open of it or at a place there (at: a building of its settlement, or a spot), beside something (by: the id of a spot or a thing lying there, or words: "his smelter"), on something (on: the roof, a wall indoors...): what a quest needs that the world doesn't have. name is what it is called, when its id won't do; kind, its item kind, as the game builds it (judged: tools/things.js). It is promised, and real once the traveller is where it is (Staging.md): at once, where they are.
+     * Refused when: something already has the id; neither or both of holder and area; at, by or on without an area; at a place not in the area; by a spot or thing not in the area, or one word that is no id there; the holder is dead; a quest makes a thing its makes doesn't list.
      * @example w.make('smokedEel', 'Dawson.child.Q')
      */
-    make(thing: ThingId, holder?: PersonId, name?: string, area?: AreaId): void;
+    make(thing: ThingId, holder?: PersonId, name?: string, area?: AreaId, kind?: ItemKindId, at?: PlaceId, by?: string, on?: 'floor' | 'wallIndoors' | 'wallOutdoors' | 'ceiling' | 'roof'): void;
 
     /**
-     * Move something promised to another holder, or to an Area: a change of its parent (Staging.md). A thing staged or real moves to someone or to an Area beyond town, and is made real if that is where the traveller is; a staged person or group moves to an Area.
-     * Refused when: neither or both of holder and area; what is an Area; a holder for what isn't a thing; the holder is dead; what is a real person (they go by their own life) or a real group (vox's); a thing to lie in town; a staged person into the traveller's Area (making a person real isn't built yet).
+     * Make a spot that matters, by its id, so a quest can say a thing or someone is at it: out in the open of an Area (a plaza, a landing, a ledge over the ford), or in a place there (in: a building or another spot: the font in the chapel). words say what it is, as people would; by, the id of the building or spot it lies beside. It is there at once: a spot is part of the place, never promised.
+     * Refused when: something already has the id; in or by a place not in the Area.
+     * @example w.makeSpot('archersLedge', 'area5a', 'a ledge high over the ford, reached by a crack in the wall')
+     */
+    makeSpot(spot: PlaceId, area: AreaId, words: string, in?: PlaceId, by?: PlaceId): void;
+
+    /**
+     * Move something promised to another holder, or to an Area: a change of its parent (Staging.md). A thing staged or real moves to someone or to an Area, and is made real if that is where the traveller is; a staged person or group moves to an Area.
+     * Refused when: neither or both of holder and area; what is an Area; a holder for what isn't a thing; the holder is dead; what is a real person (they go by their own life) or a real group (vox's); a staged person into the traveller's Area (making a person real isn't built yet).
      * @example w.move('t2a', 'player')
      */
     move(what: PromisedId, holder?: PersonId, area?: AreaId): void;
 
     /**
-     * Bring someone new into the world, who isn't in it yet, of a culture of the world and from a place where it lives: in town, a visitor lodging at the tavern or the field; in an Area beyond town, someone met there (a fence at a camp, a goblin archer at a ford). who is what they are, as people would know them; entity what they are as vox shows them (a goblin archer: of the goblins, so of a goblin culture); secret what they hide; hold the quest card whose quest keeps them in town while it lasts.
-     * Refused when: someone already has the id; a child's is no job; an entity kind with no mind yet (not of a people); a culture not of the entity's people; a people living only in factions, none with its culture written (tools/faction.js); no place of the world is home to the culture or people; in town, nowhere to sleep (no tavern, no field).
+     * Bring someone new into the world, who isn't in it yet, of a culture of the world and from a place where it lives: in the home settlement, a visitor lodging at the tavern or the field; in another settlement, one come to stay; where no one lives, someone met there (a goblin archer at a ford). who is what they are, as people would know them; entity what they are as vox shows them (a goblin archer: of the goblins, so of a goblin culture); secret what they hide; hold the quest card whose quest keeps them there while it lasts. Where no one lives, place is the spot they wait at and on what they are on (a creature on the ceiling); in a settlement, where they are comes from their day.
+     * Refused when: someone already has the id; a child's is no job; an entity kind with no mind yet (not of a people); a culture not of the entity's people; a people living only in factions, none with its culture written (tools/faction.js); no place of the world is home to the culture or people; in a settlement, nowhere to sleep (no tavern, no field); place or on in a settlement; a place not in the Area.
      * @example w.makePerson('ambrus', 'a grave-fence from the Stair Camps', 'area5a', 'trader')
      */
-    makePerson(person: PersonId, who: string, at: AreaId, job?: JobId, entity?: EntityKind, culture?: CultureId, secret?: string, hold?: number): void;
+    makePerson(person: PersonId, who: string, at: AreaId, job?: JobId, entity?: EntityKind, culture?: CultureId, secret?: string, hold?: number, place?: PlaceId, on?: 'floor' | 'wallIndoors' | 'wallOutdoors' | 'ceiling' | 'roof'): void;
 
     /**
      * Move a quest on to a stage. Stages stick: a quest never goes back.

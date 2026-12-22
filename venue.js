@@ -5,9 +5,6 @@ class Structure {
 		this.peopleDaysToBuild = 100;
 		this.integrity = 1.0;	// always 0.0 - 1.0
 		this.state = 'kept';	// Household.buildingStates: kept, makeshift, empty, burned, ruined
-		this.tileRadius = null;
-		this.district = null;
-		this.circle = null;
 	}
 	repair( peopleDays ) {
 		this.integrity = Math.clamp( this.integrity + peopleDays/this.peopleDaysToBuild, 0.0, 1.0 );
@@ -20,19 +17,6 @@ class Structure {
 class StructureHolder {
 	constructor() {
 		this.structure	= new Structure();
-	}
-	set circle(value) {
-		console.assert( !this.isParasite );
-		this.structure.circle = value;
-	}
-	get circle() {
-		return this.structure.circle;
-	}
-	set tileRadius(value) {
-		this.structure.tileRadius = value;
-	}
-	get tileRadius() {
-		return this.structure.tileRadius;
 	}
 	get needsRepair() {
 		return this.structure.needsRepair;
@@ -50,16 +34,8 @@ class Venue extends StructureHolder {
 		this.workerCapacity	= workerCapacity;
 		this.directProduction = directProduction;
 		this.workerHash	= new HashManager();
-		this.district	= null;
 		this.householdList	= [];
 		this.text		= new Venue.Text(this);
-	}
-//-------------------------
-	get preferredDistrictId() {
-		return this.type.district;
-	}
-	get structureSize() {
-		return Math.min( this.type.tilesMax || 9999, this.workerCapacity*(this.type.tilesPerWorker||1) );
 	}
 //-------------------------
 
@@ -129,10 +105,6 @@ Venue.Text = class {
 class VenueList extends ListManager {
 	constructor() {
 		super();
-	}
-	add(venue) {
-		console.assert( venue.type.district );
-		super.add(venue);
 	}
 	peopleServed(aspectTypeId) {
 		let peopleSatisfied = this.sum( venue => venue.produces.id == aspectTypeId ? venue.workerCount : 0 );

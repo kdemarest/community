@@ -19,14 +19,20 @@ Module.add( 'staging', ()=>{
 //   Staging.speaker(world, rec)                             one of a group with minds steps forward: a real person from then on
 //   Staging.fate(world, id)                                 how a person or a group stands: 'killed', 'subdued' or null
 //   Staging.foughtTo(world, e, outcome, by)                 a fight's outcome kept (the verb fight)
+//   Staging.died(world, p)                                  the things promised that p carried lie where p fell (World.kill)
+//   Staging.staged(world, areaId)                           what the game reads of what is promised in an Area (the verb staged)
 //
-// A record: { id, type, what, where: { area } | { holder } (staged only; null once real), why: { card } | { by },
+// A record: { id, type, what, where: { area, at?, by?, on? } | { holder } (staged only; null once real), why: { card } | { by },
 // real: null | the object | true }; a group's also fate ('killed', 'subdued' or null) and speaker (the id of the one
 // who stepped forward, or null).
 // A foe (s8), in any Area, whoever else is there (Sim.addStoryAreas): a person, or a group (many, or one with no mind)
 // whose what also says its name, its role in its card, what they want (told to them alone; one with wants takes a stranger
 // for trouble: Staging.foeAttitude) and a difficulty. A thing's what may also say dropped (its holder sets it down when it is made
-// real: a thing lying in town, by whoever is there); its holder may be a person promised, not met yet. A person's
+// real: it lies where they stand); its holder may be a person promised, not met yet. A person's
+// where may say, for a thing lying in an Area, the place it lies at (at: the id of a building of the Area's settlement, or
+// of a site in one; Where.placeIn) and what it lies by, in words (by: "the shut room's door frame"; Ken, 22 Dec 2026: "at
+// the work place of Bob, beside his smelter"), or the id of a spot or thing there (sp3); and what it is on (on: one of
+// Where.surfaces: the roof, a wall indoors...; sp2). A person set down where no one lives may say at and on too (sp5). A person's
 // what is the verb makePerson's call (visitors.js, Visitors.checkCall): who, job, culture, entity, people, secret
 // (theirs, given by the step that made them, put in their mind when they are met) and hold (the card keeping them).
 
@@ -58,7 +64,13 @@ Staging.stage = function(world,rec) {
 	if( w.holder && !t.held ) fail( 'only a thing is with someone; a '+rec.type+' is in an Area' );
 	if( w.holder && !world.find(w.holder) && !(world.register[w.holder] && world.register[w.holder].type === 'person') ) fail( 'no one "'+w.holder+'", real or promised, to hold it' );
 	if( w.area ) world.area(w.area);	// throws, naming the Areas, if there's none
-	if( w.area === 'town' && rec.type === 'thing' ) fail( 'a thing lies in an Area beyond town; in town it is with someone, who sets it down (what.dropped)' );
+	if( (w.at || w.by || w.on) && !w.area ) fail( 'at, by and on say where in its Area: a thing with someone is where they are' );
+	if( rec.type === 'group' && (w.at || w.by || w.on) ) fail( 'a group is in its Area, where vox sets it: at, by and on are for a thing or a person' );
+	if( rec.type === 'person' && w.by ) fail( 'by is for a thing: a person is at a place, on something' );
+	if( rec.type === 'person' && (w.at || w.on) && (world.area(w.area).settlement || world.communityHash[w.area]) ) fail( 'at and on are for one set down where no one lives: in a settlement, where someone is comes from their day' );
+	if( w.at ) Where.placeIn( world, w.area, w.at );	// throws, naming the Area's places, if it has no such one
+	if( w.by !== undefined && w.by !== null && Where.byRefusal(world,w.area,w.by) ) fail( Where.byRefusal(world,w.area,w.by) );
+	if( w.on !== undefined && w.on !== null && Where.onRefusal(w.on) ) fail( Where.onRefusal(w.on) );
 	if( rec.what.dropped && !w.holder ) fail( 'dropped: set down by its holder, so it has one' );
 	let y = rec.why;
 	if( !y || (Number.isInteger(y.card) ? !world.cards || !world.cards[y.card] : typeof y.by !== 'string' || !y.by) ) fail( 'why it exists: { card } (a quest card\'s index) or { by } (the world activity that made it)' );
@@ -82,8 +94,8 @@ Staging.near = function(world,rec) {
 
 // Made real now, as it was promised, seeded by its id so it comes out the same whenever it happens.
 // A thing (Staging.makeThing): carried by its holder, made real first if promised (and set down by them, if
-// dropped), or lying in its Area. A person (Staging.md, s7; visitors.js): in town, a visitor come for a quest; in a
-// settlement beyond it, one come to stay, of its people from then on (Visitors.settle); where no one lives, placed
+// dropped), or lying in its Area. A person (Staging.md, s7; visitors.js): in the home settlement, a visitor come for a
+// quest; in another settlement, one come to stay, of its people from then on (Visitors.settle); where no one lives, placed
 // there (Visitors.place). A group is vox's to make real: loud here.
 Staging.realize = function(world,rec) {
 	if( rec.real ) throw new Error( 'Staging.realize: '+rec.id+' is real already' );
@@ -91,22 +103,29 @@ Staging.realize = function(world,rec) {
 	if( rec.type === 'thing' ) {
 		let promised = w.holder && world.register[w.holder];
 		if( promised && !promised.real ) Staging.realize(world,promised);	// parents first
-		Staging.makeThing( world, rec.id, rec.what.name, w.holder ? world.find(w.holder) : null, w.area || null );
+		let t = Staging.makeThing( world, rec.id, rec.what.name, w.holder ? world.find(w.holder) : null, w.area || null, rec.what.kind || null );
+		if( w.at ) t.at = Where.placeIn( world, w.area, w.at );
+		t.by = w.by || null;
+		t.on = w.on || null;
 		if( rec.what.dropped ) world.verbs.drop( w.holder, rec.id );
 		return Staging.madeReal(world,rec.id,world.find(rec.id));
 	}
 	if( rec.type !== 'person' ) throw new Error( 'Staging.realize: '+rec.id+' is a '+rec.type+' where the traveller is, and making '+(rec.type === 'group' ? 'a group real is vox\'s' : 'one real isn\'t built') );
 	let x = rec.what, seed = world.sim.seed;
 	let call = { id: rec.id, who: x.who, job: x.job || null, secret: x.secret || null, culture: x.culture || null, entity: x.entity || null, people: x.people || null, hold: Number.isInteger(x.hold) ? x.hold : null };
-	let community = w.area === 'town' ? world.town : world.communityHash[w.area];
+	let community = world.communityHash[w.area];
 	if( !community && world.area(w.area).settlement ) throw new Error( 'Staging.realize: '+rec.id+' is promised in '+w.area+', whose settlement isn\'t built yet: the Area is made real first (Sim.travel)' );
 	let p;
 	// A foe (one with wants) is set down in the Area whoever lives there: never one of the settlement's, nor given its work.
-	if( !community || x.wants && community !== world.town ) p = Visitors.place( world, w.area, call, seed );
+	if( !community || x.wants && community !== world.home ) {
+		p = Visitors.place( world, w.area, call, seed );
+		if( w.at ) p.at = Where.placeIn( world, w.area, w.at );	// set down at a spot, on something (sp5): only where no one lives
+		p.on = w.on || null;
+	}
 	else {
 		p = Visitors.call( world, community, call, seed );
 		if( !p ) throw new Error( 'Staging.realize: '+rec.id+' can\'t come to '+w.area+': nowhere to sleep there' );
-		if( community !== world.town ) Visitors.settle( world, community, p );	// of its people, not a visitor dropped in (u2)
+		if( community !== world.home ) Visitors.settle( world, community, p );	// of its people, not a visitor dropped in (u2)
 	}
 	if( x.wants ) world.verbs.feel( p.id, world.player.id, Staging.foeAttitude, 'a stranger who comes here is likely trouble' );
 	return Staging.madeReal(world,rec.id,p);
@@ -153,12 +172,42 @@ Staging.foughtTo = function(world,e,outcome,by) {
 	if( p && outcome === 'kill' && p.isAlive ) world.kill( p.id, 'killed by '+by.id );
 };
 
-// A thing made real (the verb make; Staging.realize): carried by holder, or lying in areaId beyond town.
-Staging.makeThing = function(world,id,name,holder,areaId) {
+// The things promised that someone carried lie where they fell (World.kill; vox's rule, Ken's j2, 21 Dec 2026: "a foe's
+// carried quest thing will drop when it dies"). Only the promised: what else they carried stays with them until there is a
+// treasure system (Ken, 21 Dec 2026, vc5).
+Staging.died = function(world,p) {
+	if( !p.diedAt ) throw new Error( 'Staging.died: '+p.id+' has no diedAt: World.kill sets it first' );
+	p.inventory.list.filter( t => world.register[t.id] ).forEach( t => {
+		p.inventory.remove( x => x === t );
+		t.holder = null;
+		t.area = p.diedAt;	// in the Area they fell in, at the place they fell (Where)
+		t.at = p.at;
+		t.by = null;
+		t.on = null;	// fallen
+	});
+};
+
+// What the game reads of what is promised in an Area and not met yet (the verb staged; Staging.md, s11): its people and
+// groups, none killed, and the things lying there or held by one of them; each record's own fields and no others. What
+// they want, and any secret, are never in it: talk is community's.
+Staging.staged = function(world,areaId) {
+	let here = Object.values(world.register).filter( r => !r.real && r.where.area === areaId && (r.type === 'person' || r.type === 'group' && r.fate !== 'killed') );
+	let held = Object.values(world.register).filter( r => !r.real && r.type === 'thing' && (r.where.area === areaId || here.some( h => h.id === r.where.holder )) );
+	let difficulty = x => x.difficulty || null;
+	return here.map( r => {
+		let x = r.what, newKind = x.newKind || null;
+		if( r.type === 'person' ) return { uid: r.id, type: 'person', parent: areaId, at: r.where.at || null, on: r.where.on || null, name: null, who: x.who, kind: x.entity || null, newKind, people: x.people || null, difficulty: difficulty(x) };
+		return { uid: r.id, type: 'group', parent: areaId, name: x.name, who: x.who, kind: x.kind, newKind, people: x.culture ? Canon.peopleOf(x.culture) : null, difficulty: x.difficulty, many: !!x.many };
+	}).concat( held.map( r => ({ uid: r.id, type: 'thing', parent: r.where.area || r.where.holder, at: r.where.at || null, by: r.where.by || null, on: r.where.on || null, name: r.what.name, kind: r.what.kind || null }) ) );
+};
+
+// A thing made real (the verb make; Staging.realize): carried by holder, or lying in the open of areaId. kind: its item
+// kind (tools/things.js judged it), or null for one the sim's own tests make.
+Staging.makeThing = function(world,id,name,holder,areaId,kind) {
 	if( !holder === !areaId ) throw new Error( 'Staging.makeThing: '+id+' is carried by someone or lies in an Area: one of them' );
-	let at = holder ? holder.circle : null;
-	let item = new Item( id, at ? new Circle( id, at.x, at.y, at.radius ) : null );
+	let item = new Item( id );
 	item.name = name || null;
+	item.kind = kind;
 	world.itemList.push( item );
 	if( areaId ) { item.area = areaId; return item; }
 	holder.inventory.add( item );
@@ -195,7 +244,7 @@ Staging.where = function(world,id) {
 	let r = Staging.record(world,id);
 	if( !r.real ) return Object.assign( {}, r.where );
 	if( r.type === 'group' ) throw new Error( 'Staging.where: '+id+' is real, and vox\'s: community keeps nothing of where a group is once it is (Staging.md, h4)' );
-	if( r.type === 'thing' ) return r.real.holder ? { holder: r.real.holder.id } : { area: r.real.area || 'town' };	// lying in town: no Area of its own (Item.area)
+	if( r.type === 'thing' ) return r.real.holder ? { holder: r.real.holder.id } : { area: r.real.area, at: r.real.at ? r.real.at.id : null, by: r.real.by, on: r.real.on };
 	if( r.type === 'person' ) return { area: world.areaOf(r.real) };
 	throw new Error( 'Staging.where: a real '+r.type+' ('+id+') has no where kept here' );
 };
@@ -208,7 +257,6 @@ Staging.moveRefusal = function(world,rec,holder,area) {
 	if( holder && !holder.isAlive ) return holder.id+' is dead, and can\'t hold it';
 	if( rec.real && rec.type === 'group' ) return rec.id+' is real, and vox\'s: it moves only as vox moves it';
 	if( rec.real && rec.type === 'person' ) return rec.id+' is real, and goes by their own life (travel, visits), not moved';
-	if( area && area.id === 'town' && rec.type === 'thing' ) return 'a thing lies in an Area beyond town; in town it is with someone, who may drop it';
 	return null;
 };
 
@@ -228,13 +276,14 @@ Staging.move = function(world,rec,holder,area) {
 		holder.inventory.add(t);
 		t.holder = holder;
 		t.area = null;
-		t.circle = new Circle( t.id, holder.circle.x, holder.circle.y, holder.circle.radius );	// carried, as the verb make has it
 	}
 	else {
 		t.holder = null;
 		t.area = area.id;
-		t.circle = null;	// lying in an Area beyond town (Item.area)
 	}
+	t.at = null;	// carried, or in the open of the Area it moved to
+	t.by = null;
+	t.on = null;
 };
 
 return { Staging };

@@ -65,7 +65,7 @@ if (argv.includes("--check")) {
     const spotters = views.filter(v => v.lens.see.has("trap"));
     const others = views.filter(v => !v.lens.see.has("trap"));
     must("the rogue looks for traps", spotters.some(v => v.p === rogue));
-    must("whoever looks for traps counts all seven", spotters.every(v => v.view.impressions.includes("seven traps")));
+    must("whoever looks for traps, with eyes not failing, counts all seven", spotters.filter(v => !v.p.mind.body.ailments.includes("failing eyes")).every(v => v.view.impressions.includes("seven traps")));	// failing eyes halve sight (Perception.senses)
     const trapTexts = scenes.traps.percepts.flatMap(p => (p.cues || []).filter(c => c.tag === "trap").map(c => c.text));
     must("no one else sees a trap", others.every(v => !v.view.seen.some(s => s.details.some(d => trapTexts.includes(d)))));
     must("those who don't, and aren't reckless, feel it's wrong", others.filter(v => !v.lens.blind.has("danger")).every(v => v.view.impressions.includes(Perception.feel.danger)));
@@ -77,6 +77,16 @@ if (argv.includes("--check")) {
     const here = Perception.sceneOf(world, "jagna");
     must(`the town makes a scene around Jagna (${here.percepts.length} percepts)`, !Perception.checkScene(here, "here").length && here.percepts.length > 0);
     must("Jagna knows someone in her own scene by name, or no one she knows is there", Perception.perceive(world.find("jagna"), here).seen.length >= 0);
+    // Seeing by place (Ken, 22 Dec 2026, tw): who shares Jagna's building sees her, and no one in another does; a home is dim.
+    // At 11, when most are at work, so people are spread over the places.
+    while (world.verbs.time().hour !== 11) sim.step(1000);
+    const jagna = world.find("jagna"), building = e => context.Where.building(context.Where.placeOf(e));
+    const sees = id => Perception.sceneOf(world, id).percepts.some(x => x.id === "jagna");
+    const townsfolk = world.community.personList.list.filter(p => p.isAlive && p.mind && p !== jagna && p !== world.player);
+    const withHer = townsfolk.filter(p => building(p) === building(jagna)), apart = townsfolk.filter(p => building(p) !== building(jagna));
+    must(`seeing by place: the ${withHer.length} in Jagna's place see her, if it is light enough; none of the ${apart.length} elsewhere does`, withHer.every(p => sees(p.id) || Perception.lightAt(world, p.id) === "dark") && apart.every(p => !sees(p.id)) && apart.length > 0);
+    const homeBody = townsfolk.find(p => p.at === p.household && !p.household.isParasite);
+    must("in a home it is dim, at any hour", !homeBody || Perception.lightAt(world, homeBody.id) === "dim");
     const dwarf = Object.assign({}, rogue, { people: "dwarves" });
     must("a dwarf sees the bell in the dark; a human doesn't", Perception.perceive(dwarf, scenes.undead).seen.some(s => /bell|shape/.test(s.text)) && !Perception.perceive(rogue, scenes.undead).seen.some(s => /bell|shape/.test(s.text)));
     must("a lit thing shows in the dark", Perception.reachFor(Perception.senses(rogue), { sense: "sight", metres: 10, light: 30 }, "dark") === 15);

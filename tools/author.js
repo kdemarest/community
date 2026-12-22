@@ -62,14 +62,13 @@ function townSheet() {
         const work = p.venue ? `, works at ${p.venue.id}` : "";
         lines.push(`- ${p.id}: ${v.name(p.id)}, ${v.age(p.id)}, ${v.gender(p.id)}, ${v.job(p.id)}${work}; ${v.measure(v.salt(p.id))} of salt; home ${p.household ? p.household.id : "none"}${fam.length ? "; " + fam.join(", ") : ""}`);
     }
-    lines.push(`- player: the player, a traveler; ${v.measure(v.salt("player"))} of salt; stands at ${v.whereIs("player") || "the edge of town (outdoors)"}`, "");
+    lines.push(`- player: the player, a traveler; ${v.measure(v.salt("player"))} of salt; stands at ${v.whereIs("player")}`, "");
     lines.push("Places (id: what it is):");
     w.venueList.list.forEach(x => lines.push(`- ${x.id}: ${x.text.text}`));
     w.householdList.list.forEach(x => lines.push(`- ${x.id}: the home of ${people.filter(p => p.household === x).map(p => p.id).join(", ") || "no one living"}`));
-    const container = s => [...w.venueList.list, ...w.householdList.list].find(c => c.circle && Math.hypot(s.circle.x - c.circle.x, s.circle.y - c.circle.y) <= c.circle.radius);
-    w.siteList.list.forEach(s => { const c = container(s); lines.push(`- ${s.id}: a spot${c ? " in " + c.id : ""}`); });
+    w.siteList.list.forEach(s => lines.push(`- ${s.id}: a spot in ${s.in.id}`));
     lines.push("", "Things (id: where):");
-    w.itemList.list.forEach(t => lines.push(`- ${t.id}: ${t.holder ? "carried by " + t.holder.id : "lies at " + (v.whereIs(t.id) || "outdoors")}${t.isOpen === null ? "" : t.isOpen ? ", open" : ", closed"}`));
+    w.itemList.list.forEach(t => lines.push(`- ${t.id}: ${t.holder ? "carried by " + t.holder.id : "lies at " + v.whereIs(t.id)}${t.isOpen === null ? "" : t.isOpen ? ", open" : ", closed"}`));
     lines.push("", "Quests already in town (id: title, stage):");
     w.questList.forEach(r => lines.push(`- ${r.id}: ${r.data.title}, ${r.status}${r.stage === null ? "" : " at " + r.stage}`));
     return lines.join("\n");

@@ -142,85 +142,85 @@ Happen.kinds = {
 		activities: ['solve','gather','trade','carry'],
 		ways: [ { text: 'find the cause', activities: ['solve'] }, { text: 'bring in what was lost', activities: ['trade','carry','gather'] } ] },
 	// ---- To the town
-	trader:		{ scope: 'town', w: 2, good: true, urgency: 'stir', juice: 0.7, lasts: 4, arrives: 'trader',	// a real one comes, by the visitors' own roll (visitors.js), and is named
-		text: c => 'a trader with goods from far off has come to '+c.town,
+	trader:		{ scope: 'settlement', w: 2, good: true, urgency: 'stir', juice: 0.7, lasts: 4, arrives: 'trader',	// a real one comes, by the visitors' own roll (visitors.js), and is named
+		text: c => 'a trader with goods from far off has come to '+c.settlement,
 		activities: ['trade','persuade','learn'],
 		ways: [ { text: 'buy what no one here makes', activities: ['trade'] }, { text: 'hear news of the roads', activities: ['learn','persuade'] } ] },
 	// Other visitors, each coming by the visitors' own roll (visitors.js), and named; their news says who and why.
-	wayfarer:	{ scope: 'town', w: 2, good: true, urgency: 'news', juice: 0.4, lasts: 2, arrives: 'wayfarer',
-		text: c => 'a wayfarer has stopped in '+c.town+' on the way somewhere else',
+	wayfarer:	{ scope: 'settlement', w: 2, good: true, urgency: 'news', juice: 0.4, lasts: 2, arrives: 'wayfarer',
+		text: c => 'a wayfarer has stopped in '+c.settlement+' on the way somewhere else',
 		activities: ['learn','persuade','protect'],
 		ways: [ { text: 'hear news of the road they came by', activities: ['learn','persuade'] }, { text: 'go along with them', activities: ['protect','explore'] } ] },
-	kinHome:	{ scope: 'town', w: 2, good: true, urgency: 'news', juice: 0.4, lasts: 5, arrives: 'kin',
-		text: c => 'one of '+c.town+'\'s own who lives away has come home to visit',
+	kinHome:	{ scope: 'settlement', w: 2, good: true, urgency: 'news', juice: 0.4, lasts: 5, arrives: 'kin',
+		text: c => 'one of '+c.settlement+'\'s own who lives away has come home to visit',
 		activities: ['learn','persuade'],
 		ways: [ { text: 'hear how it is where they live now', activities: ['learn','persuade'] } ] },
-	messenger:	{ scope: 'town', w: 2, good: true, urgency: 'stir', juice: 0.6, lasts: 2, arrives: 'messenger',
-		text: c => 'a messenger has come to '+c.town+' with word for someone here',
+	messenger:	{ scope: 'settlement', w: 2, good: true, urgency: 'stir', juice: 0.6, lasts: 2, arrives: 'messenger',
+		text: c => 'a messenger has come to '+c.settlement+' with word for someone here',
 		activities: ['carry','solve','sneak'],
 		ways: [ { text: 'learn what the word was', activities: ['solve','sneak'] }, { text: 'carry the answer back', activities: ['carry'] } ] },
-	journeyman:	{ scope: 'town', w: 2, good: true, urgency: 'news', juice: 0.4, lasts: 5, arrives: 'journeyman',
-		text: c => 'a journeyman has come to '+c.town+' to work for a while',
+	journeyman:	{ scope: 'settlement', w: 2, good: true, urgency: 'news', juice: 0.4, lasts: 5, arrives: 'journeyman',
+		text: c => 'a journeyman has come to '+c.settlement+' to work for a while',
 		activities: ['learn','make','trade'],
 		ways: [ { text: 'learn their craft from them', activities: ['learn'] }, { text: 'have them make something', activities: ['trade','make'] } ] },
-	hireling:	{ scope: 'town', w: 1, good: true, urgency: 'news', juice: 0.5, lasts: 3, arrives: 'hireling',
-		text: c => 'an adventurer from far off has come to '+c.town+' looking to be hired',
+	hireling:	{ scope: 'settlement', w: 1, good: true, urgency: 'news', juice: 0.5, lasts: 3, arrives: 'hireling',
+		text: c => 'an adventurer from far off has come to '+c.settlement+' looking to be hired',
 		activities: ['protect','explore'],
 		ways: [ { text: 'hire them for the road', activities: ['protect','explore'] } ] },
-	troupe:		{ scope: 'town', w: 1, good: true, urgency: 'stir', juice: 0.7, lasts: 4, arrives: 'entertainer',
-		text: c => 'entertainers have come to '+c.town+' to perform',
+	troupe:		{ scope: 'settlement', w: 1, good: true, urgency: 'stir', juice: 0.7, lasts: 4, arrives: 'entertainer',
+		text: c => 'entertainers have come to '+c.settlement+' to perform',
 		activities: ['standing','persuade','learn'],
 		ways: [ { text: 'watch them perform', activities: ['learn'] }, { text: 'perform with them', activities: ['standing','persuade'] } ] },
 	// Step 8 (visitors.js; Ken, 17 Dec 2026): these come when this roll picks them, as real people (Visitors.arrive), and
 	// their news names them. The official replaces "a visitor of rank", who came as words only.
-	official:	{ scope: 'town', w: 2, urgency: 'stir', juice: 0.8, lasts: 3, arrives: 'official',
-		text: c => 'an official has come to '+c.town+' with a demand',
+	official:	{ scope: 'settlement', w: 2, urgency: 'stir', juice: 0.8, lasts: 3, arrives: 'official',
+		text: c => 'an official has come to '+c.settlement+' with a demand',
 		activities: ['persuade','trade','standing','solve','sneak'],
 		ways: [ { text: 'meet the demand', activities: ['trade'] }, { text: 'talk them down', activities: ['persuade','standing'] }, { text: 'find out what they are really after', activities: ['solve','sneak'] } ] },
-	refugees:	{ scope: 'town', w: 1.5, urgency: 'stir', juice: 0.7, lasts: 7, arrives: 'refugee',
-		text: c => 'refugees are camped at the edge of '+c.town,
+	refugees:	{ scope: 'settlement', w: 1.5, urgency: 'stir', juice: 0.7, lasts: 7, arrives: 'refugee',
+		text: c => 'refugees are camped at the edge of '+c.settlement,
 		activities: ['persuade','standing','gather','trade','heal','learn'],
 		ways: [ { text: 'help them be taken in', activities: ['persuade','standing'] }, { text: 'feed them', activities: ['gather','trade'] }, { text: 'tend the worn and hurt among them', activities: ['heal'] }, { text: 'learn what they fled', activities: ['learn'] } ] },
-	seeker:		{ scope: 'town', w: 1.5, good: true, urgency: 'news', juice: 0.6, lasts: 4, arrives: 'seeker',
-		text: c => 'a stranger has come to '+c.town+' looking for something',
+	seeker:		{ scope: 'settlement', w: 1.5, good: true, urgency: 'news', juice: 0.6, lasts: 4, arrives: 'seeker',
+		text: c => 'a stranger has come to '+c.settlement+' looking for something',
 		activities: ['explore','solve','learn'],
 		ways: [ { text: 'help them find it', activities: ['explore','solve'] }, { text: 'learn what they know of it', activities: ['learn'] } ] },
-	festival:	{ scope: 'town', w: 1, good: true, urgency: 'news', juice: 0.5, lasts: 3,
-		text: c => c.town+' is getting ready for a feast day',
+	festival:	{ scope: 'settlement', w: 1, good: true, urgency: 'news', juice: 0.5, lasts: 3,
+		text: c => c.settlement+' is getting ready for a feast day',
 		activities: ['standing','trade','make','persuade'],
 		ways: [ { text: 'help prepare it', activities: ['make','carry'] }, { text: 'win a contest at it', activities: ['standing'] } ] },
-	shortage:	{ scope: 'town', w: 1.5, urgency: 'stir', juice: 0.7, lasts: 14,
-		text: c => c.town+' is running short of lamp-oil',
+	shortage:	{ scope: 'settlement', w: 1.5, urgency: 'stir', juice: 0.7, lasts: 14,
+		text: c => c.settlement+' is running short of lamp-oil',
 		activities: ['trade','carry','explore','gather','protect'],
 		ways: [ { text: 'bring a load from another town', activities: ['trade','carry','protect'] }, { text: 'find a new source', activities: ['explore','gather'] } ] },
-	overdue:	{ scope: 'town', w: 1, urgency: 'stir', juice: 0.8, lasts: 10,
-		text: c => 'the supply train is days overdue at '+c.town,
+	overdue:	{ scope: 'settlement', w: 1, urgency: 'stir', juice: 0.8, lasts: 10,
+		text: c => 'the supply train is days overdue at '+c.settlement,
 		activities: ['explore','find','protect','fight'],
 		ways: [ { text: 'go down the road and find it', activities: ['explore','find'] }, { text: 'bring it in safe', activities: ['protect','fight'] } ] },
-	beast:		{ scope: 'town', w: 1, urgency: 'alarm', juice: 1, lasts: 10,
-		text: c => 'a beast has been seen near the gate of '+c.town+' at the hooding',
+	beast:		{ scope: 'settlement', w: 1, urgency: 'alarm', juice: 1, lasts: 10,
+		text: c => 'a beast has been seen near the gate of '+c.settlement+' at the hooding',
 		activities: ['fight','explore','solve','protect'],
 		ways: [ { text: 'hunt it', activities: ['fight','explore'] }, { text: 'find what drove it here', activities: ['solve','explore'] }, { text: 'keep watch at the gate', activities: ['protect'] } ] },
-	raiders:	{ scope: 'town', w: 0.6, urgency: 'alarm', juice: 1, lasts: 10,
-		text: c => 'raiders hit a party on the road to '+c.town,
+	raiders:	{ scope: 'settlement', w: 0.6, urgency: 'alarm', juice: 1, lasts: 10,
+		text: c => 'raiders hit a party on the road to '+c.settlement,
 		activities: ['fight','protect','persuade','solve'],
 		ways: [ { text: 'track them down', activities: ['explore','fight'] }, { text: 'buy peace', activities: ['trade','persuade'] }, { text: 'find who tipped them off', activities: ['solve'] } ] },
-	sickness:	{ scope: 'town', w: 0.6, urgency: 'stir', juice: 0.9, lasts: 14,
-		text: c => 'a coughing sickness is going round '+c.town,
+	sickness:	{ scope: 'settlement', w: 0.6, urgency: 'stir', juice: 0.9, lasts: 14,
+		text: c => 'a coughing sickness is going round '+c.settlement,
 		activities: ['heal','solve','gather','carry'],
 		ways: [ { text: 'find where it started', activities: ['solve'] }, { text: 'gather what eases it', activities: ['gather','explore'] }, { text: 'nurse the sick', activities: ['heal'] } ] },
-	sunFlicker:	{ scope: 'town', w: 0.5, urgency: 'alarm', juice: 1, lasts: 20,
-		text: c => 'the sun of '+c.town+' guttered for a moment at midday',
+	sunFlicker:	{ scope: 'settlement', w: 0.5, urgency: 'alarm', juice: 1, lasts: 20,
+		text: c => 'the sun of '+c.settlement+' guttered for a moment at midday',
 		activities: ['solve','explore','learn','standing'],
 		ways: [ { text: 'find out why', activities: ['solve','learn'] }, { text: 'seek what could restore it', activities: ['explore','find'] } ] },
-	quarrelInCouncil: { scope: 'town', w: 0.8, urgency: 'stir', juice: 0.7, lasts: 14,
+	quarrelInCouncil: { scope: 'settlement', w: 0.8, urgency: 'stir', juice: 0.7, lasts: 14,
 		text: c => 'the town\'s leaders are split over a choice that can\'t wait',
 		activities: ['persuade','standing','choose','solve'],
 		ways: [ { text: 'sway a vote', activities: ['persuade','standing'] }, { text: 'dig up what one side hides', activities: ['solve','sneak'] } ] }
 };
 
 // How often, a day, a happening of each scope comes, in a steady town (Canon.fortunes' trouble scales the hard ones).
-Happen.perDay = { town: 0.12, place: 0.2, person: 0.5 };
+Happen.perDay = { settlement: 0.12, place: 0.2, person: 0.5 };
 
 // ---- What the player might need (the reverse driver) --------------------------------------------
 // who: the job groups that can supply it; activities: what getting it asks of the player.
@@ -270,7 +270,7 @@ Happen.activitiesForGoal = function(goal) {
 Happen.checkTables = function() {
 	let errors = [];
 	Object.entries(Happen.kinds).forEach( ([id,k]) => {
-		if( !['town','place','person'].includes(k.scope) ) errors.push(id+': scope');
+		if( !['settlement','place','person'].includes(k.scope) ) errors.push(id+': scope');
 		if( !Knowledge.urgencies[k.urgency] ) errors.push(id+': urgency');
 		if( !(k.juice >= 0 && k.juice <= 1) || !(k.lasts > 0) || !(k.w > 0) ) errors.push(id+': juice, lasts, w');
 		if( typeof k.text !== 'function' ) errors.push(id+': text');
@@ -288,19 +288,24 @@ Happen.checkTables = function() {
 // ---- Rolling a day's happenings -----------------------------------------------------------------
 
 Happen.fresh = () => ({ list: [], day: null, next: 1 });	// list is also the nudge's history of kinds (nudge.js)
-let residents = world => world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player && !p.area );	// not one away with the traveller (the verb follow)
-let places = world => world.town.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).concat( world.town.derelictList.list );
+// The settlements whose days have happenings (tw4, Ken 22 Dec 2026): the home settlement's, and every one that ticks.
+Happen.running = world => [...new Set([ world.home, ...world.ticking ])];
+// A settlement's people a happening may befall, and its places (each of a settlement: Where).
+let residents = (world,c) => c.personList.list.filter( p => p.isAlive && p.mind && p !== world.player && !p.area );	// not one away with the traveller (the verb follow)
+let places = (world,c) => c.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).concat( c.derelictList.list );
+let settlementOf = (world,areaId) => { let c = world.communityHash[areaId]; if( !c ) throw new Error( 'Happen: no settlement built in '+areaId ); return c; };
 // A place in a sentence: the town's words for it (canonData.js), up to the first comma; a house no one lives in by its title.
 let placeName = (world,x) => x.isVenue ? Canon.place(x.type.id).split(', ')[0] : x.text.title;
 
-// The words for one happening, and who saw it first. Returns { text, about, holders } (holders as Knowledge
-// takes them), or null if the kind doesn't fit this target.
-Happen.render = function(world,kindId,target) {
+// The words for one happening in settlement c, and who saw it first. Returns { text, about, holders } (holders as
+// Knowledge takes them), or null if the kind doesn't fit this target.
+Happen.render = function(world,kindId,target,community) {
+	if( !community || !community.isCommunity ) throw new Error( 'Happen.render: the settlement it befalls (a Community)' );
 	let k = Happen.kinds[kindId];
 	if( !k ) throw new Error( 'Happen: no kind "'+kindId+'" (Happen.kinds)' );
 	let v = world.verbs;
 	let at = { from: 'saw it', day: v.time().day, sure: 1 };
-	let c = { world, v, town: Canon.Data.settlement.name };
+	let c = { world, v, settlement: world.area(community.areaId).name };
 	let holders = {}, about = [];
 	if( k.scope === 'person' ) {
 		let fit = k.fit ? k.fit(target) : true;
@@ -321,30 +326,35 @@ Happen.render = function(world,kindId,target) {
 		if( k.fit && !k.fit(target) ) return null;
 		c.place = placeName(world,target);
 		about.push(target.id);
-		// A workplace's: those who work there. A house no one lives in: the two nearest households.
-		let first = target.isVenue ? target.workerArray : world.town.householdList.list.filter( x => x.memberList.some( o => o.isAlive && o.mind && o !== world.player ) )
-			.sort( (a,b) => Math.hypot(a.circle.x-target.circle.x, a.circle.y-target.circle.y) - Math.hypot(b.circle.x-target.circle.x, b.circle.y-target.circle.y) ).slice(0,2).flatMap( x => x.memberList );
+		// A workplace's: those who work there. A house no one lives in: two households lived in (there is no map to
+		// say which are its neighbours: Ken, 22 Dec 2026, tw), the first two.
+		let first = target.isVenue ? target.workerArray : community.householdList.list.filter( x => x.memberList.some( o => o.isAlive && o.mind && o !== world.player ) ).slice(0,2).flatMap( x => x.memberList );
 		first.filter( o => o.isAlive && o.mind && o !== world.player ).forEach( o => holders[o.id] = at );
 	}
-	if( k.scope === 'town' ) target.forEach( o => holders[o.id] = at );	// a town's: the few who saw it first
+	if( k.scope === 'settlement' ) target.forEach( o => holders[o.id] = at );	// a settlement's: the few who saw it first
 	return { text: k.text(c), about, holders };
 };
 
 Happen.newDay = function(world,seed) {
+	Happen.running(world).forEach( c => newDayIn(world,seed,c) );
+	world.happenings.day = world.verbs.time().day;
+};
+function newDayIn(world,seed,community) {
 	let h = world.happenings;
 	let today = world.verbs.time().day;
-	let rng = Generate.generatorFor( seed+':happenings:'+today );
+	let rng = Generate.generatorFor( seed+':happenings:'+community.areaId+':'+today );
 	let trouble = Canon.fortune().trouble;
-	let people = residents(world);
-	// A kind isn't rolled again while one of it is still live: no three accusations in a fortnight.
-	let live = new Set( h.list.filter( x => x.until >= today ).map( x => x.kind ) );
-	['town','place','person'].forEach( scope => {
+	let people = residents(world,community);
+	// A kind isn't rolled again there while one of it is still live: no three accusations in a fortnight.
+	let mine = h.list.filter( x => x.settlement === community.areaId );
+	let live = new Set( mine.filter( x => x.until >= today ).map( x => x.kind ) );
+	['settlement','place','person'].forEach( scope => {
 		let table = {};
 		// One who arrives (a trader) comes by their own roll (visitors.js), not this one, unless their kind comes by happening.
 		let rolled = k => !k.arrives || Visitors.groups[Visitors.kinds[k.arrives].group].by === 'happening';
 		Object.entries(Happen.kinds).filter( ([id,k]) => k.scope === scope && !live.has(id) && rolled(k) ).forEach( ([id,k]) => table[id] = k.good ? k.w / trouble : k.w * trouble );
 		if( !Object.keys(table).length ) return;	// every kind of this scope is happening already: nothing new today
-		let history = h.list.filter( x => x.scope === scope ).map( x => x.kind );
+		let history = mine.filter( x => x.scope === scope ).map( x => x.kind );
 		if( !rng.chance( Happen.perDay[scope] * trouble ) ) return;
 		// Choose a kind by the nudge (its weight, leaning toward kinds the history is short of; nudge.js),
 		// then a target it fits (a few tries: not every kind fits everyone).
@@ -352,21 +362,21 @@ Happen.newDay = function(world,seed) {
 			let id = Nudge.pick( rng, table, history );
 			let pick = [id, Happen.kinds[id]];
 			if( pick[1].arrives ) {	// a real one comes, and their coming is the happening (Visitors.told); or none can
-				let p = Visitors.arrive( world, world.town, pick[1].arrives, seed );
+				let p = Visitors.arrive( world, community, pick[1].arrives, seed );
 				if( p ) Visitors.told( world, p );
 				return;
 			}
-			let target = scope === 'person' ? rng.one(people) : scope === 'place' ? rng.one(places(world)) : [0,1,2].map( () => rng.one(people) );
-			let out = Happen.render(world,pick[0],target);
+			if( scope !== 'place' && !people.length ) return;	// no one there for it to befall
+			let target = scope === 'person' ? rng.one(people) : scope === 'place' ? rng.one(places(world,community)) : [0,1,2].map( () => rng.one(people) );
+			let out = Happen.render(world,pick[0],target,community);
 			if( !out ) continue;
 			let k = pick[1];
 			let fact = Knowledge.add( world, { text: out.text, about: out.about, kind: 'event', scope: 'holders', holders: out.holders, juice: k.juice, urgency: k.urgency, by: 'sim' } );
-			h.list.push({ id: 'h'+(h.next++), kind: pick[0], scope, day: today, until: today + k.lasts, text: out.text, about: out.about, fact: fact.id });
+			h.list.push({ id: 'h'+(h.next++), kind: pick[0], scope, settlement: community.areaId, day: today, until: today + k.lasts, text: out.text, about: out.about, fact: fact.id });
 			return;
 		}
 	});
-	h.day = today;
-};
+}
 
 // Called each step (world.js), before knowledge spreads.
 Happen.update = function(world,seed) {
@@ -383,12 +393,12 @@ function giverFor(world,h) {
 	let knows = id => Knowledge.holding( world, id, world.knowledge.facts[h.fact] );
 	if( h.scope === 'person' ) return h.about[0];
 	if( h.scope === 'place' ) {
-		let venue = world.town.venueList.find( x => x.id === h.about[0] );
+		let venue = settlementOf(world,h.settlement).venueList.find( x => x.id === h.about[0] );
 		let workers = venue ? venue.workerArray.filter( w => w.isAlive && w.mind && knows(w.id) ) : [];
 		let boss = workers.find( w => w.isBoss ) || workers[0];	// optional: a derelict has no one
 		return boss ? boss.id : null;
 	}
-	let ranked = residents(world).filter( p => knows(p.id) ).sort( (a,b) => (MindTables.jobGroups.gentry.includes(b.jobType.id) ? 1 : 0) - (MindTables.jobGroups.gentry.includes(a.jobType.id) ? 1 : 0) );
+	let ranked = residents(world,settlementOf(world,h.settlement)).filter( p => knows(p.id) ).sort( (a,b) => (MindTables.jobGroups.gentry.includes(b.jobType.id) ? 1 : 0) - (MindTables.jobGroups.gentry.includes(a.jobType.id) ? 1 : 0) );
 	return ranked.length ? ranked[0].id : null;
 }
 
@@ -402,7 +412,7 @@ Happen.leads = function(world,opts = {}) {
 		let k = Happen.kinds[h.kind];
 		add({ source: 'happening', text: h.text, about: h.about, giver: giverFor(world,h), activities: k.activities, ways: k.ways, urgency: k.urgency, day: h.day });
 	});
-	let people = residents(world);
+	let people = residents(world,world.home);	// the home settlement's, whose people quests are drawn from (gq1)
 	let shared = new Set();
 	people.forEach( p => {
 		let name = v.name(p.id);

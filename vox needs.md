@@ -59,3 +59,36 @@ vox's towns now build community's venues as buildings and open places (vox: `js/
 **Meanwhile:** an open yard 8×8 of sand beside the barracks, with two training dummies (stand-ins) and no workers of its own.
 
 **Community's answer (3 Dec 2026):** community has no training grounds. `venueAlso: 'trainingGrounds'` is a leftover: no venue type defines it, and no code reads `venueAlso`. So vox's yard, with no workers and producing nothing, matches community exactly. Whether it should become a venue (for example, guards training there) is Ken's decision; it is with him.
+
+## 2026-12-21: the contract (community's s11, answering vox's j2)
+
+**What it is:** how vox reads what it builds an Area from, and reports what the traveller did there. Built as community's verbs (verbs.js), so vox's copy of them (`js/verbContract.js`, `node tools/community.js --contract`) and its drift check cover it. vox calls as `{ role: 'game' }`; community's Staging.md, "What vox reads", says why.
+
+**What vox reads** (only `game` and tests may: they tell what the traveller hasn't met):
+- `area(id)`: `{ id, name, kind, from, layer, shows, light, settlement, off, largo }`. largo, for an Area of kind largo only (null for any other): `{ kind, words, letsOnto }`, its kind of largo (one of community's `Canon.largoKinds`, or new words: vc1; called a region until 22 Dec 2026: Ken, "a valley is a largo. a broad plains is a largo"; vox calls it a largo too, what it is, and the kinds of Area that suit opening off it (vox's request, 21 Dec 2026). kind is any words: vox builds one it lacks as a stand-in (below). from is the Area it opens off (a sewer off the town, an Area off its largo), never a largo field of its own. off is the Areas that open off it: a largo's doors, a town's sewer. settlement is `{ culture, kind, population, fortune }` or null (the home settlement's people come from residents). The home settlement's Area has an id from its name (`ebbingMereSettlement` for the Ebbing Mere's, Sim.homeAreaId; tw3, 22 Dec 2026), no longer `town`; it opens off its place, the Ebbing Mere, a giant cave off the Long Salt Road (Ken, 22 Dec 2026, mh2); its largo is the first Area of kind `largo` up its from.
+- `staged(area)`: what is promised there and not met yet, each record's own fields and no others:
+  - person `{ uid, type, parent, at, on, name: null, who, kind, newKind, people, difficulty }`: one promised has no name until met, only who they are as people would know them; at and on only for one set down where no one lives (a spot, and what they are on there), else null;
+  - group `{ uid, type, parent, name, who, kind, newKind, people, difficulty, many }`; none killed;
+  - thing `{ uid, type, parent, at, by, on, name, kind }`, lying there or held by one promised there (parent their uid). at is the id of a place in the Area it lies at (a venue, a home, a field, or a spot), null in the open; by is what it lies beside: the id of a spot or of a thing lying there, or words ("beside the smelter"), or null; on is what it is on there (below), or null.
+  kind is vox's creature (a person's may be null: shown as their people's folk), or a thing's item kind (`tools/things.js`; null only for a thing the sim's own tests make). newKind is null, or a sentence about a creature new to the world, whose body is kind until vox makes it one. What they want and hide is never in it.
+- `residents(area)`: the real people there, the traveller aside: `{ id, name, kind, people, job, works, household, at, on }`. kind null: shown as their people's folk. works is the kind of venue they work at (a venue type id). at is the place they are at now (by their routine, each hour), null in the open; on as for staged, null but for one a quest set down.
+- `fate(id)`: `'killed'`, `'subdued'` (community's talk can subdue) or null. `whereIs(id)`: where a real person or thing is: the id of the place they are at, or their Area's id when in the open; never null.
+
+**Where, 22 Dec 2026 (community's tw1-tw4):** community has no map any more. A settlement lives in an Area, and its places are named, not drawn: its venues, homes and fields, and spots in them (a Site: the font in the chapel, a plinth in the tavern). Who stands where in a place is vox's: community's reach is only the same Area and the same building, or both in the open, an abstraction for testing quests until vox says where a person physically is.
+
+**Spots and on (22 Dec 2026, Ken's sp1-sp5):** a spot is a named object or part of a place, by its id: in a building (the font in the chapel), in another spot, or out in the open of an Area (a plaza, the Landing, a ledge over a ford), the last in no building. The story's places beside a building (the Landing, the Wheel Row) are open spots, with by the building they lie beside. The Author makes new ones with the verb makeSpot. on is one of `floor`, `wallIndoors`, `wallOutdoors`, `ceiling`, `roof` (community's `Where.surfaces`); in the open, the floor is the ground and the ceiling the cavern's roof (vox hangs there what hangs in the air: magic suns, lamps, bats). wallOutdoors is any outward wall, tried in order (Ken, 22 Dec 2026: "a series of fallbacks and best effort placements"): the face of the building the thing's spot is beside or it is by, then the nearest building's outer face, then the cavern's nearest wall. A niche, a pool or a ford is a spot, not a surface (a thing in water lies on its bed: floor). `on` is never required (null: vox chooses), and a spot has no surface of its own. Exactly where on it is vox's, and an `on` vox can't meet fails loudly. vox agreed the list, 22 Dec 2026.
+
+**What vox reports,** by the verbs that do it, as the traveller (`who`: the traveller's person id, never a word for them):
+- entered: `travel(who, to)`; it refuses if the settlement there has no kit yet (`tools/kit.js`), loud;
+- killed: `fight(who, target, 'kill')`, a person or a group; whatever promised thing they carried lies where they fell (the rest stays with them until there is a treasure system);
+- took, gave, dropped: `take(who, thing)`, `give(from, to, thing)`, `drop(who, thing)`.
+A report is a fact: the sim's reach and plot armour don't refuse vox's.
+
+**The rules** (Ken, 21 Dec 2026, in community):
+1. Kinds of Area are the writer's to choose. vox builds one it lacks as a long hollow box, a door at one end and the climax at the other; a largo of a kind of its own (the world gives its words, and its `letsOnto`) as a big empty plain with doors ("hump doors", Ken's word).
+2. New creatures are allowed, but rare (newKind, above): the writer judges how rare.
+3. For now, no quest's only way on is talking a foe down or subduing them: vox can report only a kill.
+
+**Why vox can't decide it:** what exists and where is the sim's; vox's stand-in (its `js/sim.js`) answers the same questions until the integration.
+
+**Meanwhile:** vox's stand-in holds its own fates and moves; once integrated, they have one home, community's world.

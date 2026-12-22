@@ -19,8 +19,8 @@ Module.add( 'cards', ()=>{
 let Cards = {};
 
 // The kinds of a card's new Area (Canon.Core.dungeons) that lie under a settlement, and so open off the town, not off a
-// region (Ken, 18 Dec 2026: "a quest in a Town's sewer clearly originates in the town, well a quest in a nearby mine
-// probably goes off of the region"; Staging.md, "Where: one tree"; Sim.addStoryAreas).
+// largo (Ken, 18 Dec 2026: "a quest in a Town's sewer clearly originates in the town, well a quest in a nearby mine
+// probably goes off of the region": its largo; Staging.md, "Where: one tree"; Sim.addStoryAreas).
 Cards.underSettlement = ['sewer','cistern'];
 Cards.others = 6;	// Ken's number, for now
 Cards.pointerAge = 8;	// younger children point no one anywhere
@@ -95,18 +95,19 @@ Cards.draw = function(rng,world,town) {
 
 // A card's places away from town, and what it puts in the world. In vox's words (vox design.md, "Words" and
 // "Areas"): each is an Area, a whole place with its kind (areaKind: crypt, mines, town...), style and condition.
-// A region is an Area of kind 'region', open country or a vast cave that other Areas open off, a hub, letting
-// onto the kinds of Area that suit it (Ken, 12 Dec 2026; Canon.regionKinds). Each place of the world says which
-// it is (areaKind) and, if not a region, the region it opens off. An away place: { hint, area (its id), kind (the
-// place's areaKind, or null: a new Area, its kind and name written by the story, one its region lets onto),
-// region (the region's id, or null: a place of the world off no region yet), name }.
+// A largo is an Area of kind 'largo', one with many attachment points, many Areas opening off it, letting
+// onto the kinds of Area that suit it (Ken, 22 Dec 2026: "largo means an area with many attachment points"; a valley, a broad plain,
+// a road of many branches; Canon.largoKinds). Each place of the world says which
+// it is (areaKind) and, if not a largo, the largo it opens off. An away place: { hint, area (its id), kind (the
+// place's areaKind, or null: a new Area, its kind and name written by the story, one its largo lets onto),
+// largo (the largo's id, or null: a place of the world off no largo yet), name }.
 function place(rng,world,town,c,i) {
 	let type = QuestTypes.find(c.type);
 	let index = Canon.refIndex(world);
 	let home = world.places.find( p => p.name === town.town.place );
 	if( !home ) throw new Error( 'Cards: the town\'s place "'+town.town.place+'" (canonData.js, town.place) is no place of the world' );
-	let homeRegion = Canon.regionOf(home);
-	if( !homeRegion ) throw new Error( 'Cards: the town\'s place, '+home.name+', is off no region (its region, canonWorld.js): a town opens off one' );
+	let homeLargo = Canon.largoOf(home);
+	if( !homeLargo ) throw new Error( 'Cards: the town\'s place, '+home.name+', is off no largo (its largo, canonWorld.js): a town opens off one' );
 	let entry = index[c.subject.id] ? index[c.subject.id].entry : null;	// the town, as a subject, names no place
 	let named = entry ? (entry.refs || []).filter( r => index[r] && index[r].list === 'places' && r !== home.id ) : [];
 	let used = new Set();
@@ -115,18 +116,18 @@ function place(rng,world,town,c,i) {
 		if( free.length && rng.chance(Cards.reuse) ) {
 			let id = rng.one(free);
 			used.add(id);
-			let p = index[id].entry, r = Canon.regionOf(p);
-			return { hint, area: id, kind: p.areaKind, region: r ? r.id : null, name: p.name };
+			let p = index[id].entry, r = Canon.largoOf(p);
+			return { hint, area: id, kind: p.areaKind, largo: r ? r.id : null, name: p.name };
 		}
-		// A new Area opens off a region: the first the subject names, or that a place it names opens off, else the
+		// A new Area opens off a largo: the first the subject names, or that a place it names opens off, else the
 		// town's own.
-		let regions = named.map( r => Canon.regionOf(index[r].entry) ).filter( r => r );
-		return { hint, area: 'area'+(i+1)+String.fromCharCode(97+n), kind: null, region: (regions[0] || homeRegion).id, name: null };
+		let largos = named.map( r => Canon.largoOf(index[r].entry) ).filter( r => r );
+		return { hint, area: 'area'+(i+1)+String.fromCharCode(97+n), kind: null, largo: (largos[0] || homeLargo).id, name: null };
 	});
 	c.things = (type.things || []).map( x => ({ is: x.is, at: Number.isInteger(x.at) ? n2(c, x.at) : null, with: x.with || null, town: !!x.town }) );
 	// A hook by note: the note lies where the trouble shows; in town when the card goes nowhere.
 	if( c.hooks.includes('note') ) c.things.push({ is: 'a note that leads to it', at: c.away.length ? n2(c, 0) : null, with: null, town: !c.away.length });
-	c.foes = Object.entries(type.roles).filter( ([,r]) => r.foe ).map( ([role]) => ({ role, at: c.away.length ? n2(c, 0) : 'town' }) );
+	c.foes = Object.entries(type.roles).filter( ([,r]) => r.foe ).map( ([role]) => ({ role, at: c.away.length ? n2(c, 0) : null }) );	// at null: in the home settlement
 }
 const n2 = (c,n) => c.away[n].area;	// an away place's id
 

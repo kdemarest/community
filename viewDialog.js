@@ -88,9 +88,6 @@ View.Dialog = class extends View.Showable {
 			this.dialogOpen(person);
 			this.setVisible(true);
 			this.draw();
-			if( person.isAlive ) {
-				guiMessage( 'cityFocus', person );
-			}
 		}
 		if( msg == 'untalkPerson' ) {
 			this.dialogClose();

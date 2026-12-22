@@ -99,6 +99,10 @@ At most two of the culture's customs, words or beliefs that the player hasn't me
 
 What the player should see (a confession, a shout, a fight) happens when they are there, never offstage between steps; and what a step says has happened, everyone in it knows. (Ken, 18 Dec 2026.)
 
+## m15. For now, killing ends a fight
+
+Every foe can be beaten by killing them: no quest's only way on is talking a foe down or subduing them, since the game can report only a kill yet. Talking and subduing may still be ways through beside it. A new creature, none of the game's, is allowed but rare. (Ken, 21 Dec 2026, vox's rule 3 and vc3; this comes out when the game reports subduing.)
+
 ## Testing a quest
 
 - **A new card often.** A quest may be replayed a few times, but whoever tests it is soon poisoned by knowing it; a freshly drawn card tests the whole chain.

@@ -94,13 +94,13 @@ function settlementText(world) {
 		s.places = s.places.map( p => p.name+': '+p.text );
 	} else ['offices','troubles','rumors','opening','arc','places'].forEach( k => delete s[k] );
 	s.ways = s.ways.map( w => w.name+': '+w.what );
-	let people = world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
+	let people = world.home.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
 	let fortune = Canon.fortune();
 	let sim = {
-		'living here now': people.length+' people in '+world.town.householdList.list.length+' homes',
+		'living here now': people.length+' people in '+world.home.householdList.list.length+' homes',
 		fortune: fortune.id+': '+fortune.text,
-		workplaces: world.town.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).map( x => x.text.name+' ('+Canon.place(x.type.id)+')' ),
-		'empty and fallen houses': world.town.derelictList.list.map( d => d.text.title+': '+d.why )
+		workplaces: world.home.venueList.list.filter( x => x.workerArray.some( w => w.isAlive ) ).map( x => x.text.name+' ('+Canon.place(x.type.id)+')' ),
+		'empty and fallen houses': world.home.derelictList.list.map( d => d.text.title+': '+d.why )
 	};
 	delete s.fortune;
 	delete s.residents;
@@ -111,8 +111,8 @@ function settlementText(world) {
 // for the whole town) carries them, and c9 leaves them out.
 Context.commonNews = function(world) {
 	let today = world.verbs.time().day;
-	let people = world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
-	return Object.values(world.knowledge.facts).filter( f => f.kind === 'event' && today - f.day < Context.newsDays && (f.scope === 'town' || people.every( p => Knowledge.holding(world,p.id,f) )) );
+	let people = world.home.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
+	return Object.values(world.knowledge.facts).filter( f => f.kind === 'event' && today - f.day < Context.newsDays && ((f.scope === 'settlement' && f.settlement === world.homeArea) || people.every( p => Knowledge.holding(world,p.id,f) )) );
 };
 // c6: what everyone in town has heard lately.
 function newsText(world) {
@@ -153,7 +153,7 @@ function gossipText(world,person) {
 	// Their own life, ailments and secrets are c7's; so is a secret they share with its keeper (an affair).
 	let own = x => (x.f.about[0] === person.id && ['life','illness','secret'].includes(x.f.kind)) || (x.f.kind === 'secret' && x.f.about.includes(person.id) && x.h.from === 'was there');
 	let common = new Set( Context.commonNews(world).map( f => f.id ) );
-	let known = Knowledge.known(world,person.id).filter( x => x.f.scope !== 'town' && x.f.scope !== 'world' && !own(x) && !common.has(x.f.id) );
+	let known = Knowledge.known(world,person.id).filter( x => x.f.scope !== 'settlement' && x.f.scope !== 'world' && !own(x) && !common.has(x.f.id) );
 	if( !known.length ) return 'You know nothing about anyone beyond what '+(Context.homeOf(world,person) ? 'all your people know' : 'the whole town knows')+'.';
 	let byKind = {};
 	known.forEach( x => (byKind[x.f.kind] = byKind[x.f.kind] || []).push( Context.factLine(world,x) ) );
@@ -205,11 +205,12 @@ function placeText(world,person) {
 	let here = v.whereIs(person.id);
 	let t = v.time();
 	let light = Perception.lightAt(world,person.id);
-	let away = person.area ? world.area(person.area) : null;	// beyond town, following the traveller (the verb follow)
-	let home = Context.homeOf(world,person);	// of a settlement beyond town: where they live, in its Area
-	let where = away ? 'at '+away.name+', away from '+Canon.Data.settlement.name+', having come with the traveller'
-		: home ? (here && here !== home.area.id ? Perception.placeWords(world,here,home.community)+', in your '+home.settlement.kind+' at '+home.area.name : 'about your '+home.settlement.kind+', at '+home.area.name)
-		: here ? Perception.placeWords(world,here) : 'outdoors, in the streets of '+Canon.Data.settlement.name;
+	let away = person.area ? world.area(person.area) : null;	// beyond their settlement, following the traveller (the verb follow)
+	let home = Context.homeOf(world,person);	// of a settlement beyond the home settlement: where they live, in its Area
+	let homeName = world.area(world.homeArea).name;
+	let where = away ? 'at '+away.name+', away from '+homeName+', having come with the traveller'
+		: home ? (here !== home.area.id ? Perception.placeWords(world,here)+', in your '+home.settlement.kind+' at '+home.area.name : 'about your '+home.settlement.kind+', at '+home.area.name)
+		: here !== world.areaOf(person) ? Perception.placeWords(world,here) : 'outdoors, in the open of '+homeName;
 	let fear = Context.fearNow(world,person);
 	if( world.presence === undefined ) throw new Error( 'Context: the world has no presence: a save from before it (18 Dec 2026); start a new game (/newgame)' );
 	let p = world.presence, hm = x => x.hour+':'+String(x.minute).padStart(2,'0');
@@ -222,8 +223,9 @@ Context.fearNow = function(world,person) {
 	if( person.mind.fear !== 'the dark' || Perception.lightAt(world,person.id) !== 'dark' ) return null;
 	return 'You fear the dark, and you are in it now. You are too frightened to talk as you would: you answer short and shaken, start at sounds, and want only to be out of it.';
 };
+// What is seen is in the same place, with no distance (Perception.togetherMetres); a sound or a smell says how far.
 function seenLine(s) {
-	return '- '+s.text+', '+s.direction+', '+Math.round(s.metres)+' m'+(s.details.length ? ': '+s.details.join('; ') : '');
+	return '- '+s.text+', '+s.direction+(s.sense === 'sight' ? '' : ', '+Math.round(s.metres)+' m')+(s.details.length ? ': '+s.details.join('; ') : '');
 }
 
 // c18: each quest they have a part in: their role, where it stands, what they may do.
@@ -250,7 +252,7 @@ function activityText(world,person) {
 	if( person.area ) return 'Travelling with the traveller, away from your daily round.';	// following them beyond town (the verb follow)
 	let d = world.verbs.doing(person.id);
 	let words = Perception.looksLike[d.activity];
-	let at = !d.at ? '' : world.find(d.at) && world.find(d.at).mind ? ', going to '+world.verbs.name(d.at) : world.itemList.find( x => x.id === d.at ) ? ', going to '+d.at : ', at '+Perception.placeWords(world,d.at,person.community);	// a person or thing they walk to, or a place in their settlement
+	let at = !d.at ? '' : world.find(d.at) && world.find(d.at).mind ? ', going to '+world.verbs.name(d.at) : world.itemList.find( x => x.id === d.at ) ? ', going to '+d.at : ', at '+Perception.placeWords(world,d.at);	// a person or thing they go to, or a place
 	return (words || d.activity)+at+(d.until !== null ? ', until '+d.until+':00' : d.activity === 'errand' ? ' (sent on it; until it is done)' : '')+'.';
 }
 
@@ -330,12 +332,12 @@ When you have just asked the traveller something whose answer matters, a yes or 
 What is done in the world as you speak happens only if you list it (Ken, 13 Dec 2026: "every verb that the talk enacts needs to in fact happen"). After the --- line, in the JSON object with your answers, add "acts": what you, or the traveller, do in the world this turn, in the order it happens; leave it out if nothing is done. By you: {"by": "you", "verb": "craft", "thing": "<a short new id, one word>", "name": "<what it is>"} makes a thing of your own work, at once, into your hands; {"by": "you", "verb": "give", "thing": "<id>"} hands the traveller a thing you carry; {"by": "you", "verb": "pay", "amount": <salt>} pays them; {"by": "you", "verb": "follow"} goes along with the traveller wherever they travel next, until {"by": "you", "verb": "resume"}; {"by": "you", "verb": "fight"} attacks them. What your mind or life changes this turn, by your own choice, is an act too: {"by": "you", "verb": "feel", "about": "<a person's id>", "change": <-100 to 100>, "why": "<why>"} changes how you feel about someone (forgiving, making peace, taking a side, falling out); {"by": "you", "verb": "changeMind", "part": "opinions" | "goals" | "limits" | "fear", "add": "<words; an opinion as topic: stance>", "remove": "<one of yours, as it stands>"} changes your mind (overcoming your fear is removing it); {"by": "you", "verb": "takeUpJob", "job": "<a job's id>"} takes up other work; {"by": "you", "verb": "appoint", "who": "<a person's id, or traveller>", "office": "<one of the town's offices>"} names someone to an office, if it is yours to give; {"by": "you", "verb": "marry", "to": "<a person's id>"}; {"by": "you", "verb": "separate"} ends your marriage; {"by": "you", "verb": "moveIn", "home": "<a home's id>", "job": "<a job's id, when the home is in another settlement and your work isn't there>"} moves you into another home; {"by": "you", "verb": "takeUpHabit" | "giveUpHabit", "habit": "drink" | "pray" | "visit" | "shop" | "play" | "beg"}; {"by": "you", "verb": "joinGuild" | "leaveGuild", "guild": "<a guild's id>"}. When you bring someone who isn't in the world yet, here and now (a cousin you send for, a guide you fetch, a friend who walks in), list them: {"by": "you", "verb": "makePerson", "person": "<a short new id, one word>", "who": "<what they are, as people would know them>", "job": "<a job's id, if it matters>"}; never for someone you only speak of. By the traveller, what their words say they do now ("Here's 4 salt", "I hand you the bit"), never what they only offer or promise: {"by": "traveller", "verb": "pay", "amount": <salt>}, {"by": "traveller", "verb": "give", "thing": "<id>"}, {"by": "traveller", "verb": "fight"}; and when you are a hireling, {"by": "traveller", "verb": "hire"} when they hire you (its price is fixed, and paid with it: list no pay), {"by": "traveller", "verb": "dismiss"} when they let you go. A price is whatever the two of you agree. An act the conversation says is done already is not listed again; a promise to do something later is no act. The world checks each act, and may refuse one: then you are told why, and set it right.`;
 
 // The world in brief, and the entries that touch this town: its place and cultures, what they name, and what names them.
-// home: a settlement beyond town (Context.homeOf): its region's place and its culture, in place of the town's.
+// home: a settlement beyond town (Context.homeOf): its largo's place and its culture, in place of the town's.
 function chatTouch(home) {
 	let W = Canon.World, town = Canon.Data.town;
 	let index = Canon.refIndex(W);
-	let place = home ? W.places.find( p => p.id === home.region ) : W.places.find( p => p.name === town.place );
-	if( !place ) throw new Error( 'Context: no place of the world for '+(home ? home.area.name+'\'s region "'+home.region+'"' : 'the town ("'+town.place+'")') );
+	let place = home ? W.places.find( p => p.id === home.largo ) : W.places.find( p => p.name === town.place );
+	if( !place ) throw new Error( 'Context: no place of the world for '+(home ? home.area.name+'\'s largo "'+home.largo+'"' : 'the town ("'+town.place+'")') );
 	let near = home ? [ place.id, ...(home.culture ? [home.culture.id] : []) ] : [ place.id, town.culture, town.newcomers ];	// an outlander's people are of no place here
 	// and a faction's traces and the faction, as the free know them (Context.face; Generation.md, rule 24), unless no one knows it exists
 	let lists = ['places','civilizations','conflicts','powers','arcs','guilds','factions','traces'];
@@ -353,7 +355,7 @@ Context.chatReach = function(world) {
 	let named = [ ...near.map( id => index[id].entry ), ...touch.map( x => x.entry ) ].flatMap( e => e.refs );
 	return new Set([ ...near, ...touch.map( x => x.entry.id ), ...named, ...culture.ways.map( w => w.id ),
 		...(world.story ? s.places.map( p => p.id ) : []), ...s.ways.map( w => w.id ),
-		...world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player ).map( p => p.id ) ]);
+		...world.home.personList.list.filter( p => p.isAlive && p.mind && p !== world.player ).map( p => p.id ) ]);
 };
 // What the free know of an entry of the world (index: Canon.refIndex's { list, entry }): a trace's face, never its truth, and
 // what is known of a faction, never its secret; of any other, its words.
@@ -444,7 +446,7 @@ function onMindText(world,person) {
 		: '- '+st.topic+' (yours alone): '+m.line+'\n  Never bring it up yourself. If the traveller asks you straight, or presses you well, you may let some of it slip, as you would; then put its short name in braces, {'+st.topic+'}.' ).join('\n');
 }
 
-// Someone of a settlement beyond town (Quests.md, the Areas plan, step 5; Ken, 14 Dec 2026): { community, area, region
+// Someone of a settlement beyond town (Quests.md, the Areas plan, step 5; Ken, 14 Dec 2026): { community, area, largo
 // (its place of the world), culture (Canon.culture), settlement (its story's: kind, population, fortune) }, or
 // null for the town's own (and those following the traveller from it).
 // ---- What is around them (Ken, 18 Dec 2026: environs) ---------------------------------------------------------
@@ -523,11 +525,11 @@ Context.around = function(world,person) {
 Context.homeOf = function(world,person) {
 	let c = person.community;
 	if( !c ) throw new Error( 'Context.homeOf: '+person.id+' belongs to no community' );
-	if( c === world.town ) return null;
+	if( c === world.home ) return null;
 	let area = world.area(c.areaId);
 	let settlement = area.settlement;
 	if( !settlement ) throw new Error( 'Context.homeOf: '+person.id+' lives in '+area.name+', which no story says anyone holds' );
-	return { community: c, area, region: world.regionOf(area.id), culture: Canon.culture(c.cultureId), settlement };
+	return { community: c, area, largo: world.largoOf(area.id), culture: Canon.culture(c.cultureId), settlement };
 };
 // Their settlement beyond town: its name and what it is (told: the background written on first talk, tools/chat.js),
 // the Area it holds, and its people.
@@ -590,8 +592,8 @@ function visitorChat(world,person,said,told) {
 	let visit = person.visit;
 	let place = Visitors.homeOf(world,person);	// a place of the world, or a settlement made
 	// An outlander's home is far off: near them is only what is near the town they visit.
-	let townRegion = Canon.regionOf( Canon.World.places.find( p => p.name === Canon.Data.town.place ) );
-	let home = place.outland ? { region: townRegion.id, culture: null, area: { name: place.name } } : { region: place.region.id, culture: Canon.culture(visit.cultureId), area: { name: place.name } };
+	let townLargo = Canon.largoOf( Canon.World.places.find( p => p.name === Canon.Data.town.place ) );
+	let home = place.outland ? { largo: townLargo.id, culture: null, area: { name: place.name } } : { largo: place.largo.id, culture: Canon.culture(visit.cultureId), area: { name: place.name } };
 	let [peopleHeading,peopleText] = chatPeopleText(visit.cultureId,null);
 	let kind = Visitors.kinds[visit.kind];
 	let days = visit.until - world.verbs.time().day;

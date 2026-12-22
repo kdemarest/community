@@ -19,11 +19,15 @@ const must = (what, ok) => { if (!ok) throw new Error("game: " + what); console.
   must("a new game when none is saved", !c1.resumed && c1.world.said.game);
   const p1 = Play(c1, { planRoot });
   const w1 = c1.world;
-  // Where each Area opens off (Area.from; Staging.md, s6): every chain ends, at a region or none, and the town's is its place's.
+  // Where each Area opens off (Area.from; Staging.md, s6): every chain ends, at a largo or none, and the town opens off its place.
   const M = c1.model, homePlace = M.Canon.World.places.find(p => p.name === M.Canon.Data.town.place);
-  Object.keys(w1.areaHash).forEach(id => w1.regionOf(id)); // throws for a from that is no Area, or a loop
-  must(`every Area opens off another, up to a region; the town in ${w1.area(w1.regionOf("town")).name}`, w1.regionOf("town") === M.Canon.regionOf(homePlace).id
-    && Object.values(w1.areaHash).every(a => a.kind !== "region" || a.from === null));
+  Object.keys(w1.areaHash).forEach(id => w1.largoOf(id)); // throws for a from that is no Area, or a loop
+  must(`every Area opens off another, up to a largo; the home settlement in ${w1.area(w1.largoOf(w1.homeArea)).name}`, w1.largoOf(w1.homeArea) === M.Canon.largoOf(homePlace).id
+    && w1.area(w1.homeArea).from === homePlace.id && Object.values(w1.areaHash).every(a => a.kind !== "largo" || a.from === null));
+  // What the game reads of a largo (the verb area, s11): its kind of largo, what it is, and what opens off it.
+  const home = w1.verbsFor({ role: "test" }).area(w1.largoOf(w1.homeArea));
+  let below = w1.homeArea; while (w1.area(below).from !== home.id) below = w1.area(below).from; // the Area the home's chain reaches the largo by
+  must(`area: the home settlement's largo, ${home.name}, says its kind of largo (${home.largo && home.largo.kind}) and what opens off it, ${w1.area(below).name} among its doors`, home.largo && home.largo.words && home.largo.letsOnto.length && home.off.includes(below));
   // The cards' things (the register): real where the traveller is, staged elsewhere till they come.
   const recs = Object.values(w1.register).filter(r => r.type === "thing");
   must(`the cards' things promised: ${recs.filter(r => r.real).length} real where the traveller is, ${recs.filter(r => !r.real).length} staged`, recs.length
@@ -33,7 +37,7 @@ const must = (what, ok) => { if (!ok) throw new Error("game: " + what); console.
   p1.learn(`Have you heard of ${st.topic}?`, speaker); // a quest heard of: its first step written behind
   await p1.idle();
   c1.deed(speaker, "The traveller juggled three eggs in the square.");
-  const away = Object.values(w1.areaHash).find(a => a.id !== "town" && !a.settlement);
+  const away = Object.values(w1.areaHash).find(a => a.id !== w1.homeArea && !a.settlement);
   await p1.act({ act: "travel", to: away.id });
   must(`travelled to ${away.name}: nothing staged there is left unmade`, !Object.values(w1.register).some(r => !r.real && r.type === "thing" && M.Staging.near(w1, r)));
   c1.world.playerRecord.talked[speaker] = 123;

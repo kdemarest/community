@@ -37,8 +37,8 @@ Module.add( 'perception', ()=>{
 let Perception = {};
 
 // The senses, by Flogue's names, in metres. Flogue's are in tiles (sight 6, dark vision 6, MaxVis 8 for
-// the player) on a dungeon map; these are a town's. A unit of community's map (its unit circle, a small
-// home) is taken as six metres: the map has no metres of its own.
+// the player) on a dungeon map; community has no map, so within one place all are a few metres apart
+// (Perception.togetherMetres).
 Perception.senseDefaults = { sight: 60, darkVision: 0, hearing: 40, smell: 15, touch: 1.5, blind: false, invisible: false, xray: 0 };
 Perception.adjacent = 1.5;			// Flogue: anything adjacent can be targeted, seen or not
 Perception.lightRatio = 0.5;		// Flogue's Rules.noticeableLightRatio: a lit thing shows from half its light's reach
@@ -48,7 +48,6 @@ Perception.dimSight = 1/3;			// lamplight: Flogue's light is per tile, lit or no
 // other Earth Children have dark vision because Flogue gives every non-Sun Child Rules.MONSTER_DARK_VISION,
 // as far as its sight (6 tiles each); here half of daylight sight, since "very low light" is not daylight.
 Perception.peopleSenses = { humans: {}, dwarves: { darkVision: 30 }, gnomes: { darkVision: 30 }, goblins: { darkVision: 30 }, kobolds: { darkVision: 30 }, ogres: { darkVision: 30 }, trolls: { darkVision: 30 } };
-Perception.metresPerUnit = 6;
 
 // The tags a notice (MindTables.notices, traitNotices) sees. Every notice the tables can roll must be
 // here: checked when this loads.
@@ -201,40 +200,26 @@ Perception.perceive = function(person,scene) {
 
 // The view in words, as the context will carry it.
 Perception.describe = function(view) {
-	let lines = view.seen.map( s => '- '+s.text+', '+s.direction+(s.sense === 'sight' ? '' : ' ('+s.sense+')')+', '+Math.round(s.metres)+' m'+(s.details.length ? ': '+s.details.join('; ') : '') );
+	let lines = view.seen.map( s => '- '+s.text+', '+s.direction+(s.sense === 'sight' ? '' : ' ('+s.sense+'), '+Math.round(s.metres)+' m')+(s.details.length ? ': '+s.details.join('; ') : '') );	// what is seen is in the same place, with no distance
 	if( view.impressions.length ) lines.push( 'Impressions: '+view.impressions.join('; ')+'.' );
 	if( view.beyond ) lines.push( '('+view.beyond+' beyond their senses.)' );
 	if( view.unnoticed ) lines.push( '('+view.unnoticed+' thing'+(view.unnoticed > 1 ? 's' : '')+' here passed them by.)' );
 	return lines.join('\n');
 };
 
-// ---- Community's own scenes: percepts from the 2D town -------------------------------------------
+// ---- Community's own scenes: percepts from where people are (Where) ------------------------------
 
-Perception.compass = function(dx,dy) {
-	let a = Math.atan2(-dy,dx) * 180/Math.PI;	// the map's y runs south
-	return 'to the '+['east','north-east','north','north-west','west','south-west','south','south-east'][ (Math.round(a/45)+8) % 8 ];
-};
-
-// The venue or home around a position (the largest place holding it), or null outdoors.
-function around(world,circle) {
-	let inside = place => !place.isAtField && place.circle && Distance.within( circle.x-place.circle.x, circle.y-place.circle.y, place.circle.radius );	// the field is outdoors
-	return world.town.householdList.find(inside) || world.town.venueList.find(inside) || null;	// the town's: a scene is in town, until vox's Areas
-}
-
-// The light where someone is. In town it is by the hour (the sun is hoisted at the dawn wind, about 6, and lowered at
-// dusk, about 20); in a home it is lamplight, dim at any hour; venues lie under the sun, as the town does. Anywhere
-// else it is the Area's own (world.areaHash, light), whoever stands there: the town's people following the traveller
-// see by the place they are in.
+// The light where someone is: in a home, lamplight, dim at any hour (a home is dim because it is a home); else the
+// Area's own (world.areaHash, light). An Area whose light is null and has no settlement of its story is lit by the hour:
+// the home settlement's sun is hoisted at the dawn wind, about 6, and lowered at dusk, about 20.
 Perception.lightAt = function(world,personId) {
-	let hour = world.verbs.time().hour;
 	let me = world.find(personId);
-	let areaId = me.area || me.community.areaId;	// where they are: an Area they followed the traveller to, or their own settlement's
-	if( areaId !== 'town' ) {
-		let a = world.area(areaId);
-		if( !a.light ) throw new Error( 'Perception.lightAt: '+a.name+'\'s light isn\'t known yet: its settlement\'s background gives it (tools/chat.js, background)' );
-		return a.light;
-	}
-	if( world.town.householdList.list.includes( around(world,me.holder ? me.holder.circle : me.circle) ) ) return 'dim';
+	let a = world.area(world.areaOf(me));
+	let building = Where.building(Where.placeOf(me));
+	if( building && building.isHousehold && !building.isParasite ) return 'dim';
+	if( a.light ) return a.light;
+	if( a.settlement ) throw new Error( 'Perception.lightAt: '+a.name+'\'s light isn\'t known yet: its settlement\'s background gives it (tools/chat.js, background)' );
+	let hour = world.verbs.time().hour;
 	return hour >= 7 && hour < 19 ? 'bright' : hour >= 6 && hour < 21 ? 'dim' : 'dark';
 };
 
@@ -269,62 +254,61 @@ function personPercept(world,p,metres,direction) {
 	return { id: p.id, what: 'person', text, sense: 'sight', metres, direction, certainty: 1, cues, gist };
 }
 
-// The scene around a person now: everyone and everything within sight, the place's sounds and smells.
+// Within one place there are no distances (Ken, 22 Dec 2026, tw2: no map): all in it are taken as a few steps away.
+Perception.togetherMetres = 4;
+
+// The scene around a person now: everyone and everything in the same place (the same building of their Area, or out in
+// the open of it) and within sight in its light; the buildings no one lives in, seen from the open; the place's sounds.
 Perception.sceneOf = function(world,personId) {
 	let v = world.verbs;
 	let me = world.find(personId);
 	if( !me ) throw new Error( 'Perception.sceneOf: no one "'+personId+'"' );
 	let light = Perception.lightAt(world,personId);
 	let here = v.whereIs(personId);
-	let unit = world.community.unitCircle.radius;
-	let at = me.circle;
+	let area = world.areaOf(me);
+	let mine = Where.building(Where.placeOf(me));
 	let percepts = [];
 	let far = Perception.reachFor( Perception.senses(me), { sense: 'sight', metres: Infinity }, light );
-	let mine = around(world,at);
-	// In sight: within sight's reach, and in the same room, the same venue or home, or both outdoors.
-	// place: a building, which no verb places (whereIs knows people and things), so only where it stands counts.
-	let near = (other,c,place = false) => {
-		let metres = Math.hypot(c.x-at.x, c.y-at.y) / unit * Perception.metresPerUnit;
-		let theirs = around(world,c);
-		let together = (here && !place && v.whereIs(other) === here) || mine === theirs;
-		return { metres, direction: metres < 0.5 ? 'right here' : Perception.compass(c.x-at.x, c.y-at.y), inSight: together && metres <= far };
-	};
-	world.community.personList.list.concat( world.player && world.player !== me ? [world.player] : [] ).forEach( p => {
-		if( p === me || !p.isAlive || !p.circle || (p.community && !p.mind) ) return;
-		let n = near(p.id,p.circle);
-		if( !n.inSight ) return;
-		if( p === world.player ) percepts.push( { id: 'player', what: 'person', text: 'a stranger', sense: 'sight', metres: n.metres, direction: n.direction, certainty: 1, cues: [ { tag: 'new', text: 'not from here', weight: 2 }, { tag: 'armed', text: 'armed', weight: 1 } ], gist: {} } );
-		else percepts.push( personPercept(world,p,n.metres,n.direction) );
+	let metres = Perception.togetherMetres, direction = 'here';
+	let inSight = metres <= far;
+	let together = e => Where.areaOf(world,e) === area && Where.building(Where.placeOf(e)) === mine;
+	if( inSight ) world.communities.flatMap( c => c.personList.list ).concat( world.awayList.list ).forEach( p => {
+		if( p === me || !p.isAlive || (p !== world.player && !p.mind) || world.areaOf(p) !== area || !together(p) ) return;
+		if( p === world.player ) percepts.push( { id: 'player', what: 'person', text: 'a stranger', sense: 'sight', metres, direction, certainty: 1, cues: [ { tag: 'new', text: 'not from here', weight: 2 }, { tag: 'armed', text: 'armed', weight: 1 } ], gist: {} } );
+		else percepts.push( personPercept(world,p,metres,direction) );
 	});
-	world.itemList.list.forEach( item => {
-		if( item.holder || item.area ) return;	// a carried thing is on its holder: phase 8 says who knows of it; one beyond town isn't here
-		// A thing is called by its name, or by its id (dobromirRing: "a dobromir ring") when it has none.
-		let n = near(item.id,item.circle);
-		if( n.inSight ) percepts.push( { id: item.id, what: 'thing', text: item.name || 'a '+item.id.replace(/([A-Z])/g,' $1').toLowerCase(), sense: 'sight', metres: n.metres, direction: n.direction, certainty: 0.8, cues: [ { tag: 'new', text: 'it wasn\'t here before', weight: 1 } ], gist: {} } );
+	// A thing is called by its name, or by its id (dobromirRing: "a dobromir ring") when it has none. A carried thing
+	// is on its holder: phase 8 says who knows of it.
+	if( inSight ) world.itemList.list.forEach( item => {
+		if( item.holder || !together(item) ) return;
+		percepts.push( { id: item.id, what: 'thing', text: item.name || 'a '+item.id.replace(/([A-Z])/g,' $1').toLowerCase(), sense: 'sight', metres, direction, certainty: 0.8, cues: [ { tag: 'new', text: 'it wasn\'t here before', weight: 1 } ], gist: {} } );
 	});
-	// Buildings no one lives in, seen from outdoors or the same venue: why they stand empty is the
-	// town's knowledge (phase 8), not something seen.
-	world.community.derelictList.list.forEach( d => {
-		let n = near(d.id,d.circle,true);
-		if( n.inSight ) percepts.push( { id: d.id, what: 'place', text: d.text.title, sense: 'sight', metres: n.metres, direction: n.direction, certainty: 1, cues: [], gist: d.structure.state === 'empty' ? {} : { misery: 1 } } );
+	// Buildings no one lives in, seen from the open of their settlement: why they stand empty is its people's
+	// knowledge (phase 8), not something seen.
+	let settlement = world.communityHash[area];
+	if( inSight && !mine && settlement ) settlement.derelictList.list.forEach( d => {
+		percepts.push( { id: d.id, what: 'place', text: d.text.title, sense: 'sight', metres, direction: 'nearby', certainty: 1, cues: [], gist: d.structure.state === 'empty' ? {} : { misery: 1 } } );
 	});
 	let hour = v.time().hour;
 	if( hour >= 21 || hour < 6 ) percepts.push( { what: 'sound', text: 'the Squall, moaning down the old shaft', sense: 'hearing', metres: 30, direction: 'above', certainty: 1, cues: [ { tag: 'wind', text: 'it is stronger than last night; the lamps will gutter', weight: 1 } ], gist: {} } );
 	else if( hour >= 6 && hour < 7 ) percepts.push( { what: 'air', text: 'the dawn wind, cold on the face', sense: 'touch', metres: 0, direction: 'around', certainty: 1, cues: [ { tag: 'wind', text: 'the winch will be hoisting the sun soon', weight: 1 } ], gist: {} } );
-	return { where: here ? Perception.placeWords(world,here) : 'outdoors', light, percepts };
+	return { where: Perception.placeWords(world,here), light, percepts };
 };
 
-// A place in words: a venue by its name and what it is in this town (canonData.js), a home by its
-// household's title, a quest's room (a site) by its words.
-// community: where the place is (a settlement beyond town); the town's when not given.
-Perception.placeWords = function(world,id,community = world.town) {
-	let venue = community.venueList.find( x => x.id === id );	// the town's places: a scene is in town, until vox's Areas
-	if( venue ) return venue.text.name+', '+Canon.place(venue.type.id,community.cultureId);
-	let home = community.householdList.find( x => x.id === id );
-	if( home ) return home.text.title+' home'+(home.structure.state === 'kept' ? '' : ', '+Household.buildingStates[home.structure.state].words);
+// A place in words: a venue by its name and what it is in its settlement (canonData.js), a home by its household's
+// title, the field by its name, a spot (a site) by its words, an Area (one in the open of it) as its open ground.
+Perception.placeWords = function(world,id) {
+	for( let community of world.communities ) {
+		let venue = community.venueList.find( x => x.id === id );
+		if( venue ) return venue.text.name+', '+Canon.place(venue.type.id,community.cultureId);
+		let home = community.householdList.find( x => x.id === id );
+		if( home ) return home.text.title+' home'+(home.structure.state === 'kept' ? '' : ', '+Household.buildingStates[home.structure.state].words);
+		if( community.field && community.field.id === id ) return community.field.text.name;
+	}
 	let site = world.siteList.find( x => x.id === id );
 	if( site ) return site.words;
-	throw new Error( 'Perception.placeWords: no venue, home or site "'+id+'"' );
+	if( world.areaHash[id] ) return 'out in the open of '+world.area(id).name;
+	throw new Error( 'Perception.placeWords: no venue, home, field, site or Area "'+id+'"' );
 };
 
 return { Perception };

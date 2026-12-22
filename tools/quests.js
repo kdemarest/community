@@ -42,7 +42,7 @@ const loads = argv.map((a, i) => a === "--load" ? argv[i + 1] : null).filter(a =
 for (const f of loads) if (!f || !fs.existsSync(f)) throw new Error(`quests: --load needs a quest file; there is none at ${f}`);
 
 const context = model.load();
-const { Sim, Quest } = context;
+const { Sim, Quest, Where } = context;
 for (const f of loads) vm.runInContext(fs.readFileSync(f, "utf8"), context, { filename: path.resolve(f) });
 if (loads.length) context.Save.recatalog(); // so saves name the loaded quests by path, as questData.js's
 const MINUTE = 1000; // one sim.step(1000) is a game minute at clock rate 1, as tools/sim.js steps
@@ -336,8 +336,7 @@ function exercise(targetId) {
     let talks = 0;
     for (const person of w.personList.list.filter(p => p.isAlive && p !== w.player)) {
         // Beside them, put there: this checks what they say, not the way to them (the player otherwise walks).
-        w.player.circle.x = person.circle.x;
-        w.player.circle.y = person.circle.y;
+        Where.standBy(w, w.player, person);
         let state = Quest.talkStart(w, person.id);
         talks++;
         heard.filter(h => h.said).forEach(() => greeted.add(person.id));

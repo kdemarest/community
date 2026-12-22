@@ -32,10 +32,10 @@ function prompt(context, world, card) {
     const { resident, cardText } = require("./questText.js")(context, world);
     const c = world.cards[card], story = Canon.Data.quests.stories[card];
     if (!c || !story) throw new Error(`questPlan: the town has no card ${card} with a story (it has ${world.cards.length}: canonData.js quests)`);
-    const people = world.town.personList.list.filter(p => p.isAlive && p.mind && p !== world.player);
+    const people = world.home.personList.list.filter(p => p.isAlive && p.mind && p !== world.player);
     const parts = Context.build(world, people[0].id, {});
     const part = id => { const x = parts.find(p => p.id === id); if (!x) throw new Error(`questPlan: the context has no part ${id} (context.js)`); return x.text; };
-    const places = Canon.World.places.map(p => `- ${p.id}: ${p.name}, ${p.areaKind}${p.region ? ", off " + p.region : ""}. ${p.summary} Who: ${p.who}. Dangers: ${p.dangers}.`);
+    const places = Canon.World.places.map(p => `- ${p.id}: ${p.name}, ${p.areaKind}${p.largo ? ", off " + p.largo : ""}. ${p.summary} Who: ${p.who}. Dangers: ${p.dangers}.`);
     const creatures = require("./questText.js").creatures().map(x => `${x.kind}${x.notes.length ? " (" + x.notes.join(", ") + ")" : ""}`);
     const system = `You are the author of the quests in a game set in Delkus, a world of deep caverns, in the town below. Before a quest is played, you design it: you write its plan, which the player never sees. Then, as the player plays, you write the quest one step at a time, following your plan and adapting to what the player does.
 

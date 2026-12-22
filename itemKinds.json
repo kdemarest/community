@@ -1,1 +1,67 @@
-[]
+[
+ {
+  "id": "horse bit",
+  "name": "horse bit",
+  "brief": "a metal mouthpiece for a bridle",
+  "carried": true,
+  "use": "tool",
+  "look": null,
+  "placeholder": true,
+  "by": "community",
+  "said": [
+   "sambor's mare's brass bit"
+  ]
+ },
+ {
+  "id": "crystal",
+  "name": "crystal",
+  "brief": "a lump of crystal from a cave grotto",
+  "carried": true,
+  "use": "trade good",
+  "look": null,
+  "placeholder": true,
+  "by": "community",
+  "said": [
+   "soured grotto crystal"
+  ]
+ },
+ {
+  "id": "inscribed slate",
+  "name": "inscribed slate",
+  "brief": "a set slab of slate bearing writing",
+  "carried": false,
+  "use": "fixture",
+  "look": null,
+  "placeholder": true,
+  "by": "community",
+  "said": [
+   "ostravi slate in the throne-gallery"
+  ]
+ },
+ {
+  "id": "bottled message",
+  "name": "bottled message",
+  "brief": "a page sealed in a stoppered bottle",
+  "carried": true,
+  "use": "other",
+  "look": null,
+  "placeholder": true,
+  "by": "community",
+  "said": [
+   "bottled page"
+  ]
+ },
+ {
+  "id": "warning board",
+  "name": "warning board",
+  "brief": "a posted board bearing a warning",
+  "carried": false,
+  "use": "fixture",
+  "look": null,
+  "placeholder": true,
+  "by": "community",
+  "said": [
+   "bálint kemenesi's warning-board"
+  ]
+ }
+]

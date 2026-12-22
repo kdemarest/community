@@ -116,11 +116,11 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         fs.renameSync(GAME + ".new", GAME);
     }
     const talkers = community => community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player && p.age >= 4); // a baby has nothing to say
-    const townsfolk = () => talkers(world.town); // asked each time: visitors, and those a quest brings, come while the game runs
+    const townsfolk = () => talkers(world.home); // asked each time: visitors, and those a quest brings, come while the game runs
     // Everyone to talk with: the town's, the people of the settlements beyond it built so far (Sim.settle, as the
     // traveller travels; the Areas plan, step 5), and those a quest made in an Area beyond town (Visitors.place).
     const placedFolk = () => world.awayList.list.filter(p => context.Visitors.isPlaced(p) && p.isAlive && p.mind);
-    const everyone = () => [...townsfolk(), ...placedFolk(), ...Object.values(world.communityHash).filter(c => c !== world.town).flatMap(talkers)];
+    const everyone = () => [...townsfolk(), ...placedFolk(), ...Object.values(world.communityHash).filter(c => c !== world.home).flatMap(talkers)];
     const find = who => {
         const all = everyone(), people = townsfolk();
         const p = all.find(x => x.id === who) || people.find(x => x.text.nameFirst.toLowerCase() === String(who).toLowerCase());
@@ -140,7 +140,7 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
     // Homes, as the town says it (Ken, 11 Dec 2026: "everyone will call the Jones house the Jones house"): the
     // family's house; where two homes share a family, the eldest's. A home a town place already is, is that place.
     const placed = new Set(world.story ? Canon.Data.settlement.places.flatMap(p => p.is) : []);
-    const lived = world.town.householdList.list.filter(h => !placed.has(h.id) && h.memberList.some(p => p.isAlive)); // the town's homes, wherever the traveller is
+    const lived = world.home.householdList.list.filter(h => !placed.has(h.id) && h.memberList.some(p => p.isAlive)); // the town's homes, wherever the traveller is
     const family = h => h.memberList.find(p => p.isAlive).text.nameLast;
     const homes = lived.map(h => {
         const eldest = h.memberList.filter(p => p.isAlive).sort((a, b) => b.age - a.age)[0];
@@ -150,7 +150,7 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
     const pages = () => [...canon, ...residents(), ...homes, ...said.pages];
     const page = id => pages().find(p => p.id === id);
     const reach = Context.chatReach(world);
-    // A settlement beyond town has a reach of its own: its background's page, its culture and region, its people, and
+    // A settlement beyond town has a reach of its own: its background's page, its culture and largo, its people, and
     // the pages talk there made (each page made there says its area).
     const reaches = {};
     const homeOf = person => Context.homeOf(world, person);
@@ -158,7 +158,7 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         const home = homeOf(person);
         if (!home) return reach;
         const id = home.area.id;
-        return reaches[id] || (reaches[id] = new Set([home.culture.id, home.region, ...said.pages.filter(p => p.area === id).map(p => p.id)]));
+        return reaches[id] || (reaches[id] = new Set([home.culture.id, home.largo, ...said.pages.filter(p => p.area === id).map(p => p.id)]));
     };
     const folkReach = person => { const r = reachOf(person); if (homeOf(person)) homeOf(person).community.personList.list.forEach(p => r.add(p.id)); return r; };
     said.pages.filter(p => !p.area).forEach(p => reach.add(p.id)); // a page talk made in town is the town's

@@ -95,7 +95,7 @@ async function main() {
             const v = await get("/api/play");
             console.log([`  at ${v.location.name}${v.location.shows ? ": " + v.location.shows : ""}; day ${v.time.day} hour ${v.time.hour}; ${v.salt} salt`,
                 `  talk: ${v.talk.map(p => `${p.name} (${p.job})`).join(", ")}`,
-                v.location.id !== "town" && v.fight && v.fight.length ? `  fight: ${v.fight.map(p => p.name).join(", ")}` : null,
+                !v.location.home && v.fight && v.fight.length ? `  fight: ${v.fight.map(p => p.name).join(", ")}` : null,
                 `  go: ${v.travel.map(t => `${t.name} [${t.id}], ${t.hours} h`).join("; ")}`,
                 `  see: ${v.find.map(t => `${t.is} [${t.id}]${t.carriedBy ? ", " + t.carriedBy + " has it" : ""}`).join("; ") || "nothing"}`,
                 `  carrying: ${v.carrying.map(t => `${t.is} [${t.id}]`).join(", ") || "nothing"}`,

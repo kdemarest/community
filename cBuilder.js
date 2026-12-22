@@ -315,163 +315,6 @@ class CommunityBuilder {
 		return sketchVenueList;
 	}
 
-	layoutCity() {
-		let District = CommunityBuilder.District;
-		let getDistrict = (districtId,flagId) => {
-			if( !districtHash[districtId] ) {
-				districtHash[districtId] = new District(districtId,flagId);
-			}
-			return districtHash[districtId];
-		}
-
-		// 'any', 'military' and 'outlier' are not included here.
-		let anyDistrictId = ['wealthy','market','industrial','residential'];
-		let districtHash = {};
-
-		// Each structure gets a radius in tiles.
-		this.community.structureTraverse( structure => {
-			structure.tileRadius = Math.sqrt(structure.structureSize);
-		});
-
-		let districtGuide = {
-			military: { limit: 1, remaining: 0 },
-			outlier: { limit: 1, remaining: 0 },
-			residential: { limit: 8, remaining: 0 },
-		}
-
-
-		let districtSeparate = (districtId) => {
-			let result = districtId;
-			if( districtGuide[districtId] ) {
-				if( districtGuide[districtId].remaining <= 0 ) {
-					districtGuide[districtId].remaining = districtGuide[districtId].limit;
-					districtGuide[districtId].last = districtId+'-'+Date.makeUid();
-				}
-				districtGuide[districtId].remaining -= 1;
-				result = districtGuide[districtId].last;
-			}
-			return result;
-		}
-
-		let structureList = this.community.structureList;
-		structureList.shuffle();
-
-		// Establish the districts, and make the venues point to them.
-		structureList.traverse( structure => {
-			console.assert( structure.preferredDistrictId );
-			let districtId = structure.preferredDistrictId;
-			if( districtId == 'any' ) {
-				districtId = anyDistrictId[Math.randInt(0,anyDistrictId.length)];
-			}
-			let flagId = 'is'+String.capitalize(districtId);
-			districtId = districtSeparate(districtId);
-			structure.district = getDistrict( districtId, flagId );
-			console.assert( structure.district.id == districtId );
-			console.assert( structure.district.id !== 'residential' );
-			structure.district.count++;
-		});
-
-		// put all buildings in their districts.
-		structureList.traverse( structure => {
-			if( structure.isParasite ) {
-				return;
-			}
-			console.assert( structure.district.id !== 'residential' );
-			console.assert( structure.district );
-			structure.circle = structure.district.findRandom( structure.tileRadius );
-			structure.circle.id = structure.id;
-			structure.district.add( structure.circle );
-		});
-
-		// Re-center every district before adding, just to be safe.
-		Object.each( districtHash, district => {
-			district.moveBy( -district.x, -district.y );
-		});
-
-		// Now place the city center districts
-		let city = new Cluster();
-		Object.each( districtHash, (district,d) => {
-			if( district.isOutlier || district.radius<=0 ) return;
-			let circle = city.findRandom(district.radius);
-			district.moveBy(-district.x+circle.x, -district.y+circle.y);
-			city.add( district );
-		});
-
-		Object.each( districtHash, (district,d) => {
-			if( !district.isOutlier || district.radius<=0  ) return;
-//			console.log( "outlier: "+district.id );
-			let circle = city.findRandom(district.radius);
-			district.moveBy(-district.x+circle.x, -district.y+circle.y);
-			city.add( district );
-		});
-
-
-		// Now center the city and districts and set scale from -1.0 to 1.0
-		let unitCircle = new Circle('UNIT',0,0,1.0);
-		city.moveBy( -city.x, -city.y );
-		let normalizer = 1/city.radius;
-		city.scaleBy( normalizer );
-		unitCircle.scaleBy( normalizer );
-
-		let getDist		= (dx,dy) => Math.sqrt(dx*dx+dy*dy);
-
-		let mega = new Cluster();
-		Object.each( districtHash, district => {
-			district.traverse( circle => mega.add(circle) );
-		});
-		mega.sort( (a,b)=>{
-			let aDist = getDist(a.x-mega.x,a.y-mega.y);
-			let bDist = getDist(b.x-mega.x,b.y-mega.y);
-			return aDist - bDist;
-		});
-
-		for( let i=0 ; i<3 ; ++i ) {
-			mega.traverse( circle => {
-				let collisionList = mega.travelTo(mega.x,mega.y,circle,circle.radius*0.05);
-				if( collisionList.length == 1 && mega.length > 1 ) {
-					mega.spinAbout(collisionList[0],circle,Math.PI*2*0.01);
-				}
-			});
-		}
-
-		Object.each( districtHash, district => district.process() );
-
-		let expansion = 1.2;
-		city.expandBy( expansion );
-
-  		for( let i=0 ; i<3 ; ++i ) {
-			Object.each( districtHash, (district,d) => {
-				if( district.length <= 1 ) {
-					return;
-				}
-				let list = district.list;
-				list.forEach( circle => {
-					district.remove( c => c.id==circle.id );
-					let friend = district.findClosest(circle);
-					district.travelTo(friend.x,friend.y,circle);
-					district.add(circle);
-				});
-			});
-		}
-
-		this.community.venueList.traverse( venue => {
-			if( venue.type.attachTo ) {
-				let eligible = this.community.venueList.filter( v => venue.type.attachTo[v.type.id] );
-				console.assert( eligible.length );
-				let table = new Pick.Table().scanArray( eligible, venue => venue.workerCapacity );
-				let target = table.pick().circle;
-				console.assert( target );
-				[venue.circle.x,venue.circle.y] = Distance.clockPick( target.x, target.y, (venue.circle.radius+target.radius)*0.50 );
-			}
-		});
-
-		this.community.unitCircle = unitCircle;
-
-		this.community.districtHash = new HashManager();
-		this.community.districtHash.hash = districtHash;
-
-	}
-
 	// The town's fortune (Canon.fortunes) in its buildings: some homes are makeshift shelters, the
 	// poorest first; and some buildings stand empty, burned or fallen in. Their number is a share of
 	// the lived-in homes, so a dying town may have more empty houses than lived-in ones.
@@ -543,11 +386,8 @@ class CommunityBuilder {
 		this.createDerelicts(fortune);
 		this.community.field = new Field();	// every settlement has one (household.js)
 
-		// Put everything into the city
-		this.layoutCity();
-
 		this.combinedList.traverse( person => {
-			person.circle = new Circle(person.id,0,0,this.community.personRadius);
+			if( person.isAlive ) person.at = person.household;	// at home, until their routine's first hour (habit.js)
 			this.community[person.isAlive?'personList':'ancestorList'].add( person );
 		});
 
@@ -564,15 +404,6 @@ CommunityBuilder.aloneAge = 10;
 // Of newcomers of working age, how many came alone (Ken, 16 Dec 2026: "newcomers can arrive single, maybe depending on
 // their profession"): half, whatever their work, for now.
 CommunityBuilder.singleShare = 0.5;
-
-// A district of the town: a cluster of venues and homes. Exported (on CommunityBuilder) so saving knows it.
-CommunityBuilder.District = class District extends Cluster {
-	constructor(districtId,flagId) {
-		super(districtId);
-		this[flagId] = true;
-		this.count = 0;
-	}
-};
 
 return {
 	CommunityBuilder: CommunityBuilder

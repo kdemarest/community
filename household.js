@@ -32,17 +32,12 @@ class Household extends StructureHolder {
 		this.memberList.splice(i,1);
 		person._household = null;
 	}
-	get preferredDistrictId() {
-		return 'residential';
-	}
-	get structureSize() {
-		return Math.max(1,this.bedCapacity);
-	}
 //-------------------------
 	mergeIntoVenue(venue) {
 		this.icon = null;
 		this.isWithinVenue = true;
 		this.structure = venue.structure;
+		this.venueHome = venue;	// at home, they are at the workplace (Where.outer)
 		this.isParasite = true;	// I don't own my structure
 		venue._addHousehold(this);
 	}
@@ -51,6 +46,7 @@ class Household extends StructureHolder {
 		this.icon = null;
 		this.isAtField = true;
 		this.structure = field.structure;
+		this.fieldHome = field;	// at home, they are in the field (Where.outer)
 		this.isParasite = true;	// the field isn't mine
 	}
 	get isOperational() {
@@ -155,12 +151,6 @@ class Derelict extends StructureHolder {
 		this.structure.integrity = s.integrity;
 		this.text = new Derelict.Text(this);
 	}
-	get preferredDistrictId() {
-		return 'residential';
-	}
-	get structureSize() {
-		return this.size;
-	}
 }
 Derelict.Text = class {
 	constructor(derelict) {
@@ -189,12 +179,6 @@ class Field extends StructureHolder {
 		this.icon = 'field.png';
 		this.type = FieldType;
 		this.text = new Field.Text(this);
-	}
-	get preferredDistrictId() {
-		return 'outlier';	// at the edge
-	}
-	get structureSize() {
-		return 6;
 	}
 }
 Field.Text = class {

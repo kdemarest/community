@@ -1,6 +1,6 @@
 Module.add('canonData',function() {
 
-// The town, built by the sim from seed 357643312 and its story written over it by its writer, its quests' foes filled by sonnet through node tools/canon.js --fill on 2026-12-20.
+// The town, built by the sim from seed 357643312 and its story written over it by its writer, its things' item kinds judged by tools/things.js through node tools/canon.js --kinds on 2026-12-21.
 // Of this game's world (canonWorld.js), inside vox's Core Canon. canon.js says what each field is, and checks it here;
 // the sim checks each resident it names when it builds the town (Sim.ofTown).
 Canon.Data = {
@@ -681,7 +681,7 @@ Canon.Data = {
 						"hint": "whence it came",
 						"area": "teodrinHalls",
 						"kind": "dead city",
-						"region": null,
+						"largo": null,
 						"name": "the Halls of Teodrin"
 					}
 				],
@@ -735,7 +735,7 @@ Canon.Data = {
 						"hint": "where it was sealed",
 						"area": "tallyPits",
 						"kind": "slave pits",
-						"region": null,
+						"largo": null,
 						"name": "the Tally Pits"
 					}
 				],
@@ -779,7 +779,7 @@ Canon.Data = {
 						"hint": "where the secret is kept",
 						"area": "area4a",
 						"kind": null,
-						"region": "ebbingMere",
+						"largo": "longSaltRoad",
 						"name": null
 					}
 				],
@@ -838,7 +838,7 @@ Canon.Data = {
 						"hint": "the defiled place",
 						"area": "area5a",
 						"kind": null,
-						"region": "ebbingMere",
+						"largo": "longSaltRoad",
 						"name": null
 					}
 				],
@@ -950,7 +950,7 @@ Canon.Data = {
 						"hint": "the fallen hold",
 						"area": "area8a",
 						"kind": null,
-						"region": "ebbingMere",
+						"largo": "longSaltRoad",
 						"name": null
 					}
 				],
@@ -977,7 +977,8 @@ Canon.Data = {
 				"things": [
 					{
 						"is": "the stolen thing",
-						"name": "Sambor's mare's brass bit"
+						"name": "Sambor's mare's brass bit",
+						"kind": "horse bit"
 					}
 				],
 				"areas": [],
@@ -1016,11 +1017,13 @@ Canon.Data = {
 				"things": [
 					{
 						"is": "the cursed relic",
-						"name": "the soured Grotto crystal"
+						"name": "the soured Grotto crystal",
+						"kind": "crystal"
 					},
 					{
 						"is": "a note that leads to it",
-						"name": "the Ostravi slate in the throne-gallery"
+						"name": "the Ostravi slate in the throne-gallery",
+						"kind": "inscribed slate"
 					}
 				],
 				"areas": [],
@@ -1101,11 +1104,13 @@ Canon.Data = {
 				"things": [
 					{
 						"is": "a book or token of the secret",
-						"name": "Hajdú Márton's eye-shot book"
+						"name": "Hajdú Márton's eye-shot book",
+						"kind": "book"
 					},
 					{
 						"is": "a note that leads to it",
-						"name": "the bottled page"
+						"name": "the bottled page",
+						"kind": "bottled message"
 					}
 				],
 				"areas": [
@@ -1238,7 +1243,8 @@ Canon.Data = {
 				"things": [
 					{
 						"is": "a note that leads to it",
-						"name": "Bálint Kemenesi's warning-board"
+						"name": "Bálint Kemenesi's warning-board",
+						"kind": "warning board"
 					}
 				],
 				"areas": [],

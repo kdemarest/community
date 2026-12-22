@@ -91,12 +91,11 @@ let nameOf = (world,id) => world.verbs.name(id).replace( /^the late /i, '' );
 // or null for one who lives where they stand.
 let elsewhere = person => person.visit && person.visit.fromName ? { name: person.visit.fromName } :	// one of the town's own come home has none: they live here
 	 person.household && person.household.away ? person.household.away : null;
-// Their settlement in words: "the town", or a settlement beyond it by its kind ("the camp", Sim.makeSettlement), or
-// the place a visitor and their kin live, by its name ("the Stair Camps").
+// Their settlement in words, by its kind ("the town", "the camp": Sim.makeSettlement), or the place a visitor and their
+// kin live, by its name ("the Stair Camps").
 let homeOf = ctx => {
 	let away = elsewhere(ctx.person);
 	if( away ) return away.name;
-	if( ctx.community === ctx.world.town ) return 'the town';
 	if( !ctx.community.kind ) throw new Error( 'Generate: the settlement at '+ctx.community.areaId+' has no kind (Sim.makeSettlement)' );
 	return 'the '+ctx.community.kind;
 };
@@ -395,7 +394,7 @@ function rollSecond(ctx) {
 		goals = [ fill( rng.one(MindTables.childGoals).replace( 'grow up to be a {motherJob}', motherJob ? 'grow up to be a '+motherJob : 'never have to beg' ), ctx, null ) ];
 	}
 	// A hard town's people mean to leave it (Canon.fortunes, leaving).
-	if( !person.isMinor && rng.chance( ctx.fortune.leaving ) ) goals.push( 'leave '+(ctx.community === ctx.world.town && !elsewhere(person) ? Canon.Data.settlement.name : homeOf(ctx))+' for somewhere still worth living' );
+	if( !person.isMinor && rng.chance( ctx.fortune.leaving ) ) goals.push( 'leave '+(ctx.community === ctx.world.home && !elsewhere(person) ? Canon.Data.settlement.name : homeOf(ctx))+' for somewhere still worth living' );
 	mind.write( 'goals', goals, 'author' );
 
 	// m19 quirks: one or two

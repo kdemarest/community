@@ -20,7 +20,6 @@
 <script src="dataAspect.js" charset="utf-8"></script>
 <script src="journal.js" charset="utf-8"></script>
 
-<script src="cLayout.js" charset="utf-8"></script>
 <script src="cBuilder.js" charset="utf-8"></script>
 
 <script src="stats.js" charset="utf-8"></script>
@@ -34,19 +33,13 @@
 <script src="views.js" charset="utf-8"></script>
 <script src="gui.js" charset="utf-8"></script>
 
-<script src="visual.js" charset="utf-8"></script>
-<script src="panelMorale.js" charset="utf-8"></script>
-<script src="panelWellbeing.js" charset="utf-8"></script>
-<script src="panelProductivity.js" charset="utf-8"></script>
-<script src="panelCity.js" charset="utf-8"></script>
-<script src="viewPanel.js" charset="utf-8"></script>
 <script src="viewSituation.js" charset="utf-8"></script>
 <script src="viewPerson.js" charset="utf-8"></script>
 <script src="viewHousehold.js" charset="utf-8"></script>
 <script src="viewDialog.js" charset="utf-8"></script>
 <script src="viewJournal.js" charset="utf-8"></script>
+<script src="viewPlaces.js" charset="utf-8"></script>
 
-<script src="dataFeed.js" charset="utf-8"></script>
 <script src="world.js" charset="utf-8"></script>
 <script src="staging.js" charset="utf-8"></script>
 <script src="verbs.js" charset="utf-8"></script>
@@ -112,27 +105,15 @@ function main() {
 	console.logInception( community.householdList.map( obj => obj.text.text ).join('\n') );
 	console.logInception( "Population="+community.population+" and "+community.ancestorList.length+" dead" );
 
-	// The GUI's feeds read the model; they belong to the page, not the model (a saved sim holds no GUI).
-	let dataFeed = {};
-	dataFeed.wellbeing 	= new DataFeed.Wellbeing(community);
-	dataFeed.morale		= new DataFeed.Morale(community);
-	dataFeed.productivity	= new DataFeed.Productivity(community,dataFeed.morale,dataFeed.wellbeing);
-	dataFeed.city			= new DataFeed.City(community);
-
+	// Views of one tier hide each other when one shows (View.Showable).
 	Gui.panelTier = {
-		viewProductivity: 0,
 		viewJournal: 0,
-		viewMorale: 1,
-		viewWellbeing: 1,
 		viewHousehold: 1,
 		viewPerson: 1
 	}
 
 	function viewMakerFn() {
-		this.add('productivity',new View.Productivity(	'viewProductivity', dataFeed.productivity ) );
-		this.add('morale',		new View.Morale(		'viewMorale', dataFeed.morale ) );
-		this.add('wellbeing',	new View.Wellbeing(		'viewWellbeing', dataFeed.wellbeing ) );
-		this.add('city', 		new View.City(			'viewCity', dataFeed.city ) );
+		this.add('places',		new View.Places(		'viewPlaces' ) );
 		this.add('situation',	new View.Situation(		'viewSituation' ) );
 		this.add('household',	new View.Household(		'viewHousehold' ) );
 		this.add('person',		new View.Person(		'viewPerson' ) );
@@ -160,7 +141,7 @@ function main() {
 	<div id="guiMain">
 		<div class='col0'>
 			<div id="guiCity">
-				<div id="viewCity" style="position:absolute;">
+				<div id="viewPlaces">
 				</div>
 				<div id="viewDialog" style="position:absolute; display:none;">
 				</div>
@@ -169,16 +150,10 @@ function main() {
 		<div class='col1'>
 			<div id="guiCommunity">
 				<div id="guiTopPanel">
-					<div id="viewProductivity" class='topview'>
-					</div>
 					<div id="viewJournal" class='topview'>
 					</div>
 				</div>
 				<div id="guiMidPanel">
-					<div id="viewMorale" class="midview">
-					</div>
-					<div id="viewWellbeing" class="midview">
-					</div>
 					<div id="viewHousehold" class="midview">
 					</div>
 					<div id="viewPerson" class="midview">

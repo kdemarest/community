@@ -49,8 +49,7 @@ Tomes.make = function(world,jobId,level,holder,id = null) {
 		id = stem+n;
 	}
 	if( world.find(id) ) throw new Error( 'Tomes.make: something already has the id "'+id+'"' );
-	let c = holder.circle;
-	let tome = new Item( id, new Circle( id, c.x, c.y, c.radius ) );
+	let tome = new Item( id );
 	tome.name = name;
 	tome.tome = { job: jobId, level };
 	world.itemList.push( tome );
@@ -63,15 +62,14 @@ Tomes.make = function(world,jobId,level,holder,id = null) {
 Tomes.teaches = (person,tome) => !!tome.tome && person.jobType.id === tome.tome.job && !person.isMinor && !person.visit && !person.offStage && !!person.venue;
 
 // The plinth a tome goes on: an empty one already in the workplace (its tome was taken), or a new one. A plinth is a
-// spot of the workplace (a Site), at its middle.
+// spot of the workplace (a Site), an object in it.
 function plinthFor(world,venue,near) {
 	let empty = world.siteList.find( s => s.plinth && s.plinth.venue === venue.id && !onPlinth(world,s) );
 	if( empty ) return empty;
 	let n = 1;
 	while( world.find('plinth'+n) ) n++;
-	let c = venue.circle || near.circle;	// a settlement beyond town has no map yet: where the worker is
-	let site = new Site( 'plinth'+n, new Circle( 'plinth'+n, c.x, c.y, c.radius*0.1 ), 'a stone plinth for a tome, glowing while one stands on it' );
-	site.plinth = { venue: venue.id, community: venue.community ? venue.community.areaId : near.community.areaId };
+	let site = new Site( 'plinth'+n, venue, 'a stone plinth for a tome, glowing while one stands on it' );
+	site.plinth = { venue: venue.id, community: near.community.areaId };
 	world.siteList.push( site );
 	return site;
 }
@@ -88,8 +86,8 @@ Tomes.place = function(world,worker,tome,giver) {
 	tome.holder = null;
 	tome.plinth = site.id;
 	tome.plinthVenue = worker.venue.id;
-	tome.area = worker.area || (worker.community.areaId !== 'town' ? worker.community.areaId : null);
-	tome.circle = new Circle( tome.id, site.circle.x, site.circle.y, site.circle.radius );
+	tome.area = worker.community.areaId;	// Tomes.teaches: at home in their settlement
+	tome.at = site;
 	let community = worker.community;
 	if( !community.tomeList.includes(tome) ) community.tomeList.push(tome);
 	// News, told by those who saw it to the rest (knowledge.js): every worker of the trade there is the better for it.

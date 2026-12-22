@@ -75,7 +75,7 @@ Influence.earn = function(world,personId,amount,reason,once) {
 	let st = Influence.state(world);
 	if( once ) {
 		let key = personId+':'+once;
-		let day = world.town.clock.day;
+		let day = world.clock.day;
 		if( st.earned[key] === day ) return 0;
 		st.earned[key] = day;
 	}
@@ -211,7 +211,7 @@ Influence.hint = function(world,speakerId,targetId) {
 		if( lever ) return lever;
 	}
 	// They don't know target well, or have told all they know: who does?
-	let who = world.town.personList.list.filter( p => p.isAlive && !p.noHabits && p !== speaker && p !== target &&
+	let who = world.home.personList.list.filter( p => p.isAlive && !p.noHabits && p !== speaker && p !== target &&
 		Influence.knowsWell(world,p,target) && Influence.knowsWell(world,speaker,p) && !told.includes('whoKnows:'+p.id) );
 	if( !who.length ) return null;
 	let best = who.sort( (a,b) => ((target.mind.relationships[b.id] || {value:0}).value) - ((target.mind.relationships[a.id] || {value:0}).value) )[0];

@@ -93,8 +93,9 @@ async function ask(model, system, user, meta) {
     return { text: JSON.stringify([{ about: first.id, fact: `The traveller has heard of ${first.name}.`, mistaken: null }]), cost: 0.001, seconds: 0.2 };
 }
 
-// Item kinds (tools/things.js): a file of the test's own, empty, never the real itemKinds.json.
+// Item kinds (tools/things.js): a file of the test's own, never the real itemKinds.json, starting from the kinds judged so
+// far, as a playtest's does (tools/serve.js): the story's things are of them (canonData.js, tools/canon.js --kinds).
 const kinds = path.join(os.tmpdir(), `community-kinds-fake-${process.pid}.json`);
-fs.writeFileSync(kinds, "[]\n");
+fs.copyFileSync(require("./things.js").FILE, kinds);
 
 module.exports = { Actor, ask, kinds, notes: path.join(os.tmpdir(), `community-notes-fake-${process.pid}`), names: { first: first.name, second: second.name, third: third.name, topic, cap }, game: path.join(os.tmpdir(), `community-game-fake-${process.pid}.json`) };

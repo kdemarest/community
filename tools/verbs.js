@@ -21,7 +21,7 @@ const ROLE = option("--for") === undefined ? "author" : option("--for");
 const DTS = path.join(model.ROOT, "verbs.d.ts");
 
 const context = model.load();
-const { Verbs } = context;
+const { Verbs, Where } = context;
 if (!Verbs.callerRoleList.includes(ROLE)) throw new Error(`verbs: --for takes ${Verbs.callerRoleList.join(", ")}, not ${ROLE}`);
 
 if (argv.includes("--write")) {
@@ -74,12 +74,10 @@ function test() {
     const said = [];
     sim.events.listen((type, payload) => { if (type === "said") said.push(payload); });
 
+    const homeArea = world.homeArea; // the home settlement's Area, an id from its name (Sim.homeAreaId)
+    check(`the home settlement's Area has an id from its name, not "town" (${homeArea})`, homeArea !== "town" && !world.areaHash.town && world.area(homeArea).name === "an unnamed settlement");
     // Test setup, not a verb: the player stands where someone is (the player otherwise walks, goTo).
-    const standBy = id => {
-        const c = world.find(id).circle;
-        world.player.circle.x = c.x;
-        world.player.circle.y = c.y;
-    };
+    const standBy = id => Where.standBy(world, world.player, world.find(id));
 
     // Reach: handing over, taking, opening and talking need it
     w.make("mug", "jagna");
@@ -95,8 +93,7 @@ function test() {
     check("make: Jagna carries the new mug", w.has("jagna", "mug"));
     refuses("make what exists", () => w.make("mug", "player"), "something already has the id \"mug\"");
     // A thing in an Area beyond town (tools/play.js): only someone in that Area reaches it; dropped there, it stays.
-    // This test's world is made without the story's Areas (Sim.addStoryAreas): the town's, and one beyond it, are made for it.
-    world.areaHash.town = { id: "town", name: "the town", kind: "town", from: null, shows: null, card: null, settlement: null, light: null }; // as Sim.addStoryAreas makes it
+    // This test's world is made without the story's Areas (Sim.addStoryAreas): one beyond the home settlement is made for it.
     world.areaHash.drownedChapel = { id: "drownedChapel", name: "the drowned chapel", kind: "crypt", from: null, shows: null, card: null, settlement: null, light: null };
     refuses("make: a thing lies only in an Area there is", () => w.make("lostBell", undefined, "a bell", "noSuchArea"), "no Area has the id");
     const { Staging } = context;
@@ -110,8 +107,27 @@ function test() {
     refuses("a person promised, not met yet, is reached by no verb but make and move (u4)", () => w.isAlive("hermitQ"), "isn't met yet");
     refuses("makePerson: an id someone promised has", () => w.makePerson("hermitQ", "a second hermit", "drownedChapel"), "already has the id");
     refuses("makePerson: no such Area", () => w.makePerson("hermitR", "a hermit", "noSuchArea"), "no Area has the id");
+    // What the game (vox) reads to build an Area (Staging.md, s11): only it and tests; what one hides is never in it.
+    const game = { role: "game" }, gv = world.verbsFor(game);
+    world.itemKinds.lamp = { id: "lamp", name: "lamp", brief: "a test's lamp", carried: true, use: "light" }; // this sim judges no kinds (world.itemKinds)
+    w.make("hermitsLamp", "hermitQ", "the hermit's lamp", undefined, "lamp");
+    const staged = gv.staged("drownedChapel"), byUid = id => staged.find(r => r.uid === id);
+    check("staged: the person promised there, by who they are, with no name yet and no secret told", byUid("hermitQ") && byUid("hermitQ").type === "person" && byUid("hermitQ").name === null && byUid("hermitQ").who === "a hermit of the drowned chapel" && !JSON.stringify(staged).includes("rang the bell"));
+    check("staged: the things lying there, and those held by one promised there, each with its parent and item kind", byUid("oldBell").parent === "drownedChapel" && byUid("hermitsNet").parent === "hermitQ" && byUid("hermitsLamp").kind === "lamp" && byUid("hermitsNet").kind === null);
+    check("staged: each record's own fields and no others", Object.keys(byUid("hermitsLamp")).join() === "uid,type,parent,at,by,on,name,kind" && Object.keys(byUid("hermitQ")).join() === "uid,type,parent,at,on,name,who,kind,newKind,people,difficulty");
+    const chapel = gv.area("drownedChapel");
+    check(`area: an Area as the game builds it (${chapel.kind}, off ${chapel.from}, layer ${chapel.layer})`, chapel.id === "drownedChapel" && chapel.kind === "crypt" && chapel.settlement === null && Array.isArray(chapel.off));
+    world.areaHash.chapelCrypt = { id: "chapelCrypt", name: "the crypt under the chapel", kind: "a bone well", from: "drownedChapel", shows: null, card: null, settlement: null, light: "dark" };
+    check("area: the Areas that open off it, of any kind (a bone well)", gv.area("drownedChapel").off.includes("chapelCrypt") && gv.area("chapelCrypt").kind === "a bone well");
+    delete world.areaHash.chapelCrypt;
+    check("area: no largo for an Area that isn't one", gv.area("drownedChapel").largo === null);
+    for (const role of ["actor", "author"]) {
+        const r = context.Verbs.call(world, "staged", { area: "drownedChapel" }, role === "actor" ? { role, person: "jagna" } : { role });
+        check(`staged: refused to the ${role}, for it tells what the traveller hasn't met`, !r.ok);
+    }
     world.currentArea = "drownedChapel"; // the traveller comes there (Sim.travel calls Staging.enter)
     world.player.area = "drownedChapel";
+    world.player.at = null; // in the open of it, as Sim.travel puts them
     Staging.enter(world, "drownedChapel");
     const hermitMade = world.find("hermitQ");
     check("enter: no one lives there, so the one promised is placed there, the secret they were made with in their mind, holding what was made for them", hermitMade && w.whereIs("hermitQ") === "drownedChapel" && hermitMade.mind.secrets.some(x => x.text === "you rang the bell") && w.has("hermitQ", "hermitsNet") && Staging.record(world, "hermitQ").real === hermitMade);
@@ -124,20 +140,71 @@ function test() {
     w.makePerson("archerQ", "a goblin archer at the ford", "drownedChapel", undefined, "goblin archer");
     const archer = world.find("archerQ");
     check(`makePerson: where the traveller is, real at once; a goblin archer is of a goblin culture (${archer && archer.culture.id}), shown by vox as its kind`, archer && Canon.culture(archer.culture.id).people === "goblins" && archer.entity === "goblin archer");
+    const here = gv.residents("drownedChapel");
+    check(`residents: the real people there now, as the game builds them (${here.map(r => r.id).join(", ")})`, here.some(r => r.id === "hermitQ" && r.job === "fisher") && here.some(r => r.id === "archerQ" && r.kind === "goblin archer" && r.people === "goblins") && !here.some(r => r.id === world.player.id));
+    // What the game reports, by the verbs that do it: a kill vox saw is a fact, wherever the sim has them stand.
+    w.makePerson("smugglerQ", "a smuggler in the chapel", "drownedChapel");
+    w.make("smugglersKey", "smugglerQ", "the smuggler's key", undefined, "lamp");
+    world.find("smugglerQ").at = world.siteList[0]; // out of the traveller's reach, as the sim has it (set apart by hand): vox judged reach in its world
+    gv.fight("player", "smugglerQ", "kill");
+    check("game: a kill reported is done, out of the sim's reach; what was promised they carried lies where they fell", gv.fate("smugglerQ") === "killed" && !world.find("smugglersKey").holder && world.find("smugglersKey").area === "drownedChapel");
+    gv.take("player", "smugglersKey");
+    check("game: the traveller took it up", w.has("player", "smugglersKey"));
+    gv.drop("player", "smugglersKey");
+    check("game: and put it down, where they stand", !w.has("player", "smugglersKey") && world.find("smugglersKey").area === "drownedChapel");
     world.player.area = null;
-    world.currentArea = "town";
+    world.currentArea = homeArea;
     refuses("take what lies in an Area the player isn't in", () => w.take("player", "oldBell"), "go to them first");
     refuses("makePerson: a kind with no mind yet", () => w.makePerson("ghoulQ", "a ghoul", "drownedChapel", undefined, "ghoul"), "has no mind yet");
     refuses("makePerson: a kind vox hasn't", () => w.makePerson("wyrmQ", "a glass wyrm", "drownedChapel", undefined, "glass wyrm"), "vox has no entity kind");	// a made-up kind: vox has gained ogres (20 Dec 2026)
     refuses("makePerson: a culture not of the kind's people", () => w.makePerson("archerR", "a goblin", "drownedChapel", undefined, "goblin", "saltmeadow"), "are humans");
-    const asActor = context.Verbs.call(world, "makePerson", { person: "cousinQ", who: "Jagna's cousin, come to help", at: "town" }, { role: "actor", person: "jagna" });
-    check(`makePerson: an actor may send for someone, who comes to town${asActor.ok ? "" : ": " + asActor.refused}`, asActor.ok && world.find("cousinQ") && world.town.personList.find(x => x.id === "cousinQ"));
+    const asActor = context.Verbs.call(world, "makePerson", { person: "cousinQ", who: "Jagna's cousin, come to help", at: homeArea }, { role: "actor", person: "jagna" });
+    check(`makePerson: an actor may send for someone, who comes to town${asActor.ok ? "" : ": " + asActor.refused}`, asActor.ok && world.find("cousinQ") && world.home.personList.find(x => x.id === "cousinQ"));
     // The register (staging.js, Staging.md): what was promised, staged or real; a move is a change of parent.
     Staging.stage(world, { id: "pBell", type: "thing", what: { name: "the sunk bell" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
     check("stage: a thing promised beyond the traveller's Area lies where it was staged, and is nothing real", Staging.where(world, "pBell").area === "drownedChapel" && !world.find("pBell"));
     Staging.stage(world, { id: "pCup", type: "thing", what: { name: "a pewter cup" }, where: { holder: "hermitQ" }, why: { by: "a test" } });
     check("stage: with someone off stage beyond town, staged", Staging.where(world, "pCup").holder === "hermitQ" && !world.find("pCup"));
-    refuses("move: a thing to lie in town", () => w.move("pBell", undefined, "town"), "lies in an Area beyond town");
+        Staging.stage(world, { id: "pPot", type: "thing", what: { name: "a cracked pot" }, where: { area: homeArea }, why: { by: "a test" } });
+    check("stage: a thing may lie in any Area, a settlement's too: where the traveller is, real at once, in the open of it", w.whereIs("pPot") === homeArea && !world.find("pPot").holder && world.find("pPot").at === null);
+    // Where a thing lies, said as Area, place and object (Ken, 22 Dec 2026: "at the work place of Bob, beside his smelter").
+    const smithy = world.find("jagna").venue;
+    w.make("pTongs", undefined, "a pair of tongs", homeArea, undefined, smithy.id, "the forge's quench tub");
+    check("make: at a place of the Area, by an object in words: there, and its where says so", w.whereIs("pTongs") === smithy.id && Staging.where(world, "pTongs").by === "the forge's quench tub" && Staging.where(world, "pTongs").at === smithy.id);
+    w.make("pChain", undefined, "a rusted chain", "drownedChapel", undefined, undefined, "the font");
+    check("make: by an object in an Area with no settlement, staged with it", Staging.where(world, "pChain").by === "the font" && gv.staged("drownedChapel").some(r => r.uid === "pChain" && r.by === "the font" && r.at === null));
+    refuses("make: at a place of another Area", () => w.make("pNail", undefined, "a nail", "drownedChapel", undefined, smithy.id), "is no place of");
+    refuses("make: at without an area", () => w.make("pNail", "jagna", "a nail", undefined, undefined, smithy.id), "give the area too");
+    // Spots, on and by an id (Ken, 22 Dec 2026, sp1-sp5): a spot made in the open of an Area where no one lives, things
+    // and someone set down at it, on something; what lies beside a spot or a thing, by its id.
+    check("surface: the verbs' list is Where.surfaces'", JSON.stringify(context.Verbs.typeHash.surface.schema.enum) === JSON.stringify(Object.keys(Where.surfaces)));
+    w.makeSpot("chapelLedge", "drownedChapel", "a ledge high on the chapel's drowned wall");
+    const ledge = world.find("chapelLedge");
+    check("makeSpot: a spot in the open of an Area with no settlement, one of its places, in no building", ledge && ledge.area === "drownedChapel" && Where.placesOf(world, "drownedChapel").includes(ledge) && Where.building(ledge) === null);
+    w.makeSpot("ledgeNiche", "drownedChapel", "a niche cut in the ledge's back wall", "chapelLedge");
+    check("makeSpot: a spot in a spot, its Area the open spot's", Where.placeIn(world, "drownedChapel", "ledgeNiche").in === ledge);
+    refuses("makeSpot: an id something has", () => w.makeSpot("chapelLedge", "drownedChapel", "another ledge"), "already has the id");
+    refuses("makeSpot: in a place of another Area", () => w.makeSpot("forgeShelf", "drownedChapel", "a shelf", smithy.id), "is no place of");
+    refuses("makeSpot: in Limbo, which no one reaches", () => w.makeSpot("limboShelf", "limbo", "a shelf"), "no Area has the id");
+    w.make("pSkull", undefined, "a gilded skull", "drownedChapel", undefined, "chapelLedge", undefined, "floor");
+    w.make("pCandle", undefined, "a black candle", "drownedChapel", undefined, undefined, "pSkull");
+    check("make: at a spot, on its floor; and beside a promised thing, by its id", Staging.where(world, "pSkull").at === "chapelLedge" && Staging.where(world, "pSkull").on === "floor" && gv.staged("drownedChapel").some(r => r.uid === "pCandle" && r.by === "pSkull" && r.on === null));
+    refuses("make: on something not on the list", () => w.make("pNail", undefined, "a nail", "drownedChapel", undefined, undefined, undefined, "niche"), "on: one of");
+    refuses("make: by one word that is no spot or thing there", () => w.make("pNail", undefined, "a nail", "drownedChapel", undefined, undefined, "rafters"), "need more than one word");
+    refuses("make: by a thing lying elsewhere", () => w.make("pNail", undefined, "a nail", homeArea, undefined, undefined, "pSkull"), "promised elsewhere");
+    w.makePerson("lurkerQ", "a cave-lurker clinging high in the chapel", "drownedChapel", undefined, undefined, undefined, undefined, undefined, "ledgeNiche", "ceiling");
+    check("makePerson: where no one lives, at a spot, on its ceiling; staged so", Staging.where(world, "lurkerQ").at === "ledgeNiche" && gv.staged("drownedChapel").some(r => r.uid === "lurkerQ" && r.at === "ledgeNiche" && r.on === "ceiling"));
+    world.currentArea = "drownedChapel"; world.player.area = "drownedChapel"; world.player.at = null; // the traveller comes again
+    Staging.enter(world, "drownedChapel");
+    const lurker = world.find("lurkerQ"), skull = world.find("pSkull");
+    check("enter: the one promised at a spot is set down there, on its ceiling; the thing at the spot on its floor, the candle beside it", lurker && lurker.at === world.find("ledgeNiche") && lurker.on === "ceiling" && skull.at === ledge && skull.on === "floor" && world.find("pCandle").by === "pSkull"
+        && gv.residents("drownedChapel").some(r => r.id === "lurkerQ" && r.at === "ledgeNiche" && r.on === "ceiling"));
+    check("reach: a spot in the open is in no building, so within reach of the traveller in the open (sp1, sp4)", w.inReach("player", "lurkerQ") && w.inReach("player", "pSkull"));
+    w.take("player", "pSkull");
+    w.drop("player", "pSkull");
+    check("taken and dropped, it is where the traveller stands, on nothing said", skull.at === null && skull.on === null && skull.area === "drownedChapel");
+    world.player.area = null; world.currentArea = homeArea;
+    refuses("makePerson: a place in a settlement (where they are comes from their day)", () => w.makePerson("lurkerR", "a lurker", homeArea, undefined, undefined, undefined, undefined, undefined, smithy.id), "where someone is comes from their day");
     refuses("move: both a holder and an Area", () => w.move("pBell", "jagna", "drownedChapel"), "one of them");
     let threw = null;
     try { Staging.stage(world, { id: "pBell", type: "thing", what: { name: "a second bell" }, where: { area: "drownedChapel" }, why: { by: "a test" } }); } catch (e) { threw = e.message; }
@@ -145,7 +212,7 @@ function test() {
     Staging.stage(world, { id: "pLamp", type: "thing", what: { name: "a lamp" }, where: { holder: "jagna" }, why: { by: "a test" } });
     check("stage: with someone where the traveller is, real at once", w.has("jagna", "pLamp") && Staging.record(world, "pLamp").real === world.find("pLamp") && Staging.where(world, "pLamp").holder === "jagna");
     Staging.stage(world, { id: "pSpoon", type: "thing", what: { name: "a spoon", dropped: true }, where: { holder: "jagna" }, why: { by: "a test" } });
-    check("stage: dropped, set down by its holder where they stand", !world.find("pSpoon").holder && !world.find("pSpoon").area);
+    check("stage: dropped, set down by its holder where they stand", !world.find("pSpoon").holder && w.whereIs("pSpoon") === w.whereIs("jagna") && world.find("pSpoon").area === world.areaOf(world.find("jagna")));
     Staging.stage(world, { id: "pRing", type: "thing", what: { name: "a ring" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
     w.move("pRing", "jagna");
     check("move: a staged thing moved to someone where the traveller is, made real in their hands", w.has("jagna", "pRing") && Staging.record(world, "pRing").real);
@@ -157,14 +224,14 @@ function test() {
     world.currentArea = "drownedChapel"; // the traveller comes there (Sim.travel calls Staging.enter)
     Staging.enter(world, "drownedChapel");
     check("enter: what was staged there, lying or with one there, is made real", !world.find("pBell").holder && world.find("pBell").area === "drownedChapel" && w.has("hermitQ", "pCup") && Staging.record(world, "pBell").real && Staging.record(world, "pCup").real);
-    world.currentArea = "town";
+    world.currentArea = homeArea;
     Staging.stage(world, { id: "pMob", type: "group", what: { name: "the skeletons", who: "skeletons, risen", kind: "skeleton", difficulty: "fair" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
     refuses("move: a group to a holder", () => w.move("pMob", "jagna"), "only a thing is with someone");
     Staging.madeReal(world, "pMob", true);
     threw = null;
     try { Staging.where(world, "pMob"); } catch (e) { threw = e.message; }
     check("where: a group made real is vox's, and asking where it is is a loud error", /vox's/.test(threw || ""));
-    refuses("move: a real group", () => w.move("pMob", undefined, "town"), "vox's");
+    refuses("move: a real group", () => w.move("pMob", undefined, homeArea), "vox's");
     // Everyone real is in an Area (World.areaOf): the placed where they were placed, those off stage in Limbo or their
     // home's place, the dead in Hades.
     const hermit = world.find("hermitQ");
@@ -178,9 +245,9 @@ function test() {
     const around = context.Context.around(world, world.find("hermitQ")).text;
     check("around: in a crypt, vox's rooms, creatures and master, and the group promised there", /is the crypt/.test(around) && /tomb/.test(around) && /barrow lord/.test(around) && /the skeletons: skeletons, risen/.test(around));
     world.kill("cousinQ", "a test");
-    check("areaOf: the dead are in Hades, the Area they died in kept (diedAt)", world.areaOf(world.find("cousinQ")) === "hades" && world.find("cousinQ").diedAt === "town");
+    check("areaOf: the dead are in Hades, the Area they died in kept (diedAt)", world.areaOf(world.find("cousinQ")) === "hades" && world.find("cousinQ").diedAt === homeArea);
     world.raise("cousinQ");
-    check("areaOf: raised, back in town", world.areaOf(world.find("cousinQ")) === "town" && !world.find("cousinQ").offStage);
+    check("areaOf: raised, back in town", world.areaOf(world.find("cousinQ")) === homeArea && !world.find("cousinQ").offStage);
     refuses("has: an id no thing has and no quest makes", () => w.has("player", "excaliburr"), "no quest makes it");
     const questMake = new context.VerbHandle(world, { role: "author", quest: "theKeepersSecret" });
     refuses("a quest makes only what its makes lists", () => questMake.make("trinket", "jagna"), "add makes: ['trinket']");
@@ -189,6 +256,7 @@ function test() {
     questMake.make("trinket", "jagna");
     check("make: listed in makes, the quest makes it", w.has("jagna", "trinket"));
     delete Quest.Data.theKeepersSecret.makes;
+    standBy("jagna"); // back where Jagna is, after the chapel
     w.drop("jagna", "mug");
     check("the player starts without the mug", w.has("player", "mug") === false);
     w.take("player", "mug");
@@ -338,7 +406,7 @@ function test() {
     check("killed in the camp: among the camp's dead", camp.ancestorList.find(p => p === camper) && !w.isAlive(camper.id));
     world.raise(camper.id);
     world.currentArea = "testCamp";
-    world.lastArea = "town";
+    world.lastArea = homeArea;
     check("raised; with the camp current and the town last, both tick", w.isAlive(camper.id) && world.community === camp && world.ticking.length === 2);
     // Moving between settlements (moveIn to a home in another): a townsman goes to live in the camp, at a job it has.
     const mover = community.personList.list.find(o => o.isAlive && o !== world.player && !o.isMinor && !o.spouse && o.id !== "jagna" && !world.plot().get(o.id));
@@ -347,7 +415,7 @@ function test() {
     w.moveIn(mover.id, campHome.id, campJob);
     check(`moveIn to another settlement: ${mover.id} lives in the camp, a ${campJob} at its ${mover.venue.type.id}, one of its people and none of the town's`, mover.community === camp && camp.personList.find(o => o === mover) && !community.personList.find(o => o === mover) && mover.household === campHome && mover.venue && camp.venueList.find(x => x === mover.venue));
     for (let i = 0; i < 6; i++) sim.step(60 * 1000);
-    world.currentArea = "town";
+    world.currentArea = homeArea;
     world.lastArea = null;
 
     // The record, and save and load
@@ -361,7 +429,6 @@ function test() {
     // verbs, which happen unilaterally. Areas for travel: the town and a test wilds, with a beast promised there.
     const pv = world.verbsFor({ role: "actor", person: "player" }), test = world.verbsFor({ role: "test" });
     const jv = world.verbsFor({ role: "actor", person: "jagna" });
-    world.areaHash.town = { id: "town", name: "the town", kind: "town", from: null, shows: null, card: null, settlement: null };
     world.areaHash.testWilds = { id: "testWilds", name: "the test wilds", kind: "cave", from: null, shows: null, card: null, settlement: null, light: "dark" };
     Staging.stage(world, { id: "fBeast", type: "group", what: { name: "the Beast", who: "a beast of the wilds", kind: "cave bear", many: false, culture: null, difficulty: "hard" }, where: { area: "testWilds" }, why: { by: "a test" } });
     const hour = () => { const t = w.time(); return t.day * 24 + t.hour; };
@@ -387,15 +454,15 @@ function test() {
     h = hour();
     pv.travel("testWilds");
     check("travel: with no one after a journey", world.presence === null);
-    check("travel: the traveller and Jagna are in the wilds, its 8 hours passed, the wilds current and the town last", world.currentArea === "testWilds" && world.lastArea === "town" && world.player.area === "testWilds" && world.find("jagna").area === "testWilds" && hour() === h + 8);
+    check("travel: the traveller and Jagna are in the wilds, its 8 hours passed, the wilds current and the town last", world.currentArea === "testWilds" && world.lastArea === homeArea && world.player.area === "testWilds" && world.find("jagna").area === "testWilds" && hour() === h + 8);
     refuses("travel where one is", () => pv.travel("testWilds"), "already at the test wilds");
-    refuses("only the traveller travels", () => jv.travel("town"), "only the traveller travels");
+    refuses("only the traveller travels", () => jv.travel(homeArea), "only the traveller travels");
     check("in the wilds, Jagna is still in the traveller's reach", w.inReach("player", "jagna"));
     pv.fight("fBeast", "flee");
     check("fight: fled from, the beast there stands as it was", w.fate("fBeast") === null);
     pv.fight("fBeast", "subdue");
     check("fight: subdued, it is at the traveller's mercy", w.fate("fBeast") === "subdued");
-    check("isAt an Area: the traveller is in it, and in no place of the town", w.isAt("player", world.currentArea) && !w.isAt("player", "town") && !w.isAt("player", community.venueList.list[0].id));
+    check("isAt an Area: the traveller is in it, and in no place of the town", w.isAt("player", world.currentArea) && !w.isAt("player", homeArea) && !w.isAt("player", community.venueList.list[0].id));
     refuses("subdue one subdued", () => pv.fight("fBeast", "subdue"), "subdued already");
     pv.fight("fBeast", "kill");
     check("fight: one subdued may still be killed", w.fate("fBeast") === "killed");
@@ -404,9 +471,9 @@ function test() {
     check("fight: a person subdued lives, and is at the traveller's mercy", w.fate("jagna") === "subdued" && w.isAlive("jagna"));
     refuses("one subdued can't fight", () => jv.fight("player", "kill"), "can't fight");
     world.find("jagna").subdued = false; // well again, for the tests after
-    pv.travel("town");
+    pv.travel(homeArea);
     w.resume("jagna");
-    check("travelled back, and resume: Jagna home, following no one", world.currentArea === "town" && !world.player.area && !world.find("jagna").area && !world.find("jagna").following);
+    check("travelled back, and resume: Jagna homeArea, following no one", world.currentArea === homeArea && !world.player.area && !world.find("jagna").area && !world.find("jagna").following);
     // A fear the world can see met: in the dark, one who fears it is too frightened to talk as they would (MindTables.fears).
     const hadFear = world.find("jagna").mind.fear;
     if (hadFear) w.changeMind("jagna", "fear", undefined, hadFear);
@@ -416,7 +483,7 @@ function test() {
     jv.follow("player");
     pv.travel("testWilds");
     check("travel: Jagna, who fears the dark, follows into the dark wilds, and there is too frightened to talk as she would", world.find("jagna").area === "testWilds" && /too frightened/.test(context.Context.fearNow(world, world.find("jagna"))));
-    pv.travel("town");
+    pv.travel(homeArea);
     w.resume("jagna");
     w.changeMind("jagna", "fear", undefined, "the dark");
     check("changeMind: Jagna overcomes her fear", world.find("jagna").mind.fear === null);

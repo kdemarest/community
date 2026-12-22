@@ -104,7 +104,8 @@ function showFollowed() {
     }
 }
 
-// --check-routines: each person's current package, whether they got there, and the tallies.
+// --check-routines: each person's current package, whether they are at its place (work at their workplace, sleep at
+// home...) in every step of it, and the tallies.
 const routineCheck = { ran: {}, missed: [], conditions: {} };
 const tracked = new Map(); // person: { doing, reached, since }
 function checkRoutines() {
@@ -120,7 +121,8 @@ function checkRoutines() {
             routineCheck.ran[key] = (routineCheck.ran[key] || 0) + 1;
             if (d.pkg.if) routineCheck.conditions[d.pkg.if] = (routineCheck.conditions[d.pkg.if] || 0) + 1;
         }
-        if (p.habit.atDestination) tracked.get(p).reached = true;
+        if (p.at === d.place) tracked.get(p).reached = true; // there in the step it began: no walking (tw)
+        else if (!tracked.get(p).wrong) { tracked.get(p).wrong = true; routineCheck.missed.push(`${p.id}: ${d.routineId} ${d.pkg.do} ${d.pkg.from}-${d.pkg.to} at ${d.place.id}, from ${clockText()}: is at ${p.at ? p.at.id : "no place"} instead`); }
     });
 }
 

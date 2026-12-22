@@ -11,7 +11,8 @@
 // the line the player's quest log shows (m3). The steps are logged beside the plan (steps-system.md, steps.md). With blind (Quest Writing.md, "Testing a quest"), the log prints only that.
 // The first step is written when the traveller first hears of the quest. All of it is behind the talk: the
 // Author's next step is in place for the next turn. The quests are the sim's (world.liveQuests), saved with it.
-//   const live = Live({ world, model, ask, cards, stories, things, onChange, turn, plans, blind, planRoot })   turn(): the talk's turn now (chat.turnNo);
+//   const live = Live({ world, model, ask, judge, cards, stories, things, onChange, turn, plans, blind, planRoot })   turn(): the talk's turn now (chat.turnNo);
+//                                       judge: async words -> tools/things.js's judgement, the item kind of a thing a step makes;
 //                                       plans: a Map, card -> { plan, dir }, of plans made already (tools/questPlan.js readPlan),
 //                                       the rest made when first heard of, into planRoot (plans/ by default)
 //   live.begin(card, why)               the first step, written behind
@@ -46,7 +47,7 @@ Write the quest's next step (or its first, or its end) as one \`\`\`json block:
 - next: at least one of said and check, unless done. said is judged in each turn of talk with someone in the quest, by the one playing them, so write it as what would be said ("the traveller tells Sambor who has the bit"). check is a JS expression over w, the world's queries, true when the step is past: w.has("sambor", "t1a"), with means saying it in words ("Sambor has his bit back"). The traveller's id is "player": w.isAt("player", "area8a").
 - The traveller is the player's, never yours: now tells what others did and what came of what the traveller did, never a deed of the traveller's that isn't in what you are given (they hauled stone, they searched all night). A step that wants the traveller to do something is next: a check, when the world has a query for it (has, isAt, ...), or else said: the traveller offers it in talk ("the traveller offers Ilka a hand with the wall"), and the one playing that person judges it. Arriving somewhere is only arriving: what is to be done there is the step after.
 - Now (at the end of what you are given) is what just happened. The next step follows from it: if it settles the quest, end it.
-- does: what this step does in the world, in order: each one of your actions (listed at the end), its arguments by name as the action takes them. [] for nothing. The world checks each, and refuses with the reason: a step with an act refused is asked for again. What an act makes, the acts after it, minds, replies and cast may name. Bring in someone the quest needs that the world hasn't (makePerson: a fence at his camp, a pursuer in town); in town they lodge at the tavern or the field, and with hold set to this quest's card they stay while it lasts. Make a thing the quest needs (make: a contract, a letter, a key), into someone's hands, theirs too beyond the town, or lying in an Area beyond it. Nothing done here happens offstage to the traveller's eyes (m14): those are the world's preparations.
+- does: what this step does in the world, in order: each one of your actions (listed at the end), its arguments by name as the action takes them. [] for nothing. The world checks each, and refuses with the reason: a step with an act refused is asked for again. What an act makes, the acts after it, minds, replies and cast may name. Bring in someone the quest needs that the world hasn't (makePerson: a fence at his camp, a pursuer where the traveller lodges); in the settlement the traveller set out from they lodge at the tavern or the field, and with hold set to this quest's card they stay while it lasts. Make a thing the quest needs (make: a contract, a letter, a key), into someone's hands, or lying in an Area, at a place there (at: a place's id), beside something there (by: a spot's or a thing's id, or words: "beside the smelter"), on something (on: floor, wallIndoors, wallOutdoors, ceiling, roof). A spot the quest needs that the world hasn't (a ledge over the ford, the plaza), makeSpot makes. Nothing done here happens offstage to the traveller's eyes (m14): those are the world's preparations.
 - cast: who plays which part from now on: a role of the card, or one your plan names ("the fence"), for each person this step brings in or gives a new part; {} for no change. Those cast are in the quest: talk with them can move it on.
 - Follow your plan (below the story): each step is the next of its path, fitted to what the player has done. Leads are obvious (m3): whoever moves the quest on tells the player, outright, who or where to go to next.
 - log: the line the player's quest log shows from now on, short and plain, naming the person or the place by name, never an id: "Ask Ilka what she saw at the weir." When done, how it ended.
@@ -64,7 +65,8 @@ const actionsText = model => Object.values(model.Verbs.hash).filter(x => x.kind 
     `  ${x.id}(${x.args.map(a => a.id + (a.optional ? "?" : "") + ": " + model.Verbs.typeHash[a.type].ts).join(", ")}): ${x.summary}`).join("\n");
 const system = (model, world) => `${SYSTEM}\n\nThe principles your plan was designed to, which hold for every step:\n\n${principles()}\n\nAnd the aims:\n\n${model.Rubric.aimsText(world.playerRecord)}\n\nYour actions (does), as the world takes them:\n${actionsText(model)}`;
 
-function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn, plans = new Map(), blind = false, planRoot }) {
+function Live({ world, model, ask, judge, cards, stories, things, deeds, onChange, turn, plans = new Map(), blind = false, planRoot }) {
+    if (typeof judge !== "function") throw new Error("Live: judge, the item kinds' judge (tools/things.js), for the things a step makes");
     const { Verbs, VerbHandle, QuestTypes } = model;
     const v = world.verbs;
     const w = new VerbHandle(world, { role: "author" }, true); // a step's check may ask, not act
@@ -103,7 +105,7 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     };
     // Anyone with a mind, in any Area (a resident, a visitor, one a quest made beyond town), but the traveller.
     const person = id => { const p = typeof id === "string" && world.personAnywhere(id); return p && p !== world.player && p.mind ? p : null; };
-    const where = t => t.holder ? (t.holder === world.player ? "carried by the traveller" : `carried by ${v.name(t.holder.id)} (${t.holder.id})`) : t.area ? `lying in ${t.area}` : `lying in town, at ${v.whereIs(t.id) || "the open ground"}`;
+    const where = t => t.holder ? (t.holder === world.player ? "carried by the traveller" : `carried by ${v.name(t.holder.id)} (${t.holder.id})`) : `lying in ${t.area}${t.at ? `, at ${t.at.id}` : ", in the open"}${t.by ? `, by ${t.by}` : ""}`;
 
     // A thing promised and not made real yet (the register, Staging.md): its name, and where it waits for the traveller.
     // Someone in it: by name and job once met; by what they are while only promised (Staging.md, s7), and where.
@@ -133,7 +135,7 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
             planOf(card) ? `Your plan for it (the player never sees it):\n\n${planText(model, planOf(card).plan)}` : "",
             `Who had what on their mind at the start:\n${st.minds.map(m => `- ${m.person}: ${m.line} (opens: ${m.opens})`).join("\n")}`,
             mine.length ? `Its things:\n${mine.join("\n")}` : "",
-            c.away.length ? `Its places beyond the town:\n${c.away.map(a => `- ${a.area}: ${(st.areas.find(x => x.area === a.area) || { name: a.name || a.area }).name}`).join("\n")}` : "",
+            c.away.length ? `Its places beyond the home settlement:\n${c.away.map(a => `- ${a.area}: ${(st.areas.find(x => x.area === a.area) || { name: a.name || a.area }).name}`).join("\n")}` : "",
             c.away.length ? `Who lives there:\n${c.away.map(a => st.settlements.find(x => x.area === a.area)).filter(x => x && x.kind !== "none").map(x => `- ${x.area}: a ${x.kind} of ${x.population} ${x.culture}, ${x.fortune}`).join("\n") || "- no one"}` : "",
             c.foes.length ? `Its foes, in the world already (never made again; each "you" is them). One with a mind may be talked with, won round, or subdued and talked with after; w.fate(id) says how each stands:\n${foesOf(card).map(foeLine).join("\n")}` : "",
             `The traveller carries: ${carried.join(", ") || "nothing"}. Salt: ${v.salt("player")}.`,
@@ -181,6 +183,16 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
     // done before it (which stays done), so the step is asked for again knowing it. What make and makeTome made is the
     // quest's from then on (live.made, its things in the brief).
     // Then its check is tried (checkedNext); failing, it names the acts done too.
+    // Each thing a step makes gets its item kind first, as the game builds it (Ken, 21 Dec 2026, vc6); one that couldn't
+    // exist in the world refuses the step, which is asked for again knowing why.
+    async function kinded(step) {
+        for (const d of step.does.filter(x => x.verb === "make" && !x.kind)) {
+            const j = await judge(d.name || d.thing);
+            if (!j.ok) throw new Error(`live: the step makes "${d.name || d.thing}", which couldn't exist in this world: ${j.why}`);
+            d.kind = j.kind.id;
+        }
+        return step;
+    }
     function act(step, card) {
         const l = live.get(card), done = [];
         const staying = () => done.length ? ` Done already, and staying done (don't do them again): ${done.join("; ")}.` : "";
@@ -218,11 +230,11 @@ function Live({ world, model, ask, cards, stories, things, deeds, onChange, turn
             if (!fs.existsSync(path.join(dir, "steps-system.md"))) fs.writeFileSync(path.join(dir, "steps-system.md"), `# The steps' system prompt, card ${card}\n\nExactly what the Author was sent as the system prompt for each step (steps.md has each step's message and answer).\n\n${SYSTEM}\n`);
             const a = await ask(AUTHOR, SYSTEM, brief(card, why), meta);
             fs.appendFileSync(path.join(dir, "steps.md"), `\n## Step ${l.steps.length + 1}, ${new Date().toISOString()}\n\n### What the Author was sent\n\n${brief(card, why)}\n\n### Its answer\n\n${a.text}\n`);
-            try { const step = checked(jsonBlock(a.text, "live: the Author's step"), card); act(step, card); return { a, step }; } catch (e) {
+            try { const step = await kinded(checked(jsonBlock(a.text, "live: the Author's step"), card)); act(step, card); return { a, step }; } catch (e) {
                 console.log(`${new Date().toISOString()} quest ${blind ? "card " + card : `"${stories[card].title}"`} step REFUSED, asked again: ${unseen(e.message).slice(0, 300)}`);
                 const b = await ask(AUTHOR, SYSTEM, `${brief(card, why)}\n\nYour last answer for this step was refused: ${e.message}\nWrite the step again, whole, with that set right.`, { ...meta, reason: meta.reason + ", again" });
                 fs.appendFileSync(path.join(dir, "steps.md"), `\n### Refused (${e.message.split(": {")[0]}), asked again; its answer\n\n${b.text}\n`);
-                const step = checked(jsonBlock(b.text, "live: the Author's step"), card);
+                const step = await kinded(checked(jsonBlock(b.text, "live: the Author's step"), card));
                 act(step, card);
                 return { a: { ...b, cost: a.cost + b.cost, seconds: a.seconds + b.seconds }, step };
             }

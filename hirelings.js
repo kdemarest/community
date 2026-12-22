@@ -48,7 +48,7 @@ Hirelings.hired = function(world,p) {
 	if( !p.hireling ) throw new Error( 'Hirelings.hired: '+p.id+' is no hireling' );
 	p.hireling.hired = true;
 	if( !p.visit ) return;
-	if( p.community !== world.town ) throw new Error( 'Hirelings.hired: '+p.id+' visits '+p.community.areaId+', and only the town keeps hirelings' );
+	if( p.community !== world.home ) throw new Error( 'Hirelings.hired: '+p.id+' visits '+p.community.areaId+', and only the home settlement keeps hirelings' );
 	p.visit = null;
 };
 

@@ -48,8 +48,8 @@ cards.forEach((c, i) => {
         if (x.person && r.leans) leans.set(x.person, [...(leans.get(x.person) || []), ...r.leans]);
     });
     const at = id => { const a = c.away.find(x => x.area === id); return a.name || `a new Area (${a.hint})`; };
-    const regionName = id => id ? Canon.World.places.find(p => p.id === id).name : "no region yet";
-    c.away.forEach(a => console.log(`   away: ${a.hint}: ${a.name ? `${a.name} (${a.kind}${a.kind === "region" ? "" : ", off " + regionName(a.region)}), a place of the world` : `a new Area off ${regionName(a.region)}, its kind and name written by the story`}`));
+    const largoName = id => id ? Canon.World.places.find(p => p.id === id).name : "no largo yet";
+    c.away.forEach(a => console.log(`   away: ${a.hint}: ${a.name ? `${a.name} (${a.kind}${a.kind === "largo" ? "" : ", off " + largoName(a.largo)}), a place of the world` : `a new Area off ${largoName(a.largo)}, its kind and name written by the story`}`));
     c.things.forEach(t => console.log(`   to find: ${t.is}, ${t.with ? "carried by the " + t.with : t.town ? "in town" : "at " + at(t.at)}`));
     c.foes.forEach(f => console.log(`   to fight: the ${f.role}${f.at ? ", at " + at(f.at) : ""}`));
     if (c.pointers.length) console.log(`   points the way: ${c.pointers.map(who).join(", ")}`);

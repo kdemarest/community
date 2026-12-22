@@ -10,9 +10,9 @@ const { USES } = require("./things.js");
 
 const argv = process.argv.slice(2);
 const context = model.load();
-const { Sim, Visitors, Hirelings, Generate, Knowledge, Context, Happen, Save, Canon, Mind } = context;
+const { Sim, Visitors, Hirelings, Generate, Knowledge, Context, Happen, Save, Canon, Mind, Where } = context;
 const sim = Sim.ofTown();
-const world = sim.world, v = world.verbs, town = world.town;
+const world = sim.world, v = world.verbs, town = world.home;
 const runHours = (s, n) => { for (let i = 0; i < n; i++) s.step(60 * 1000); }; // a step of 60000 is an hour of game time
 const away = world.awayList;
 
@@ -50,8 +50,7 @@ const sheet = kinOfGone && Mind.sheet(kinOfGone, ["backstory", "home"]);
 const line = sheet && sheet.backstory.lineage.find(l => l.includes(v.name(goneOne.id)));
 must(`their kin know they are away ("${line}")`, line && line.includes("away") && !JSON.stringify(sheet.home || null).includes(v.name(goneOne.id)));
 must("the verbs still find them", gone.every(p => world.find(p.id) === p && v.isAlive(p.id)));
-must(`the town has its open field, laid out at its edge (${town.field && town.field.circle && town.field.circle.x.toFixed(2)}, ${town.field && town.field.circle && town.field.circle.y.toFixed(2)})`,
-    town.field && town.field.circle && town.field.isField);
+must(`the town has its open field (${town.field && town.field.id})`, town.field && town.field.isField);
 
 // A trader comes.
 const rngBefore = JSON.stringify(Math.rngState());
@@ -78,11 +77,10 @@ must("they know the news of home, firsthand; the town doesn't yet", Knowledge.kn
     !town.personList.list.some(o => o !== p && o.mind && Knowledge.known(world, o.id).some(x => x.f.about.includes(p.visit.from) && x.h.from === "their own")));
 const parts = Context.chat(world, p.id, []);
 must("they talk as a visitor: their home, why they are here, what they trade in, their own people", /is visiting/.test(parts[0].text) && /why you are here/.test(parts[3].text) && parts[3].text.includes("what you trade in: " + p.wares.join(", ")) && parts[2].title.includes(Canon.culture(p.visit.cultureId).name));
-must("a visitor doesn't know what only the town's people know", !Knowledge.holding(world, p.id, Object.values(world.knowledge.facts).find(f => f.scope === "town")));
+must("a visitor doesn't know what only the town's people know", !Knowledge.holding(world, p.id, Object.values(world.knowledge.facts).find(f => f.scope === "settlement")));
 
 // A trade with the traveller keeps them two days more.
-world.player.circle.x = p.circle.x;
-world.player.circle.y = p.circle.y;
+Where.standBy(world, world.player, p);
 p.visit.until = v.time().day;
 world.player.salt = Math.max(world.player.salt, 5);
 v.trade("player", p.id, 1, "a small thing");
@@ -94,7 +92,7 @@ must(`a day on, they keep their day (now: ${v.doing(p.id).activity})`, v.doing(p
 Visitors.kinds.camper = Object.assign({}, Visitors.kinds.trader, { lodge: ["field"] });
 const c = Visitors.arrive(world, town, "camper", sim.seed + 1);
 must("one who may sleep only in the open sleeps at the field, outdoors", c && c.household.isAtField && c.household.structure === town.field.structure &&
-    Math.abs(c.circle.x - town.field.circle.x) < 1e-9 && town.householdList.find(h => h === c.household));
+    c.at === town.field && town.householdList.find(h => h === c.household));
 Visitors.leave(world, town, c);
 delete Visitors.kinds.camper;	// after they leave: leaving reads their kind
 
@@ -106,7 +104,7 @@ for (let i = 2; traders() < cap; i++) if (!Visitors.arrive(world, town, "trader"
 must(`the town holds ${cap} traders at once (${Visitors.residents(town).length} of its own here: a tenth, rounded down, and 2): one more can't come`,
     traders() === cap && Visitors.arrive(world, town, "trader", sim.seed + 99) === null);
 const loaded = Save.read(Save.write(sim)).world;
-must("the town saves and loads with its visitors, their kin, those away and the field", loaded.town.personList.list.filter(x => x.visit).length === Visitors.here(town).length && loaded.awayList.list.length === away.list.length && loaded.town.field.circle);
+must("the town saves and loads with its visitors, their kin, those away and the field", loaded.home.personList.list.filter(x => x.visit).length === Visitors.here(town).length && loaded.awayList.list.length === away.list.length && loaded.home.field.isField);
 while (v.time().day <= p.visit.until) runHours(sim, 1);
 runHours(sim, 1);
 must(`when the stay is over, they go home (day ${p.visit.left}): out of the town's people, its workplace and tavern; into their home's household, away, mind and all`,
@@ -114,7 +112,7 @@ must(`when the stay is over, they go home (day ${p.visit.left}): out of the town
 
 // Each kind, come to a town of its own: its role, where it sleeps, and its day.
 const ks = Sim.ofTown();
-const kw = ks.world, kv = kw.verbs, kt = kw.town;
+const kw = ks.world, kv = kw.verbs, kt = kw.home;
 const tavern = kt.venueList.find(x => x.type.id === "tavern");
 const lodgesAtTavern = x => tavern.householdList.includes(x.household) && kt.householdList.find(h => h === x.household);
 const doingAt = (x, hour) => { while (kv.time().hour !== hour) runHours(ks, 1); return kv.doing(x.id); };
@@ -183,9 +181,8 @@ must("only one at a time: another can't come while they're here", Visitors.arriv
 const hrTalk = talkOf(hr);
 must(`they talk as an outlander, free to tell of home ("${hrTalk[2].title}"), and as a hireling (${hrTalk[3].text.slice(hrTalk[3].text.indexOf("why you are here"), hrTalk[3].text.indexOf("why you are here") + 60)}...)`,
     hrTalk[2].title === "Your people: of " + outland.name && hrTalk[2].text.includes(outland.land) && /Tell of it as you like/.test(hrTalk[2].text) && hrTalk[4].text.includes("an adventurer for hire, " + Hirelings.legacyWords(hr.hireling.legacy)));
-kw.player.circle.x = hr.circle.x;
-kw.player.circle.y = hr.circle.y;
 kw.player.area = null;
+Where.standBy(kw, kw.player, hr);
 kw.player.salt = 5;
 kv.hire("player", hr.id);
 must(`hired for ${Canon.salt(Hirelings.price)}: they follow the traveller, and are one of the town's regulars from then on`,
@@ -252,7 +249,7 @@ must(`the happenings bring them, as real people: ${broughtBy.map(h => `"${h.text
 // Step 9: those a quest needs (the verb makePerson, a step's act in tools/live.js): in town, a visitor kept by the quest.
 {
     const asAuthor = (verb, args) => context.Verbs.call(kw, verb, args, { role: "author", card: 0 });
-    const call = { person: "strangerQ9", who: "a stranger from the deep road", at: "town", job: "miner", secret: "you are not who you say you are" };
+    const call = { person: "strangerQ9", who: "a stranger from the deep road", at: kw.homeArea, job: "miner", secret: "you are not who you say you are" };
     const wrong = [
         [{ ...call, job: "wizard" }, "no job"],
         [{ ...call, at: "nowhere" }, "at"],
@@ -283,7 +280,7 @@ must(`the happenings bring them, as real people: ${broughtBy.map(h => `"${h.text
 
     // Beyond town: promised where the quest needs them (Staging.md, s7), made real when the traveller comes there: in
     // an Area no one lives in, placed there, holding what is made for them; in a settlement, one of its own.
-    const area = Object.values(kw.areaHash).find(x => x.id !== "town" && !x.settlement);
+    const area = Object.values(kw.areaHash).find(x => x.id !== kw.homeArea && !x.settlement);
     if (!area) throw new Error("visitors: the world has no Area beyond town without a settlement, to place someone in");
     const placed = asAuthor("makePerson", { person: "fenceQ9", who: "a grave-fence", at: area.id, job: "trader", secret: "you sold the salt" });
     const thing = asAuthor("make", { thing: "fencePackQ9", name: "a fence's pack", holder: "fenceQ9" });
@@ -300,10 +297,10 @@ must(`the happenings bring them, as real people: ${broughtBy.map(h => `"${h.text
     const archer = asAuthor("makePerson", { person: "archerQ9", who: "a goblin archer keeping the ford", at: area.id, entity: "goblin archer" });
     const a9 = kw.find("archerQ9");
     must(`a goblin archer made there, where the traveller is, is real at once, of a goblin culture (${a9 && a9.culture.id}), with a mind, there`, archer.ok && a9 && Canon.culture(a9.culture.id).people === "goblins" && a9.mind && a9.entity === "goblin archer" && a9.area === area.id);
-    ks.travel("town");
+    ks.travel(kw.homeArea);
     runHours(ks, 48);
     must("and stay there, days on", kw.awayList.find(x => x === fence) && fence.area === area.id);
-    ks.travel("town");
+    ks.travel(kw.homeArea);
 }
 
 // A settlement's newcomers (its Mix; Ken, 16 Dec 2026): forced to half, of an Outland and another culture.
@@ -335,7 +332,7 @@ must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id
     const ww = kw.find("wellwifeQ9"), there = kw.communityHash[home.id];
     must(`the traveller come to ${home.name}, they are one of its own (${ww && ww.jobType.id}), no visitor`,
         ww && there.personList.find(x => x === ww) && ww.community === there && !ww.visit && !ww.offStage);
-    ks.travel("town");
+    ks.travel(kw.homeArea);
 }
 
 // Foes (Staging.md, s8; Ken, 20 Dec 2026: "enemies should be able to exist in any area"): the same three, staged in town,
@@ -346,14 +343,14 @@ must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id
     const { Staging, Influence } = context;
     const errors = Canon.checkFoeKinds(Canon.Data.quests.stories, require("./natures.js").read(), Canon.Data.town);
     must(`the town's foes are each of a kind vox has, of its people${errors.length ? ": " + errors.join("; ") : ""}`, !errors.length);
-    const wilds = Object.values(kw.areaHash).find(a => a.id !== "town" && !a.settlement && a.card !== null);
+    const wilds = Object.values(kw.areaHash).find(a => a.id !== kw.homeArea && !a.settlement && a.card !== null);
     if (!wilds) throw new Error("visitors: no Area of the town's cards has no settlement, to put a foe in");
     if (!wilds.light) wilds.light = "dark";
     const c = Canon.culture(Canon.culturesAway(Canon.Data.town)[0].id);
     const of = { wants: "You want to be left alone.", culture: c.id, job: "bum", difficulty: "fair", role: "foe" };
     const told = {};
-    ["town", mixArea.id, wilds.id].forEach((at, i) => {
-        if (kw.currentArea !== (i === 0 ? wilds.id : "town")) ks.travel(i === 0 ? wilds.id : "town"); // staged from elsewhere
+    [kw.homeArea, mixArea.id, wilds.id].forEach((at, i) => {
+        if (kw.currentArea !== (i === 0 ? wilds.id : kw.homeArea)) ks.travel(i === 0 ? wilds.id : kw.homeArea); // staged from elsewhere
         const why = { card: 0 }, where = { area: at }, id = x => x + "Q10" + "abc"[i];
         Staging.stage(kw, { id: id("lone"), type: "person", what: { ...of, name: "the lone foe", who: "someone with a grudge", people: c.people, entity: null }, where, why });
         Staging.stage(kw, { id: id("band"), type: "group", what: { ...of, name: "the band", who: "three with grudges", kind: "cutthroat", many: true }, where, why });
@@ -361,6 +358,7 @@ must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id
         const before = !kw.find(id("lone")) && kv.fate(id("lone")) === null;
         ks.travel(at);
         const lone = kw.find(id("lone")), pv = kw.verbsFor({ role: "actor", person: "player" });
+        Where.standBy(kw, kw.player, lone); // the traveller goes to where they are (in a settlement, where they lodge)
         const here = Staging.foesIn(kw, at).filter(r => /Q10/.test(r.id)).map(r => r.id.slice(0, 4));
         const speaker = Staging.speaker(kw, kw.register[id("band")]);
         const meter = [lone, speaker].map(Influence.attitude), words = Context.chat(kw, speaker.id, []).find(x => x.id === "t8").text;
@@ -375,10 +373,10 @@ must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id
     const want = JSON.stringify({ before: true, here: ["band", "bear"], meter: [-3, -3], homed: true, all: ["subdued", "subdued"], precarious: true, mercy: true, lone: "subdued", bear: "subdued", dead: true });
     must(`foes in town, in ${mixArea.name} (a settlement) and in ${wilds.name} (no one's) are the same: promised, met, talked with, fought, subdued, killed${Object.values(told).every(x => x === want) ? "" : ":\n" + JSON.stringify(told, null, 1)}`,
         Object.values(told).every(x => x === want));
-    ks.travel("town");
+    ks.travel(kw.homeArea);
     const stayer = kw.find("loneQ10a");
     runHours(ks, 24 * 12);
-    must("a foe in town stays where the story has them, past any visitor's days", stayer.isAlive && kw.town.personList.find(x => x === stayer) && kw.areaOf(stayer) === "town");
+    must("a foe in town stays where the story has them, past any visitor's days", stayer.isAlive && kw.home.personList.find(x => x === stayer) && kw.areaOf(stayer) === kw.homeArea);
 }
 
 // A faction's people (Generation.md, rule 24): none made while its culture is only sketched, nor of a people only factions
@@ -391,7 +389,7 @@ must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id
     const [kind, nature] = Object.entries(natures).find(([, n]) => n.people && lacking.includes(n.people)) || [];
     if (!kind) throw new Error(`visitors: vox has no creature of a people only factions are of (${lacking.join(", ")}), to make one of`);
     const f = Canon.World.factions.find(x => x.people === nature.people);
-    const wilds = Object.values(kw.areaHash).find(a => a.id !== "town" && !a.settlement && a.card !== null);
+    const wilds = Object.values(kw.areaHash).find(a => a.id !== kw.homeArea && !a.settlement && a.card !== null);
     ks.travel(wilds.id);
     const sketched = call("makePerson", { person: "factionQ11", who: "one of " + f.name, at: wilds.id, entity: kind, culture: f.id });
     must(`one of ${f.name} isn't made while its culture is only sketched: "${sketched.refused}"`, !sketched.ok && /only its sketch/.test(sketched.refused));
@@ -407,7 +405,7 @@ must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id
     const theirs = Context.chat(kw, q.id, []).map(x => x.text).join("\n");
     must("and knows its secret and its traces' truth as its own", theirs.includes(f.secret) && f.traces.every(t => theirs.includes(t.truth)));
     delete f.culture;
-    ks.travel("town");
+    ks.travel(kw.homeArea);
 }
 
 // They come by themselves: the canon's town over two months.
@@ -423,22 +421,22 @@ const stays = [];
 const DAYS = 60;
 for (let d = 0; d < DAYS; d++) {
     runHours(fresh, 24);
-    for (const g of Object.keys(most)) { const n = Visitors.groupHere(fw.town, g).length; most[g] = Math.max(most[g], n); sum[g] += n; }
-    const here = Visitors.here(fw.town);
+    for (const g of Object.keys(most)) { const n = Visitors.groupHere(fw.home, g).length; most[g] = Math.max(most[g], n); sum[g] += n; }
+    const here = Visitors.here(fw.home);
     here.forEach(x => { if (!stays.includes(x.visit)) stays.push(x.visit); });
     heard = heard || here.some(x => Knowledge.known(fw, x.id).some(k => fw.find(k.h.from) && fw.find(k.h.from) !== x));
 }
 const arrivals = fw.happenings.list.filter(x => x.kind === "trader");
 const distinct = new Set(arrivals.map(x => x.about[0])).size;
-const regulars = (fw.town.regulars.trader || []).length, rares = (fw.rares.trader || []).length;
-must(`over two months: ${arrivals.length} traders came, ${distinct} of them different people (regulars ${regulars} of ${Visitors.regularsSize(fw.town, trader)}, rares ${rares} of ${Visitors.raresSize(fw)}): the same ones come again`,
-    arrivals.length > distinct && regulars <= Visitors.regularsSize(fw.town, trader) && rares <= Visitors.raresSize(fw) && distinct === regulars + rares);
+const regulars = (fw.home.regulars.trader || []).length, rares = (fw.rares.trader || []).length;
+must(`over two months: ${arrivals.length} traders came, ${distinct} of them different people (regulars ${regulars} of ${Visitors.regularsSize(fw.home, trader)}, rares ${rares} of ${Visitors.raresSize(fw)}): the same ones come again`,
+    arrivals.length > distinct && regulars <= Visitors.regularsSize(fw.home, trader) && rares <= Visitors.raresSize(fw) && distinct === regulars + rares);
 const hirelingsCame = fw.happenings.list.filter(x => x.kind === "hireling").map(x => x.about[0]);
 must(`rare hirelings came one after another: ${hirelingsCame.length} in two months, each new, each gone after their days`,
-    hirelingsCame.length >= DAYS / (Visitors.kinds.hireling.stay[0] + 2) && new Set(hirelingsCame).size === hirelingsCame.length && Visitors.groupHere(fw.town, "hireling").length === 1);
+    hirelingsCame.length >= DAYS / (Visitors.kinds.hireling.stay[0] + 2) && new Set(hirelingsCame).size === hirelingsCame.length && Visitors.groupHere(fw.home, "hireling").length === 1);
 const kindsCame = [...new Set(fw.happenings.list.filter(x => Object.values(Visitors.kinds).some(k => k.happening === x.kind)).map(x => x.kind))];
 must(`others came too: ${kindsCame.join(", ")}`, kindsCame.length >= 3);
-for (const g of Object.keys(most)) must(`${g}s: on average ${(sum[g] / DAYS).toFixed(1)} at once (aimed at ${Visitors.average(fw.town, g).toFixed(1)}), at most ${most[g]} (cap ${Visitors.cap(fw.town, g)})`, most[g] <= Visitors.cap(fw.town, g) && Math.abs(sum[g] / DAYS - Visitors.average(fw.town, g)) <= 0.4 * Visitors.average(fw.town, g));
+for (const g of Object.keys(most)) must(`${g}s: on average ${(sum[g] / DAYS).toFixed(1)} at once (aimed at ${Visitors.average(fw.home, g).toFixed(1)}), at most ${most[g]} (cap ${Visitors.cap(fw.home, g)})`, most[g] <= Visitors.cap(fw.home, g) && Math.abs(sum[g] / DAYS - Visitors.average(fw.home, g)) <= 0.4 * Visitors.average(fw.home, g));
 must(`every trader's stay is ${trader.stay[0]} days or more`, stays.filter(s => s.kind === "trader").every(s => (s.left || s.until + 1) - s.since >= trader.stay[0]));
 must("visitors hear the town's gossip from the people they meet", heard);
 must("the happening's kinds are whole", Happen.checkTables().length === 0);

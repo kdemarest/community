@@ -38,14 +38,9 @@ Routine.activityHash = {
 	errand:	{ text: 'on an errand',			at: 'host' }	// a messenger who visits, at the home of the one they bring word to
 };
 
-// How near home a venue is, as a weight: the nearer, the likelier.
-function nearHome(person,venue) {
-	let home = person.household.circle;
-	let unit = person.community.unitCircle.radius;
-	return 1/(1+Distance.get(venue.circle.x-home.x,venue.circle.y-home.y)/unit);
-}
-function venueNearHome(person,test) {
-	let picker = new Pick.Table().scanArray( person.community.venueList.list, venue => test(venue) ? nearHome(person,venue) : 0 );
+// A venue of their settlement that passes test, any one alike, or null.
+function venueAny(person,test) {
+	let picker = new Pick.Table().scanArray( person.community.venueList.list, venue => test(venue) ? 1 : 0 );
 	return picker.pickAllowEmpty();
 }
 
@@ -58,12 +53,12 @@ Routine.placeHash = {
 		if( !person.venue ) throw new Error( 'Routine: '+person.id+' ('+person.jobType.id+') has a work package but no workplace: give the job another routine (Routine.forJob)' );
 		return person.venue;
 	},
-	eatery:	person => venueNearHome( person, venue => venue.type.id === 'tavern' ) || person.household,
-	tavern:	person => venueNearHome( person, venue => venue.type.servesLiquor ) || person.household,
-	shop:	person => venueNearHome( person, venue => venue.type.isShop && venue !== person.venue ) || person.household,
-	temple:	person => venueNearHome( person, venue => venue.type.id === 'temple' ) || person.household,
-	school:	person => venueNearHome( person, venue => venue.type.id === 'school' ) || person.household,
-	entertainment: person => venueNearHome( person, venue => venue.produces.id === 'entertainment' ) || person.household,
+	eatery:	person => venueAny( person, venue => venue.type.id === 'tavern' ) || person.household,
+	tavern:	person => venueAny( person, venue => venue.type.servesLiquor ) || person.household,
+	shop:	person => venueAny( person, venue => venue.type.isShop && venue !== person.venue ) || person.household,
+	temple:	person => venueAny( person, venue => venue.type.id === 'temple' ) || person.household,
+	school:	person => venueAny( person, venue => venue.type.id === 'school' ) || person.household,
+	entertainment: person => venueAny( person, venue => venue.produces.id === 'entertainment' ) || person.household,
 	// The home a visitor has come to (visit.host: a messenger's recipient's; visitors.js).
 	host:	person => {
 		let h = person.visit && person.visit.host;

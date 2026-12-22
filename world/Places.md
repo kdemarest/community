@@ -16,7 +16,7 @@
 
 **Area kind.** buried city
 
-**Region.** greywaterHollow
+**Largo.** greywaterHollow
 
 *See:* [[Civilizations#Ambershore Crowns|the Ambershore Crowns]], [[Civilizations#Frost Vigil|the Frost Vigil]], [[Stakes#Weeping Lanterns|the Weeping Lanterns]], [[Stakes#Glassmaker in the Ice|The Glassmaker in the Ice]], [[Treasures#Sunglass of the Crowns|the Sunglass of the Crowns]]
 
@@ -32,9 +32,9 @@
 
 **Dangers.** Lunars drift along the ridge on clear nights and the children are kept indoors. The springs have started to cool, and no one says it aloud. The Hollow's own pride is a danger too: they turn away anyone who has taken to the deep.
 
-**Area kind.** region
+**Area kind.** largo
 
-**Region kind.** surfaceValley
+**Largo kind.** surfaceValley
 
 *See:* [[Corrani|the Corrani]], [[Stakes#Seed and Kin|Seed and Kin]], Viviu
 
@@ -50,9 +50,9 @@
 
 **Dangers.** The glass cuts boots to ribbons and hides cracks over pockets of still-molten rock. Flux-warped beasts from the Charland side come to the warmth. The fumes off certain vents bring on dreams that do not stop when one wakes.
 
-**Area kind.** region
+**Area kind.** largo
 
-**Region kind.** frozenPlain
+**Largo kind.** frozenPlain
 
 *See:* Solarus, [[Stakes#Glass Quarrel|The Glass Quarrel]], [[Civilizations#Myeongol Works|the Myeongol Works]], [[Civilizations#Ostravi Free Halls|the Ostravi Free Halls]]
 
@@ -68,9 +68,9 @@
 
 **Dangers.** The Squall roars up the shaft at night and has blown people off the ledges. Falling ice from above. Thieves, sickness and grief. Goblin raiders hit the lower ledges whenever someone starts to dig a proper room.
 
-**Area kind.** region
+**Area kind.** largo
 
-**Region kind.** shaft
+**Largo kind.** shaft
 
 *See:* [[Civilizations#Downcome|the Downcome]], [[Stakes#Envoy Who Bargains|the Envoy Who Bargains]], [[Stakes#Seed and Kin|Seed and Kin]], [[Guilds and human Ways#Wrong Count|the Wrong Count]], [[Guilds and human Ways#First cup|the first cup]]
 
@@ -88,7 +88,7 @@
 
 **Area kind.** toll hall
 
-**Region.** longSaltRoad
+**Largo.** longSaltRoad
 
 *See:* [[Civilizations#Ostravi Free Halls|the Ostravi Free Halls]], [[Ostravi|the Ostravi]], [[Places#Long Salt Road|the Long Salt Road]], [[Stakes#Debt Strike|The Debt Strike]]
 
@@ -104,9 +104,9 @@
 
 **Dangers.** Squall nights, when caravans shut themselves into the toll houses and anyone caught in the open is fair game for whatever comes on the wind. Warped beasts in the side passages, goblin ambushes at the cut stretches they hate most, and road-robbers who know the toll-keepers' habits.
 
-**Area kind.** region
+**Area kind.** largo
 
-**Region kind.** deepWay
+**Largo kind.** deepWay
 
 *See:* [[Civilizations#Ilargians of the Moon-Hollow|the Ilargians of the Moon-Hollow]], [[Civilizations#Ostravi Free Halls|the Ostravi Free Halls]], [[Stakes#Debt-wardens of the Free Halls|the debt-wardens of the Free Halls]], [[Guilds and human Ways#Open Hands|the Open Hands]], [[Civilizations#Myeongol Works|the Myeongol Works]]
 
@@ -124,7 +124,7 @@
 
 **Area kind.** steam-town
 
-**Region.** longSaltRoad
+**Largo.** longSaltRoad
 
 *See:* [[Civilizations#Myeongol Works|the Myeongol Works]], [[Myeongol|the Myeongol]], [[Guilds and human Ways#Lowest Terrace|the Lowest Terrace]]
 
@@ -140,9 +140,9 @@
 
 **Dangers.** Things in the deep water that take a net and the hand holding it. Boats that go out past the lamplight and come back empty. Raiders who row in from the far shore and are gone before anyone can name them.
 
-**Area kind.** region
+**Area kind.** giant cave
 
-**Region kind.** subterraneanValley
+**Largo.** longSaltRoad
 
 *See:* [[Saltmeadow folk|the Saltmeadow folk]], [[Stillwater Kin|the Stillwater Kin]], [[Stakes#Far Shore Feud|The Far Shore Feud]], [[Stakes#Black Oars|the Black Oars]], Fishing
 

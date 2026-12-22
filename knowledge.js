@@ -3,10 +3,10 @@ Module.add( 'knowledge', ()=>{
 // Knowledge (Plan.md, phase 8; NPC Minds.md, 12): who knows what, how they came to know it, and how
 // it spreads. The canon and the sim are the Author's truth; a person knows only their share of it.
 //
-// A fact: { id, text, about: [ids], kind, scope, circle, holders, juice, urgency, secret, sure, supersedes, by, day, at }
+// A fact: { id, text, about: [ids], kind, scope, settlement, circle, holders, juice, urgency, secret, sure, supersedes, by, day, at }
 //   scope: who knows it without being told (Knowledge.scopes):
 //     world:   everyone, the player too (the lexicon, the Spearing);
-//     town:    everyone who lives in town (a marriage, an office, a house that burned);
+//     settlement: everyone who lives in one settlement (settlement: its Area's id): a marriage, an office, a house that burned;
 //     circle:  one person's circle (circle: { kind, of }), a household, kin, workmates or friends;
 //     holders: only those named in holders (an affair, a debt between two);
 //     self:    one person (holders has only them).
@@ -21,7 +21,7 @@ Module.add( 'knowledge', ()=>{
 // its own (seeded by the town and the day), so the sim's days run as they did without it.
 
 let Knowledge = {};
-Knowledge.scopes = ['world','town','circle','holders','self'];
+Knowledge.scopes = ['world','settlement','circle','holders','self'];
 Knowledge.circleKinds = ['household','kin','work','friends'];
 Knowledge.kinds = ['canon','rumor','life','illness','secret','place','event','established'];
 Knowledge.friendAt = 40;			// a relationship this warm or warmer makes them friends (a circle)
@@ -35,7 +35,12 @@ function state(world) {
 	return world.knowledge;
 }
 let alive = (world,id) => { let p = world.find(id); return !!(p && p.isAlive && p.mind); };
-let residents = world => world.town.personList.list.filter( p => p.isAlive && p.mind && p !== world.player );
+// Those who know and tell (tw4, Ken 22 Dec 2026: news runs in every running settlement): the people of the home
+// settlement and of every settlement that ticks (World.ticking), with minds, the player not among them.
+let residents = world => [...new Set([ world.home, ...world.ticking ])].flatMap( c => c.personList.list ).filter( p => p.isAlive && p.mind && p !== world.player );
+// Whether someone lives in the settlement of that Area: of its people, and no visitor (a visitor knows only what they're
+// told, visitors.js; one of its own come home knows as its people do).
+let livesIn = (world,personId,areaId) => { let p = personId !== 'player' && world.find(personId); return !!(p && p.isAlive && p.community && p.community.areaId === areaId && p.community.personList.list.includes(p) && !Visitors.isVisitor(p)); };
 
 // Loud: a fact in the shape above. Returns the errors.
 Knowledge.check = function(world,f) {
@@ -44,6 +49,7 @@ Knowledge.check = function(world,f) {
 	if( !Array.isArray(f.about) ) errors.push('about: a list of ids (may be empty)');
 	if( !Knowledge.kinds.includes(f.kind) ) errors.push('kind: one of '+Knowledge.kinds.join(', '));
 	if( !Knowledge.scopes.includes(f.scope) ) errors.push('scope: one of '+Knowledge.scopes.join(', '));
+	if( f.scope === 'settlement' && !(world.communityHash[f.settlement]) ) errors.push('settlement: the Area id of a settlement built');
 	if( f.scope === 'circle' && !(f.circle && Knowledge.circleKinds.includes(f.circle.kind) && alive(world,f.circle.of)) ) errors.push('circle: { kind: one of '+Knowledge.circleKinds.join(', ')+', of: a living person }');
 	if( !f.holders || typeof f.holders !== 'object' ) errors.push('holders: an object');
 	else Object.keys(f.holders).forEach( id => { if( !alive(world,id) && id !== 'player' ) errors.push('holders: no living person "'+id+'"'); } );
@@ -57,7 +63,7 @@ Knowledge.check = function(world,f) {
 // Adds a fact (checked loudly) and returns it.
 Knowledge.add = function(world,fact) {
 	let k = state(world);
-	let f = Object.assign( { about: [], holders: {}, juice: 0, urgency: 'news', secret: false, sure: 1, supersedes: null, circle: null, day: world.verbs.time().day, at: minuteNow(world) }, fact );
+	let f = Object.assign( { about: [], holders: {}, juice: 0, urgency: 'news', secret: false, sure: 1, supersedes: null, circle: null, settlement: null, day: world.verbs.time().day, at: minuteNow(world) }, fact );
 	Object.values(f.holders).forEach( h => { if( h.at === undefined ) h.at = h.day === f.day ? f.at : h.day*24*60; } );	// given by day only: from that day's start
 	let errors = Knowledge.check(world,f);
 	if( errors.length ) throw new Error( 'Knowledge.add: "'+f.text+'": '+errors.join('; ') );
@@ -108,9 +114,9 @@ Knowledge.contacts = function(world,id) {
 Knowledge.holding = function(world,personId,f) {
 	if( f.holders[personId] ) return f.holders[personId];
 	if( f.scope === 'world' ) return { from: 'everyone knows', sure: f.sure };
-	let resident = personId !== 'player' && residents(world).some( p => p.id === personId && !Visitors.isVisitor(p) );	// a visitor knows only what they're told (visitors.js); one of its own come home knows as its people do
-	if( f.scope === 'town' && resident ) return { from: 'the town knows', sure: f.sure };
-	if( f.scope === 'circle' && resident && (f.circle.of === personId || Knowledge.circle(world,f.circle.kind,f.circle.of).includes(personId)) ) return { from: 'their '+f.circle.kind, sure: f.sure };
+	if( f.scope === 'settlement' && livesIn(world,personId,f.settlement) ) return { from: 'everyone here knows', sure: f.sure };
+	let p = personId !== 'player' && world.find(personId);
+	if( f.scope === 'circle' && p && p.community && livesIn(world,personId,p.community.areaId) && (f.circle.of === personId || Knowledge.circle(world,f.circle.kind,f.circle.of).includes(personId)) ) return { from: 'their '+f.circle.kind, sure: f.sure };
 	return null;
 };
 
@@ -133,8 +139,9 @@ Knowledge.recall = function(world,personId,about) {
 	let matches = f => subject ? f.about.includes(about) : f.text.toLowerCase().includes(words);
 	let facts = Knowledge.known(world,personId).filter( x => matches(x.f) ).map( x => ({ id: x.f.id, text: x.f.text, kind: x.f.kind, from: x.h.from, sure: x.h.sure, secret: x.f.secret }) );
 	let seen = [];
-	let resident = personId !== 'player' && residents(world).some( p => p.id === personId && !Visitors.isVisitor(p) );	// a visitor knows only what they're told (visitors.js); one of its own come home knows as its people do
-	if( subject && subject.mind && subject.isAlive && resident ) {
+	let me = personId !== 'player' && world.find(personId);
+	let resident = !!(me && me.community && livesIn(world,personId,me.community.areaId));	// one of its people, no visitor
+	if( subject && subject.mind && subject.isAlive && resident && subject.community === me.community ) {
 		let v = world.verbs;
 		seen.push( v.name(about)+', '+v.job(about)+', '+v.age(about)+(subject.household ? ', of the '+subject.household.text.title+' home' : '') );
 	}
@@ -180,10 +187,10 @@ Knowledge.seed = function(world,seed) {
 	// The town's story names its residents and its workplaces (canonData.js), so it is known only in the
 	// town it was written for (world.story; Sim): a test town of another seed has none of it.
 	if( world.story ) {
-		s.places.forEach( p => Knowledge.add( world, { text: p.name+': '+p.text, kind: 'canon', scope: 'town', by: 'sim' } ) );
-		s.offices.forEach( o => Knowledge.add( world, { text: Canon.officeText( o, v.name(o.holder) ), about: [o.holder], kind: 'canon', scope: 'town', by: 'sim' } ) );
-		s.troubles.forEach( t => Knowledge.add( world, { text: t.text, about: t.about.slice(), kind: 'canon', scope: 'town', by: 'sim' } ) );
-		s.opening.forEach( o => Knowledge.add( world, { text: o.text, about: o.about.slice(), kind: 'event', scope: 'town', by: 'sim' } ) );	// the town's opening: everyone knows what is happening as the player arrives
+		s.places.forEach( p => Knowledge.add( world, { text: p.name+': '+p.text, kind: 'canon', scope: 'settlement', settlement: world.homeArea, by: 'sim' } ) );
+		s.offices.forEach( o => Knowledge.add( world, { text: Canon.officeText( o, v.name(o.holder) ), about: [o.holder], kind: 'canon', scope: 'settlement', settlement: world.homeArea, by: 'sim' } ) );
+		s.troubles.forEach( t => Knowledge.add( world, { text: t.text, about: t.about.slice(), kind: 'canon', scope: 'settlement', settlement: world.homeArea, by: 'sim' } ) );
+		s.opening.forEach( o => Knowledge.add( world, { text: o.text, about: o.about.slice(), kind: 'event', scope: 'settlement', settlement: world.homeArea, by: 'sim' } ) );	// the town's opening: everyone knows what is happening as the player arrives
 		// A rumor is whispered: a third of the town has heard it, unsure, and it spreads.
 		s.rumors.forEach( r => {
 			let holders = {};
@@ -197,7 +204,7 @@ Knowledge.seed = function(world,seed) {
 		p.mind.backstory.events.forEach( e => {
 			if( e.by === 'sim' ) {
 				// Births, marriages, deaths: the town's to know.
-				if( e.age > 0 || e.with ) Knowledge.add( world, { text: name+' '+e.text+' (when '+p.text.nameFirst+' was '+e.age+')', about: [p.id].concat( e.with && e.with !== p.id ? [e.with] : [] ), kind: 'life', scope: 'town', by: 'sim' } );
+				if( e.age > 0 || e.with ) Knowledge.add( world, { text: name+' '+e.text+' (when '+p.text.nameFirst+' was '+e.age+')', about: [p.id].concat( e.with && e.with !== p.id ? [e.with] : [] ), kind: 'life', scope: 'settlement', settlement: p.community.areaId, by: 'sim' } );
 				return;
 			}
 			// A rolled event: theirs and their household's; with someone, theirs too. One that is also a
@@ -219,7 +226,7 @@ Knowledge.seed = function(world,seed) {
 			Knowledge.add( world, { text: name+' '+sec.text, about: [p.id].concat( sec.about ? [sec.about] : [] ), kind: 'secret', scope: 'holders', holders, juice: 0.9, secret: true, by: 'sim' } );
 		});
 	});
-	world.town.derelictList.list.forEach( d => Knowledge.add( world, { text: d.text.title+' ('+d.id+'): '+d.why, about: [d.id], kind: 'place', scope: 'town', by: 'sim' } ) );
+	world.home.derelictList.list.forEach( d => Knowledge.add( world, { text: d.text.title+' ('+d.id+'): '+d.why, about: [d.id], kind: 'place', scope: 'settlement', settlement: world.homeArea, by: 'sim' } ) );
 	world.knowledge.day = today;
 	world.knowledge.rounds = {};
 	Object.keys(Knowledge.urgencies).forEach( id => world.knowledge.rounds[id] = minuteNow(world) );
@@ -245,7 +252,7 @@ Knowledge.urgencies = {
 	stir:	{ every: 60,	base: 0.12,	stale: 24*60,	text: 'travels in hours' },				// a quarrel in the market, a stranger at the gate
 	alarm:	{ every: 5,		base: 0.35,	stale: 3*60,	text: 'travels in minutes' }			// the mill burned down, a child is missing
 };
-let minuteNow = world => Math.floor( world.town.clock.time / 60000 );
+let minuteNow = world => Math.floor( world.clock.time / 60000 );
 
 // One round of telling, for the facts given: each passes from those who hold it to those they share a
 // circle with, by its juice, the teller's tongue, how they feel about the listener and how fresh it is
@@ -280,7 +287,7 @@ function tellRound(world,facts,rng,now) {
 		});
 	});
 }
-let spreads = f => f.scope !== 'world' && f.scope !== 'town' && f.juice > 0;
+let spreads = f => f.scope !== 'world' && f.scope !== 'settlement' && f.juice > 0;
 
 // Once a game day: the news round, and told rumors fade; the faintest are forgotten.
 Knowledge.newDay = function(world,seed) {
@@ -327,7 +334,7 @@ Knowledge.as = function(world,personId,deadline) {
 	let copy = x => JSON.parse( JSON.stringify(x) );
 	return Object.freeze({
 		me: Object.freeze({ id: p.id, name: v.name(p.id), job: v.job(p.id), age: p.age }),
-		people: () => { check(); return residents(world).map( o => ({ id: o.id, name: v.name(o.id), job: v.job(o.id), age: o.age }) ); },
+		people: () => { check(); return residents(world).filter( o => o.community === p.community ).map( o => ({ id: o.id, name: v.name(o.id), job: v.job(o.id), age: o.age }) ); },
 		facts: (filter = {}) => {	// filter is optional: { kind, about } narrow it
 			check();
 			return Knowledge.known(world,personId).filter( x => (!filter.kind || x.f.kind === filter.kind) && (!filter.about || x.f.about.includes(filter.about)) ).map( x => copy({ id: x.f.id, text: x.f.text, kind: x.f.kind, about: x.f.about, from: x.h.from, sure: x.h.sure }) );

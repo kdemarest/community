@@ -56,7 +56,7 @@ if (argv.includes("--check")) {
     const secret = facts().find(f => f.kind === "secret");
     const outsider = people.find(p => !Knowledge.holding(world, p.id, secret) && !secret.about.includes(p.id));
     must(`a secret is held only by its holders at first ("${secret.text}")`, !!outsider && Object.keys(secret.holders).length <= 2);
-    must("everyone knows a town fact; the player doesn't", people.every(p => Knowledge.holding(world, p.id, facts().find(f => f.scope === "town"))) && !Knowledge.holding(world, "player", facts().find(f => f.scope === "town")));
+    must("everyone knows a town fact; the player doesn't", people.every(p => Knowledge.holding(world, p.id, facts().find(f => f.scope === "settlement"))) && !Knowledge.holding(world, "player", facts().find(f => f.scope === "settlement")));
     const fire = Knowledge.add(world, { text: "the mill burned down", kind: "event", scope: "holders", juice: 0.9, urgency: "alarm", holders: { [people[3].id]: { from: "saw it", day: v.time().day, sure: 1 } }, by: "sim" });
     for (let m = 0; m < 30; m += 5) sim.step(5 * 1000); // five game minutes a step
     const alarmed = people.filter(p => Knowledge.holding(world, p.id, fire)).length;

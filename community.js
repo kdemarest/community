@@ -11,7 +11,7 @@ class Community {
 		this.culture = culture;
 		this.personList		= new PersonList().setValidator( 'isAlive' );
 		this.ancestorList	= new PersonList().setValidator( 'isDead' );
-		this.venueList		= new VenueList();	// VenueList.add checks each venue has a district
+		this.venueList		= new VenueList();
 		this.householdList	= new HouseholdList;
 		this.derelictList	= new ListManager;	// buildings no one lives in (Derelict, household.js)
 		this.situationList	= new ListManager;
@@ -52,10 +52,6 @@ class Community {
 		return this.aspectHash.hash;
 	}
 
-	get personRadius() {
-		let personSizeCompareToSinglePersonHouse = 0.5;
-		return this.unitCircle.radius*personSizeCompareToSinglePersonHouse;
-	}
 	productionForAspect(aspectId) {
 		let total = this.personList.sum( person => person.productionForAspect(aspectId) );
 		return total;

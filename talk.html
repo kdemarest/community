@@ -155,7 +155,7 @@ body {
 
 <section id="pick" class="screen on">
 	<button id="lens" type="button" title="Open in Lens, with its Claude beside it">!</button>
-	<div class="plate"><h1 id="town">&nbsp;</h1><div class="sub" id="where">&nbsp;</div><p id="shows"></p></div>
+	<div class="plate"><h1 id="here">&nbsp;</h1><div class="sub" id="where">&nbsp;</div><p id="shows"></p></div>
 	<form class="say" id="cmdform"><input id="cmd" autocomplete="off" enterkeyhint="send" placeholder="/ a command…"></form>
 	<div class="hints" id="cmdhints" hidden></div>
 	<div id="menu"></div>
@@ -265,7 +265,7 @@ const hh = t => 'day ' + t.day + ', ' + String(t.hour).padStart(2, '0') + ':00';
 function pickList(error) {
 	people = play.talk;
 	const L = play.location;
-	$('town').textContent = L.name;
+	$('here').textContent = L.name;
 	// An Area's kind, and the region it opens off; a region is its own hub.
 	$('where').textContent = (L.from ? L.kind + ', off ' + L.from : L.kind === 'region' ? 'a region' : L.kind) + ' · ' + hh(play.time) + (play.company.length ? ' · with ' + play.company.map( p => p.name ).join(', ') : '');
 	$('shows').textContent = L.shows || '';	// what one finds on arriving in a quest's Area, as its story has it

@@ -25,9 +25,9 @@ module.exports = function (context, world) {
         const who = id => `${v.name(id)} (${id})`;
         const roles = Object.entries(c.roles).map(([id, x]) => `    ${id} (${t.roles[id].is}${t.roles[id].refuses ? "; refuses to act" : ""}${t.roles[id].claimant ? "; a claimant the ending may choose" : ""}): ${x.person ? who(x.person) + (x.becomes ? `, who takes up the work of a ${x.becomes} for it` : "") : "someone from outside town, unnamed here"}`);
         const away = c.away.map(a => a.kind === null
-            ? `    ${a.hint}: a new Area, ${a.area}, off ${placeName(a.region)} (a region, ${Canon.regionKinds[Canon.World.places.find(p => p.id === a.region).regionKind].text}; it lets onto: ${Canon.regionKinds[Canon.World.places.find(p => p.id === a.region).regionKind].letsOnto.join(", ")})`
+            ? `    ${a.hint}: a new Area, ${a.area}, off ${placeName(a.largo)} (a largo, ${Canon.largoKind(Canon.World.places.find(p => p.id === a.largo)).text}; it lets onto: ${Canon.largoKind(Canon.World.places.find(p => p.id === a.largo)).letsOnto.join(", ")})`
             : `    ${a.hint}: ${a.name}, a place of the world (${a.kind})`);
-        const where = id => id === null || id === "town" ? "in town" : (c.away.find(a => a.area === id).name || id);
+        const where = id => id === null ? "in " + Canon.Data.settlement.name : (c.away.find(a => a.area === id).name || id); // null: the home settlement
         return [
             `Card ${i + 1}, ${c.slot === "concern" ? "the Town Concern" : c.slot === "arc" ? "the world arc" : "one of the others"}: ${t.name}, ${t.shape}. About ${c.subject.name} (${c.subject.axis})${about}`,
             `  Its twist: ${c.twist}.${c.complication ? ` Its complication: ${QuestTypes.complications.find(x => x.id === c.complication).is}.` : ""}`,

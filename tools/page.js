@@ -111,6 +111,14 @@ frame(16);
 failOnErrors("while starting");
 
 const community = sim.world.community;
+// Who is where (viewPlaces.js), the page's way in now the map is gone: each place with people at it, and a name opens their view.
+const placesText = document.getElementById("viewPlaces").textContent;
+const someone = community.personList.list.find(p => p.isAlive && p !== sim.world.player);
+check(`the places view says who is where (${someone.text.nameFull} among them)`, placesText.includes(someone.text.nameFull) && placesText.includes(sim.world.area(sim.world.currentArea).name));
+const link = [...document.querySelectorAll("#viewPlaces a")].find(a => a.textContent === someone.text.nameFull);
+link.dispatchEvent(new domWindow.Event("click"));
+frame(16);
+check("a name in it opens their view", document.getElementById("viewPerson").textContent.includes(someone.text.nameFirst));
 const parent = community.personList.list.find(p => p.isAlive && p.childList.length);
 check(`someone has children (${parent.text.nameFull})`, !!parent);
 vm.runInContext("guiMessage", ctx)("showPerson", parent);

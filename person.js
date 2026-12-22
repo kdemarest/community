@@ -27,13 +27,14 @@ class Person {
 			[jobType.id]: this.culture.generateSkillIndex()
 		};
 		this.stats		= new Stats();
-		this.circle		= null;
+		this.at			= null;	// the place they are at in their Area (Where, world.js): a building or a site in one; null in the open
+		this.on			= null;	// what they are on there (Where.surfaces), for one a quest set down where no one lives (sp5); null otherwise
 		this.habit		= new Habit.Manager(this);
 		this.mind		= new MindData(this);	// the m-list (mind.js)
 
 		this.inventory  = new ListManager([]);
 		this.salt		= culture.purseFor(jobType);	// salt carried, in whole measures: money (the verbs pay and salt)
-		this.destination = null;	// a place's circle while goTo() overrides the routine
+		this.destination = null;	// where goTo() sends them, over the routine: a place, or a person or thing to go to (Where.target)
 		this.area		= null;	// the Area they are in when it isn't their settlement's: beyond town with the traveller (the verbs travel and follow), or off stage (Folk.sendAway: Limbo, or a place of the world); null at home (World.areaOf)
 		this.following	= null;
 		this.subdued	= false;	// beaten in a fight by the traveller, and at their mercy (Staging.foughtTo)

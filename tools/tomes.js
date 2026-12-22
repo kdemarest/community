@@ -9,9 +9,9 @@ const model = require("./model.js");
 
 const argv = process.argv.slice(2);
 const context = model.load();
-const { Sim, Tomes, JobTypeHash, Context, Knowledge, Visitors } = context;
+const { Sim, Tomes, JobTypeHash, Context, Knowledge, Visitors, Where } = context;
 const sim = Sim.ofTown();
-const world = sim.world, v = world.verbs, town = world.town;
+const world = sim.world, v = world.verbs, town = world.home;
 const skillNames = ["unskilled", "skilled", "excellent", "epic"];
 const workersOf = (c, jobId) => c.personList.list.filter(p => p.isAlive && !p.isMinor && !p.visit && p.venue && p.jobType.id === jobId);
 // The trades the town has workers in, that tomes teach, the most worked first.
@@ -25,7 +25,7 @@ if (!argv.includes("--check")) {
 
 let checks = 0;
 const must = (what, ok) => { if (!ok) throw new Error("tomes: " + what); checks++; console.log("ok   " + what); };
-const stand = p => { world.player.circle.x = p.circle.x; world.player.circle.y = p.circle.y; }; // the traveller before them (tools/play.js before)
+const stand = p => Where.standBy(world, world.player, p); // the traveller before them (tools/play.js before)
 const talk = p => Context.chat(world, p.id, []).find(x => x.id === "t10").text;
 
 const makers = Object.values(JobTypeHash).filter(Tomes.taught);
@@ -61,14 +61,14 @@ must("only the highest level on a plinth counts: with I, III and II given, III's
 
 const taker = other;
 stand(taker);
-taker.circle.x = t3.circle.x; taker.circle.y = t3.circle.y;
+Where.standBy(world, taker, t3);
 v.take(taker.id, t3.id);
 const plinth3 = world.siteList.find(s => s.plinth && s.plinth.venue === worker.venue.id && !Tomes.glows(world, s));
 must(`taken off its plinth (by ${v.name(taker.id)}), III counts no longer: II's two steps now, and its plinth is dark`, workers.every(p => p.skillAt(job) === Math.min(3, born.get(p.id) + 2)) && plinth3);
-[t1, t2].forEach(t => { t.circle.x = taker.circle.x; t.circle.y = taker.circle.y; v.take(taker.id, t.id); });
+[t1, t2].forEach(t => { Where.standBy(world, taker, t); v.take(taker.id, t.id); });
 must("with none on a plinth, everyone is as skilled as they were born", town.personList.list.every(p => p.skillAt(p.jobType.id) === born.get(p.id)));
 const dark = world.siteList.filter(s => s.plinth && s.plinth.venue === worker.venue.id);
-worker.circle.x = taker.circle.x; worker.circle.y = taker.circle.y;
+Where.standBy(world, worker, taker);
 v.give(taker.id, worker.id, t3.id);
 const back = world.siteList.find(s => s.id === t3.plinth);
 must(`given back, it goes on a dark plinth there again (${dark.length} of them), not a new one, and lifts them three steps again`,
@@ -119,7 +119,7 @@ const reward = world.find("reward0x1");
 must(`made, the tome (${reward && reward.name}) is in ${v.name(giver.id)}'s hands, to hand over`, made.ok && reward && reward.holder === giver && reward.tome.level === 2 && reward.tome.job === job && !reward.plinth);
 
 const loaded = Sim.load(sim.save());
-const lw = loaded.world, lt = lw.town;
+const lw = loaded.world, lt = lw.home;
 must("a save keeps the tome on its plinth, and the skill it lifts", lw.itemList.find(t => t.id === t3.id).plinth === back.id
     && workersOf(lt, job).every(p => p.skillAt(job) === Math.min(3, born.get(p.id) + 3)));
 console.log(`Tomes check passed: ${checks} checks.`);

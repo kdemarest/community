@@ -226,7 +226,7 @@ Canon.World = {
 			"who": "Thaw-Trade crews out of the Stair Camps, mostly human and desperate, with an Ostravi buyer or two waiting below. Ambershore descendants come looking for a grandmother's house, and scholars want one particular frozen guildmaster, said to know the old glass-making.",
 			"dangers": "The cold kills a careless sleeper in one night. Roofs give way into rooms forty feet down. The Frost Vigil hovers over the harbour and has set some of the dead in rows on the ice, and crews swear the rows move between visits. Rival crews will cut a rope for a good find.",
 			"areaKind": "buried city",
-			"region": "greywaterHollow",
+			"largo": "greywaterHollow",
 			"refs": [
 				"ambershore",
 				"frostVigil",
@@ -243,8 +243,8 @@ Canon.World = {
 			"yields": "Fresh hot water, a few hardy surface crops grown in steam-houses of salvaged glass, and real surface eggs and seed. Starlight is not enough to grow on, so they burn oil bought from below at ruinous prices. They lack salt, iron and young people.",
 			"who": "Thirty-odd surface-keepers waiting for the sun to wake, led by elders who remember it. Deep-dwelling humans come up to buy seed and to beg kin to come down. Thaw crews rest here on the way out, which the Hollow resents and charges for.",
 			"dangers": "Lunars drift along the ridge on clear nights and the children are kept indoors. The springs have started to cool, and no one says it aloud. The Hollow's own pride is a danger too: they turn away anyone who has taken to the deep.",
-			"areaKind": "region",
-			"regionKind": "surfaceValley",
+			"areaKind": "largo",
+			"largoKind": "surfaceValley",
 			"refs": [
 				"corrani",
 				"seedAndKin",
@@ -259,8 +259,8 @@ Canon.World = {
 			"yields": "Natural glass, the one thing every town needs to hold solar power, sold by the slab. There is warmth enough to camp without fire, and sometimes a crust of crystallized gold mana where the sun's blood cooled thickest. It has no water fit to drink, no food, and no shelter from the wind.",
 			"who": "Glass-cutters, Myeongol buyers who pay best for clear pieces, and pilgrims who believe the sun's blood is holy and come to lie on it. Rumour says the Ostravi know a tunnel that comes up near it and are not sharing.",
 			"dangers": "The glass cuts boots to ribbons and hides cracks over pockets of still-molten rock. Flux-warped beasts from the Charland side come to the warmth. The fumes off certain vents bring on dreams that do not stop when one wakes.",
-			"areaKind": "region",
-			"regionKind": "frozenPlain",
+			"areaKind": "largo",
+			"largoKind": "frozenPlain",
 			"refs": [
 				"solarus",
 				"glassQuarrel",
@@ -276,8 +276,8 @@ Canon.World = {
 			"yields": "Fresh hands, news from above, thaw crews for hire, and frozen dead bought and sold at the middle landing. Seeds change hands here before anywhere else. It lacks almost everything: water is hauled up in skins and sold by the cup, and light is one oil fire per ledge, put out when the Squall comes up the shaft.",
 			"who": "The newest refugees, thaw crews and their buyers, Corrani surface-keepers holding out on the upper ledges, and adapters further down. At the middle landing stands the Landing Tower, where the Amber Court keeps its Empty Throne and its windows blaze with glass lamps. Off the same landing is the shuttered room of the Wrong Count. There is also an Ostravi recruiter who offers debt-tenancy to anyone strong. Chain Below agents are said to watch the bottom.",
 			"dangers": "The Squall roars up the shaft at night and has blown people off the ledges. Falling ice from above. Thieves, sickness and grief. Goblin raiders hit the lower ledges whenever someone starts to dig a proper room.",
-			"areaKind": "region",
-			"regionKind": "shaft",
+			"areaKind": "largo",
+			"largoKind": "shaft",
 			"refs": [
 				"downcome",
 				"envoy",
@@ -295,7 +295,7 @@ Canon.World = {
 			"who": "Ostravi dwarves and their human debt-tenants, who dig salt to pay off the price of being let in. Traders of every people pass through, and there is a freed-slave lodging full of the newly broken-out. A sealed vault deep inside is where gold is left for the Far Buyers.",
 			"dangers": "Little from outside: the gates are traps if the bells say so. The danger is the debt, which grows faster than most tenants can dig, and the quiet way a debtor who argues is sent to the worst seams. Every whisper here is heard.",
 			"areaKind": "toll hall",
-			"region": "longSaltRoad",
+			"largo": "longSaltRoad",
 			"refs": [
 				"ostraviHalls",
 				"ostravi",
@@ -311,8 +311,8 @@ Canon.World = {
 			"yields": "Passage, trade and work as a porter or guard. There are fishing huts where the road crosses underground streams, outposts selling oil and fungus bread, and side passages into Ilargian vaults nobody has opened. It has no light of its own beyond the stone's glow, and no safety off the paved stretch.",
 			"who": "Pack-beast caravans, porters carrying loads on their backs, Ostravi toll-keepers, pilgrims, smugglers who avoid the tolls through side ways, and refugees walking to anywhere that might take them.",
 			"dangers": "Squall nights, when caravans shut themselves into the toll houses and anyone caught in the open is fair game for whatever comes on the wind. Warped beasts in the side passages, goblin ambushes at the cut stretches they hate most, and road-robbers who know the toll-keepers' habits.",
-			"areaKind": "region",
-			"regionKind": "deepWay",
+			"areaKind": "largo",
+			"largoKind": "deepWay",
 			"refs": [
 				"moonHollow",
 				"ostraviHalls",
@@ -330,7 +330,7 @@ Canon.World = {
 			"who": "Myeongol gnomes, buyers from every town who want light, and crews outfitting to strip the Stilled City. At the foot of everything, beside the scrap heap, live the hired hands of the Lowest Terrace, forbidden the machines and making do with what the gnomes throw away.",
 			"dangers": "Oozes rise toward the vent's warmth, and the town lives behind flooded water-sluices that must never run dry. A cracked seal in the boiler halls is everyone's nightmare. The gnomes' contempt is a lesser danger: a stranger who touches a machine is thrown out.",
 			"areaKind": "steam-town",
-			"region": "longSaltRoad",
+			"largo": "longSaltRoad",
 			"refs": [
 				"myeongolWorks",
 				"myeongol",
@@ -345,8 +345,8 @@ Canon.World = {
 			"yields": "Fish, eels and pale crayfish, salt from the drying pans, power from the wheels, and safety on Squall nights, because demons will not cross the river's flowing water. It has no fresh water but rain caught from the cavern drips, no stalk to build with but what is carried in, and almost no light.",
 			"who": "Saltmeadow fisher families who adapted fast and are proud of it. Among them live Tegan Llanerran's Corrani runaways, who grow mushrooms and are not spoken of in Greywater. There is also a dwarven salt-pan keeper, traders buying smoked fish, and folk from failing towns hoping to be taken on. Some say a few families here lived by this water before the Spearing and keep to themselves on the far shore.",
 			"dangers": "Things in the deep water that take a net and the hand holding it. Boats that go out past the lamplight and come back empty. Raiders who row in from the far shore and are gone before anyone can name them.",
-			"areaKind": "region",
-			"regionKind": "subterraneanValley",
+			"areaKind": "giant cave",
+			"largo": "longSaltRoad",
 			"refs": [
 				"saltmeadow",
 				"stillwater",

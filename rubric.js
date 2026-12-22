@@ -248,8 +248,8 @@ Rubric.score = function(world,c) {
 	put('r4', (c.people.length ? 1 : 0) + (c.roots.length ? 1 : 0) + (c.roots.length && c.people.length >= 2 ? 1 : 0), c.people.length ? c.people.length+' named '+(c.people.length === 1 ? 'person' : 'people')+(c.roots.length ? ', turning on what they want, hide or owe' : '') : 'no one named');
 	// Stakes from data: a happening's urgency, and more when it befalls the town; an authored quest says
 	// neither yet, so what it can change stands in (a fate, a relationship).
-	let stakes = c.urgency ? urgencyStakes[c.urgency] + (c.scope === 'town' ? 1 : 0) : 1 + (c.consequences.fate ? 1 : 0) + (c.people.length >= 3 ? 1 : 0);
-	put('r5', stakes, c.urgency ? c.urgency+(c.scope ? ', befalling '+(c.scope === 'town' ? 'the town' : 'a '+c.scope) : '') : 'what it can change: '+(cons.join(', ') || 'little'));
+	let stakes = c.urgency ? urgencyStakes[c.urgency] + (c.scope === 'settlement' ? 1 : 0) : 1 + (c.consequences.fate ? 1 : 0) + (c.people.length >= 3 ? 1 : 0);
+	put('r5', stakes, c.urgency ? c.urgency+(c.scope ? ', befalling '+(c.scope === 'settlement' ? 'a whole settlement' : 'a '+c.scope) : '') : 'what it can change: '+(cons.join(', ') || 'little'));
 	if( !cls ) out.r6 = { score: null, why: 'the player has no Legacy yet (session zero)' };
 	else {
 		let strong = c.activities.filter( a => cls.strong.includes(a) );
