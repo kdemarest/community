@@ -8,7 +8,7 @@ Kept by community's Claude; shown at `status.html` (tools/serve.js). Short lines
 
 - **Integration with vox (the sim seam):** community's side of the door built; vox's to build
   - Built: verbs area, staged, residents; spots and `on`; largos; fixtures and words (5dce640)
-  - Built: wn4, community's side of the door (tools/simDoor.js; [Join.md](status.html?md=Join.md)); vox's side waits for Ken's order
+  - Built: wn4, community's side of the door (tools/simDoor.js; [Join.md](status.html?md=Join.md)); vox's side waits for Ken's order; pushed (2d48748)
 - **Quests from anything (gq1, wn5):** "a f****** rock should be able to give you a quest"; needs its own hh
 - **Largos and arteries:** community names no artery yet; waits for vox's Road plan (hh)
 
