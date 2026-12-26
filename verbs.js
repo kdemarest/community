@@ -436,7 +436,7 @@ Verbs.returnTypeHash = {
 	// and idle (the player, standing).
 	// What the game (vox) reads to build an Area (Staging.md, s11): the Area, what is promised in it, and who is there.
 	Area: '{ id: AreaId, name: string, kind: string, from: AreaId | null, layer: string | null, shows: string | null, light: string | null, settlement: { culture: string, kind: string, population: number, fortune: string } | null, off: AreaId[], largo: { kind: string, words: string, letsOnto: string[] } | null }',
-	Staged: '({ uid: PromisedId, type: \'person\', parent: AreaId, name: null, who: string, kind: string | null, newKind: string | null, people: string | null, difficulty: \'easy\' | \'fair\' | \'hard\' | \'deadly\' | null } | { uid: PromisedId, type: \'group\', parent: AreaId, name: string, who: string, kind: string, newKind: string | null, people: string | null, difficulty: \'easy\' | \'fair\' | \'hard\' | \'deadly\', many: boolean } | { uid: PromisedId, type: \'thing\', parent: AreaId | PromisedId, name: string, kind: string | null })[]',
+	Staged: '({ uid: PromisedId, type: \'person\', parent: AreaId, at: PlaceId | null, on: string | null, name: null, who: string, kind: string | null, newKind: string | null, people: string | null, difficulty: \'easy\' | \'fair\' | \'hard\' | \'deadly\' | null } | { uid: PromisedId, type: \'group\', parent: AreaId, name: string, who: string, kind: string, newKind: string | null, people: string | null, difficulty: \'easy\' | \'fair\' | \'hard\' | \'deadly\', many: boolean } | { uid: PromisedId, type: \'thing\', parent: AreaId | PromisedId, at: PlaceId | null, by: string | null, on: string | null, name: string, kind: string | null, words: string | null })[]',
 	Resident: '{ id: PersonId, name: string, kind: string | null, people: string | null, job: string, works: string | null, household: string | null, at: PlaceId | null, on: string | null }[]',
 	Doing: '{ activity: \'sleep\' | \'rise\' | \'eat\' | \'work\' | \'shop\' | \'visit\' | \'drink\' | \'rest\' | \'play\' | \'school\' | \'pray\' | \'beg\' | \'perform\' | \'errand\' | \'idle\', at: string | null, until: number | null }'
 };
@@ -850,10 +850,11 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' } ],
 		callers: ['sim','author','actor','game'],
 		actorAs: 'who',
-		refuses: [ 'who is dead', 'someone carries the thing (to get it from them, they give it)', 'the thing is out of reach (inReach)' ],
+		refuses: [ 'who is dead', 'someone carries the thing (to get it from them, they give it)', 'the thing is a fixture (its item kind isn\'t carried)', 'the thing is out of reach (inReach)' ],
 		example: 'w.take(\'player\', \'dobromirRing\')',
 		check: (world,a,caller) => alive(a.who,'take anything') ||
 			(a.thing.holder ? a.thing.holder.id+' carries '+a.thing.id+': only they can give it' : null) ||
+			(Where.fixture(world,a.thing.kind) ? a.thing.id+' is a '+a.thing.kind+', a fixture: it stands where it is' : null) ||
 			gameReach(world,a.who,a.thing,caller),
 		run: (world,a) => {
 			a.who.inventory.add( a.thing );
@@ -1444,7 +1445,7 @@ Verbs.hash = {
 		summary: 'Move something promised to another holder, or to an Area: a change of its parent (Staging.md). A thing staged or real moves to someone or to an Area, and is made real if that is where the traveller is; a staged person or group moves to an Area.',
 		args: [ { id: 'what', type: 'promised' }, { id: 'holder', type: 'person', optional: true }, { id: 'area', type: 'area', optional: true } ],
 		callers: ['sim','author'],
-		refuses: [ 'neither or both of holder and area', 'what is an Area', 'a holder for what isn\'t a thing', 'the holder is dead', 'what is a real person (they go by their own life) or a real group (vox\'s)', 'a staged person into the traveller\'s Area (making a person real isn\'t built yet)' ],
+		refuses: [ 'neither or both of holder and area', 'what is an Area', 'a holder for what isn\'t a thing', 'a holder for a fixture', 'the holder is dead', 'what is a real person (they go by their own life) or a real group (vox\'s)', 'a staged person into the traveller\'s Area (making a person real isn\'t built yet)' ],
 		example: 'w.move(\'t2a\', \'player\')',
 		check: (world,a) => Staging.moveRefusal( world, a.what, a.holder || null, a.area || null ),
 		run: (world,a) => Staging.move( world, a.what, a.holder || null, a.area || null )

@@ -72,6 +72,8 @@ Staging.stage = function(world,rec) {
 	if( w.by !== undefined && w.by !== null && Where.byRefusal(world,w.area,w.by) ) fail( Where.byRefusal(world,w.area,w.by) );
 	if( w.on !== undefined && w.on !== null && Where.onRefusal(w.on) ) fail( Where.onRefusal(w.on) );
 	if( rec.what.dropped && !w.holder ) fail( 'dropped: set down by its holder, so it has one' );
+	if( rec.what.words !== undefined && (rec.type !== 'thing' || typeof rec.what.words !== 'string' || !rec.what.words.trim()) ) fail( 'words: what is written on a thing, in words' );
+	if( w.holder && Where.fixture(world,rec.what.kind) ) fail( 'a '+rec.what.kind+' is a fixture: it stands in an Area, never with someone (at3)' );
 	let y = rec.why;
 	if( !y || (Number.isInteger(y.card) ? !world.cards || !world.cards[y.card] : typeof y.by !== 'string' || !y.by) ) fail( 'why it exists: { card } (a quest card\'s index) or { by } (the world activity that made it)' );
 	let record = { id: rec.id, type: rec.type, what: Object.assign( {}, rec.what ), where: Object.assign( {}, w ), why: Object.assign( {}, y ), real: null };
@@ -198,7 +200,7 @@ Staging.staged = function(world,areaId) {
 		let x = r.what, newKind = x.newKind || null;
 		if( r.type === 'person' ) return { uid: r.id, type: 'person', parent: areaId, at: r.where.at || null, on: r.where.on || null, name: null, who: x.who, kind: x.entity || null, newKind, people: x.people || null, difficulty: difficulty(x) };
 		return { uid: r.id, type: 'group', parent: areaId, name: x.name, who: x.who, kind: x.kind, newKind, people: x.culture ? Canon.peopleOf(x.culture) : null, difficulty: x.difficulty, many: !!x.many };
-	}).concat( held.map( r => ({ uid: r.id, type: 'thing', parent: r.where.area || r.where.holder, at: r.where.at || null, by: r.where.by || null, on: r.where.on || null, name: r.what.name, kind: r.what.kind || null }) ) );
+	}).concat( held.map( r => ({ uid: r.id, type: 'thing', parent: r.where.area || r.where.holder, at: r.where.at || null, by: r.where.by || null, on: r.where.on || null, name: r.what.name, kind: r.what.kind || null, words: r.what.words || null }) ) );	// words: what is written on it, null for a thing bearing none
 };
 
 // A thing made real (the verb make; Staging.realize): carried by holder, or lying in the open of areaId. kind: its item
@@ -255,6 +257,7 @@ Staging.moveRefusal = function(world,rec,holder,area) {
 	if( rec.type === 'area' ) return 'an Area doesn\'t move: it opens off another (its from, not built yet: Staging.md, s6)';
 	if( holder && rec.type !== 'thing' ) return 'only a thing is with someone; a '+rec.type+' moves to an Area';
 	if( holder && !holder.isAlive ) return holder.id+' is dead, and can\'t hold it';
+	if( holder && Where.fixture(world,rec.what.kind) ) return 'a '+rec.what.kind+' is a fixture: it stands in an Area, never with someone (at3)';
 	if( rec.real && rec.type === 'group' ) return rec.id+' is real, and vox\'s: it moves only as vox moves it';
 	if( rec.real && rec.type === 'person' ) return rec.id+' is real, and goes by their own life (travel, visits), not moved';
 	return null;

@@ -114,7 +114,7 @@ function test() {
     const staged = gv.staged("drownedChapel"), byUid = id => staged.find(r => r.uid === id);
     check("staged: the person promised there, by who they are, with no name yet and no secret told", byUid("hermitQ") && byUid("hermitQ").type === "person" && byUid("hermitQ").name === null && byUid("hermitQ").who === "a hermit of the drowned chapel" && !JSON.stringify(staged).includes("rang the bell"));
     check("staged: the things lying there, and those held by one promised there, each with its parent and item kind", byUid("oldBell").parent === "drownedChapel" && byUid("hermitsNet").parent === "hermitQ" && byUid("hermitsLamp").kind === "lamp" && byUid("hermitsNet").kind === null);
-    check("staged: each record's own fields and no others", Object.keys(byUid("hermitsLamp")).join() === "uid,type,parent,at,by,on,name,kind" && Object.keys(byUid("hermitQ")).join() === "uid,type,parent,at,on,name,who,kind,newKind,people,difficulty");
+    check("staged: each record's own fields and no others", Object.keys(byUid("hermitsLamp")).join() === "uid,type,parent,at,by,on,name,kind,words" && Object.keys(byUid("hermitQ")).join() === "uid,type,parent,at,on,name,who,kind,newKind,people,difficulty");
     const chapel = gv.area("drownedChapel");
     check(`area: an Area as the game builds it (${chapel.kind}, off ${chapel.from}, layer ${chapel.layer})`, chapel.id === "drownedChapel" && chapel.kind === "crypt" && chapel.settlement === null && Array.isArray(chapel.off));
     world.areaHash.chapelCrypt = { id: "chapelCrypt", name: "the crypt under the chapel", kind: "a bone well", from: "drownedChapel", shows: null, card: null, settlement: null, light: "dark" };
@@ -212,6 +212,8 @@ function test() {
     Staging.stage(world, { id: "pLamp", type: "thing", what: { name: "a lamp" }, where: { holder: "jagna" }, why: { by: "a test" } });
     check("stage: with someone where the traveller is, real at once", w.has("jagna", "pLamp") && Staging.record(world, "pLamp").real === world.find("pLamp") && Staging.where(world, "pLamp").holder === "jagna");
     Staging.stage(world, { id: "pSpoon", type: "thing", what: { name: "a spoon", dropped: true }, where: { holder: "jagna" }, why: { by: "a test" } });
+    Staging.stage(world, { id: "pNote", type: "thing", what: { name: "a note", words: "Meet me at the ford." }, where: { area: "drownedChapel" }, why: { by: "a test" } });
+    check("staged: a thing's words, what is written on it", gv.staged("drownedChapel").find(x => x.uid === "pNote").words === "Meet me at the ford." && byUid("hermitsLamp").words === null);
     check("stage: dropped, set down by its holder where they stand", !world.find("pSpoon").holder && w.whereIs("pSpoon") === w.whereIs("jagna") && world.find("pSpoon").area === world.areaOf(world.find("jagna")));
     Staging.stage(world, { id: "pRing", type: "thing", what: { name: "a ring" }, where: { area: "drownedChapel" }, why: { by: "a test" } });
     w.move("pRing", "jagna");
@@ -220,6 +222,14 @@ function test() {
     check("move: a real thing lies in the Area it moved to, its where read from it", w.whereIs("pLamp") === "drownedChapel" && !w.has("jagna", "pLamp") && Staging.where(world, "pLamp").area === "drownedChapel");
     w.move("pLamp", "player");
     check("move: and to a holder", w.has("player", "pLamp") && Staging.where(world, "pLamp").holder === "player");
+    // A fixture (an item kind no one carries) is never held (at3).
+    world.itemKinds["warning board"] = { id: "warning board", name: "warning board", brief: "a test's board", carried: false, use: "fixture" };
+    threw = null;
+    try { Staging.stage(world, { id: "pBoard", type: "thing", what: { name: "a board", kind: "warning board" }, where: { holder: "jagna" }, why: { by: "a test" } }); } catch (e) { threw = e.message; }
+    check("stage: a fixture with someone is refused", /fixture/.test(threw || "") && !world.register.pBoard);
+    Staging.stage(world, { id: "pBoard", type: "thing", what: { name: "a board", kind: "warning board" }, where: { area: world.areaOf(world.player) }, why: { by: "a test" } });
+    refuses("take: a fixture", () => w.take("player", "pBoard"), "a fixture");
+    refuses("move: a fixture to a holder", () => w.move("pBoard", "player"), "a fixture");
     w.move("pLamp", undefined, "drownedChapel"); // out of the traveller's hands again, for the checks below
     world.currentArea = "drownedChapel"; // the traveller comes there (Sim.travel calls Staging.enter)
     Staging.enter(world, "drownedChapel");

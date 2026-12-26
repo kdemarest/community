@@ -32,6 +32,13 @@ const must = (what, ok) => { if (!ok) throw new Error("game: " + what); console.
   const recs = Object.values(w1.register).filter(r => r.type === "thing");
   must(`the cards' things promised: ${recs.filter(r => r.real).length} real where the traveller is, ${recs.filter(r => !r.real).length} staged`, recs.length
     && recs.every(r => r.real ? w1.itemList.list.includes(r.real) : !w1.find(r.id) && !M.Staging.near(w1, r)));
+  // A fixture is never held; one in the home settlement stands at a place there, its giver's (at3).
+  const fixtures = recs.filter(r => M.Where.fixture(w1, r.what.kind));
+  const notes = recs.filter(r => r.what.words);
+  must(`the cards' notes carry their words, for the game to show: ${notes.map(r => r.what.name).join("; ")}`, notes.length && notes.every(r => typeof r.what.words === "string"));
+  const whereOf = r => M.Staging.where(w1, r.id);
+  must(`the cards' fixtures stand, never held: ${fixtures.map(r => `${r.what.name} at ${whereOf(r).at || "the open of " + whereOf(r).area}`).join("; ") || "none"}`,
+    fixtures.every(r => !whereOf(r).holder && (whereOf(r).area !== w1.homeArea || whereOf(r).at)));
   const st = c1.model.Canon.Data.quests.stories[0];
   const speaker = c1.people()[0].id;
   p1.learn(`Have you heard of ${st.topic}?`, speaker); // a quest heard of: its first step written behind

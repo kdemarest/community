@@ -294,6 +294,14 @@ let Where = {};
 // cavern's nearest wall. Exactly where is vox's, and vox fails loudly when none fits.
 Where.surfaces = { floor: 'on the floor', wallIndoors: 'on a wall indoors', wallOutdoors: 'on an outside wall', ceiling: 'on the ceiling', roof: 'on the roof' };
 Where.onRefusal = on => Where.surfaces[on] ? null : 'on: one of '+Object.keys(Where.surfaces).join(', ')+', not '+JSON.stringify(on);
+// A fixture: a thing of an item kind no one carries (carried false: a warning board, a set slate). It stands where it
+// is, never held (Ken, 21 Dec 2026, at3). kindId null: a thing from before item kinds, which may be carried.
+Where.fixture = function(world,kindId) {
+	if( kindId === null || kindId === undefined ) return false;
+	let k = world.itemKinds[kindId];
+	if( !k ) throw new Error( 'Where.fixture: no item kind "'+kindId+'" (world.itemKinds; tools/things.js fills it)' );
+	return k.carried === false;
+};
 Where.placeOf = e => e.holder ? e.holder.at : e.at;
 Where.areaOf = function(world,e) {
 	let x = e.holder || e;

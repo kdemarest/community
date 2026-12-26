@@ -117,11 +117,22 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     // A thing a card puts in the world: { id, is, at (an Area id), holder (a resident's id), holderRole (a role no
     // one in town plays: someone promised at the card's first Area, holding it: Staging.md, s7), card }. Each is staged
     // below, and is wherever the sim has it from then on.
+    // A fixture (an item kind no one carries: Where.fixture) is never held; one in town stands at its giver's workplace,
+    // or their home if they have no work (Ken, 21 Dec 2026, at3).
+    const standsAt = (c, i) => {
+        const role = Object.keys(typeOf(c).roles).find(r => typeOf(c).roles[r].giver);
+        const giver = role && personIn(c, role) ? world.personAnywhere(personIn(c, role)) : null;
+        if (!giver) throw new Error(`play: card ${i + 1} (${c.type}) has a fixture in town and no giver in town for it to stand with`);
+        return (giver.venue || giver.household).id;
+    };
     const things = cards.flatMap((c, i) => c.things.map((t, j) => {
+        const fixture = M.Where.fixture(world, kindOf(i, t.is));
+        if (fixture && t.with) throw new Error(`play: card ${i + 1}'s "${t.is}" is a ${kindOf(i, t.is)}, a fixture no one carries, yet the card has the ${t.with} carry it`);
         const holder = t.with ? personIn(c, t.with) : null;
         const outside = t.with && !holder;
         if (outside && !c.away.length) throw new Error(`play: ${t.name} is carried by the ${t.with}, who is not in town, and the card ${c.type} goes nowhere`);
         return { id: `t${i + 1}${String.fromCharCode(97 + j)}`, is: t.is, at: holder ? world.homeArea : outside ? c.away[0].area : t.town ? world.homeArea : t.at,
+            place: fixture && t.town ? standsAt(c, i) : null,
             holder, holderRole: outside ? t.with : null, card: i,
             name: storyThing(i, t.is).name, kind: kindOf(i, t.is), words: /note/.test(t.is) ? stories[i].note : null };
     }));
@@ -169,8 +180,8 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         // One no one in town plays, who has it (u3): promised there, by their role, and holding it.
         const outsider = t.holderRole ? `c${t.card + 1}${t.holderRole.replace(/[^A-Za-z0-9]/g, "")}` : null;
         if (outsider && !world.register[outsider]) M.Staging.stage(world, { id: outsider, type: "person", what: { who: `the ${t.holderRole} of ${stories[t.card].title}`, job: null, secret: null, culture: null, entity: null, people: null, hold: null }, where: { area: t.at }, why: { card: t.card } });
-        M.Staging.stage(world, { id: t.id, type: "thing", what: { name: t.name, kind: t.kind },
-            where: t.holder || outsider ? { holder: t.holder || outsider } : { area: t.at }, why: { card: t.card } });
+        M.Staging.stage(world, { id: t.id, type: "thing", what: Object.assign({ name: t.name, kind: t.kind }, t.words ? { words: t.words } : {}),
+            where: t.holder || outsider ? { holder: t.holder || outsider } : Object.assign({ area: t.at }, t.place ? { at: t.place } : {}), why: { card: t.card } });
     });
     const questThing = id => things.find(x => x.id === id) || null;
     // Live quests (tools/live.js): the Author's steps. A new step changes minds: the actor starts over with them.

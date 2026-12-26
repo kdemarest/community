@@ -33,7 +33,7 @@ type Gender = 'male' | 'female';
 type Skill = 'unskilled' | 'skilled' | 'excellent' | 'epic';
 type Mood = { mood: number, word: 'miserable' | 'unhappy' | 'uneasy' | 'content' | 'happy' | 'cheerful', needs: { food: number, rest: number, joy: number } };
 type Area = { id: AreaId, name: string, kind: string, from: AreaId | null, layer: string | null, shows: string | null, light: string | null, settlement: { culture: string, kind: string, population: number, fortune: string } | null, off: AreaId[], largo: { kind: string, words: string, letsOnto: string[] } | null };
-type Staged = ({ uid: PromisedId, type: 'person', parent: AreaId, name: null, who: string, kind: string | null, newKind: string | null, people: string | null, difficulty: 'easy' | 'fair' | 'hard' | 'deadly' | null } | { uid: PromisedId, type: 'group', parent: AreaId, name: string, who: string, kind: string, newKind: string | null, people: string | null, difficulty: 'easy' | 'fair' | 'hard' | 'deadly', many: boolean } | { uid: PromisedId, type: 'thing', parent: AreaId | PromisedId, name: string, kind: string | null })[];
+type Staged = ({ uid: PromisedId, type: 'person', parent: AreaId, at: PlaceId | null, on: string | null, name: null, who: string, kind: string | null, newKind: string | null, people: string | null, difficulty: 'easy' | 'fair' | 'hard' | 'deadly' | null } | { uid: PromisedId, type: 'group', parent: AreaId, name: string, who: string, kind: string, newKind: string | null, people: string | null, difficulty: 'easy' | 'fair' | 'hard' | 'deadly', many: boolean } | { uid: PromisedId, type: 'thing', parent: AreaId | PromisedId, at: PlaceId | null, by: string | null, on: string | null, name: string, kind: string | null, words: string | null })[];
 type Resident = { id: PersonId, name: string, kind: string | null, people: string | null, job: string, works: string | null, household: string | null, at: PlaceId | null, on: string | null }[];
 type Doing = { activity: 'sleep' | 'rise' | 'eat' | 'work' | 'shop' | 'visit' | 'drink' | 'rest' | 'play' | 'school' | 'pray' | 'beg' | 'perform' | 'errand' | 'idle', at: string | null, until: number | null };
 
@@ -208,7 +208,7 @@ interface World {
 
     /**
      * Pick up a thing no one carries.
-     * Refused when: who is dead; someone carries the thing (to get it from them, they give it); the thing is out of reach (inReach).
+     * Refused when: who is dead; someone carries the thing (to get it from them, they give it); the thing is a fixture (its item kind isn't carried); the thing is out of reach (inReach).
      * @example w.take('player', 'dobromirRing')
      */
     take(who: PersonId, thing: ThingId): void;
@@ -432,7 +432,7 @@ interface World {
 
     /**
      * Move something promised to another holder, or to an Area: a change of its parent (Staging.md). A thing staged or real moves to someone or to an Area, and is made real if that is where the traveller is; a staged person or group moves to an Area.
-     * Refused when: neither or both of holder and area; what is an Area; a holder for what isn't a thing; the holder is dead; what is a real person (they go by their own life) or a real group (vox's); a staged person into the traveller's Area (making a person real isn't built yet).
+     * Refused when: neither or both of holder and area; what is an Area; a holder for what isn't a thing; a holder for a fixture; the holder is dead; what is a real person (they go by their own life) or a real group (vox's); a staged person into the traveller's Area (making a person real isn't built yet).
      * @example w.move('t2a', 'player')
      */
     move(what: PromisedId, holder?: PersonId, area?: AreaId): void;
