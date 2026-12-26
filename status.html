@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>community: where things stand</title>
+<style>
+	body { font: 17px/1.45 sans-serif; margin: 12px 14px 40px; background: #111; color: #ddd; }
+	h1 { font-size: 22px; margin: 4px 0 6px; } h2 { font-size: 19px; margin: 18px 0 4px; color: #9cf; }
+	ul { margin: 2px 0; padding-left: 20px; } li { margin: 2px 0; } p { margin: 4px 0; color: #999; font-size: 14px; }
+	code { background: #222; padding: 0 3px; } img { max-width: 100%; display: block; margin: 6px 0; }
+	#err { color: #f66; white-space: pre-wrap; }
+</style></head>
+<body><div id="out"></div><div id="err"></div>
+<script>
+// community's status page (status.md, kept by community's Claude; copied from vox's, Ken, 26 Dec 2026, lw1): headings, nested bullets, bold, code, pictures and links.
+// Reloads every 20 s, so what Claude writes shows without a tap.
+let inline = (s) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+	.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="$2">')
+	.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" style="color:#9cf">$1</a>')
+	.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+function render(md) {
+	let html = '', depth = -1;
+	let close = (to) => { while( depth > to ) { html += '</li></ul>'; --depth; } };
+	for( let line of md.split('\n') ) {
+		let b = line.match(/^(\s*)- (.*)$/);
+		if( b ) {
+			let d = Math.floor( b[1].length/2 );
+			if( d > depth ) { html += '<ul>'.repeat( d-depth ); depth = d; html += '<li>'; }
+			else { close( d ); html += '</li><li>'; }
+			html += inline( b[2] );
+			continue;
+		}
+		close( -1 );
+		let h = line.match(/^(#{1,2}) (.*)$/);
+		if( h ) html += '<h'+h[1].length+'>'+inline(h[2])+'</h'+h[1].length+'>';
+		else if( line.trim() ) html += '<p>'+inline(line)+'</p>';
+	}
+	close( -1 );
+	return html;
+}
+async function load() {
+	try {
+		let r = await fetch( 'status.md?'+Date.now() );
+		if( !r.ok ) throw new Error( 'status.md: '+r.status+' '+r.statusText+' (community/status.md, served by tools/serve.js)' );
+		document.getElementById('out').innerHTML = render( await r.text() );
+		document.getElementById('err').textContent = '';
+	} catch( e ) { document.getElementById('err').textContent = 'Could not load the status: '+e.message; }
+}
+load(); setInterval( load, 20000 );
+</script></body></html>

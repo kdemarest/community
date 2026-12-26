@@ -25,6 +25,7 @@
 // POST /api/undo { person, answer, reason } -> { facts }: /undo, the last turn of talk taken back, and nothing more (Plan.md
 // 10.5; Ken, 14 Dec 2026: "undo should stop after the thing is undone"); the next turn, { ..., undone: { answer, reason } },
 // tells them what was taken back, and why.
+// GET /api/report -> { line, problems }: Go's pin for community (lens/bridge/pins.json), read from status.md (Ken, 26 Dec 2026, lw2).
 // GET /api/lens-link?url=<address> -> { link }: Open in Lens, Lens's Claude in the Community folder (lens/link.js). The town is built once, run to 11.
 // The log and the pid file are in ~/.cache/community/.
 const fs = require("fs");
@@ -59,7 +60,22 @@ const running = () => {
     }
 };
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".txt": "text/plain", ".ico": "image/x-icon" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".txt": "text/plain", ".ico": "image/x-icon", ".md": "text/markdown; charset=utf-8" };
+
+// Go's pin for community (lens/bridge/pins.json, report; Ken, 26 Dec 2026, lw2, as vox's tools/serve.py): { line, problems }
+// from status.md, which community's Claude keeps. line: how many big-picture areas and small items are open; problems: the
+// bullets under "## Problems". A status.md without its sections throws: the pin then says what's wrong.
+function statusReport() {
+    const file = path.join(__dirname, "..", "status.md");
+    const sections = {};
+    let at = null;
+    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+        if (line.startsWith("## ")) sections[at = line.slice(3).trim()] = [];
+        else if (at && line.startsWith("- ")) sections[at].push(line.slice(2).trim().replace(/\*\*|`/g, ""));
+    }
+    for (const need of ["Big picture", "Problems", "Pending, small"]) if (!sections[need]) throw new Error(`tools/serve.js: ${file} has no "## ${need}" section (the pin's report reads it)`);
+    return { line: `${sections["Big picture"].length} big areas, ${sections["Pending, small"].length} small items open`, problems: sections.Problems };
+}
 
 function serve() {
     const context = model.load();
@@ -271,6 +287,9 @@ function serve() {
                 json(res, { taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) });
             }, e => fail(e.message.startsWith("chat:") ? 400 : 502, e.message)));
             return;
+        }
+        if (req.method === "GET" && req.url === "/api/report") {
+            try { return json(res, statusReport()); } catch (e) { return fail(500, e.message); }
         }
         if (req.method !== "GET") return fail(405, "GET files, or POST /api/author, /api/talk, /api/chose or /api/act");
         const rel = decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html";
