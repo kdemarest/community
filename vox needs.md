@@ -92,3 +92,18 @@ A report is a fact: the sim's reach and plot armour don't refuse vox's.
 **Why vox can't decide it:** what exists and where is the sim's; vox's stand-in (its `js/sim.js`) answers the same questions until the integration.
 
 **Meanwhile:** vox's stand-in holds its own fates and moves; once integrated, they have one home, community's world.
+
+## 2026-12-26: the door (community's wn4, Join.md; Ken's jd1-jd5)
+
+**What it is:** community's sim, answering vox's seam over HTTP: `tools/serve.js` (port 8091), by `tools/simDoor.js`. Open to vox's page (http://127.0.0.1:8093 or localhost:8093) and no other.
+- `GET /api/sim/game` -> `{ game, clock: { day, hour } }`: the game community is playing, which vox keeps in its save, and the sim's clock, which vox's starts from when it joins.
+- `POST /api/sim/ask { game, asks: [{ verb, args }] }` -> `{ answers: [...] }`, in order. Any query whose callers include game (area, staged, residents, fate, whereIs), args the contract's. Batch everything an Area's build reads in one ask, before building it (the seam's questions answer at once; this is how).
+- `POST /api/sim/tell { game, act, args, clock, pack }` -> `{ ok: true }`. act: travel, take, drop or fight, args the verb's own (`who`: the traveller's id; fight's outcome 'kill'). Done through the menu's acts (jd3), so deeds, kills and the quests' checks happen, and as the game: a fact, which reach and plot armour don't refuse. Travel adds no journey hours: vox walked it.
+  - `clock` (jd2): vox's `{ day, hour }`, which is the clock: the sim waits up to it first. A sim ahead of it is refused.
+  - `pack` (jd1): the uids of the sim's things in vox's pack after the act. Checked against what the traveller holds, never copied: a difference is refused, since it means a take or drop wasn't told.
+- Each refusal is a 400 with its reason as text. A call for another game is refused, naming both. Send tells one at a time, in order.
+- jd5: in a game with the sim, if community's server doesn't answer, vox stops with "community's server isn't answering: node community/tools/serve.js start", never a quiet fall back to the stand-in.
+
+**Why vox can't decide it:** the sim's state lives in community's save (k4.8).
+
+**Meanwhile:** vox builds its side of it when Ken orders. The stand-in stays for Test Boxes. The verb travel's summary changed (no journey hours when the game walked it): recopy the contract.

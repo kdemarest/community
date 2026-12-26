@@ -1059,7 +1059,7 @@ Verbs.hash = {
 	},
 	travel: {
 		kind: 'action',
-		summary: 'The traveller goes to an Area, and those following them go too. The journey takes hours (2 within a largo, 8 to another). A settlement there is built when first come to.',
+		summary: 'The traveller goes to an Area, and those following them go too. The journey takes hours (2 within a largo, 8 to another), unless the game walked it (its clock says the hours). A settlement there is built when first come to.',
 		args: [ { id: 'who', type: 'person' }, { id: 'to', type: 'area' } ],
 		callers: ['sim','author','actor','game'],
 		actorAs: 'who',
@@ -1069,8 +1069,8 @@ Verbs.hash = {
 			(a.who !== world.player ? 'only the traveller travels; others follow them (follow)' : null) ||
 			(world.currentArea === a.to.id ? 'already at '+a.to.name : null) ||
 			(a.to.settlement && !world.communityHash[a.to.id] && !Canon.World.kits[a.to.settlement.culture] ? a.to.name+' is held by '+a.to.settlement.culture+', who have no kit yet: tools/kit.js needKit writes it first' : null),
-		run: (world,a) => {
-			world.sim.travel(a.to.id);
+		run: (world,a,caller) => {
+			world.sim.travel(a.to.id,caller.role === 'game');	// the game walked it: its clock says the hours (jd2)
 		}
 	},
 	fight: {

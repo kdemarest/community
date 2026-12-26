@@ -36,10 +36,13 @@ function render(md) {
 	close( -1 );
 	return html;
 }
+// ?md=<file>: another of community's notes shown the same way (a plan, Join.md), else status.md.
+let file = new URLSearchParams( location.search ).get( 'md' ) || 'status.md';
+document.title = file == 'status.md' ? document.title : 'community: '+file;
 async function load() {
 	try {
-		let r = await fetch( 'status.md?'+Date.now() );
-		if( !r.ok ) throw new Error( 'status.md: '+r.status+' '+r.statusText+' (community/status.md, served by tools/serve.js)' );
+		let r = await fetch( file+'?'+Date.now() );
+		if( !r.ok ) throw new Error( file+': '+r.status+' '+r.statusText+' (community/'+file+', served by tools/serve.js)' );
 		document.getElementById('out').innerHTML = render( await r.text() );
 		document.getElementById('err').textContent = '';
 	} catch( e ) { document.getElementById('err').textContent = 'Could not load the status: '+e.message; }

@@ -6,11 +6,9 @@ Kept by community's Claude; shown at `status.html` (tools/serve.js). Short lines
 
 ## Big picture
 
-- **Integration with vox (the sim seam):** contract ready, joining not started
+- **Integration with vox (the sim seam):** community's side of the door built; vox's to build
   - Built: verbs area, staged, residents; spots and `on`; largos; fixtures and words (5dce640)
-  - Open: wn4, the join itself; needs an hh first
-  - Open: pk1, vox sends the whole pack with each report, community replaces its copy
-  - Open: vox's reports go through play's acts (deeds, kills, quests' checks)
+  - Built: wn4, community's side of the door (tools/simDoor.js; [Join.md](status.html?md=Join.md)); vox's side waits for Ken's order
 - **Quests from anything (gq1, wn5):** "a f****** rock should be able to give you a quest"; needs its own hh
 - **Largos and arteries:** community names no artery yet; waits for vox's Road plan (hh)
 

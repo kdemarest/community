@@ -284,7 +284,7 @@ interface World {
     wait(hours: number): void;
 
     /**
-     * The traveller goes to an Area, and those following them go too. The journey takes hours (2 within a largo, 8 to another). A settlement there is built when first come to.
+     * The traveller goes to an Area, and those following them go too. The journey takes hours (2 within a largo, 8 to another), unless the game walked it (its clock says the hours). A settlement there is built when first come to.
      * Refused when: who is dead; who isn't the traveller (others follow them); who is there already; the settlement there isn't built and its culture has no kit yet (tools/kit.js needKit writes it).
      * @example w.travel('player', 'area8a')
      */

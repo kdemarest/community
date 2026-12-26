@@ -25,6 +25,9 @@
 // POST /api/undo { person, answer, reason } -> { facts }: /undo, the last turn of talk taken back, and nothing more (Plan.md
 // 10.5; Ken, 14 Dec 2026: "undo should stop after the thing is undone"); the next turn, { ..., undone: { answer, reason } },
 // tells them what was taken back, and why.
+// The door to the game (vox's seam, vox/js/sim.js; Ken, 26 Dec 2026, wn4, Join.md), by tools/simDoor.js: GET /api/sim/game ->
+// { game, clock } (the game being played, which vox keeps in its save, and its clock, which vox's starts from); POST /api/sim/ask { game, asks: [{ verb, args }] } ->
+// { answers }; POST /api/sim/tell { game, act, args, clock, pack } -> { ok }. Open to vox's page (its server, port 8093; jd4).
 // GET /api/report -> { line, problems }: Go's pin for community (lens/bridge/pins.json), read from status.md (Ken, 26 Dec 2026, lw2).
 // GET /api/lens-link?url=<address> -> { link }: Open in Lens, Lens's Claude in the Community folder (lens/link.js). The town is built once, run to 11.
 // The log and the pid file are in ~/.cache/community/.
@@ -37,6 +40,7 @@ const model = require("./model.js");
 const { ask } = require("./claude.js");
 const { Chat } = require("./chat.js");
 const { Play } = require("./play.js");
+const { SimDoor } = require("./simDoor.js");
 
 const argv = process.argv.slice(2);
 const command = argv[0];
@@ -102,6 +106,12 @@ function serve() {
     const server = http.createServer((req, res) => {
         // The game is saved after each change the page asks for (what is done behind, chat and play save themselves).
         if (req.method === "POST" && req.url !== "/api/author") res.on("finish", () => { if (chat) chat.save(); });
+        // vox's page (its server, port 8093) may call the door to the game (jd4), and only that.
+        if (req.url.startsWith("/api/sim/") && /^http:\/\/(127\.0\.0\.1|localhost):8093$/.test(req.headers.origin || "")) {
+            res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+            res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+            if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+        }
         const fail = (code, msg) => { res.writeHead(code, { "Content-Type": "text/plain" }); res.end(msg); console.log(`${new Date().toISOString()} ${code} ${req.method} ${req.url}: ${msg}`); };
         if (req.method === "POST" && req.url === "/api/author") {
             let body = "";
@@ -286,6 +296,17 @@ function serve() {
                 console.log(`${new Date().toISOString()} chose ${q.name} with ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
                 json(res, { taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) });
             }, e => fail(e.message.startsWith("chat:") ? 400 : 502, e.message)));
+            return;
+        }
+        // The door to the game (tools/simDoor.js): built on the game being played, each call (a new game is a new chat).
+        if (req.method === "GET" && req.url === "/api/sim/game") return json(res, SimDoor(theChat(), thePlay()).now());
+        if (req.method === "POST" && req.url === "/api/sim/ask") {
+            body(q => { try { json(res, SimDoor(theChat(), thePlay()).ask(q)); } catch (e) { fail(400, e.message); } });
+            return;
+        }
+        if (req.method === "POST" && req.url === "/api/sim/tell") {
+            lastTurn = null; // anything done since a turn of talk ends its /undo
+            body(q => SimDoor(theChat(), thePlay()).tell(q).then(a => json(res, a), e => fail(400, e.message)));
             return;
         }
         if (req.method === "GET" && req.url === "/api/report") {

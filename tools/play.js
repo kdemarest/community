@@ -17,7 +17,8 @@
 //   play.act({ act, ... })                     travel { to }, wait { hours }, take { thing }, drop { thing },
 //                                              acquire { thing, how }, fight { target, outcome }, approach { who } (a group), raise { who },
 //                                              legacy { add }, legacyLevel { legacy, level } (a test's), done { card }
-//                                              (a test's); returns a promise of view() (travel may build a settlement first)
+//                                              (a test's); returns a promise of view() (travel may build a settlement first).
+//                                              game: true on travel, take, drop and fight: the game (vox) reports it (tools/simDoor.js)
 //   play.enact(person, acts)                   what a turn of talk did (tools/chat.js "acts"), done by the sim in order
 //   play.commands(person), play.command(line, person)  slash commands: the hint list, and one done (in talk with person)
 //   play.mark(), await play.undo(mark)         /undo: everything as it was before a turn of talk
@@ -74,6 +75,10 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     const world = chat.world, v = world.verbs;
     const pv = world.verbsFor({ role: "actor", person: world.player.id }); // the traveller's acts
     const test = world.verbsFor({ role: "test" }); // what only a test may do
+    const gv = world.verbsFor({ role: "game" }); // what the game (vox) reports it did (tools/simDoor.js)
+    // Who does an act: the traveller, from the menu; or the game, reporting what the traveller did (game: true; Ken, 26 Dec
+    // 2026, jd3): the same bookkeeping, but a fact, which reach and plot armour don't refuse ("vox needs.md", the contract).
+    const by = game => game ? { travel: to => gv.travel(world.player.id, to), take: id => gv.take(world.player.id, id), drop: id => gv.drop(world.player.id, id), fight: (t, o) => gv.fight(world.player.id, t, o) } : pv;
     const index = Canon.refIndex(Canon.World);
     // Things made or bought, judged first: could it exist in Delkus, and which item kind is it (tools/things.js; Ken,
     // 14 Dec 2026: every new thing, the traveller's or a person's). The sim knows the kinds judged (world.itemKinds).
@@ -291,20 +296,22 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
     }
 
     const acts = {
-        async travel({ to }) {
+        // game, here and in take, drop and fight: the game (vox) reports it (by, above); travelling, it walked it, and its
+        // clock says the hours (Ken, 26 Dec 2026, jd2).
+        async travel({ to, game }) {
             await kitFor(areaOf(to)); // its people are there before the traveller comes
-            pv.travel(to);
+            by(game).travel(to);
             if (rec.visited[to] === undefined) rec.visited[to] = v.time().day;
         },
         wait({ hours }) {
             pv.wait(hours);
         },
-        take({ thing: id }) {
+        take({ thing: id, game }) {
             const t = item(id), who = holderOf(t);
             if (who) throw new Error(`play: ${who} has ${nameOf(t)}: acquire it (${Object.keys(ACQUIRE).join(", ")}), or ask for it`);
             if (!lyingHere(t)) throw new Error(`play: ${nameOf(t)} isn't lying here`);
             before(t); // the traveller steps to where it lies
-            pv.take(id);
+            by(game).take(id);
         },
         // A thing someone has, got by buying, persuading, stealing or force; the player chooses that it works, as
         // with a fight's outcome (Ken, d1). What the town sees, it hears of: a fact on the holder's page.
@@ -317,13 +324,13 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             const way = ACQUIRE[how];
             deed(`${who[0].toUpperCase() + who.slice(1)} ${way.did} ${nameOf(t)}, by the traveller${way.seen ? "" : " (unseen)"}.`, way.seen && resident ? resident.id : null);
         },
-        drop({ thing: id }) {
-            pv.drop(item(id).id); // where the traveller stands, or in the Area they are in
+        drop({ thing: id, game }) {
+            by(game).drop(item(id).id); // where the traveller stands, or in the Area they are in
         },
-        fight({ target, outcome }) {
+        fight({ target, outcome, game }) {
             const group = world.register[target] && world.register[target].type === "group" ? world.register[target] : null;
             if (group) {
-                pv.fight(target, outcome);
+                by(game).fight(target, outcome);
                 if (outcome === "kill" && group.speaker) rec.killed.push({ id: group.speaker, at: here() }); // the one who stepped forward fell with them
                 return deed(`The traveller fought ${group.what.name} at ${hereNow().name}, and ${{ kill: "killed them", subdue: "beat them: they are at the traveller's mercy", flee: "fled", lose: "lost" }[outcome]}.`);
             }
@@ -331,7 +338,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             if (!p || !p.mind) throw new Error(`play: no one "${target}" to fight`);
             const atHome = here() === world.homeArea;
             before(p); // the traveller goes to them
-            pv.fight(target, outcome);
+            by(game).fight(target, outcome);
             if (outcome === "kill") rec.killed.push({ id: p.id, at: here() });
             let who = v.name(p.id);
             if (!atHome) {

@@ -602,15 +602,16 @@ class Sim {
 	}
 	// The traveller goes to an Area (the verb travel), and those following them come too (follow): the settlement there
 	// is built first if its story has one and it isn't yet (its culture's kit must be written: tools/kit.js needKit),
-	// the journey's hours pass, and it becomes the current Area, the one left the last (both tick).
-	travel(areaId) {
+	// the journey's hours pass, and it becomes the current Area, the one left the last (both tick). walked: the game (vox)
+	// walked it, and its clock says the hours, so none pass here (Ken, 26 Dec 2026, jd2: the game's clock is the clock).
+	travel(areaId,walked=false) {
 		let world = this.world, from = world.currentArea, a = world.area(areaId);
 		if( a.settlement && !world.communityHash[areaId] ) {
 			let s = a.settlement, fortune = Canon.fortunes.find( f => f.id === s.fortune );
 			this.settle( areaId, { culture: s.culture, kind: s.kind, population: s.population, fortune, seed: this.seedOf(areaId) } );
 		}
 		let going = [ world.player, ...world.communities.flatMap( c => c.personList.list ).filter( p => p.isAlive && p !== world.player && p.following === world.player.id ) ];
-		this.advance( world.journey(from,areaId) );
+		if( !walked ) this.advance( world.journey(from,areaId) );
 		world.lastArea = from;
 		world.currentArea = areaId;
 		going.forEach( p => {
