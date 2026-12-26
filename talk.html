@@ -106,11 +106,13 @@ body {
 @keyframes pulse { 50% { opacity: .25; } }
 
 /* What you can do: the options, and a line to type on */
-.options { padding-top: 6px; text-align: center; }
+.options { padding-top: 6px; display: flex; justify-content: space-evenly; }	/* one row, on a phone too */
 .options button {
-	background: none; border: 0; font: inherit; color: var(--dim); font-size: 15px; letter-spacing: .05em; padding: 6px 12px; cursor: pointer;
+	background: none; border: 0; font: inherit; color: var(--dim); font-size: 15px; letter-spacing: .05em; padding: 6px 7px; white-space: nowrap; cursor: pointer;
 }
 .options button:active, .options button:hover { color: var(--ink); }
+#up svg { vertical-align: -3px; }
+#up.on { color: var(--noun); }	/* their last line is liked, and kept */
 /* The quests' topics the traveller has heard, this person's first (Ken, 12 Dec 2026: "a little topic drop down") */
 #topiclist { text-align: center; padding: 4px 0; }
 /* What is around the person, as their actor is told it (context.js Context.around, vox's), and their whole context */
@@ -129,12 +131,14 @@ body {
 #replies button { background: none; border: 1px solid rgba(230,207,150,.4); border-radius: 14px; font: inherit; color: var(--noun); font-size: 15px; padding: 4px 12px; margin: 3px; cursor: pointer; }
 #replies button:disabled { opacity: .35; cursor: default; }
 .say { display: flex; align-items: center; margin-top: 4px; }
-.say input {
-	flex: 1; background: none; border: 0; outline: none; color: var(--ink); font: inherit; font-size: 16px; text-align: center;
+.say input, .say textarea {
+	flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--ink); font: inherit; font-size: 16px; text-align: center;
 	padding: 10px 4px; border-bottom: 1px solid transparent;
 	border-image: linear-gradient(to right, transparent, var(--rule), transparent) 1;
 }
-.say input::placeholder { color: var(--faint); letter-spacing: .05em; }
+/* What is said wraps and the box grows with it, up to some six lines, so words dictated are all seen (Ken, 26 Dec 2026) */
+.say textarea { resize: none; field-sizing: content; line-height: 1.35; max-height: calc(6 * 1.35em + 20px); overflow-y: auto; }
+.say input::placeholder, .say textarea::placeholder { color: var(--faint); letter-spacing: .05em; }
 .say input:disabled { opacity: .4; }
 /* Open in Lens: this page in Lens, with the Community folder's Claude beside it (two-part apps) */
 #lens { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 16px; background: none; border: 1px solid var(--faint); border-radius: 50%;
@@ -170,13 +174,14 @@ body {
 		<button id="trade" type="button">Trade…</button>
 		<button id="forget" type="button">Start over.</button>
 		<button id="bye" type="button">Goodbye.</button>
+		<button id="up" type="button" title="Good: keep this moment, thumbs up" aria-label="Thumbs up"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></button>
 	</div>
 	<div id="topiclist" hidden></div>
 	<div id="tradebox" hidden></div>
 	<div id="dealt" hidden></div>
 	<div id="replies" hidden></div>
 	<div class="hints" id="hints" hidden></div>
-	<form class="say" id="form"><input id="input" autocomplete="off" enterkeyhint="send" placeholder="Say something, or / for a command…"></form>
+	<form class="say" id="form"><textarea id="input" rows="1" autocomplete="off" enterkeyhint="send" placeholder="Say something, or / for a command…"></textarea></form>
 	<div id="cost"></div>
 </section>
 
@@ -280,6 +285,7 @@ function pickList(error) {
 	const findBody = play.find.length ? play.find.map( t => t.carriedBy
 		? '<button data-get="' + t.id + '">' + esc(t.is) + '<span class="job">carried by ' + esc(t.carriedBy) + (t.quest ? ' · ' + esc(t.quest) : '') + '</span></button>' +
 			(getting === t.id ? '<div class="row">' + play.ways.map( w => '<button data-how="' + w.id + '" title="' + esc(w.is + (w.needs ? '; needs ' + w.needs : '')) + '">' + esc(w.id) + '</button>' ).join('') + '</div><div class="note">or in talk with them: ' + play.talkWays.join(', ') + '</div>' : '')
+		: t.fixture ? '<div class="note">' + esc(t.is) + ': it stands here' + (t.quest ? ' · ' + esc(t.quest) : '') + '</div>'	// a fixture (at3): found, never taken
 		: '<button data-take="' + t.id + '">' + esc(t.is) + (t.quest ? '<span class="job">' + esc(t.quest) + '</span>' : '') + '</button>' ).join('') : none('Nothing here to find.');	// quest: null for a thing no quest put there (one bought, sold, dropped)
 	// Plot armour: no killing someone a quest still needs (tools/play.js); they may still be beaten.
 	const fightBody = (play.fight.length ? play.fight.map( f => '<button data-fight="' + esc(f.id) + '">' + esc(f.name) + '<span class="job">' + esc(f.job) + (f.plays ? ' · ' + esc(f.plays) : '') + (f.difficulty ? ' · ' + esc(f.difficulty) + ' fight' : '') + (f.subdued ? ' · subdued' : '') + (f.plot ? ' · plot: ' + esc(f.plot) : '') + '</span></button>' +
@@ -362,6 +368,7 @@ $('replies').addEventListener('click', e => {
 
 // The conversation as drawn: partial is their reply so far, while it streams in (undefined otherwise).
 let partial;
+let liked = null;	// the line of theirs given a thumbs up (an entry of talk): the thumb is lit while it is the last
 function draw(error) {
 	const last = talk.length - 1;
 	const live = partial === undefined;
@@ -373,6 +380,7 @@ function draw(error) {
 	else if( partial ) html += '<div class="line them">' + words(partial.replace(/\{([^}]*)$/, '$1')) + '</div>';
 	if( error ) html += '<div class="line error">' + esc(error) + '</div>';
 	$('lines').innerHTML = html;
+	$('up').classList.toggle('on', live && last >= 0 && liked === talk[last]);
 	if( waiting && waiting.spin ) document.querySelectorAll('.line.them:not(.old) .noun').forEach( n => n.classList.toggle('spin', n.dataset.key === waiting.key) );
 	$('lines').scrollTop = $('lines').scrollHeight;
 }
@@ -519,10 +527,16 @@ $('lines').addEventListener('click', e => {
 	const n = e.target.closest('.noun');
 	if( n && !n.closest('.old') ) tap(n);
 });
+// Enter sends, in a box of several lines too (a phone's keyboard may name no key, but always the line break).
+$('input').addEventListener('beforeinput', e => {
+	if( e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph' ) return;
+	e.preventDefault();
+	$('form').requestSubmit();
+});
 // A slash command in talk is done as the traveller stands before them, and they see it: said as [the command].
 $('form').addEventListener('submit', e => {
 	e.preventDefault();
-	const t = $('input').value.trim();
+	const t = $('input').value.trim().replace(/\s*\n\s*/g, ' ');	// one line, whatever was pasted
 	$('input').value = '';
 	$('hints').hidden = true;
 	if( !t ) return;
@@ -558,6 +572,17 @@ async function note(text, inTalk) {
 	if( inTalk ) $('cost').innerHTML = '<div class="kept">Noted, with the talk and the sim: ' + esc(n.notes) + '</div>';
 	return n;
 }
+// The thumbs up, by Goodbye (Ken, 26 Dec 2026): their last line liked, kept in the journal with the talk, their context
+// and the sim (POST /api/up). Tapped as they speak, it waits for the line's end. The thumb lights once it is kept.
+$('up').addEventListener('click', () => then( async () => {
+	const last = talk[talk.length - 1];
+	if( !last || last.who !== 'them' ) throw new Error('thumbs up: they have said nothing yet');
+	if( liked === last ) return;	// kept already
+	const r = await fetch('/api/up', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk }) });
+	if( !r.ok ) throw new Error('POST /api/up: ' + r.status + ' ' + await r.text());
+	liked = last;
+	draw();
+}));
 // The hint list (Ken, 13 Dec 2026: "when I type slash, a hint list comes up so I know what is available"): the
 // commands whose name begins as typed; the test's only once "/t" is typed. A tap puts the command in the box.
 let commandList = { for: undefined, list: null };

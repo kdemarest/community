@@ -1,6 +1,6 @@
 # community: where things stand
 
-[Talk with a resident](talk.html) · [The sim](index.html)
+[Talk with a resident](talk.html) · [The sim](index.html) · [Latest report](status.html?md=reports/2026-12-26-thumbs-and-log.md)
 
 Kept by community's Claude; shown at `status.html` (tools/serve.js). Short lines; details live in Quests.md, Staging.md, Plan.md and the code. Updated 26 Dec 2026.
 
@@ -14,9 +14,15 @@ Kept by community's Claude; shown at `status.html` (tools/serve.js). Short lines
 
 ## Problems
 
-- talkcheck can't run: Ocular's background browser never connects (its battery must be Unrestricted)
+Nothing broken now.
 
 ## Pending, small
+
+Nothing waiting.
+
+## Set aside
+
+Kept so they aren't lost; not brought up with Ken unless one starts to matter (Ken, 26 Dec 2026).
 
 - The journal's compaction: `world.verbLog` grows with every act; design once a long game shows it
 - Creature kinds: Ken weighing, in vox's session, proposed kinds in place of a foe's newKind

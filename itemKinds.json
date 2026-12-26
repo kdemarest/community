@@ -48,7 +48,8 @@
   "placeholder": true,
   "by": "community",
   "said": [
-   "bottled page"
+   "bottled page",
+   "bori's bottled page"
   ]
  },
  {
@@ -62,6 +63,19 @@
   "by": "community",
   "said": [
    "bálint kemenesi's warning-board"
+  ]
+ },
+ {
+  "id": "bow",
+  "name": "bow",
+  "brief": "a strung bow that shoots arrows",
+  "carried": true,
+  "use": "weapon",
+  "look": null,
+  "placeholder": true,
+  "by": "community",
+  "said": [
+   "bori's spare bow and arrows"
   ]
  }
 ]

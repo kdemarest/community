@@ -22,7 +22,8 @@
 //   play.enact(person, acts)                   what a turn of talk did (tools/chat.js "acts"), done by the sim in order
 //   play.commands(person), play.command(line, person)  slash commands: the hint list, and one done (in talk with person)
 //   play.mark(), await play.undo(mark)         /undo: everything as it was before a turn of talk
-//   play.note({ kind, text, person, talk, ... })  /note and /undo's journal: notes.jsonl, and the sim's save beside it
+//   play.note({ kind, text, person, talk, ... })  the journal of /note, /undo and the thumbs up: notes.jsonl, and the sim's save beside it
+//   play.logTalk(person, kind, entry)          the log of every talk: talks.jsonl, beside the journal
 // Trade (Ken, 12 Dec 2026: "goods are typed in by the player during the buy sell process. KISS"; 13 Dec: the price is
 // whatever is agreed in talk): the player types what to buy, or picks what to sell from what they carry, and says
 // it; the person decides as who they are, names a price, and what is agreed is the turn's acts (pay, craft, give).
@@ -269,7 +270,8 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
                 .map(p => ({ ...p, attitude: attitudeOf(world.find(p.id)), subdued: v.fate(p.id) === "subdued" })),
             // Groups here to come up to (the act approach): those with minds, till one has stepped forward (then they are in talk), and any subdued.
             approach: M.Staging.foesIn(world, here.id).filter(g => g.what.culture ? !g.speaker : g.fate === "subdued").map(g => ({ id: g.id, name: g.what.name, subdued: g.fate === "subdued" })),
-            find: findable.map(t => ({ id: t.id, is: t.name, quest: !blind && questThing(t.id) ? typeOf(cards[questThing(t.id).card]).name : null, carriedBy: holderOf(t) })),
+            // fixture: one no one carries (at3), found where it stands, never taken.
+            find: findable.map(t => ({ id: t.id, is: t.name, quest: !blind && questThing(t.id) ? typeOf(cards[questThing(t.id).card]).name : null, carriedBy: holderOf(t), fixture: M.Where.fixture(world, t.kind) })),
             ways: Object.entries(ACQUIRE).map(([id, r]) => ({ id, is: r.is, needs: r.needs || null })),
             talkWays: TALKED,
             fight: M.Staging.foesIn(world, here.id).map(g => ({ id: g.id, name: g.what.name, job: g.what.many ? "a group" : `a ${g.what.kind}`, plot: null, ...foeOf(g.id), plays: null }))
@@ -462,7 +464,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
                 const what = { give: () => mine ? `${name} gave you ${nameOf(item(thing))}` : `you gave ${name} ${nameOf(item(thing))}`,
                     pay: () => mine ? `${name} paid you ${Canon.salt(a.amount)}` : `you paid ${name} ${Canon.salt(a.amount)}`,
                     craft: () => `${name} made ${a.name} [${args.thing}]`, follow: () => `${name} will follow you`, resume: () => `${name} goes back to their day`,
-                    feel: () => `${name} feels ${a.change > 0 ? "warmer" : "colder"} toward ${v.name(a.about)}: ${a.why}`,
+                    feel: () => `${name} feels ${a.change > 0 ? "warmer" : "colder"} toward ${args.about === world.player.id ? "you" : v.name(args.about)}: ${a.why}`,
                     changeMind: () => `${name} changes their mind${a.remove ? `, dropping "${a.remove}"` : ""}${a.add ? `, now: "${a.add}"` : ""}`,
                     takeUpJob: () => `${name} takes up work as a ${a.job}`, appoint: () => `${name} names ${v.name(args.who)} ${a.office}`,
                     marry: () => `${name} marries ${v.name(a.to)}`, moveIn: () => `${name} moves into ${a.home}${a.job ? `, to work as a ${a.job}` : ""}`,
@@ -507,6 +509,14 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
             const line = { at: new Date().toISOString(), game: v.time(), ...entry, person: p, name: p && v.name(p), context: p && chat.system(p), menu: view(), save: hash };
             fs.appendFileSync(path.join(dir, "notes.jsonl"), JSON.stringify(line) + "\n");
             return { notes: path.join(dir, "notes.jsonl"), save: file };
+        },
+        // The log of every talk (Ken, 26 Dec 2026: "I don't know if you keep logs of my interactions, but you should"): a
+        // line of talks.jsonl, beside the journal, for each thing said, as it is done: when, which game and its time, with
+        // whom, and what (kind: greeting, say, tap, undo, up, bye, or failed, with the error). Kept when the page forgets the talk (Start over, a new game).
+        logTalk(person, kind, entry) {
+            const fs = require("fs"), path = require("path");
+            fs.mkdirSync(chat.notesDir, { recursive: true });
+            fs.appendFileSync(path.join(chat.notesDir, "talks.jsonl"), JSON.stringify({ at: new Date().toISOString(), play: world.said.game, game: v.time(), person, name: v.name(person), kind, ...entry }) + "\n");
         },
         mark() { return { turn: chat.mark(), world: M.Save.snapshot(world.sim) }; },
         async undo(mark) {

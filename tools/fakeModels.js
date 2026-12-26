@@ -53,6 +53,7 @@ function Actor() {
             const work = said.match(/take up work as an? (\w+)/i);
             if (work) deal.acts = [{ by: "you", verb: "takeUpJob", job: work[1] }];
             if (/send for your cousin/i.test(said)) deal.acts = [{ by: "you", verb: "makePerson", person: "cousin", who: "a cousin, come to help" }]; // someone sent for, here now
+            if (/i read you the page/i.test(said)) deal.acts = [{ by: "you", verb: "feel", about: "traveller", change: 10, why: "read me the page and kept it low" }]; // the traveller as talk names them
             if (/have at you/i.test(said)) deal.acts = [{ by: "traveller", verb: "fight" }];
             if (/ask me for salt/i.test(said)) deal.replies = [{ say: "Here's a salt.", does: { verb: "pay", amount: 1 } }, { say: "Take the moon.", does: { verb: "give", thing: "theMoon" } }, { say: "No.", does: null }];
             const full = reply + (/break/i.test(said) ? `\n\n{"${first.name}": ` : "\n---\n" + answers(named(reply), deal)); // broken: JSON cut off, no --- line

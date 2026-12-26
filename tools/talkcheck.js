@@ -1,21 +1,26 @@
 #!/usr/bin/env node
 // Checks talk.html end to end in Ocular, against the fake models (tools/fakeModels.js), spending nothing: the
 // two-part apps' way (AiTasks two-part-apps, design.md), the page and its host as they run, only the models stood
-// in for. It starts its own server (tools/serve.js --fake, port 8092) beside the real one, drives a hidden Ocular
-// page, and closes both after, pass or fail.
-//   node tools/talkcheck.js
+// in for. It runs in three parts at once, about two minutes in all: talk, menu and acts, each a game of its own:
+// its own server (tools/serve.js --fake, ports 8092, 8094 and 8095) beside the real one, and its own hidden Ocular page,
+// both closed after, pass or fail.
+//   node tools/talkcheck.js                   all three
+//   node tools/talkcheck.js talk|menu|acts    one of them
 // What it checks: the list of people; a reply that streams in; its names tappable once their answers come; a tap
 // answered at once, then the next answers; a tap before its answer came, waiting with a spinner; what was kept, shown; answers retried when they come back broken; a
 // failure shown loudly; a name with a page the speaker didn't brace, marked and said live; a conversation picked up
 // again, its names said live; a live quest judged in talk with no retry; the traveller's menu (travel, a fight, a
 // Legacy; Find showing only what someone has said where it is, then a thing found and one bought); trade; no
 // console errors.
-const { execFileSync } = require("child_process");
+const { execFileSync, spawn } = require("child_process");
 const path = require("path");
 
 const DEV = path.join(__dirname, "..", "..");
-const PORT = 8092;
-const PAGE = "community-talkcheck";
+const PORTS = { talk: 8092, menu: 8094, acts: 8095 };
+const PART = process.argv[2] || null; // null: all of them
+if (PART && !PORTS[PART]) throw new Error(`talkcheck: no part "${PART}" (there are ${Object.keys(PORTS).join(", ")})`);
+const PORT = PORTS[PART];
+const PAGE = `community-talkcheck-${PART}`;
 const env = Object.assign({}, process.env, { OCULAR_PAGE: PAGE });
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, Object.assign({ encoding: "utf8", env, cwd: DEV, timeout: 120000 }, opts));
 const drive = (...args) => run("node", ["lens/drive.js", ...args]);
@@ -44,14 +49,14 @@ const SETTLED = (() => {
     const all = stories.flatMap(st => st.settlements).filter(x => x.kind !== "none");
     return all.find(x => cards.some(c => c.foes.some(f => f.at === x.area))) || all[0] || null;
 })();
-try {
-    serve(["stop"]);
-    serve(["start", "--fake"]);
-    run("runOcular", [], { stdio: "ignore" });
-    drive("open", `http://localhost:${PORT}/talk.html`);
-    js("localStorage.clear(), 1");
-    drive("open", `http://localhost:${PORT}/talk.html`);
-    until('document.querySelectorAll("#people button").length > 3');
+const click = sel => js(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return false; b.click(); return true; })()`);
+// The log of every talk (tools/play.js logTalk), beside the journal, whose address a /note shows.
+const linesOf = file => require("fs").readFileSync(file, "utf8").trim().split("\n").map(l => JSON.parse(l));
+const journal = () => js('document.getElementById("cost").innerText').match(/(\/\S+notes\.jsonl)/)[1];
+const logOf = notesFile => linesOf(path.join(path.dirname(notesFile), "talks.jsonl"));
+
+// Talk itself: the list, a reply streamed, taps, broken answers, coming back, topics, a live quest judged.
+function talk() {
     must("the people are listed", js('document.querySelectorAll("#people button").length') > 3);
     must("no \"!\" inside a WebView (Ocular, as in Lens)", js('document.getElementById("lens").hidden && getComputedStyle(document.getElementById("lens")).display === "none"'));
 
@@ -141,12 +146,20 @@ try {
     const judged = JSON.parse(js("window.judged")).done;
     must(`a turn with a live quest to judge says what it moved (${judged && JSON.stringify(judged.moved)}), with no retry for its answers`, judged && Array.isArray(judged.moved) && judged.retries === 0);
 
+    // All of it logged as it went (Ken, 26 Dec 2026), the failure too.
+    js('document.getElementById("input").value = "/note the log", document.getElementById("form").requestSubmit(), 1');
+    until('/Noted/.test(document.getElementById("cost").innerText)');
+    const log = logOf(journal()), kinds = [...new Set(log.map(l => l.kind))];
+    must(`the talk is logged as it goes: ${log.length} lines (${kinds.join(", ")})`, ["greeting", "say", "tap", "bye", "failed"].every(k => kinds.includes(k)) && log.every(l => l.at && l.play && l.person && l.name) &&
+        log.find(l => l.kind === "tap").said === TAPPED && log.some(l => l.said === "break the answers" && l.answer) && /failing/.test(log.find(l => l.said === "fail now").error));
+}
+
+// The traveller's menu.
+function menu() {
     // The traveller's menu (tools/play.js): where they are and when; travel takes time; a fight's outcome is a
     // deed; a Legacy added; something a quest put somewhere, found and carried. Holds for any town's draw.
-    js('document.getElementById("bye").click(), 1');
     until('document.getElementById("pick").classList.contains("on") && play && document.getElementById("where").textContent.includes("day")');
     must("the menu shows where the traveller is, and when", js('document.getElementById("here").textContent === play.location.name'));
-    const click = sel => js(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return false; b.click(); return true; })()`);
     const before = js("play.time.day * 24 + play.time.hour");
     click('[data-head="travel"]');
     const dest = js('play.travel.find(p => p.quest) || null');
@@ -262,11 +275,12 @@ try {
     // Something a quest put somewhere: here, or at one of the places quests go.
     click('[data-head="find"]');
     for (const p of [null, ...js("play.travel.filter(p => p.quest).map(p => p.id)")]) {
-        if (js("play.find.length")) break;
+        if (js("play.find.some(t => !t.carriedBy && !t.fixture)")) break; // a fixture is found, never taken (at3)
+        if (p === null) continue; // null: here, where the traveller is
         click(`[data-to="${p}"]`);
         until(`play.location.id === ${JSON.stringify(p)}`);
     }
-    const found = js("play.find.find(t => !t.carriedBy) || null");
+    const found = js("play.find.find(t => !t.carriedBy && !t.fixture) || null");
     if (!found) throw new Error("talkcheck: no quest put anything to find in town or at any place quests go: the draw (play.cards) has none lying anywhere");
     click(`[data-take="${found.id}"]`);
     until(`play.carrying.some(t => t.id === ${JSON.stringify(found.id)})`);
@@ -281,6 +295,10 @@ try {
         must(`${held.is}, carried by ${held.carriedBy}, bought`, true);
     }
 
+}
+
+// What talk does: trade, replies, acts, /undo, /note, the thumbs up, Goodbye, slash commands.
+function acts() {
     // Trade (Ken, 12 Dec 2026): typed, said, and decided by the person at a price they name (the test actor always
     // agrees, for 1 salt), done by the turn's acts; then sold back from what the traveller carries.
     if (!js("play.location.home")) { const homeId = js("play.travel.find(t => t.home).id"); js(`act({ act: 'travel', to: '${homeId}' }), 1`); until('play.location.home && document.querySelector("#people button")'); }
@@ -328,13 +346,32 @@ try {
         js('talk.filter(t => t.text === "Make me a crowbar for 2").length') === 1 && js("play.salt") === salt - 3 && js('play.carrying.filter(g => g.is === "a crowbar").length') === 1);
     js('document.getElementById("input").value = "/note the crowbar sale reads well", document.getElementById("form").requestSubmit(), 1');
     until('/Noted/.test(document.getElementById("cost").innerText)');
-    const notesFile = js('document.getElementById("cost").innerText').match(/(\/\S+notes\.jsonl)/)[1];
-    const notes = require("fs").readFileSync(notesFile, "utf8").trim().split("\n").map(l => JSON.parse(l));
+    const notesFile = journal(), notes = linesOf(notesFile);
     const [u, n] = notes.slice(-2);
     must(`the journal has the undo (why: ${u.text}) and the note, each with the talk, their context and the sim's save`, u.kind === "undo" && u.text === "too eager" && /crowbar/.test(u.answer + u.said) && n.kind === "note" && n.context && n.talk.length > 1 &&
         require("fs").existsSync(require("path").join(require("path").dirname(notesFile), "saves", n.save + ".json")));
+    // What is said wraps, all of it seen (Ken, 26 Dec 2026, dictating); a line break (Enter) sends it.
+    const box = 'document.getElementById("input")', high = js(`${box}.offsetHeight`);
+    js(`${box}.value = "I would like to hear more about the water, and the boats, and whoever it was that went out on them that night", 1`);
+    const tall = js(`({ h: ${box}.offsetHeight, all: ${box}.scrollHeight <= ${box}.clientHeight + 1 && ${box}.scrollWidth <= ${box}.clientWidth + 1 })`);
+    must(`a long line grows the box (${high} px to ${tall.h}), nothing out of sight`, tall.h > high * 1.5 && tall.all);
+    js(`${box}.dispatchEvent(new InputEvent("beforeinput", { inputType: "insertLineBreak", cancelable: true, bubbles: true })), 1`);
+    until('partial === undefined && talk[talk.length - 1].who === "them" && /whoever it was/.test(talk[talk.length - 2].text)');
+    must("Enter sends it, and the box is one line again", js(`${box}.value === "" && ${box}.offsetHeight`) === high);
+    // The thumbs up, by Goodbye (Ken, 26 Dec 2026): their last line kept with the talk; every talk is logged as it goes.
+    const fits = js('(() => { const b = [...document.querySelectorAll(".options button")].map(x => x.getBoundingClientRect()); return b.every(r => Math.abs(r.top + r.height / 2 - b[0].top - b[0].height / 2) < 4) && b[b.length - 1].right <= innerWidth && b[b.length - 1].left >= b[b.length - 2].right; })()');
+    must("the thumb is right of Goodbye, on the same row", fits && js('document.getElementById("up").previousElementSibling.id') === "bye" && !js('document.getElementById("up").classList.contains("on")'));
+    js('document.getElementById("up").click(), document.getElementById("up").click(), 1');
+    until('document.getElementById("up").classList.contains("on")');
+    const up = linesOf(notesFile).pop(), liked = js("talk[talk.length - 1].text");
+    must("tapped twice, one thumbs up is kept in the journal, with the talk, their context and the sim's save", linesOf(notesFile).length === notes.length + 1 && up.kind === "up" && up.text === liked && up.talk[up.talk.length - 1].text === liked && up.context && up.save);
+    const log = logOf(notesFile), sold = log.filter(l => l.said === "Make me a crowbar for 2");
+    must(`logged: the sale and its acts, taken back and done again, and the thumbs up (${log.length} lines)`, sold.length === 2 && sold.every(l => l.acts.length === 3) && log.some(l => l.kind === "undo" && l.reason === "too eager") && log[log.length - 1].kind === "up" && log[log.length - 1].answer === liked);
     sayNow("Give me the moon");
+    must("the thumb goes out with their next line", !js('document.getElementById("up").classList.contains("on")'));
     must("an act the sim refuses: said so, and the person's next line sets it right", /Refused: .*theMoon/.test(js('document.getElementById("dealt").innerText')) && js('talk[talk.length - 1].text') === "[frowns] Ah, no: that I can't do.");
+    sayNow("I read you the page");
+    must(`a feeling about the traveller, whom talk names "traveller", is done and told: ${js('document.getElementById("dealt").innerText')}`, /feels warmer toward you: read me the page/.test(js('document.getElementById("dealt").innerText')) && !js('!!document.querySelector("#lines .error")'));
     sayNow("Take up work as a fisher");
     must(`a change of life in talk is done by the sim: ${js('document.getElementById("dealt").innerText')}`, /takes up work as a fisher|is a fisher already/.test(js('document.getElementById("dealt").innerText')));
     sayNow("Send for your cousin");
@@ -380,11 +417,40 @@ try {
     until('document.querySelector("#menu .error")');
     must(`an unknown command says so: ${js('document.querySelector("#menu .error").innerText')}`, /no action "fly"/.test(js('document.querySelector("#menu .error").innerText')));
 
-    const errors = drive("console", "--level", "error,warning");
-    if (!/nothing new/.test(errors)) console.log(errors);
-    must("no console errors or warnings", /nothing new/.test(errors));
-    console.log(`Talk check passed: ${checks} checks.`);
-} finally {
-    run("runOcular", ["stop", PAGE], { stdio: "ignore" });
-    serve(["stop"]);
 }
+
+// One part: its server and page, the checks, and both closed.
+function check() {
+    try {
+        serve(["stop"]);
+        serve(["start", "--fake"]);
+        run("runOcular", [], { stdio: "ignore" });
+        drive("open", `http://localhost:${PORT}/talk.html`);
+        js("localStorage.clear(), 1");
+        drive("open", `http://localhost:${PORT}/talk.html`);
+        until('document.querySelectorAll("#people button").length > 3');
+        ({ talk, menu, acts })[PART]();
+        const errors = drive("console", "--level", "error,warning");
+        if (!/nothing new/.test(errors)) console.log(errors);
+        must("no console errors or warnings", /nothing new/.test(errors));
+        console.log(`Talk check, ${PART}, passed: ${checks} checks.`);
+    } finally {
+        run("runOcular", ["stop", PAGE], { stdio: "ignore" });
+        serve(["stop"]);
+    }
+}
+// All of them at once, each a process of its own; what each printed is shown whole when it ends.
+async function all() {
+    const ended = await Promise.all(Object.keys(PORTS).map(part => new Promise((ok, no) => {
+        const child = spawn(process.execPath, [__filename, part], { stdio: ["ignore", "pipe", "pipe"] });
+        let out = "";
+        child.stdout.on("data", d => out += d);
+        child.stderr.on("data", d => out += d);
+        child.on("error", no);
+        child.on("close", code => { console.log(`== ${part}\n${out.trim()}`); ok({ part, code }); });
+    })));
+    const failed = ended.filter(e => e.code !== 0).map(e => e.part);
+    if (failed.length) { console.log(`Talk check FAILED: ${failed.join(", ")}.`); process.exitCode = 1; }
+    else console.log("Talk check passed.");
+}
+if (PART) check(); else all();

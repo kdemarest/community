@@ -22,6 +22,8 @@
 // The game is saved (tools/chat.js, .cache/game/<seed>.json; a playtest's in its own dir) and resumed at start; --new-game, or
 // POST /api/newgame (/newgame) -> the menu of a new game, starts it over.
 // POST /api/note { text, person?, talk? } -> { notes, save }: /note, in the journal (tools/play.js note).
+// POST /api/up { person, talk } -> { notes, save }: the thumbs up on their last line, in the journal with the talk, and in the log.
+// Every talk is logged as it goes (tools/play.js logTalk): .cache/notes/talks.jsonl; a test's, or a playtest's, in its own dir.
 // POST /api/undo { person, answer, reason } -> { facts }: /undo, the last turn of talk taken back, and nothing more (Plan.md
 // 10.5; Ken, 14 Dec 2026: "undo should stop after the thing is undone"); the next turn, { ..., undone: { answer, reason } },
 // tells them what was taken back, and why.
@@ -92,7 +94,7 @@ function serve() {
     const theChat = () => chat || (chat = Chat(HOUR, models(), { newGame: NEW_GAME }));
     // The traveller's state (tools/play.js), beside the chat; in a test, in a file of its own, never the town's.
     let play = null;
-    const thePlay = () => play || (play = Play(theChat(), { blind: BLIND, plans: PLANS, planRoot: FAKE ? path.join(os.tmpdir(), "community-fake-plans") : undefined })); // plans made in play are logged in plans/, a playtest's too; the stand-ins' never // in memory: a restart starts the traveller over
+    const thePlay = () => play || (play = Play(theChat(), { blind: BLIND, plans: PLANS, planRoot: FAKE ? path.join(os.tmpdir(), `community-fake-plans-${process.pid}`) : undefined })); // plans made in play are logged in plans/, a playtest's too; the stand-ins' never // in memory: a restart starts the traveller over
     // The last turn of talk, for /undo: { person, mark } (tools/play.js mark); anything done since (an act, a command) ends it.
     let lastTurn = null;
     // The page's own commands, beside the verbs': /note anywhere, /undo in talk (Plan.md 10.4, 10.5; Ken, 14 Dec 2026).
@@ -212,6 +214,20 @@ function serve() {
             });
             return;
         }
+        // The thumbs up (talk.html, by Goodbye; Ken, 26 Dec 2026): their last line liked, kept whole as a note is.
+        if (req.method === "POST" && req.url === "/api/up") {
+            body(q => {
+                const last = Array.isArray(q.talk) && q.talk[q.talk.length - 1];
+                if (typeof q.person !== "string" || !last || last.who !== "them") return fail(400, "/api/up needs { person, talk }, the talk ending with the line of theirs that is liked");
+                try {
+                    const n = thePlay().note({ kind: "up", text: last.text, person: q.person, talk: q.talk });
+                    thePlay().logTalk(q.person, "up", { answer: last.text });
+                    console.log(`${new Date().toISOString()} THUMBS UP for ${q.person}: ${last.text.slice(0, 80)}`);
+                    json(res, n);
+                } catch (e) { fail(500, e.message); }
+            });
+            return;
+        }
         if (req.method === "POST" && req.url === "/api/undo") {
             body(async q => {
                 if (!lastTurn || lastTurn.person !== q.person) return fail(400, "/undo takes back only the last answer, in this talk, before anything else is done (the menu, a command, another undo, the server restarted)");
@@ -220,6 +236,7 @@ function serve() {
                     const facts = await thePlay().undo(lastTurn.mark);
                     lastTurn = null;
                     thePlay().note({ kind: "undo", text: q.reason || null, person: q.person, talk: q.talk || null, said: q.said || null, answer: q.answer });
+                    thePlay().logTalk(q.person, "undo", { reason: q.reason || null, answer: q.answer });
                     console.log(`${new Date().toISOString()} UNDO with ${q.person}${q.reason ? ` (${q.reason})` : ""}: the sim put back, ${facts} fact(s) kept taken back`);
                     json(res, { facts });
                 } catch (e) { fail(500, e.message); }
@@ -233,7 +250,7 @@ function serve() {
                 if (typeof q.person !== "string" || !Array.isArray(q.talk)) return fail(400, "/api/bye needs { person, talk }: the visit's talk");
                 let job;
                 try { job = theChat().leave(q.person, q.talk, thePlay().visited(q.person)); } catch (e) { return fail(400, e.message); }
-                job.then(r => json(res, r), e => { console.log(`${new Date().toISOString()} what the talk with ${q.person} leaves behind FAILED: ${e.message}`); fail(500, e.message); });
+                job.then(r => { thePlay().logTalk(q.person, "bye", { remembers: r.memory, feeling: r.feeling, cost: r.cost }); json(res, r); }).catch(e => { console.log(`${new Date().toISOString()} what the talk with ${q.person} leaves behind FAILED: ${e.message}`); fail(500, e.message); });
             });
             return;
         }
@@ -253,7 +270,7 @@ function serve() {
                 // An answer of theirs /undo took back (POST /api/undo), told with this turn, whatever the traveller says now.
                 if (q.undone && (typeof q.undone.answer !== "string" || !q.undone.answer)) { line({ error: "undone needs the answer taken back" }); return res.end(); }
                 const undone = q.undone ? { answer: q.undone.answer, reason: q.undone.reason || null } : undefined;
-                let note;
+                let note, answer = null; // answer: theirs, once written, for the log if what follows it fails
                 try {
                     note = q.does ? thePlay().does(q.person, q.does) : null;
                     if (q.command) note = await thePlay().command(q.command, q.person);
@@ -263,6 +280,7 @@ function serve() {
                 // q.greet: the traveller comes to them, and they speak first (chat.greet); else what the traveller says.
                 (q.greet ? theChat().greet(q.person, q.talk, text => line({ text }), { quests, standing, undone })
                     : theChat().turn(q.person, q.talk, q.say, text => line({ text }), { note, quests, standing, undone })).then(async a => {
+                    answer = a.text;
                     a.moved.forEach(card => { console.log(`${new Date().toISOString()} ${q.person} moved quest ${card} on`); thePlay().moved(card, q.person, q.greet ? null : q.say, a.text); });
                     // The Author's standing replies the person set aside, as not fitting this moment (chat.js "dropped"): the
                     // page hides them with this line only.
@@ -280,12 +298,15 @@ function serve() {
                     const learned = thePlay().learn(a.text, q.person); // the places and things it names, now known to the traveller
                     if (learned.length) console.log(`${new Date().toISOString()} learned ${learned.join(", ")}`);
                     console.log(`${new Date().toISOString()} ${q.greet ? "greeting" : "talk"} ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
+                    // after: how many lines came before it (0: a talk begun, or started over).
+                    thePlay().logTalk(q.person, q.greet ? "greeting" : "say", { after: q.talk.length, said: q.greet ? null : q.say, command: q.command, does: q.does, answer: a.text, acts: e.done, refused: e.refused, correction, cost: a.cost, seconds: a.seconds });
                     line({ done: { text: a.text, acts: e.done, refused: e.refused, correction, fight: e.fight, dropped: a.dropped, moved: a.moved, replies: thePlay().offered(q.person, a.replies), taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) } });
                     res.end();
                 }).catch(e => { // the turn's failure, or a correction's after it
                     console.log(`${new Date().toISOString()} talk ${q.person} FAILED: ${e.message}`);
                     line({ error: e.message });
                     res.end();
+                    thePlay().logTalk(q.person, "failed", { after: q.talk.length, said: q.greet ? null : q.say, command: q.command, does: q.does, answer, error: e.message });
                 });
             });
             return;
@@ -293,6 +314,7 @@ function serve() {
         if (req.method === "POST" && req.url === "/api/chose") {
             body(q => theChat().chose(q.person, q.talk, q.name, q.answer).then(a => {
                 thePlay().learn(q.answer, q.person); // a tap's answer, as the traveller saw it
+                thePlay().logTalk(q.person, "tap", { after: q.talk.length, said: q.name, answer: q.answer, cost: a.cost, seconds: a.seconds });
                 console.log(`${new Date().toISOString()} chose ${q.name} with ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
                 json(res, { taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) });
             }, e => fail(e.message.startsWith("chat:") ? 400 : 502, e.message)));
