@@ -1,0 +1,55 @@
+quest ShieldLesson {
+
+  tempter growth "The next blow won't land."
+
+  cast {
+    guard:  person
+    shield: thing
+  }
+
+  world guard:  alive -> dead
+  world shield: down <-> up
+  world facing: ahead <-> right
+
+  quest lesson: unasked | started
+  count blocks to 3
+
+  when guard dead { fail "The guard is dead." }
+
+  when blocks full {
+    scene { guard "You'll do." }
+    done "You can use a shield."
+  }
+
+  when lesson unasked {
+    button "Shield"
+    hook guard "You'll lose an eye, holding it like that."
+    guard "Shall I show you how to hold a {shield!}?"
+    > "Show me."  { lesson = started }
+    > "Not now."
+  }
+
+  when lesson started, shield down {
+    journal "Learn the shield from the guard."
+    compass guard
+    scene {
+      guard walks to you
+      guard faces you
+      guard "Put it up. It covers your left."
+    }
+  }
+
+  when lesson started, facing ahead {
+    journal "Learn the shield from the guard."
+    compass guard
+    scene { guard "Now turn right a little." }
+  }
+
+  when lesson started {
+    journal "Block the guard: {blocks} of 3."
+    compass guard
+    scene again { guard swings at you harmless }
+    on block guard    { blocks + 1; guard "Good." }
+    on struckBy guard { guard "Further right. Watch my arm." }
+  }
+}

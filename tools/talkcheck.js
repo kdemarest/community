@@ -1,22 +1,24 @@
 #!/usr/bin/env node
 // Checks talk.html end to end in Ocular, against the fake models (tools/fakeModels.js), spending nothing: the
 // two-part apps' way (AiTasks two-part-apps, design.md), the page and its host as they run, only the models stood
-// in for. It runs in three parts at once, about two minutes in all: talk, menu and acts, each a game of its own:
-// its own server (tools/serve.js --fake, ports 8092, 8094 and 8095) beside the real one, and its own hidden Ocular page,
+// in for. It runs in four parts at once, about two minutes in all: talk, menu, acts and quest, each a game of its own:
+// its own server (tools/serve.js --fake, ports 8092, 8094, 8095 and 8096) beside the real one, and its own hidden Ocular page,
 // both closed after, pass or fail.
-//   node tools/talkcheck.js                   all three
-//   node tools/talkcheck.js talk|menu|acts    one of them
+//   node tools/talkcheck.js                         all four
+//   node tools/talkcheck.js talk|menu|acts|quest    one of them
 // What it checks: the list of people; a reply that streams in; its names tappable once their answers come; a tap
 // answered at once, then the next answers; a tap before its answer came, waiting with a spinner; what was kept, shown; answers retried when they come back broken; a
 // failure shown loudly; a name with a page the speaker didn't brace, marked and said live; a conversation picked up
 // again, its names said live; a live quest judged in talk with no retry; the traveller's menu (travel, a fight, a
-// Legacy; Find showing only what someone has said where it is, then a thing found and one bought); trade; no
-// console errors.
+// Legacy; Find showing only what someone has said where it is, then a thing found and one bought); trade; a
+// quest of the quest language, tapped from start to end in its fixed words, with no model called for them, and another that gives a
+// gift by its name (the black well); no console errors.
 const { execFileSync, spawn } = require("child_process");
 const path = require("path");
 
 const DEV = path.join(__dirname, "..", "..");
-const PORTS = { talk: 8092, menu: 8094, acts: 8095 };
+const PORTS = { talk: 8092, menu: 8094, acts: 8095, quest: 8096 };
+const ADDRESS = { quest: "bori/talk.html" }; // the part's page, where it isn't talk.html: a game of its own (tools/serve.js)
 const PART = process.argv[2] || null; // null: all of them
 if (PART && !PORTS[PART]) throw new Error(`talkcheck: no part "${PART}" (there are ${Object.keys(PORTS).join(", ")})`);
 const PORT = PORTS[PART];
@@ -359,7 +361,7 @@ function acts() {
     until('partial === undefined && talk[talk.length - 1].who === "them" && /whoever it was/.test(talk[talk.length - 2].text)');
     must("Enter sends it, and the box is one line again", js(`${box}.value === "" && ${box}.offsetHeight`) === high);
     // The thumbs up, by Goodbye (Ken, 26 Dec 2026): their last line kept with the talk; every talk is logged as it goes.
-    const fits = js('(() => { const b = [...document.querySelectorAll(".options button")].map(x => x.getBoundingClientRect()); return b.every(r => Math.abs(r.top + r.height / 2 - b[0].top - b[0].height / 2) < 4) && b[b.length - 1].right <= innerWidth && b[b.length - 1].left >= b[b.length - 2].right; })()');
+    const fits = js('(() => { const b = [...document.querySelectorAll(".options:not(#buttons) button")].map(x => x.getBoundingClientRect()); return b.every(r => Math.abs(r.top + r.height / 2 - b[0].top - b[0].height / 2) < 4) && b[b.length - 1].right <= innerWidth && b[b.length - 1].left >= b[b.length - 2].right; })()');
     must("the thumb is right of Goodbye, on the same row", fits && js('document.getElementById("up").previousElementSibling.id') === "bye" && !js('document.getElementById("up").classList.contains("on")'));
     js('document.getElementById("up").click(), document.getElementById("up").click(), 1');
     until('document.getElementById("up").classList.contains("on")');
@@ -376,8 +378,15 @@ function acts() {
     must(`a change of life in talk is done by the sim: ${js('document.getElementById("dealt").innerText')}`, /takes up work as a fisher|is a fisher already/.test(js('document.getElementById("dealt").innerText')));
     sayNow("Send for your cousin");
     must(`someone sent for in talk is made by the sim, here now: ${js('document.getElementById("dealt").innerText')}`, /sent for a cousin, come to help: .* \[cousin\d*\] is here/.test(js('document.getElementById("dealt").innerText')));
-    sayNow("Follow me");
-    must("asked to follow, they follow: with the traveller, on the menu", js(`play.company.some(p => p.id === who.id)`));
+    // The buttons they turn on (Ken, 27 Dec 2026): asked, they turn on "Follow me"; nothing happens till it is pressed.
+    const button = 'document.querySelector("#buttons [data-id=follow]")', follows = "play.company.some(p => p.id === who.id)";
+    must("no button beside the talk till they turn one on", js('document.getElementById("buttons").hidden'));
+    js('document.getElementById("input").value = "Would you come with me?", document.getElementById("form").requestSubmit(), 1');
+    until(`partial === undefined && ${button}`);
+    must(`asked to come, they turn on a button (${js(`${button}.innerText`)}), and nothing is done yet`, !js('document.getElementById("buttons").hidden') && !js(follows));
+    js(`${button}.click(), 1`);
+    until(`partial === undefined && talk.some(t => t.text === "Follow me.") && ${follows}`);
+    must("pressed, they answer and follow: with the traveller, on the menu; the button gone", js('talk[talk.length - 1].who') === "them" && js('document.getElementById("buttons").hidden'));
     js('document.getElementById("bye").click(), 1');
     until('document.getElementById("pick").classList.contains("on") && document.querySelector("[data-head=company]") && document.getElementById("remembered")');
     must(`Goodbye: what the talk leaves behind is written to their mind and shown: ${js('document.getElementById("remembered").innerText')}`, /remembers: You talked with a traveller/.test(js('document.getElementById("remembered").innerText')));
@@ -419,17 +428,129 @@ function acts() {
 
 }
 
+// Bori's quest (qdl/quests/bori.quest, tools/questHost.js), played by its buttons as a player would, whoever plays the parts.
+function quest() {
+    const text = id => js(`document.getElementById("${id}").innerText`), last = () => js("talk[talk.length - 1].text"), lines = () => js("talk.map(t => t.text)");
+    const replies = () => js('document.getElementById("replies").hidden ? [] : [...document.querySelectorAll("#replies button")].map(b => b.innerText)');
+    const come = id => { js(`(() => { const b = document.querySelector('#menu [data-id="${id}"]'); b.click(); return 1; })()`); until(`document.getElementById("talk").classList.contains("on") && who.id === ${Q(id)}`); };
+    const tap = (say, then) => { const n = js("talk.length"); if (!js(`(() => { const b = [...document.querySelectorAll("#replies button")].find(b => b.innerText === ${Q(say)}); if (!b) return false; b.click(); return true; })()`)) throw new Error(`talkcheck: no reply "${say}" to tap (${replies().join(", ")})`); until(`talk.length > ${n} && ${then || "true"}`); };
+    const bye = () => { js('document.getElementById("bye").click(), 1'); until('document.getElementById("pick").classList.contains("on")'); };
+    // Its log of every talk (tools/fakeModels.js, notes): how many lines are of a model's words, not the quest's.
+    const { pid } = JSON.parse(require("fs").readFileSync(path.join(require("os").homedir(), ".cache", "community", `serve-${PORT}.pid`), "utf8"));
+    const log = () => logOf(path.join(require("os").tmpdir(), `community-notes-fake-${pid}`, "notes.jsonl")), spent = () => log().filter(l => l.kind !== "quest").length;
+
+    const giver = js("play.quest.people[0].who"), name = js(`play.talk.find(p => p.id === ${Q(giver)}).name`), [first, second] = js("play.quest.heard.map(h => h.who)"), lair = js("play.quest.near");
+    must(`the menu shows what there is to see of it (${text("quest")}), and none of the AI-written quests`, text("quest") === `${name}'s shutters are closed at noon.` && !js('document.querySelector("#menu [data-head=quests]")'));
+    come(first);
+    until("talk.length === 1");
+    must(`someone leads there, at once: "${last()}"`, last() === `${name} has been asking who can read.` && js("spent") === 0);
+    bye();
+    come(second);
+    until("talk.length === 1");
+    must(`and someone else: "${last()}"`, last() === `${name} hasn't slept in days.`);
+    bye();
+
+    come(giver);
+    until("shownReplies.length === 2");
+    must(`they speak first, in the quest's own words: "${last()}"`, last() === "Can you read? I can't. What does this note say?" && replies().join("|") === "Let me see.|Not now.");
+    must("the Quest button is there", js('document.querySelector("#buttons [data-quest]").innerText') === "Quest");
+    tap("Not now.");
+    must("not now: they leave it there", replies().length === 0 && last() === "Not now.");
+    js('document.querySelector("#buttons [data-quest]").click(), 1');
+    until("shownReplies.length === 2");
+    must("the Quest button brings the question back", last() === "Can you read? I can't. What does this note say?" && replies().length === 2);
+    tap("Let me see.", 'shownReplies.some(r => r.say === "I\'ll kill it.")');
+    must("the note is read out, and they go straight on", lines().slice(-2).join("|") === `[The note says: "It came again last night. No arrow stops it. Stay away from the water."]|That's the beast that killed my father! I want it dead. I'll pay 20 salt.`);
+    tap("No.");
+    must("no: they don't ask again in the same breath", replies().length === 0 && last() === "No.");
+    bye();
+    must("nothing in the Journal for a quest turned down", !js('document.querySelector("#quest .journal")') && !js('document.querySelector("#remembered")'));
+    come(giver);
+    until("shownReplies.length === 2");
+    must(`come back, and they ask again: "${last()}"`, last() === "The beast still lives. Will you kill it?");
+    tap("I'll kill it.", 'shownReplies.some(r => r.say === "I\'ll take it.")');
+    must(`yes: "${last()}"`, last() === "Use my bow, and I'll double your pay.");
+    tap("I'll take it.");
+    until("play.carrying.length === 1");
+    must(`the bow is given, and that's all for now: "${last()}"`, last() === `[gives you ${name}'s bow]` && replies().length === 0);
+    must(`not one model asked for any of it (${spent()})`, spent() === 0 && js("spent") === 0);
+
+    // Typed talk in between: ordinary, and told of the quest; the question is still under its button.
+    js('document.getElementById("input").value = "What sort of beast is it?", document.getElementById("form").requestSubmit(), 1');
+    until('partial === undefined && talk[talk.length - 1].text.includes("You said")');
+    must("typed talk is ordinary talk", spent() === 1);
+    js('document.querySelector("#buttons [data-quest]").click(), 1');
+    until("shownReplies.length === 1");
+    must("and the quest waits under its button", last() === "Is it dead yet?" && replies().join() === "Not yet.");
+    bye();
+    until('document.querySelector("#remembered")');
+    must("the Journal and the Compass are on the menu", js('document.querySelector("#quest .journal").innerText') === "Kill the beast." && /^compass: the beast, in /i.test(js('document.querySelector("#quest .compass").innerText')));
+
+    // The page opened again in the middle: the quest is the game's, and the talk the page's.
+    drive("open", `http://localhost:${PORT}/${ADDRESS.quest}`);
+    until('document.querySelectorAll("#people button").length > 3');
+    must("opened again in the middle: all as it was", js('document.querySelector("#quest .journal").innerText') === "Kill the beast." && js("play.carrying.length") === 1);
+
+    // There, the beast, the bow, and back.
+    js(`act({ act: "travel", to: ${Q(lair)} }), 1`);
+    until(`play.location.id === ${Q(lair)}`);
+    must(`at ${js("play.location.name")}, the Compass says it's here`, /, here$/i.test(js('document.querySelector("#quest .compass").innerText')));
+    if (!js('!!document.querySelector("#menu .head.open[data-head=fight]")')) js('document.querySelector("#menu [data-head=fight]").click(), 1');
+    js('document.querySelector("#menu [data-fight]").click(), 1');
+    until('document.querySelector("#menu [data-weapon]")');
+    must(`a kill may be with the bow: "${js('document.querySelector("#menu [data-weapon]").innerText')}"`, js('document.querySelector("#menu [data-weapon]").innerText') === `kill with ${name}'s bow` && js('document.querySelectorAll("#menu [data-outcome=kill]").length') === 2);
+    if (process.env.TALKCHECK_SHOT) drive("shot", process.env.TALKCHECK_SHOT + "-fight.png");
+    js('document.querySelector("#menu [data-weapon]").click(), 1');
+    until('/Tell/.test(document.getElementById("quest").innerText)');
+    must(`killed: "${js('document.querySelector("#quest .journal").innerText')}"`, js('document.querySelector("#quest .journal").innerText') === `Tell ${name} the beast is dead.`);
+    js(`act({ act: "travel", to: Object.values(play.travel).find(a => a.home).id }), 1`);
+    until("play.location.home");
+    const salt = js("play.salt");
+    come(giver);
+    until("shownReplies.length === 1");
+    must("they ask as you come up", last() === "Is it dead?" && replies().join() === "Your bow killed it.");
+    must("and the line is in view, above its replies", js('(() => { const l = [...document.querySelectorAll("#lines .line")].pop().getBoundingClientRect(), b = document.getElementById("lines").getBoundingClientRect(); return l.bottom <= b.bottom + 1 && l.top >= b.top; })()'));
+    if (process.env.TALKCHECK_SHOT) drive("shot", process.env.TALKCHECK_SHOT + "-talk.png");
+    tap("Your bow killed it.");
+    must(`paid double: "${last()}"`, last() === "[pays you 40 salt]" && js("play.salt") === salt + 40 && !js('document.querySelector("#buttons [data-quest]")'));
+    bye();
+    must(`and over: "${js('document.querySelector("#quest").innerText')}"`, js('document.querySelector("#quest").innerText') === `✓ ${name} paid you.`);
+    if (process.env.TALKCHECK_SHOT) drive("shot", process.env.TALKCHECK_SHOT + "-menu.png");
+    must("each tap is in the log of every talk", log().filter(l => l.kind === "quest").length === 6);
+    // The town's own game, beside it on the same server, is another game, with nothing of this.
+    const town = js('(() => { const r = new XMLHttpRequest(); r.open("GET", "/api/play", false); r.send(); const p = JSON.parse(r.responseText); return { quest: p.quest, quests: p.quests.length, game: p.game !== play.game, salt: p.salt }; })()');
+    must("the town's own game is another game, its AI-written quests in it, and nothing of this", town.quest === null && town.quests > 0 && town.game && town.salt === 40);
+
+    // The black well (qdl/quests/blackWell.quest; plan-abilities.md): a gift by its name, and its text asked for through the door.
+    drive("open", `http://localhost:${PORT}/blackWell/talk.html`);
+    until('document.querySelectorAll("#people button").length > 3');
+    const keeper = js("play.quest.people[0].who"), called = js(`play.talk.find(p => p.id === ${Q(keeper)}).name`);
+    must(`the well's quest, at an address of its own: "${text("quest")}"`, text("quest") === `Black water stands, still, by ${called}'s door.`);
+    come(keeper);
+    until("shownReplies.length === 2");
+    must(`they speak first: "${last()}"`, last() === "Drink from the well, and you'll see in the dark. You'll be weaker, for good.");
+    const before = spent();
+    tap("I'll drink.");
+    must(`the gift is given, and no model asked for it: "${last()}"`, last() === "[gives you night eyes, for good]" && spent() === before && !js('document.querySelector("#buttons [data-quest]")'));
+    if (process.env.TALKCHECK_SHOT) drive("shot", process.env.TALKCHECK_SHOT + "-well.png");
+    bye();
+    must("and over", text("quest") === "✓ You drank from the black well.");
+    const theirs = js('(() => { const get = (how, to, body) => { const r = new XMLHttpRequest(); r.open(how, to, false); r.send(body && JSON.stringify(body)); return JSON.parse(r.responseText); }; const { game } = get("GET", "api/sim/game"); return get("POST", "api/sim/ask", { game, asks: [{ verb: "abilities", args: { owner: "BlackWell" } }] }); })()');
+    must("vox's question, asked through the door of that game: the text whole", theirs.answers[0].includes("gives nightEyes { for good"));
+}
+
 // One part: its server and page, the checks, and both closed.
 function check() {
+    const address = `http://localhost:${PORT}/${ADDRESS[PART] || "talk.html"}`; // most parts are at talk.html
     try {
         serve(["stop"]);
         serve(["start", "--fake"]);
         run("runOcular", [], { stdio: "ignore" });
-        drive("open", `http://localhost:${PORT}/talk.html`);
+        drive("open", address);
         js("localStorage.clear(), 1");
-        drive("open", `http://localhost:${PORT}/talk.html`);
+        drive("open", address);
         until('document.querySelectorAll("#people button").length > 3');
-        ({ talk, menu, acts })[PART]();
+        ({ talk, menu, acts, quest })[PART]();
         const errors = drive("console", "--level", "error,warning");
         if (!/nothing new/.test(errors)) console.log(errors);
         must("no console errors or warnings", /nothing new/.test(errors));

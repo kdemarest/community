@@ -77,5 +77,18 @@
   "said": [
    "bori's spare bow and arrows"
   ]
+ },
+ {
+  "id": "note",
+  "name": "note",
+  "brief": "a page with a few words written on it",
+  "carried": true,
+  "use": "other",
+  "look": null,
+  "placeholder": true,
+  "by": "community",
+  "said": [
+   "note"
+  ]
  }
 ]

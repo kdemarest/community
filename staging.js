@@ -17,16 +17,20 @@ Module.add( 'staging', ()=>{
 //   Staging.foesIn(world, areaId)                           the groups there to be met or fought, none killed
 //   Staging.groupOf(world, p)                               the group a person steps forward for, or null
 //   Staging.speaker(world, rec)                             one of a group with minds steps forward: a real person from then on
-//   Staging.fate(world, id)                                 how a person or a group stands: 'killed', 'subdued' or null
+//   Staging.fate(world, id)                                 how a person or a group stands: 'killed', 'subdued' or null; a thing: 'destroyed' or null
 //   Staging.foughtTo(world, e, outcome, by)                 a fight's outcome kept (the verb fight)
+//   Staging.fell(world, e, { why, area, left, byTraveller }) a death kept: a person's, or one of a group's (a fight's, or a report's: reports.js)
 //   Staging.died(world, p)                                  the things promised that p carried lie where p fell (World.kill)
-//   Staging.staged(world, areaId)                           what the game reads of what is promised in an Area (the verb staged)
+//   Staging.staged(world, areaId)                           what the game reads of what was promised in an Area, met or not (the verb staged)
+//   Staging.kindWords(kind)                                 a kind of creature as people read it: "salt crab", never "saltCrab@f4apower"
 //
 // A record: { id, type, what, where: { area, at?, by?, on? } | { holder } (staged only; null once real), why: { card } | { by },
-// real: null | the object | true }; a group's also fate ('killed', 'subdued' or null) and speaker (the id of the one
-// who stepped forward, or null).
+// real: null | the object | true }; a group's also fate ('killed', 'subdued' or null), speaker (the id of the one
+// who stepped forward, or null), left (how many of it still live, once the game has told a death of it: vox alone counts them;
+// else null), felled (whether the traveller killed any of it) and death (how the last of it died, in words; null till then).
 // A foe (s8), in any Area, whoever else is there (Sim.addStoryAreas): a person, or a group (many, or one with no mind)
-// whose what also says its name, its role in its card, what they want (told to them alone; one with wants takes a stranger
+// whose what also says its name, its role in its card, newKind (a creature new to the world, which this one is: its text, in the
+// game's own form, or null; its kind is then the name it has there, @, and this record's id; plan-new-creatures.md), what they want (told to them alone; one with wants takes a stranger
 // for trouble: Staging.foeAttitude) and a difficulty. A thing's what may also say dropped (its holder sets it down when it is made
 // real: it lies where they stand); its holder may be a person promised, not met yet. A person's
 // where may say, for a thing lying in an Area, the place it lies at (at: the id of a building of the Area's settlement, or
@@ -57,6 +61,8 @@ Staging.stage = function(world,rec) {
 	let t = Staging.types[rec.type];
 	if( !t ) fail( 'no type "'+rec.type+'" (the types: '+Object.keys(Staging.types).join(', ')+')' );
 	if( !rec.what || t.what.some( k => !rec.what[k] ) ) fail( 'a '+rec.type+' says what it is: '+t.what.join(', ') );
+	let kind = rec.type === 'person' ? rec.what.entity : rec.what.kind;
+	if( rec.what.newKind && !(typeof kind === 'string' && kind.split('@')[1] === rec.id && /^[\w-]+$/.test(rec.id)) ) fail( 'a creature new to the world is its own: its kind is the name its text gives it, @ and '+rec.id+' (an id with no dot, which vox\'s owners may not have), not '+JSON.stringify(kind) );
 	if( rec.type === 'group' && !Staging.difficulties.includes(rec.what.difficulty) ) fail( 'a group\'s difficulty is one of '+Staging.difficulties.join(', ') );
 	if( rec.what.difficulty && !Staging.difficulties.includes(rec.what.difficulty) ) fail( 'a difficulty is one of '+Staging.difficulties.join(', ') );
 	let w = rec.where;
@@ -77,7 +83,7 @@ Staging.stage = function(world,rec) {
 	let y = rec.why;
 	if( !y || (Number.isInteger(y.card) ? !world.cards || !world.cards[y.card] : typeof y.by !== 'string' || !y.by) ) fail( 'why it exists: { card } (a quest card\'s index) or { by } (the world activity that made it)' );
 	let record = { id: rec.id, type: rec.type, what: Object.assign( {}, rec.what ), where: Object.assign( {}, w ), why: Object.assign( {}, y ), real: null };
-	if( record.type === 'group' ) Object.assign( record, { fate: null, speaker: null } );
+	if( record.type === 'group' ) Object.assign( record, { fate: null, speaker: null, left: null, felled: false, death: null } );
 	world.register[rec.id] = record;
 	if( record.type !== 'group' && Staging.near(world,record) ) Staging.realize(world,record);	// a group, when vox makes it
 	return record;
@@ -156,22 +162,41 @@ Staging.speaker = function(world,rec) {
 	made.real.subdued = rec.fate === 'subdued';
 	return made.real;
 };
-// Someone promised and not met yet stands as they were: null.
+// Someone or something promised and not met yet stands as it was: null.
 Staging.fate = function(world,id) {
 	let r = world.register[id];
 	if( r && r.type === 'group' ) return r.fate;
-	if( r && r.type === 'person' && !r.real ) return null;
+	if( r && ['person','thing'].includes(r.type) && !r.real ) return null;
 	let p = world.personAnywhere(id,true);
-	if( !p ) throw new Error( 'Staging.fate: no person or group "'+id+'"' );
+	if( !p && world.goneList.find( t => t.id === id ) ) return 'destroyed';
+	if( !p && world.itemList.find( t => t.id === id ) ) return null;
+	if( !p ) throw new Error( 'Staging.fate: no person, group or thing "'+id+'"' );
 	return p.dead ? 'killed' : p.subdued ? 'subdued' : null;
 };
 // Subdued, they are at the traveller's mercy until killed: nothing here mends it yet. A group's speaker shares its fate.
 Staging.foughtTo = function(world,e,outcome,by) {
 	if( outcome !== 'kill' && outcome !== 'subdue' ) return;	// fled or lost: they stand as they did
 	let group = e.type === 'group' ? e : null, p = group ? (group.speaker ? world.find(group.speaker) : null) : e;
-	if( group ) group.fate = outcome === 'kill' ? 'killed' : 'subdued';
-	if( p ) p.subdued = outcome === 'subdue';
-	if( p && outcome === 'kill' && p.isAlive ) world.kill( p.id, 'killed by '+by.id );
+	if( outcome === 'kill' ) {
+		Staging.fell( world, e, { why: 'killed by '+(by === world.player ? 'the traveller' : world.verbs.name(by.id)), area: null, left: group ? 0 : null, byTraveller: by === world.player } );
+		return;
+	}
+	if( group ) group.fate = 'subdued';
+	if( p && p.isAlive ) p.subdued = true;
+};
+// A death kept. e: the person, or the group (its record) one of which died, or all (left 0). why: how, in words. area: where they
+// fell, or null: where the sim has them. left: of a group, how many still live; null for one of none. byTraveller: the traveller's doing.
+// The one who speaks for a group is one of it: they may fall while others live, and fall with the last of it.
+Staging.fell = function(world,e,{ why, area, left, byTraveller }) {
+	let group = e.type === 'group' ? e : left === null ? null : Staging.groupOf(world,e);
+	if( !group === (left !== null) ) throw new Error( 'Staging.fell: '+e.id+': left says how many of a group still live, and is null for one of none' );
+	let speaker = group && group.speaker ? world.find(group.speaker) : null;
+	let dying = [ e.isPerson ? e : null, left === 0 && speaker !== e ? speaker : null ].filter( p => p && p.isAlive );
+	dying.forEach( p => { p.subdued = false; world.kill( p.id, why, area ); } );
+	if( !group ) return;
+	group.left = left;
+	if( byTraveller ) group.felled = true;
+	if( left === 0 ) Object.assign( group, { fate: 'killed', death: why } );
 };
 
 // The things promised that someone carried lie where they fell (World.kill; vox's rule, Ken's j2, 21 Dec 2026: "a foe's
@@ -189,18 +214,40 @@ Staging.died = function(world,p) {
 	});
 };
 
-// What the game reads of what is promised in an Area and not met yet (the verb staged; Staging.md, s11): its people and
-// groups, none killed, and the things lying there or held by one of them; each record's own fields and no others. What
-// they want, and any secret, are never in it: talk is community's.
+// Whom a real person's people are, by their culture's id (Canon.origin): one of the world's, or an Outland's.
+Staging.peopleOf = function(p) {
+	let o = Canon.origin(p.culture.id);
+	return o.culture ? o.culture.people : o.outland.people;
+};
+Staging.nameOf = p => String.capitalize(p.text.nameFull);
+Staging.kindWords = kind => kind.includes('@') ? kind.split('@')[0].replace( /[A-Z]/g, c => ' '+c.toLowerCase() ) : kind;	// one of vox's own is words already
+
+// What the game reads of what was promised in an Area, met or not (the verb staged; Staging.md, s11; vox's jn2, 27 Dec 2026):
+// its people and groups, none killed, and the things lying there or held by one of those people; each record's own fields and
+// no others. Someone or something real is told as it is now: where they stand, their name, where it lies. A thing the traveller
+// or anyone else has is none of the Area's. One who stepped forward for a group (what.of) is told as the group, never beside it.
+// What they want, and any secret, are never in it: talk is community's. newKind, once a sentence about a creature new to the world,
+// is always null, there only till vox says it has changed over ("vox needs.md", 28 Dec 2026): such a one's kind says whose it is.
 Staging.staged = function(world,areaId) {
-	let here = Object.values(world.register).filter( r => !r.real && r.where.area === areaId && (r.type === 'person' || r.type === 'group' && r.fate !== 'killed') );
-	let held = Object.values(world.register).filter( r => !r.real && r.type === 'thing' && (r.where.area === areaId || here.some( h => h.id === r.where.holder )) );
-	let difficulty = x => x.difficulty || null;
-	return here.map( r => {
-		let x = r.what, newKind = x.newKind || null;
-		if( r.type === 'person' ) return { uid: r.id, type: 'person', parent: areaId, at: r.where.at || null, on: r.where.on || null, name: null, who: x.who, kind: x.entity || null, newKind, people: x.people || null, difficulty: difficulty(x) };
-		return { uid: r.id, type: 'group', parent: areaId, name: x.name, who: x.who, kind: x.kind, newKind, people: x.culture ? Canon.peopleOf(x.culture) : null, difficulty: x.difficulty, many: !!x.many };
-	}).concat( held.map( r => ({ uid: r.id, type: 'thing', parent: r.where.area || r.where.holder, at: r.where.at || null, by: r.where.by || null, on: r.where.on || null, name: r.what.name, kind: r.what.kind || null, words: r.what.words || null }) ) );	// words: what is written on it, null for a thing bearing none
+	let all = Object.values(world.register);
+	let isIn = r => r.real ? r.real.isAlive && world.areaOf(r.real) === areaId : r.where.area === areaId;
+	let people = all.filter( r => r.type === 'person' && !r.what.of && isIn(r) );
+	let groups = all.filter( r => r.type === 'group' && !r.real && r.fate !== 'killed' && r.where.area === areaId );	// one made real is vox's: community keeps nothing of where it is (h4)
+	let told = people.map( r => {
+		let x = r.what, p = r.real;
+		return { uid: r.id, type: 'person', parent: areaId, at: p ? (p.at ? p.at.id : null) : r.where.at || null, on: p ? p.on : r.where.on || null, name: p ? Staging.nameOf(p) : null, who: x.who, kind: (p ? p.entity : x.entity) || null, newKind: null, people: p ? Staging.peopleOf(p) : x.people || null, difficulty: x.difficulty || null };
+	}).concat( groups.map( r => {
+		let x = r.what;
+		return { uid: r.id, type: 'group', parent: areaId, name: x.name, who: x.who, kind: x.kind, newKind: null, people: x.culture ? Canon.peopleOf(x.culture) : null, difficulty: x.difficulty, many: !!x.many };
+	}) );
+	return told.concat( all.filter( r => r.type === 'thing' ).map( r => {
+		if( r.real && r.real.gone ) return null;	// gone for good
+		let w = Staging.where(world,r.id);
+		if( w.holder ? !people.some( h => h.id === w.holder ) : w.area !== areaId ) return null;
+		// Beside a thing since taken elsewhere, it lies beside nothing now.
+		let by = w.by && !Where.byRefusal(world,areaId,w.by) ? w.by : null;
+		return { uid: r.id, type: 'thing', parent: w.holder || areaId, at: w.at || null, by, on: w.on || null, name: r.what.name, kind: r.what.kind || null, words: r.what.words || null };	// words: what is written on it, null for a thing bearing none
+	}).filter( r => r ) );
 };
 
 // A thing made real (the verb make; Staging.realize): carried by holder, or lying in the open of areaId. kind: its item
@@ -246,6 +293,7 @@ Staging.where = function(world,id) {
 	let r = Staging.record(world,id);
 	if( !r.real ) return Object.assign( {}, r.where );
 	if( r.type === 'group' ) throw new Error( 'Staging.where: '+id+' is real, and vox\'s: community keeps nothing of where a group is once it is (Staging.md, h4)' );
+	if( r.type === 'thing' && r.real.gone ) throw new Error( 'Staging.where: '+Reports.goneWords(r.real) );
 	if( r.type === 'thing' ) return r.real.holder ? { holder: r.real.holder.id } : { area: r.real.area, at: r.real.at ? r.real.at.id : null, by: r.real.by, on: r.real.on };
 	if( r.type === 'person' ) return { area: world.areaOf(r.real) };
 	throw new Error( 'Staging.where: a real '+r.type+' ('+id+') has no where kept here' );
@@ -256,6 +304,7 @@ Staging.moveRefusal = function(world,rec,holder,area) {
 	if( !holder === !area ) return 'it moves to a holder or to an Area: one of them';
 	if( rec.type === 'area' ) return 'an Area doesn\'t move: it opens off another (its from, not built yet: Staging.md, s6)';
 	if( holder && rec.type !== 'thing' ) return 'only a thing is with someone; a '+rec.type+' moves to an Area';
+	if( rec.type === 'thing' && rec.real && rec.real.gone ) return Reports.goneWords(rec.real);
 	if( holder && !holder.isAlive ) return holder.id+' is dead, and can\'t hold it';
 	if( holder && Where.fixture(world,rec.what.kind) ) return 'a '+rec.what.kind+' is a fixture: it stands in an Area, never with someone (at3)';
 	if( rec.real && rec.type === 'group' ) return rec.id+' is real, and vox\'s: it moves only as vox moves it';

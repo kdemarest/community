@@ -1,0 +1,28 @@
+quest OneDose {
+
+  tempter choice "One dose, and two people dying."
+
+  cast {
+    healer:  person
+    child:   person
+    soldier: person
+    mother:  person
+    wife:    person
+  }
+
+  world healer: alive -> dead
+  choice saved: nobody | child | soldier
+
+  when saved child   { done "The child lived." }
+  when saved soldier { done "The soldier lived." }
+  when healer dead   { fail "The healer is dead." }
+
+  when saved nobody {
+    greet
+    healer "One dose left, and two dying: a {child!}, and a {soldier!}. Who gets it?"
+    > "The child."
+        { saved = child; mother feels + 60; wife feels - 60 }
+    > "The soldier."
+        { saved = soldier; wife feels + 60; mother feels - 60 }
+  }
+}

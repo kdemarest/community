@@ -15,6 +15,10 @@
   It opens on the traveller's own menu (Ken, 12 Dec 2026; tools/play.js): where they are and the hour; Talk to,
   Find, Fight, Travel and Wait; what they carry; their Legacies; and, for now, every quest card the town has.
   Fights, travel and finding are state the quests read, not a simulation of them.
+  A quest written in the quest language (qdl/, tools/questHost.js; plan-bori.md; 28 Dec 2026) is played in a game of its own, this
+  same page at its own address (/bori/talk.html), so the server is asked by addresses beside the page's. Its words are fixed, and no
+  model is called for them: whoever has the quest says their line as you come up, or by the Quest button; its replies are
+  taps; its Journal and Compass are on the menu. Anything typed is ordinary talk.
 -->
 <style>
 :root {
@@ -67,6 +71,12 @@ body {
 #menu .items .words { color: var(--ink); font-size: 14px; padding: 4px 18px 8px; font-style: italic; }
 #shows { max-width: 34em; margin: 0.6em auto 0; font-style: italic; opacity: 0.8; text-align: center; }
 #shows:empty { display: none; }
+/* A quest of the quest language, on the menu: what shows of it here, its Journal's line, and the Compass */
+#quest { text-align: center; font-size: 15px; padding-top: 6px; }
+#quest:empty { display: none; }
+#quest .seen { font-style: italic; opacity: .8; }
+#quest .journal { color: var(--noun); margin-top: 6px; }
+#quest .compass { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin-top: 2px; }
 #menu #people { flex: none; margin-top: 0; overflow: visible; }
 #menu .deed { color: var(--faint); font-size: 12px; padding: 2px 0; }
 
@@ -111,6 +121,8 @@ body {
 	background: none; border: 0; font: inherit; color: var(--dim); font-size: 15px; letter-spacing: .05em; padding: 6px 7px; white-space: nowrap; cursor: pointer;
 }
 .options button:active, .options button:hover { color: var(--ink); }
+#buttons button { color: var(--noun); }	/* hire me, follow me, go home: what they would do (tools/play.js BUTTONS) */
+#buttons button:disabled { opacity: .35; cursor: default; }
 #up svg { vertical-align: -3px; }
 #up.on { color: var(--noun); }	/* their last line is liked, and kept */
 /* The quests' topics the traveller has heard, this person's first (Ken, 12 Dec 2026: "a little topic drop down") */
@@ -159,7 +171,7 @@ body {
 
 <section id="pick" class="screen on">
 	<button id="lens" type="button" title="Open in Lens, with its Claude beside it">!</button>
-	<div class="plate"><h1 id="here">&nbsp;</h1><div class="sub" id="where">&nbsp;</div><p id="shows"></p></div>
+	<div class="plate"><h1 id="here">&nbsp;</h1><div class="sub" id="where">&nbsp;</div><p id="shows"></p><div id="quest"></div></div>
 	<form class="say" id="cmdform"><input id="cmd" autocomplete="off" enterkeyhint="send" placeholder="/ a command…"></form>
 	<div class="hints" id="cmdhints" hidden></div>
 	<div id="menu"></div>
@@ -176,6 +188,7 @@ body {
 		<button id="bye" type="button">Goodbye.</button>
 		<button id="up" type="button" title="Good: keep this moment, thumbs up" aria-label="Thumbs up"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></button>
 	</div>
+	<div class="options" id="buttons" hidden></div>
 	<div id="topiclist" hidden></div>
 	<div id="tradebox" hidden></div>
 	<div id="dealt" hidden></div>
@@ -227,7 +240,7 @@ async function unfurled(all) {
 	const box = $('around');
 	$('aroundbtn').textContent = all === null ? "What's around ▸" : "What's around ▾";
 	if( all === null ) { box.hidden = true; box.textContent = ''; return; }
-	const r = await fetch('/api/context?person=' + encodeURIComponent(who.id));
+	const r = await fetch('api/context?person=' + encodeURIComponent(who.id));
 	if( !r.ok ) throw new Error('GET /api/context: ' + r.status + ' ' + await r.text());
 	const c = await r.json();
 	const part = id => { const p = c.parts.find( x => x.id === id ); if( !p ) throw new Error('talk: their context has no part ' + id + ' (context.js)'); return p; };
@@ -239,14 +252,14 @@ async function unfurled(all) {
 $('aroundbtn').onclick = () => then( () => unfurled( $('around').hidden ? false : null ) );
 $('around').onclick = e => { const b = e.target.closest('[data-all]'); if( b ) then( () => unfurled( b.dataset.all === '1' ) ); };
 async function start() {
-	const r = await fetch('/api/play');
+	const r = await fetch('api/play');
 	if( !r.ok ) throw new Error('GET /api/play: ' + r.status + ' ' + await r.text());
 	play = await r.json();
 	pickList();
 }
 // The menu redrawn from play; the screen it is on is shown by whoever goes there (Goodbye, the first load).
 async function act(q) {
-	const r = await fetch('/api/act', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) });
+	const r = await fetch('api/act', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) });
 	if( !r.ok ) throw new Error('POST /api/act: ' + r.status + ' ' + await r.text());
 	play = await r.json();
 	fighting = null;
@@ -261,9 +274,11 @@ function showAttitude() {
 	$('attitude').textContent = p ? 'attitude ' + standing(p) : 'gone';
 }
 // The outcomes a fight may have: no killing one a quest needs (plot); one subdued already can only be killed.
+// A kill may be done with a weapon the traveller carries, where a quest would notice (play.weapons, tools/play.js): a button for each.
 function outcomeRow(f, button) {
 	const some = play.outcomes.filter( o => o === 'kill' ? !f.plot : !f.subdued );
-	return some.length ? '<div class="row">' + some.map( o => '<button ' + button(o) + '>' + o + '</button>' ).join('') + '</div>' : '<div class="note">at your mercy already, and a quest needs them alive</div>';
+	const armed = o => o === 'kill' ? play.weapons.map( w => '<button ' + button(o) + ' data-weapon="' + esc(w.id) + '">kill with ' + esc(w.name) + '</button>' ).join('') : '';
+	return some.length ? '<div class="row">' + some.map( o => '<button ' + button(o) + '>' + o + '</button>' + armed(o) ).join('') + '</div>' : '<div class="note">at your mercy already, and a quest needs them alive</div>';
 }
 
 const hh = t => 'day ' + t.day + ', ' + String(t.hour).padStart(2, '0') + ':00';
@@ -274,6 +289,10 @@ function pickList(error) {
 	// An Area's kind, and the region it opens off; a region is its own hub.
 	$('where').textContent = (L.from ? L.kind + ', off ' + L.from : L.kind === 'region' ? 'a region' : L.kind) + ' · ' + hh(play.time) + (play.company.length ? ' · with ' + play.company.map( p => p.name ).join(', ') : '');
 	$('shows').textContent = L.shows || '';	// what one finds on arriving in a quest's Area, as its story has it
+	const q = play.quest;	// null in a game with no quest of the quest language
+	$('quest').innerHTML = !q ? '' : q.seen.map( t => '<div class="seen">' + esc(t) + '</div>' ).join('') +
+		q.journal.map( j => '<div class="journal">' + (j.over === 'done' ? '✓ ' : j.over === 'fail' ? '✗ ' : '') + esc(j.line) + '</div>' ).join('') +
+		q.compass.map( c => '<div class="compass">Compass: ' + esc(c.words) + '</div>' ).join('');
 	const none = text => '<div class="none">' + esc(text) + '</div>';
 	const sec = (id, title, n, body) => '<button class="head' + (opened.has(id) ? ' open' : '') + '" data-head="' + id + '">' + esc(title) + (n !== null ? '<span class="n">' + n + '</span>' : '') + '</button>' +
 		(opened.has(id) ? '<div class="items"' + (id === 'talk' ? ' id="people"' : '') + '>' + body + '</div>' : '');
@@ -312,7 +331,7 @@ function pickList(error) {
 		sec('talk', 'Talk to', people.length + play.approach.length, talkBody) + sec('find', 'Find', play.find.length, findBody) + sec('fight', 'Fight', play.fight.length, fightBody) +
 		sec('travel', 'Travel', play.travel.length, travelBody) + sec('wait', 'Wait', null, waitBody) +
 		sec('carry', 'Carrying', play.carrying.length, carryBody) + sec('legacies', 'Legacies', play.legacies.length, legBody) +
-		sec('quests', 'Quests (all, for testing)', play.quests.length, questBody) +
+		(q ? '' : sec('quests', 'Quests (all, for testing)', play.quests.length, questBody)) +	// the AI-written ones, which a game with a quest of its own has none of
 		(play.deeds.length ? play.deeds.slice().reverse().map( d => '<div class="deed">' + esc(hh(d) + ': ' + d.text) + '</div>' ).join('') : '');
 }
 
@@ -325,6 +344,9 @@ function open(id) {
 	offered = [];
 	withheld = [];
 	if( !who ) throw new Error('no one "' + id + '" in the town');
+	gone = false;
+	$('input').placeholder = SAY;
+	drawButtons(who.buttons);
 	talk = load(id);
 	visitFrom = talk.length;
 	// The answers written for the last line's names aren't kept: the moment they were written for has passed (Ken,
@@ -339,7 +361,16 @@ function open(id) {
 	spent = 0;
 	draw();
 	show('talk');
-	then( () => say(null) );	// they speak first, new or returned to (Ken, 13 Dec 2026: "player should never have to say hello")
+	then( comeUp );
+}
+// They speak first, new or returned to (Ken, 13 Dec 2026: "player should never have to say hello"): their quest's own words, if it
+// has them greet; else what they'd say of the one who has it, once; else what the model has them say.
+async function comeUp() {
+	const p = questOf();
+	if( p && p.greet ) return questSay(p);
+	const heard = play.quest && play.quest.heard.find( h => h.who === who.id );
+	if( heard && !talk.some( t => t.text === heard.line ) ) { theySay(heard.line); $('replies').hidden = true; return; }
+	return say(null);
 }
 // What the traveller may answer this person now, as taps (tools/chat.js, replies): those they offered with their
 // last line, gone with the next; then the standing ones of a quest's step (tools/live.js, the Author's). One the
@@ -348,13 +379,17 @@ let offered = [];	// the replies offered with the last line: [{ say, does, refus
 let withheld = [];	// the Author's standing replies the person set aside with the last line, as not fitting it (tools/chat.js dropped)
 let shownReplies = [];
 async function replies() {
-	const r = await fetch('/api/play');
+	const r = await fetch('api/play');
 	if( !r.ok ) throw new Error('GET /api/play: ' + r.status + ' ' + await r.text());
 	play = await r.json();
+	drawButtons();
 	// The Author's standing replies, and the person's for this line; the person is told the Author's (tools/chat.js
 	// standing), and one the same in words is shown once.
 	const standing = play.replies.filter( x => x.person === who.id && !withheld.includes(x.say) ), same = t => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').trim();
-	shownReplies = offered.filter( x => !standing.some( y => same(y.say) === same(x.say) ) ).concat( standing );
+	showReplies( offered.filter( x => !standing.some( y => same(y.say) === same(x.say) ) ).concat( standing ) );
+}
+function showReplies(some) {
+	shownReplies = some;
 	$('replies').innerHTML = shownReplies.map( (x, i) => '<button data-i="' + i + '"' + (x.refused ? ' disabled title="' + esc(x.refused) + '"' : '') + '>' + esc(x.say) + '</button>' ).join('');
 	$('replies').hidden = !shownReplies.length;
 }
@@ -363,7 +398,63 @@ $('replies').addEventListener('click', e => {
 	if( !b || b.disabled || busy() ) return;
 	const x = shownReplies[Number(b.dataset.i)];
 	$('replies').hidden = true;
-	then( () => say(x.say, x.does) );
+	then( () => x.id ? questPick(x) : say(x.say, x.does) );
+});
+
+// The quest of the quest language (play.quest, tools/questHost.js), in its fixed words: a line of theirs, its replies as taps, and
+// what comes of one. Its lines are lines of the talk, marked quest: they are kept with it, and the model is told them with the rest.
+const questOf = () => play.quest ? play.quest.people.find( p => p.who === who.id ) || null : null;	// most people have nothing to say of it
+function theySay(text) {
+	taps = {};	// their last line has no names to ask about
+	offered = [];
+	withheld = [];
+	resumed = false;
+	lastAsk = null;	// no answer of the model's is the last any more: nothing to /undo
+	talk.push({ who: 'them', text, quest: true });
+	save();
+	draw();
+}
+function questSay(p) {
+	const last = talk[talk.length - 1];
+	if( !last || last.who !== 'them' || last.text !== p.line ) theySay(p.line);	// come back to a line they've just said: it isn't said twice
+	showReplies( p.replies );
+	$('lines').scrollTop = $('lines').scrollHeight;	// the taps came with the line, before the box was seen to be at its end (pinned, below)
+}
+async function questPick(x) {
+	const asked = questOf(), after = talk.length;
+	const r = await fetch('api/pick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, id: x.id, after }) });
+	if( !r.ok ) { showReplies( asked ? asked.replies : [] ); throw new Error('POST /api/pick: ' + r.status + ' ' + await r.text()); }
+	const done = await r.json();
+	play = done.play;
+	talk.push({ who: 'traveller', text: x.say, quest: true });
+	for( const o of done.once ) theySay( o.read ? '[' + o.name[0].toUpperCase() + o.name.slice(1) + ' says: "' + o.read + '"]' : o.say );
+	for( const d of done.did ) theySay( '[' + d + ']' );
+	save();
+	draw();
+	drawButtons();
+	showAttitude();
+	const now = questOf();
+	if( now && now.goesOn && now.line !== asked.line ) questSay(now);	// their next line, at once (qdl/engine.js, goesOn); else it waits
+}
+
+// The buttons beside the talk (tools/play.js BUTTONS; Ken, 27 Dec 2026): hire me, on anyone for hire; follow me and go home, once
+// they have turned it on. Pressed, it is said, and done. One the sim would refuse now is grey. gone: sent home from another Area,
+// they are there: the talk is over.
+const SAY = 'Say something, or / for a command…';
+// Before them, the button of a quest they have something to say of (Quest, or its own name).
+let buttons = [], gone = false;
+function drawButtons(now = buttons) {
+	buttons = now;
+	const quest = questOf();
+	$('buttons').innerHTML = (quest ? '<button type="button" data-quest="1">' + esc(quest.button) + '</button>' : '') + buttons.map( b => '<button type="button" data-id="' + esc(b.id) + '"' + (b.refused ? ' disabled title="' + esc(b.refused) + '"' : '') + '>' + esc(b.label) + '</button>' ).join('');
+	$('buttons').hidden = !buttons.length && !quest;
+}
+$('buttons').addEventListener('click', e => {
+	const el = e.target.closest('button');
+	if( !el || el.disabled || busy() ) return;
+	if( el.dataset.quest ) return then( () => questSay( questOf() ) );
+	const b = buttons.find( x => x.id === el.dataset.id );
+	then( () => say(b.say, { button: b.id }) );
 });
 
 // The conversation as drawn: partial is their reply so far, while it streams in (undefined otherwise).
@@ -388,7 +479,7 @@ function draw(error) {
 // What was said, kept behind the reply (tools/chat.js): shown under it when it's done.
 function showKeeping(id, line) {
 	$('cost').innerHTML = '<div class="kept">keeping what was said…</div>' + line();
-	fetch('/api/kept?id=' + id).then( async k => {
+	fetch('api/kept?id=' + id).then( async k => {
 		if( !k.ok ) throw new Error('GET /api/kept: ' + k.status + ' ' + await k.text());
 		const kk = await k.json();
 		spent += kk.cost;
@@ -408,7 +499,8 @@ const busy = () => partial !== undefined || waiting !== null;
 // undone: an answer /undo took back, told with the next turn, whatever is said then.
 let lastAsk = null, lastAnswer = null, undone = null;
 async function say(text, does, command) {	// does: a reply's act, done as it's said; command: a slash command, done first
-	const prior0 = { offered, withheld, taps };
+	if( gone ) throw new Error(who.name + ' has gone home.');
+	const prior0 = { offered, withheld, taps, buttons };
 	taps = null;
 	offered = [];
 	withheld = [];
@@ -421,7 +513,7 @@ async function say(text, does, command) {	// does: a reply's act, done as it's s
 		const ask = text === null ? { person: who.id, talk: before, greet: true } : { person: who.id, talk: before, say: text, does, command };
 		const told = undone && undone.person === who.id ? { answer: undone.answer, reason: undone.reason } : null;
 		lastAsk = null;
-		const r = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(told ? { ...ask, undone: told } : ask) });
+		const r = await fetch('api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(told ? { ...ask, undone: told } : ask) });
 		if( !r.ok ) throw new Error('POST /api/talk: ' + r.status + ' ' + await r.text());
 		// Lines of JSON: { text } as the reply is written, then { done } or { error }.
 		const reader = r.body.getReader(), decoder = new TextDecoder();
@@ -449,6 +541,9 @@ async function say(text, does, command) {	// does: a reply's act, done as it's s
 		taps = done.correction ? {} : done.taps;	// the line with the names is no longer the last
 		offered = done.replies;
 		withheld = done.dropped;
+		drawButtons(done.buttons);
+		gone = done.gone;
+		if( gone ) $('input').placeholder = who.name + ' has gone home.';
 		save();
 		spent += done.cost;
 		draw();
@@ -488,7 +583,7 @@ function tap(n) {
 		withheld = [];
 		$('replies').hidden = true;
 		draw();
-		const r = await fetch('/api/chose', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk: before, name: w.text, answer }) });
+		const r = await fetch('api/chose', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk: before, name: w.text, answer }) });
 		if( !r.ok ) throw new Error('POST /api/chose: ' + r.status + ' ' + await r.text());
 		const a = await r.json();
 		taps = a.taps;
@@ -517,7 +612,7 @@ $('menu').addEventListener('click', e => {
 	if( d.read ) { reading = reading === d.read ? null : d.read; return pickList(); }
 	if( d.adding ) { adding = !adding; return pickList(); }
 	if( d.get ) { getting = getting === d.get ? null : d.get; return pickList(); }
-	const q = d.take ? { act: 'take', thing: d.take } : d.outcome ? { act: 'fight', target: fighting, outcome: d.outcome } : d.to ? { act: 'travel', to: d.to } :
+	const q = d.take ? { act: 'take', thing: d.take } : d.outcome ? { act: 'fight', target: fighting, outcome: d.outcome, with: d.weapon } : d.to ? { act: 'travel', to: d.to } :
 		d.wait ? { act: 'wait', hours: Number(d.wait) } : d.drop ? { act: 'drop', thing: d.drop } : d.legacy ? { act: 'legacy', add: d.legacy } : d.lvl ? { act: 'legacyLevel', legacy: d.lvl.split(':')[0], level: Number(d.lvl.split(':')[1]) } :
 		d.how ? { act: 'acquire', thing: getting, how: d.how } : d.raise ? { act: 'raise', who: d.raise } : d.done ? { act: 'done', card: Number(d.done) } : null;
 	if( !q ) throw new Error('a menu button that does nothing: ' + JSON.stringify(d));
@@ -550,15 +645,17 @@ $('form').addEventListener('submit', e => {
 async function undoLast(reason) {
 	if( !lastAsk || lastAsk.person !== who.id ) throw new Error('/undo: no answer of theirs to take back (it takes back only the last, in this talk)');
 	const was = lastAsk;
-	const r = await fetch('/api/undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, answer: lastAnswer, reason: reason || null, talk: was.talk, said: was.greet ? null : was.say }) });
+	const r = await fetch('api/undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, answer: lastAnswer, reason: reason || null, talk: was.talk, said: was.greet ? null : was.say }) });
 	if( !r.ok ) throw new Error('/undo: ' + r.status + ' ' + await r.text());
 	undone = { person: who.id, answer: lastAnswer, reason: reason || null };
 	lastAsk = null;
 	talk = was.talk.slice();
 	({ offered, withheld, taps } = was.prior);
+	drawButtons(was.prior.buttons);
+	gone = false;
 	save();
 	$('input').value = was.greet ? '' : was.command || was.say;
-	$('input').placeholder = was.greet ? 'Their greeting was taken back. Say something…' : 'Say something, or / for a command…';
+	$('input').placeholder = was.greet ? 'Their greeting was taken back. Say something…' : SAY;
 	$('cost').innerHTML = '<div class="kept">Taken back' + (reason ? ' (' + esc(reason) + ')' : '') + '. They will be told with what you say next.</div>';
 	draw();
 	await replies();
@@ -566,7 +663,7 @@ async function undoLast(reason) {
 // /note: this moment, in the journal (tools/play.js note), with the talk when in one.
 async function note(text, inTalk) {
 	if( !text.trim() ) throw new Error('/note needs what to note: /note <text>');
-	const r = await fetch('/api/note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(inTalk ? { text, person: who.id, talk } : { text }) });
+	const r = await fetch('api/note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(inTalk ? { text, person: who.id, talk } : { text }) });
 	if( !r.ok ) throw new Error('/note: ' + r.status + ' ' + await r.text());
 	const n = await r.json();
 	if( inTalk ) $('cost').innerHTML = '<div class="kept">Noted, with the talk and the sim: ' + esc(n.notes) + '</div>';
@@ -578,7 +675,7 @@ $('up').addEventListener('click', () => then( async () => {
 	const last = talk[talk.length - 1];
 	if( !last || last.who !== 'them' ) throw new Error('thumbs up: they have said nothing yet');
 	if( liked === last ) return;	// kept already
-	const r = await fetch('/api/up', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk }) });
+	const r = await fetch('api/up', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk }) });
 	if( !r.ok ) throw new Error('POST /api/up: ' + r.status + ' ' + await r.text());
 	liked = last;
 	draw();
@@ -588,7 +685,7 @@ $('up').addEventListener('click', () => then( async () => {
 let commandList = { for: undefined, list: null };
 async function commandsFor(person) {
 	if( commandList.for === person && commandList.list ) return commandList.list;
-	const r = await fetch('/api/commands' + (person ? '?person=' + encodeURIComponent(person) : ''));
+	const r = await fetch('api/commands' + (person ? '?person=' + encodeURIComponent(person) : ''));
 	if( !r.ok ) throw new Error('GET /api/commands: ' + r.status + ' ' + await r.text());
 	commandList = { for: person, list: await r.json() };
 	return commandList.list;
@@ -624,7 +721,7 @@ $('cmdform').addEventListener('submit', e => {
 	if( /^\/undo\b/.test(line) ) return pickList('/undo takes back an answer in talk: type it there.');
 	if( /^\/newgame\s*$/.test(line) ) {	// a new game (tools/serve.js): the menu of the town as it began; the old talk is another game's
 		if( !confirm('Start a new game? Everything said and done in this one is gone.') ) return;
-		return fetch('/api/newgame', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then( async r => {
+		return fetch('api/newgame', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then( async r => {
 			if( !r.ok ) throw new Error(await r.text());
 			const old = play.game;
 			play = await r.json();
@@ -635,7 +732,7 @@ $('cmdform').addEventListener('submit', e => {
 	}
 	const n = line.match(/^\/note\b\s*(.*)$/);
 	if( n ) return note(n[1], false).then( () => { $('cmd').value = ''; $('cmd').placeholder = 'Noted, with the sim. / a command…'; }, failed );
-	fetch('/api/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ line }) }).then( async r => {
+	fetch('api/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ line }) }).then( async r => {
 		if( !r.ok ) throw new Error(await r.text());
 		play = await r.json();
 		$('cmd').value = '';
@@ -649,11 +746,11 @@ $('lines').addEventListener('scroll', () => { const l = $('lines'); pinned = l.s
 new ResizeObserver( () => { if( pinned ) $('lines').scrollTop = $('lines').scrollHeight; } ).observe($('lines'));
 $('bye').addEventListener('click', () => { if( busy() ) return; leave(who, talk.slice(visitFrom)); show('pick'); start().catch(failed); });
 // Goodbye: what this visit's talk leaves behind in them, written while the traveller goes on; a visit where the traveller
-// said nothing leaves nothing.
+// said nothing leaves nothing, nor does one of a quest's own words alone: no model is called for those (the talk itself is kept).
 function leave(them, part) {
-	if( !part.some( t => t.who === 'traveller' ) ) return;
+	if( !part.some( t => t.who === 'traveller' && !t.quest ) ) return;
 	remembered = '';
-	fetch('/api/bye', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: them.id, talk: part }) }).then( async r => {
+	fetch('api/bye', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: them.id, talk: part }) }).then( async r => {
 		if( !r.ok ) throw new Error(r.status + ' ' + await r.text());
 		const b = await r.json();
 		remembered = them.name + ' remembers: ' + b.memory + (b.feeling ? ' (feels ' + (b.feeling.change > 0 ? '+' : '') + b.feeling.change + ': ' + b.feeling.why + ')' : '') + ' · $' + b.cost.toFixed(4);
@@ -666,7 +763,7 @@ $('topics').addEventListener('click', async () => {
 	const list = $('topiclist');
 	if( !list.hidden ) { list.hidden = true; return; }
 	$('tradebox').hidden = true;
-	const r = await fetch('/api/play');
+	const r = await fetch('api/play');
 	if( !r.ok ) return draw('GET /api/play: ' + r.status + ' ' + await r.text());
 	play = await r.json();
 	const mine = t => t.people.includes(who.id);
@@ -681,7 +778,7 @@ $('trade').addEventListener('click', async () => {
 	const box = $('tradebox');
 	if( !box.hidden ) { box.hidden = true; return; }
 	$('topiclist').hidden = true;
-	const r = await fetch('/api/play');
+	const r = await fetch('api/play');
 	if( !r.ok ) return draw('GET /api/play: ' + r.status + ' ' + await r.text());
 	play = await r.json();
 	box.innerHTML = 'You have ' + play.salt + ' salt.' +
@@ -705,7 +802,7 @@ $('tradebox').addEventListener('click', e => {
 // What a turn did in the world (tools/play.js enact), shown under the talk; a fight it started opens its outcomes, the
 // player's to pick (Ken, 13 Dec 2026: "if I talk fight, it also starts a fight, but only with a present entity").
 async function enacted(done) {
-	const r = await fetch('/api/play');
+	const r = await fetch('api/play');
 	if( !r.ok ) throw new Error('GET /api/play: ' + r.status + ' ' + await r.text());
 	play = await r.json();
 	const f = done.fight && play.fight.find( x => x.id === done.fight );
@@ -718,8 +815,9 @@ async function enacted(done) {
 $('dealt').addEventListener('click', e => {
 	const b = e.target.closest('[data-fought]');
 	if( !b || busy() ) return;
-	act({ act: 'fight', target: b.dataset.with, outcome: b.dataset.fought }).then( () => {
+	act({ act: 'fight', target: b.dataset.with, outcome: b.dataset.fought, with: b.dataset.weapon }).then( () => {
 		$('dealt').textContent = play.deeds[play.deeds.length - 1].text;
+		drawButtons();
 		showAttitude();
 	}).catch( e => { $('dealt').textContent = e.message; } );
 });
@@ -729,14 +827,14 @@ $('topiclist').addEventListener('click', e => {
 	$('topiclist').hidden = true;
 	then( () => say('What about ' + b.dataset.topic + '?') );
 });
-$('forget').addEventListener('click', () => { if( busy() ) return; localStorage.removeItem(key(who.id)); talk = []; taps = null; draw(); then( () => say(null) ); });
+$('forget').addEventListener('click', () => { if( busy() ) return; localStorage.removeItem(key(who.id)); talk = []; taps = null; draw(); then( comeUp ); });
 
 // Inside Lens (or any app's WebView, Ocular included) there is nothing to open it in: no "!". Lens's pages name the
 // phone AiTasks in their user agent (LensPage.userAgent), and every WebView's says "; wv)"; Chrome's says neither.
 if( /; wv\)| AiTasks Build\//.test(navigator.userAgent) ) $('lens').hidden = true;
 $('lens').addEventListener('click', async () => {
 	try {
-		const r = await fetch('/api/lens-link?url=' + encodeURIComponent(location.href));
+		const r = await fetch('api/lens-link?url=' + encodeURIComponent(location.href));
 		if( !r.ok ) throw new Error('GET /api/lens-link: ' + r.status + ' ' + await r.text());
 		location.href = (await r.json()).link;	// Android opens Lens for it (its app link)
 	}

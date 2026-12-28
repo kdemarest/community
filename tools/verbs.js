@@ -92,6 +92,31 @@ function test() {
     // Things: a mug made for the test, since the quests run and the lamp is theirs (questData.js)
     check("make: Jagna carries the new mug", w.has("jagna", "mug"));
     refuses("make what exists", () => w.make("mug", "player"), "something already has the id \"mug\"");
+    // What a quest brings of its own, and gives by words (plan-abilities.md): as tools/questHost.js keeps it.
+    {
+        const asks = world.verbsFor({ role: "game" });
+        refuses("abilities: of a quest, in a game with none", () => asks.abilities("BlackWell"), "none has begun");
+        refuses("bestow: a quest's gift, in a game with none", () => w.bestow("jagna", "player", "nightEyes", "BlackWell"), "none has begun");
+        const theirs = "\n\ngives nightEyes { for good }";
+        world.qdl = { name: "test", saved: { quests: {} }, things: {}, payers: {}, texts: { BlackWell: { text: theirs, things: {}, gives: [{ name: "nightEyes", lasts: "good" }] }, TheNote: null } };
+        check("abilities: a quest's text whole, null for one that brings none, and null for a person", asks.abilities("BlackWell") === theirs && asks.abilities("TheNote") === null && asks.abilities("jagna") === null);
+        refuses("abilities: of no one", () => asks.abilities("nobodyQ"), "(BlackWell, TheNote), and no person, nor anyone promised");
+        for (const role of ["actor", "author"]) check(`abilities and bestow: not the ${role}'s to call`, ["abilities", "bestow"].every(verb => !context.Verbs.call(world, verb, {}, role === "actor" ? { role, person: "jagna" } : { role }).ok) && !context.Verbs.declarations(role).includes("bestow("));
+        standBy("jagna");
+        const before = JSON.stringify([world.find("jagna").mind.relationships, world.player.inventory.list.length]), logged = world.verbLog.length;
+        w.bestow("jagna", "player", "nightEyes", "BlackWell");
+        w.bestow(null, "player", "nightEyes", "BlackWell");
+        check("bestow: by someone, and by no one: recorded, and nothing else changed", world.verbLog.length === logged + 2 && world.verbLog.slice(-2).every(e => e.verb === "bestow" && !e.refused && e.args.what === "nightEyes") && JSON.stringify([world.find("jagna").mind.relationships, world.player.inventory.list.length]) === before);
+        refuses("bestow: a name the quest hasn't", () => w.bestow("jagna", "player", "owlEyes", "BlackWell"), "BlackWell has no \"owlEyes\" to give by words (it gives nightEyes)");
+        refuses("bestow: from a quest that brings none", () => w.bestow("jagna", "player", "nightEyes", "TheNote"), "it has nothing");
+        refuses("bestow: someone's own, which no one has yet", () => w.bestow("jagna", "player", "nightEyes"), "jagna has no \"nightEyes\"");
+        refuses("bestow: by no one, its quest not said", () => w.bestow(null, "player", "nightEyes"), "its quest must be said");
+        refuses("bestow: to oneself", () => w.bestow("jagna", "jagna", "nightEyes", "BlackWell"), "to themselves");
+        refuses("bestow: out of reach", () => w.bestow(farFrom.id, "player", "nightEyes", "BlackWell"), "reach");
+        const lately = world.home.ancestorList.list.find(p => !p.isAlive);
+        refuses("bestow: by the dead", () => w.bestow(lately.id, "player", "nightEyes", "BlackWell"), "is dead");
+        world.qdl = null;
+    }
     // A thing in an Area beyond town (tools/play.js): only someone in that Area reaches it; dropped there, it stays.
     // This test's world is made without the story's Areas (Sim.addStoryAreas): one beyond the home settlement is made for it.
     world.areaHash.drownedChapel = { id: "drownedChapel", name: "the drowned chapel", kind: "crypt", from: null, shows: null, card: null, settlement: null, light: null };
@@ -115,6 +140,25 @@ function test() {
     check("staged: the person promised there, by who they are, with no name yet and no secret told", byUid("hermitQ") && byUid("hermitQ").type === "person" && byUid("hermitQ").name === null && byUid("hermitQ").who === "a hermit of the drowned chapel" && !JSON.stringify(staged).includes("rang the bell"));
     check("staged: the things lying there, and those held by one promised there, each with its parent and item kind", byUid("oldBell").parent === "drownedChapel" && byUid("hermitsNet").parent === "hermitQ" && byUid("hermitsLamp").kind === "lamp" && byUid("hermitsNet").kind === null);
     check("staged: each record's own fields and no others", Object.keys(byUid("hermitsLamp")).join() === "uid,type,parent,at,by,on,name,kind,words" && Object.keys(byUid("hermitQ")).join() === "uid,type,parent,at,on,name,who,kind,newKind,people,difficulty");
+    // One who is a creature new to the world (plan-new-creatures.md): its kind says whose it is, and its owner's text says what it is.
+    {
+        const crab = 'creature saltCrab like caveSpider { looks "a crab with a shell of glass"; hp 6 }', where = { area: "drownedChapel" }, why = { by: "a test" };
+        const what = { name: "the crab in the font", who: "a crab as wide as a cart", kind: "saltCrab@crabQ", newKind: crab, difficulty: "hard" };
+        Staging.stage(world, { id: "crabQ", type: "group", what, where, why });
+        const told = gv.staged("drownedChapel").find(r => r.uid === "crabQ");
+        check("staged: a creature new to the world, its kind its name and whose it is, with no field more and newKind null", told.kind === "saltCrab@crabQ" && told.newKind === null && Object.keys(told).join() === "uid,type,parent,name,who,kind,newKind,people,difficulty,many");
+        check("abilities: its owner's text, whole; null for one promised who is like any other", gv.abilities(told.kind.split("@")[1]) === crab && gv.abilities("hermitQ") === null);
+        refuses("bestow: from one who is a creature new to the world, which gives nothing", () => w.bestow(null, "player", "nightEyes", "crabQ"), "it has nothing");
+        refuses("a group like any other owns no text", () => { Staging.stage(world, { id: "ratsQ", type: "group", what: { ...what, kind: "giant rat", newKind: null }, where, why }); gv.abilities("ratsQ"); }, "nor anyone promised");
+        for (const [id, kind, is] of [["crabR", "saltCrab", "no owner"], ["crabR", "saltCrab@crabQ", "another's"], ["crab.R", "saltCrab@crab.R", "an owner with a dot"]]) {
+            let said = null;
+            try { Staging.stage(world, { id, type: "group", what: { ...what, kind }, where, why }); } catch (e) { said = e.message; }
+            check(`a creature new to the world isn't promised, its kind with ${is}: ${said}`, said && said.includes("is its own: its kind is the name its text gives it") && !world.register[id]);
+        }
+        check("a creature's kind in plain words, new to the world or not", Staging.kindWords("saltCrab@crabQ") === "salt crab" && Staging.kindWords("avatar of Balgur") === "avatar of Balgur");
+        delete world.register.crabQ;
+        delete world.register.ratsQ;
+    }
     const chapel = gv.area("drownedChapel");
     check(`area: an Area as the game builds it (${chapel.kind}, off ${chapel.from}, layer ${chapel.layer})`, chapel.id === "drownedChapel" && chapel.kind === "crypt" && chapel.settlement === null && Array.isArray(chapel.off));
     world.areaHash.chapelCrypt = { id: "chapelCrypt", name: "the crypt under the chapel", kind: "a bone well", from: "drownedChapel", shows: null, card: null, settlement: null, light: "dark" };
@@ -142,6 +186,10 @@ function test() {
     check(`makePerson: where the traveller is, real at once; a goblin archer is of a goblin culture (${archer && archer.culture.id}), shown by vox as its kind`, archer && Canon.culture(archer.culture.id).people === "goblins" && archer.entity === "goblin archer");
     const here = gv.residents("drownedChapel");
     check(`residents: the real people there now, as the game builds them (${here.map(r => r.id).join(", ")})`, here.some(r => r.id === "hermitQ" && r.job === "fisher") && here.some(r => r.id === "archerQ" && r.kind === "goblin archer" && r.people === "goblins") && !here.some(r => r.id === world.player.id));
+    // What was promised and is real now is still told (vox's jn2): met, by name, where they stand; a thing till someone has it.
+    const now = gv.staged("drownedChapel"), nowIs = id => now.find(r => r.uid === id);
+    check("staged: one met is told still, by name, and what they hold and what lies there with them", nowIs("hermitQ") && nowIs("hermitQ").name === here.find(r => r.id === "hermitQ").name && nowIs("hermitQ").people === here.find(r => r.id === "hermitQ").people && nowIs("hermitsNet").parent === "hermitQ" && nowIs("oldBell").parent === "drownedChapel" && !JSON.stringify(now).includes("rang the bell"));
+    check("staged: one met has the fields of one promised", Object.keys(nowIs("hermitQ")).join() === Object.keys(byUid("hermitQ")).join() && Object.keys(nowIs("oldBell")).join() === Object.keys(byUid("oldBell")).join());
     // What the game reports, by the verbs that do it: a kill vox saw is a fact, wherever the sim has them stand.
     w.makePerson("smugglerQ", "a smuggler in the chapel", "drownedChapel");
     w.make("smugglersKey", "smugglerQ", "the smuggler's key", undefined, "lamp");
@@ -150,6 +198,7 @@ function test() {
     check("game: a kill reported is done, out of the sim's reach; what was promised they carried lies where they fell", gv.fate("smugglerQ") === "killed" && !world.find("smugglersKey").holder && world.find("smugglersKey").area === "drownedChapel");
     gv.take("player", "smugglersKey");
     check("game: the traveller took it up", w.has("player", "smugglersKey"));
+    check("staged: neither the killed nor what someone took up is told", !gv.staged("drownedChapel").some(r => r.uid === "smugglerQ" || r.uid === "smugglersKey"));
     gv.drop("player", "smugglersKey");
     check("game: and put it down, where they stand", !w.has("player", "smugglersKey") && world.find("smugglersKey").area === "drownedChapel");
     world.player.area = null;
@@ -183,6 +232,11 @@ function test() {
     check("makeSpot: a spot in the open of an Area with no settlement, one of its places, in no building", ledge && ledge.area === "drownedChapel" && Where.placesOf(world, "drownedChapel").includes(ledge) && Where.building(ledge) === null);
     w.makeSpot("ledgeNiche", "drownedChapel", "a niche cut in the ledge's back wall", "chapelLedge");
     check("makeSpot: a spot in a spot, its Area the open spot's", Where.placeIn(world, "drownedChapel", "ledgeNiche").in === ledge);
+    // The places of an Area, as the game reads them (vox's jn4): what at, by and household name.
+    const chapelPlaces = gv.places("drownedChapel"), townPlaces = gv.places(homeArea);
+    check("places: where no one lives, its spots, with what each is in, and in words", chapelPlaces.map(p => p.id).join() === "chapelLedge,ledgeNiche" && chapelPlaces.every(p => p.kind === "spot" && p.household === null) && chapelPlaces[1].in === "chapelLedge" && chapelPlaces[1].words === "a niche cut in the ledge's back wall");
+    check("places: a town's workplaces by their kind, its homes, field and spots", townPlaces.find(p => p.id === smithy.id).kind === smithy.type.id && gv.residents(homeArea).every(r => (r.household === null || townPlaces.some(p => p.kind === "home" && p.household === r.household)) && (r.at === null || townPlaces.some(p => p.id === r.at))) && townPlaces.some(p => p.kind === "spot" && p.in));
+    check("places: refused to an actor", !context.Verbs.call(world, "places", { area: homeArea }, { role: "actor", person: "jagna" }).ok);
     refuses("makeSpot: an id something has", () => w.makeSpot("chapelLedge", "drownedChapel", "another ledge"), "already has the id");
     refuses("makeSpot: in a place of another Area", () => w.makeSpot("forgeShelf", "drownedChapel", "a shelf", smithy.id), "is no place of");
     refuses("makeSpot: in Limbo, which no one reaches", () => w.makeSpot("limboShelf", "limbo", "a shelf"), "no Area has the id");
@@ -199,8 +253,10 @@ function test() {
     const lurker = world.find("lurkerQ"), skull = world.find("pSkull");
     check("enter: the one promised at a spot is set down there, on its ceiling; the thing at the spot on its floor, the candle beside it", lurker && lurker.at === world.find("ledgeNiche") && lurker.on === "ceiling" && skull.at === ledge && skull.on === "floor" && world.find("pCandle").by === "pSkull"
         && gv.residents("drownedChapel").some(r => r.id === "lurkerQ" && r.at === "ledgeNiche" && r.on === "ceiling"));
+    check("staged: real now, each where it is, the candle beside the skull", gv.staged("drownedChapel").some(r => r.uid === "lurkerQ" && r.at === "ledgeNiche" && r.on === "ceiling") && gv.staged("drownedChapel").some(r => r.uid === "pSkull" && r.at === "chapelLedge" && r.on === "floor") && gv.staged("drownedChapel").find(r => r.uid === "pCandle").by === "pSkull");
     check("reach: a spot in the open is in no building, so within reach of the traveller in the open (sp1, sp4)", w.inReach("player", "lurkerQ") && w.inReach("player", "pSkull"));
     w.take("player", "pSkull");
+    check("staged: beside a thing since taken, it lies beside nothing", gv.staged("drownedChapel").find(r => r.uid === "pCandle").by === null);
     w.drop("player", "pSkull");
     check("taken and dropped, it is where the traveller stands, on nothing said", skull.at === null && skull.on === null && skull.area === "drownedChapel");
     world.player.area = null; world.currentArea = homeArea;
@@ -452,7 +508,7 @@ function test() {
     refuses("follow twice", () => w.follow("jagna", "player"), "already follows");
     refuses("fight a group from another Area", () => pv.fight("fBeast", "kill"), "not here");
     check("fate: one promised and not fought stands as it was", w.fate("fBeast") === null && w.fate("jagna") === null);
-    refuses("the fate of no one", () => w.fate("nobodyQ"), "no person or group");
+    refuses("the fate of no one", () => w.fate("nobodyQ"), "no person, group or thing");
     // Presence (world.presence; the verb meet): whom the traveller is with, the last they talked with, till a journey.
     w.meet("jagna");
     const met = world.presence;
@@ -534,7 +590,7 @@ function test() {
     const foe = community.personList.list.find(o => o.isAlive && o !== world.player && !o.isMinor && !world.plot().get(o.id) && o.id !== "jagna");
     standBy(foe.id);
     pv.fight(foe.id, "kill");
-    check(`fight: ${foe.id} killed by the traveller`, !w.isAlive(foe.id) && world.find(foe.id).death === "killed by player");
+    check(`fight: ${foe.id} killed by the traveller`, !w.isAlive(foe.id) && world.find(foe.id).death === "killed by the traveller");
     refuses("fight the dead", () => pv.fight(foe.id, "subdue"), "is dead");
     refuses("the traveller can't raise the dead, without a test", () => pv.raise(foe.id), "not a verb for an actor");
     test.raise(foe.id);
@@ -629,9 +685,131 @@ function test() {
     test.give("jagna", "player", "crowbar");
     check("a test's give happens even out of reach and unasked", w.has("player", "crowbar"));
 
+    testReports({ sim, world, check, refuses });
+
     // Every verb is tried here (Ken, 15 Dec 2026: "do we have a micro test for each verb?"): each is called in this file.
     const me = fs.readFileSync(__filename, "utf8");
     const untried = Object.keys(Verbs.hash).filter(id => !new RegExp(`\\.${id}\\(`).test(me));
     check(`every verb is tried in this test${untried.length ? `; not: ${untried.join(", ")}` : ""}`, !untried.length);
     console.log(`Verb test passed: ${checks} checks on ${Object.keys(Verbs.hash).length} verbs.`);
+}
+
+// What the game says happened (the verb happened; reports.js; plan-reports.md), on the same town: deaths by anyone or no one,
+// a group killed down to none, things gone for good, and each refusal, after which the world is just as it was.
+function testReports({ sim, world, check, refuses }) {
+    const { Sim, Staging, Reports, Canon, Tomes, Where, JobTypeHash } = context;
+    const w = world.verbs, gv = world.verbsFor({ role: "game" }), me = world.player, home = world.homeArea, wilds = "drownedChapel";
+    const now = () => { const t = w.time(); return { day: t.day, hour: t.hour }; };
+    const noun = (uid, kind, name = kind) => ({ id: 7, uid, kind, name });
+    const report = (word, on, more = {}) => ({ word, by: null, on: typeof on === "string" ? noun(on, "human") : on, with: null, how: null, n: 1, area: null, time: now(), left: null, ...more });
+    const mine = noun(me.id, "human", "you"), rat = noun(null, "giant rat");
+    const goTo = id => { world.lastArea = world.currentArea; world.currentArea = id; me.area = id === home ? null : id; me.at = null; Staging.enter(world, id); };
+    const folk = () => world.home.personList.list.filter(p => p.isAlive && p !== me && !p.isMinor && !p.visit && !p.hireling && !world.plot().get(p.id) && !Object.values(world.questList).some(r => r.alias && Object.values(r.alias).includes(p.id)));
+
+    // Deaths of one: by no one, by one of the town, by a beast, by the traveller.
+    const [one, two, three, four, holder] = folk();
+    const letter = Staging.stage(world, { id: "rLetter", type: "thing", what: { name: "a sealed letter" }, where: { holder: one.id }, why: { by: "a test" } });
+    const at = one.at;
+    gv.happened(report("kill", one.id, { how: "fall", area: home }));
+    check("happened: one who fell is dead, by no one", gv.fate(one.id) === "killed" && world.find(one.id).death === "died (fall)" && one.diedAt === home);
+    check("happened: what they carried of the sim's lies where they fell", !letter.real.holder && letter.real.area === home && letter.real.at === at);
+    gv.happened(report("kill", two.id, { by: noun(three.id, "human"), with: noun(null, "axe"), how: "slash", area: home }));
+    check("happened: one killed by another of the town", two.death === `killed by ${w.name(three.id)} with an axe (slash)`);
+    Staging.stage(world, { id: "rRing", type: "thing", what: { name: "a ring" }, where: { holder: three.id }, why: { by: "a test" } });
+    gv.happened(report("kill", three.id, { by: noun(null, "cave bear"), area: wilds }));
+    check("happened: killed in an Area the traveller isn't in, and the sim didn't have them in: there, and what they carried with them, at no place of it", three.death === "killed by a cave bear" && three.diedAt === wilds && gv.whereIs("rRing") === wilds && world.find("rRing").at === null);
+    gv.happened(report("kill", four.id, { by: mine, with: noun("rLetter", "letter", "it"), area: home }));
+    check("happened: killed by the traveller", four.death === "killed by the traveller with it");
+    world.raise(four.id);
+    check("raised, one lives again", gv.fate(four.id) === null);
+    const before = sim.save().length;
+    gv.happened(report("kill", rat, { by: mine }));
+    check("happened: a creature of the game's own: nothing of the sim's changes but its log", sim.save().length > before && world.verbLog.pop().verb === "happened" && sim.save().length === before);
+
+    // A group with minds, one of whom has stepped forward: killed one at a time, and the last with whoever is left.
+    goTo(wilds);
+    const c = Canon.culture(Canon.culturesAway(Canon.Data.town)[0].id);
+    const group = id => Staging.stage(world, { id, type: "group", what: { name: "the band", who: "five with grudges", kind: "cutthroat", many: true, wants: "You want to be left alone.", culture: c.id, job: "bum", difficulty: "fair", role: "foe" }, where: { area: wilds }, why: { by: "a test" } });
+    const band = group("rBand"), speaker = Staging.speaker(world, band);
+    gv.happened(report("kill", "rBand", { by: mine, left: 3 }));
+    check("happened: one of a group dead: the group stands, and how many are left is kept", gv.fate("rBand") === null && band.left === 3 && speaker.isAlive && gv.staged(wilds).some(r => r.uid === "rBand"));
+    check("around: people there know how many are left", /the band[^.]*\(3 of them left alive\)/.test(context.Context.around(world, world.find("hermitQ")).text));
+    gv.happened(report("kill", "rBand", { how: "fire", left: 0 }));
+    check("happened: the last of it dead: the group is killed, whoever spoke for it with it, and it is no longer there", gv.fate("rBand") === "killed" && band.death === "died (fire)" && band.felled && gv.fate(speaker.id) === "killed" && !gv.staged(wilds).some(r => r.uid === "rBand"));
+    const second = group("rBand2"), spokesman = Staging.speaker(world, second);
+    gv.happened(report("kill", spokesman.id, { by: noun(null, "giant rat"), left: 2 }));
+    check("happened: the one who spoke for a group dead, the others not", gv.fate(spokesman.id) === "killed" && gv.fate("rBand2") === null && second.left === 2 && !second.felled);
+
+    // Things gone for good: lying, held by the traveller, by someone else, and on a plinth.
+    const thing = (id, where) => Staging.stage(world, { id, type: "thing", what: { name: `the ${id}` }, where, why: { by: "a test" } });
+    thing("rCup", { area: wilds });
+    thing("rNet", { area: wilds });
+    thing("rCoin", { holder: me.id });
+    goTo(home);
+    thing("rKey", { holder: holder.id });
+    w.goTo(four.id, "rKey");
+    const gone = id => !world.itemList.find(t => t.id === id) && ![me, holder].some(p => p.inventory.find(t => t.id === id));
+    gv.happened(report("destroy", noun("rCup", "cup"), { by: mine, how: "smashed", area: wilds }));
+    gv.happened(report("destroy", noun("rCoin", "coin"), { how: "melted", area: home }));
+    gv.happened(report("destroy", noun("rKey", "key"), { by: rat, how: "eaten", area: home }));
+    check("happened: a thing gone for good, lying, carried by the traveller or by someone: out of the world, and its fate says so", ["rCup", "rCoin", "rKey"].every(id => gone(id) && gv.fate(id) === "destroyed") && gv.fate("rNet") === null);
+    check("destroyed: told as one of its Area's no longer", !gv.staged(wilds).some(r => r.uid === "rCup") && gv.staged(wilds).some(r => r.uid === "rNet"));
+    check("destroyed: no one has it, and it is nowhere", !w.has(me.id, "rCoin") && !w.has(holder.id, "rKey") && !w.isAt("rCup", wilds));
+    check("destroyed: who was on their way to it goes back to their day", four.destination === null);
+    refuses("where a destroyed thing is", () => gv.whereIs("rCup"), "the rCup (rCup) is gone for good: destroyed by the traveller (smashed), day ");
+    refuses("to take it", () => gv.take(me.id, "rCup"), "gone for good");
+    refuses("to give it", () => gv.give(me.id, holder.id, "rCoin"), "gone for good");
+    refuses("to go to it", () => w.goTo(holder.id, "rKey"), "gone for good");
+    refuses("to reach it", () => w.inReach(me.id, "rCup"), "gone for good");
+    refuses("to move it", () => w.move("rCup", me.id), "gone for good");
+    refuses("its id for another", () => w.make("rCup", me.id), "already has the id");
+    const smith = world.home.personList.list.find(p => p.isAlive && !p.isMinor && !p.visit && p.venue && Tomes.taught(p.jobType));
+    w.makeTome(me.id, "rTome", smith.jobType.id, 2);
+    Where.standBy(world, me, smith);
+    w.give(me.id, smith.id, "rTome");
+    const lifted = Tomes.levelAt(world.home, smith.jobType.id);
+    gv.happened(report("destroy", noun("rTome", "book"), { how: "burned", area: home }));
+    check(`destroyed: a tome burned on its plinth teaches the ${JobTypeHash[smith.jobType.id].id}s no more`, lifted === 2 && Tomes.levelAt(world.home, smith.jobType.id) === 0);
+    gv.happened(report("make", noun(null, "rock salt"), { by: mine, how: "dug", n: 4, area: wilds }));
+    check("happened: a thing made is the game's own: the sim gets no thing by it", !world.itemList.find(t => t.name === "rock salt"));
+
+    // Saved and loaded, all of it; and a save from before there was a list of what is gone.
+    const text = sim.save(), back = Sim.load(text), bv = back.world.verbsFor({ role: "game" });
+    check("save and load keep the dead, how many are left, and what is gone", back.save() === text && bv.fate("rCup") === "destroyed" && bv.fate(one.id) === "killed" && back.world.register.rBand2.left === 2 && back.world.goneList.find(t => t.id === "rKey").gone.why === "destroyed by a giant rat (eaten)");
+    const old = JSON.parse(text);
+    old.objects.filter(o => o.c === "World").forEach(o => { delete o.f.goneList; });
+    check("a save from before it has nothing gone", Sim.load(JSON.stringify(old)).world.goneList.length === 0);
+
+    // Refused, and nothing changed by it.
+    thing("rFar", { area: "testWilds" });
+    const no = (what, r, says) => {
+        const was = sim.save();
+        refuses(`happened: ${what}`, () => gv.happened(r), says);
+        world.verbLog.pop(); // the refusal itself, recorded
+        if (sim.save() !== was) throw new Error(`verbs test: refused (${what}), and yet the world changed`);
+    };
+    const dead = report("kill", holder.id), { left, ...short } = dead;
+    no(`a field missing (left ${left})`, short, "has no left");
+    no("one too many", { ...dead, blood: 3 }, "has blood, which it hasn't");
+    no("a noun without its kind", { ...dead, by: { id: 1, uid: null, name: "x" } }, "by has no kind");
+    no("a word it hasn't", { ...dead, word: "mine" }, "no word \"mine\"");
+    no("on no one", { ...dead, on: null }, "never null");
+    no("a uid the sim doesn't know", report("kill", "nobodyQ"), "on: the sim has no one and nothing by the uid \"nobodyQ\"");
+    no("done by a uid the sim doesn't know", { ...dead, by: noun("nobodyQ", "human") }, "by: the sim has no one");
+    no("one only promised yet", report("destroy", "rFar"), "only promised yet");
+    no("the dead again", report("kill", one.id), "is dead already: died (fall)");
+    no("a group dead again", report("kill", "rBand", { left: 0 }), "is dead already");
+    no("a thing gone already", report("destroy", "rCup"), "gone for good");
+    no("left, on one of no group", { ...dead, left: 2 }, "of no group");
+    no("left, on a creature of the game's own", report("kill", rat, { left: 2 }), "of no group");
+    no("no left, on one of a group", report("kill", "rBand2"), "say how many of it are left");
+    no("a thing killed", report("kill", "rNet"), "only the living are killed");
+    no("a person destroyed", report("destroy", holder.id), "only a thing is destroyed");
+    no("a thing made that is the sim's", report("make", "rNet"), "its uid null");
+    no("the traveller's own death", report("kill", me.id), "isn't told");
+    no("a time after the clock", { ...dead, time: { day: now().day + 1, hour: 0 } }, "is after the clock's");
+    no("an Area there isn't", { ...dead, area: "noSuchArea" }, "one of the sim's Areas");
+    no("two deaths in one", { ...dead, n: 2 }, "told by itself");
+    refuses("happened: not an author's to say", () => world.verbsFor({ role: "author" }).happened(dead), "not a verb for the author");
+    check("the report's words are the three agreed with vox", Reports.words.join() === "kill,make,destroy");
 }

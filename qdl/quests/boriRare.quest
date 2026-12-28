@@ -1,0 +1,92 @@
+quest TheNoteRare {
+  tempter revenge "The beast killed Bori's father."
+
+  cast {
+    bori:   person
+    father: person
+    beast:  creature
+    note:   thing
+    bow:    thing
+    guard:  person
+  }
+
+  // what the world decides, at any moment
+  world bori:  alive -> dead
+  world beast: alive -> dead | rarely other
+
+  // what only a choice decides
+  quest deal: unread | offered | declined | hired | paid
+  quest bow:  unoffered | lent | refused
+  quest kill: plain | byBow
+
+  text note "It came again last night. No arrow stops it. Stay away from the water."
+
+  when bori dead { fail "{bori} is dead." }
+  when deal paid { done "{bori} paid you." }
+
+  when deal unread {
+    breadcrumb guard "{bori!} has been asking who can read."
+    greet
+    bori "Can you read? I can't. What does this {note!} say?"
+    > "Let me see."  { read note; deal = offered }
+    > "Not now."
+  }
+
+  when deal offered, beast alive {
+    bori "That's the {beast!} that killed my {father!}! I want it dead. I'll pay 20 salt."
+    > "I'll kill it."  { deal = hired }
+    > "No."            { deal = declined }
+  }
+
+  when deal declined, beast alive {
+    greet
+    bori "The {beast} still lives. Will you kill it?"
+    > "I'll kill it."  { deal = hired }
+    > "No."
+  }
+
+  when deal offered | declined, beast dead {
+    journal "Talk to {bori} again."
+    compass bori
+    bori "That {beast!} killed my {father!}."
+    > "I killed it."   { pay 20; deal = paid }
+  }
+
+  when deal hired, beast alive, bow unoffered {
+    journal "Kill the beast."
+    compass beast
+    bori "Use my {bow!}, and I'll double your pay."
+    > "I'll take it."     { give bow; bow = lent }
+    > "I'll use my own."  { bow = refused }
+  }
+
+  when deal hired, beast alive {
+    on kill beast with bow { kill = byBow }
+    journal "Kill the beast."
+    compass beast
+    bori "Is it dead yet?"
+    > "Not yet."
+  }
+
+  when deal hired, beast dead, kill byBow {
+    journal "Tell {bori} the beast is dead."
+    compass bori
+    bori "Is it dead?"
+    > "Your {bow} killed it."  { pay 40; deal = paid }
+  }
+
+  when deal hired, beast dead {
+    journal "Tell {bori} the beast is dead."
+    compass bori
+    bori "Is it dead?"
+    > "It's dead."  { pay 20; deal = paid }
+  }
+
+  else {
+    revisit
+    journal "Tell {bori} what happened."
+    compass bori
+    bori "What happened down there?"
+    > "It can't hurt anyone now."  { pay 20; deal = paid }
+  }
+}

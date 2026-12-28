@@ -12,6 +12,8 @@ type ThingId = string;
 type PlaceId = string;
 /** A culture of the world's id, such as "saltmeadow", or a faction's whose culture is written (canonWorld.js, cultures and factions). */
 type CultureId = string;
+/** A kind of vox's entities, such as "goblin archer" or "man" (vox/js/entities.js, Natures): what someone is, body and all. Only a kind of one of the world's peoples has a mind yet. */
+type EntityKind = string;
 /** A quest's id, such as "theKeepersSecret". */
 type QuestId = string;
 /** An Area's id: a settlement's ("ebbingMereSettlement"), one of the world's places ("ebbingMere"), or a quest's new Area ("area8a"). */
@@ -33,8 +35,11 @@ type Gender = 'male' | 'female';
 type Skill = 'unskilled' | 'skilled' | 'excellent' | 'epic';
 type Mood = { mood: number, word: 'miserable' | 'unhappy' | 'uneasy' | 'content' | 'happy' | 'cheerful', needs: { food: number, rest: number, joy: number } };
 type Area = { id: AreaId, name: string, kind: string, from: AreaId | null, layer: string | null, shows: string | null, light: string | null, settlement: { culture: string, kind: string, population: number, fortune: string } | null, off: AreaId[], largo: { kind: string, words: string, letsOnto: string[] } | null };
-type Staged = ({ uid: PromisedId, type: 'person', parent: AreaId, at: PlaceId | null, on: string | null, name: null, who: string, kind: string | null, newKind: string | null, people: string | null, difficulty: 'easy' | 'fair' | 'hard' | 'deadly' | null } | { uid: PromisedId, type: 'group', parent: AreaId, name: string, who: string, kind: string, newKind: string | null, people: string | null, difficulty: 'easy' | 'fair' | 'hard' | 'deadly', many: boolean } | { uid: PromisedId, type: 'thing', parent: AreaId | PromisedId, at: PlaceId | null, by: string | null, on: string | null, name: string, kind: string | null, words: string | null })[];
+type Staged = ({ uid: PromisedId, type: 'person', parent: AreaId, at: PlaceId | null, on: string | null, name: string | null, who: string, kind: string | null, newKind: null, people: string | null, difficulty: 'easy' | 'fair' | 'hard' | 'deadly' | null } | { uid: PromisedId, type: 'group', parent: AreaId, name: string, who: string, kind: string, newKind: null, people: string | null, difficulty: 'easy' | 'fair' | 'hard' | 'deadly', many: boolean } | { uid: PromisedId, type: 'thing', parent: AreaId | PromisedId, at: PlaceId | null, by: string | null, on: string | null, name: string, kind: string | null, words: string | null })[];
 type Resident = { id: PersonId, name: string, kind: string | null, people: string | null, job: string, works: string | null, household: string | null, at: PlaceId | null, on: string | null }[];
+type Place = { id: PlaceId, kind: string, household: string | null, in: PlaceId | null, by: PlaceId | null, words: string | null }[];
+type Report = { word: 'kill' | 'make' | 'destroy', by: Told | null, on: Told, with: Told | null, how: string | null, n: number, area: AreaId | null, time: { day: number, hour: number }, left: number | null };
+type Told = { id: string | number | null, uid: PersonId | ThingId | PromisedId | null, kind: string | null, name: string };
 type Doing = { activity: 'sleep' | 'rise' | 'eat' | 'work' | 'shop' | 'visit' | 'drink' | 'rest' | 'play' | 'school' | 'pray' | 'beg' | 'perform' | 'errand' | 'idle', at: string | null, until: number | null };
 
 interface World {
@@ -54,19 +59,21 @@ interface World {
     salt(who: PersonId): number;
 
     /**
-     * Whether a person or thing is in a place, or in an Area (a carried thing is where its holder is).
+     * Whether a person or thing is in a place, or in an Area (a carried thing is where its holder is; one gone for good is nowhere).
      * @example w.isAt('jagna', 'innBedroom') || w.isAt('player', 'area8a')
      */
     isAt(who: PersonId | ThingId, place: PlaceId | AreaId): boolean;
 
     /**
      * The place a person or thing is at: the smallest one around them (a spot, a room, a building); out in the open, the id of the Area they are in.
+     * Refused when: the thing is gone for good.
      * @example w.whereIs('jarosz')
      */
     whereIs(who: PersonId | ThingId): PlaceId | AreaId;
 
     /**
      * Whether two are close enough to hand something over, open it, or talk: in the same building of the same Area, or both out in the open of it. Giving, paying, taking, opening, closing, persuading and talking all need it.
+     * Refused when: either is a thing gone for good.
      * @example w.inReach('player', 'jagna')
      */
     inReach(who: PersonId | ThingId, other: PersonId | ThingId): boolean;
@@ -154,10 +161,10 @@ interface World {
     feeling(who: PersonId, other: PersonId): number;
 
     /**
-     * How someone stands after a fight: 'killed', 'subdued' (beaten, and at the traveller's mercy) or null (neither). A person or a group, met or only promised yet.
+     * How someone or something stands: a person or a group 'killed' (dead, however they died), 'subdued' (beaten, and at the traveller's mercy) or null (neither); a thing 'destroyed' (gone for good) or null. Met, or only promised yet.
      * @example w.fate('f3aevil') !== null
      */
-    fate(who: PersonId | PromisedId): 'killed' | 'subdued' | null;
+    fate(who: PersonId | ThingId | PromisedId): 'killed' | 'subdued' | 'destroyed' | null;
 
     /**
      * Who belongs to a guild.
@@ -194,14 +201,14 @@ interface World {
 
     /**
      * Hand a thing you carry to someone.
-     * Refused when: either is dead; from and to are the same person; from doesn't carry the thing; to is out of from's reach (inReach).
+     * Refused when: either is dead; from and to are the same person; from doesn't carry the thing; a quest still needs the thing (world.qdl); to is out of from's reach (inReach).
      * @example w.give('jagna', 'player', 'foundersLamp')
      */
     give(from: PersonId, to: PersonId, thing: ThingId): void;
 
     /**
      * Give someone salt (money).
-     * Refused when: either is dead; from and to are the same person; from carries less salt than the amount; to is out of from's reach (inReach).
+     * Refused when: either is dead; from and to are the same person; from carries less salt than the amount; a quest is under way in which from pays the traveller, and this is talk, and no trade (world.qdl); to is out of from's reach (inReach).
      * @example w.pay('player', 'jagna', 10)
      */
     pay(from: PersonId, to: PersonId, amount: number): void;
@@ -215,7 +222,7 @@ interface World {
 
     /**
      * Put down a thing you carry, where you stand.
-     * Refused when: who is dead; who doesn't carry the thing.
+     * Refused when: who is dead; who doesn't carry the thing; a quest still needs the thing (world.qdl).
      * @example w.drop('player', 'foundersLamp')
      */
     drop(who: PersonId, thing: ThingId): void;
@@ -306,14 +313,14 @@ interface World {
 
     /**
      * Get a thing someone has, by a way done rather than said (buy, bribe, steal, force...): it works, as chosen (Ken, 12 Dec 2026, d1). Its holder hands it over.
-     * Refused when: who is dead; who has it already; no one has it (take it); its holder is dead; it is out of who's reach (inReach).
+     * Refused when: who is dead; who has it already; no one has it (take it); a quest still needs it (world.qdl); its holder is dead; it is out of who's reach (inReach).
      * @example w.acquire('player', 't1a', 'buy')
      */
     acquire(who: PersonId, thing: ThingId, how: string): void;
 
     /**
      * A trade agreed: who buys something partner makes for the price (it is made), or sells with a thing they carry for it. No gift: salt and thing change hands.
-     * Refused when: either is dead; who trades with themselves; neither or both of buy and sell; the buyer carries less salt than the price; who doesn't carry what they sell; partner is out of who's reach (inReach).
+     * Refused when: either is dead; who trades with themselves; neither or both of buy and sell; the buyer carries less salt than the price; who doesn't carry what they sell; a quest still needs what they sell (world.qdl); partner is out of who's reach (inReach).
      * @example w.trade('player', 'Rudó.blacksmith.w', 4, 'a crowbar')
      */
     trade(who: PersonId, partner: PersonId, price: number, buy?: string, sell?: ThingId): void;
@@ -428,7 +435,7 @@ interface World {
      * Refused when: something already has the id; in or by a place not in the Area.
      * @example w.makeSpot('archersLedge', 'area5a', 'a ledge high over the ford, reached by a crack in the wall')
      */
-    makeSpot(spot: PlaceId, area: AreaId, words: string, in?: PlaceId, by?: PlaceId): void;
+    makeSpot(spot: PlaceId, area: AreaId, words: string, in_?: PlaceId, by?: PlaceId): void;
 
     /**
      * Move something promised to another holder, or to an Area: a change of its parent (Staging.md). A thing staged or real moves to someone or to an Area, and is made real if that is where the traveller is; a staged person or group moves to an Area.

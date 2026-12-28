@@ -18,6 +18,11 @@
 // GET /api/context?person=<id> -> { person, parts: [{ id, title, cache, text }], traveller }: what their actor is sent (What's around).
 // GET /api/idle -> { idle: true } once the quests' steps being written are written (a test waits on it, never a guess).
 // GET /api/play -> the traveller's menu (tools/play.js view); POST /api/act { act, ... } -> the same, after the act.
+// POST /api/pick { person, id, after } -> { once, did, play }: a reply given to a quest of the quest language (tools/questHost.js), in its
+// fixed words, with no model: what is said once, what they did, and the menu. after: how many lines of talk came before it.
+// Each quest of the quest language that can be played on the page is a game of its own, at an address of its own (plan-bori.md,
+// n1): http://localhost:8091/bori/talk.html, and all its page asks for under /bori/ too. The AI-written quests aren't in it, and
+// the town's own game, at /talk.html, is never touched by it.
 // GET /api/commands[?person=<id>] -> the slash commands, for the hint list; POST /api/command { line } -> the menu, after it.
 // The game is saved (tools/chat.js, .cache/game/<seed>.json; a playtest's in its own dir) and resumed at start; --new-game, or
 // POST /api/newgame (/newgame) -> the menu of a new game, starts it over.
@@ -28,7 +33,7 @@
 // 10.5; Ken, 14 Dec 2026: "undo should stop after the thing is undone"); the next turn, { ..., undone: { answer, reason } },
 // tells them what was taken back, and why.
 // The door to the game (vox's seam, vox/js/sim.js; Ken, 26 Dec 2026, wn4, Join.md), by tools/simDoor.js: GET /api/sim/game ->
-// { game, clock } (the game being played, which vox keeps in its save, and its clock, which vox's starts from); POST /api/sim/ask { game, asks: [{ verb, args }] } ->
+// { game, clock, player, home, here } (the game being played, which vox keeps in its save; its clock, which vox's starts from; the traveller, the home Area, where they are); POST /api/sim/ask { game, asks: [{ verb, args }] } ->
 // { answers }; POST /api/sim/tell { game, act, args, clock, pack } -> { ok }. Open to vox's page (its server, port 8093; jd4).
 // GET /api/report -> { line, problems }: Go's pin for community (lens/bridge/pins.json), read from status.md (Ken, 26 Dec 2026, lw2).
 // GET /api/lens-link?url=<address> -> { link }: Open in Lens, Lens's Claude in the Community folder (lens/link.js). The town is built once, run to 11.
@@ -43,6 +48,7 @@ const { ask } = require("./claude.js");
 const { Chat } = require("./chat.js");
 const { Play } = require("./play.js");
 const { SimDoor } = require("./simDoor.js");
+const { PLAYABLE } = require("./questHost.js");
 
 const argv = process.argv.slice(2);
 const command = argv[0];
@@ -87,16 +93,15 @@ function serve() {
     const context = model.load();
     const kinds = { insight: { system: () => context.Insight.system(), model: context.Insight.model } };
     const HOUR = 11; // late morning: most people at work, where a traveller would find them
-    let chat = null; // built at the first talk, so the page alone never waits for it
+    // The games: the town's (quest null), and one for each quest played on the page. chat (tools/chat.js) and play, the traveller's
+    // state beside it (tools/play.js), are built at a game's first talk, so the page alone never waits for them. lastTurn: the
+    // last turn of talk, for /undo, { person, mark } (tools/play.js mark); anything done since (an act, a command) ends it.
+    const games = new Map([null, ...Object.keys(PLAYABLE)].map(quest => [quest, { quest, chat: null, play: null, lastTurn: null }]));
     const apart = () => { fs.mkdirSync(SAVES, { recursive: true }); const k = path.join(SAVES, "itemKinds.json"); if (!fs.existsSync(k)) fs.copyFileSync(require("./things.js").FILE, k); /* a playtest starts from the kinds judged so far */ return { Actor: require("./actor.js").Actor, ask: require("./claude.js").ask, game: path.join(SAVES, "game.json"), notes: path.join(SAVES, "notes"), kinds: path.join(SAVES, "itemKinds.json") }; };
     // The game (tools/chat.js): resumed from its save, or a new one (--new-game, or /newgame from the menu).
     const models = () => FAKE ? require("./fakeModels.js") : SAVES ? apart() : undefined;
-    const theChat = () => chat || (chat = Chat(HOUR, models(), { newGame: NEW_GAME }));
-    // The traveller's state (tools/play.js), beside the chat; in a test, in a file of its own, never the town's.
-    let play = null;
-    const thePlay = () => play || (play = Play(theChat(), { blind: BLIND, plans: PLANS, planRoot: FAKE ? path.join(os.tmpdir(), `community-fake-plans-${process.pid}`) : undefined })); // plans made in play are logged in plans/, a playtest's too; the stand-ins' never // in memory: a restart starts the traveller over
-    // The last turn of talk, for /undo: { person, mark } (tools/play.js mark); anything done since (an act, a command) ends it.
-    let lastTurn = null;
+    const chatOf = g => g.chat || (g.chat = Chat(HOUR, models(), { newGame: NEW_GAME, quest: g.quest }));
+    const playOf = g => g.play || (g.play = Play(chatOf(g), { blind: BLIND, plans: g.quest ? [] : PLANS, planRoot: FAKE ? path.join(os.tmpdir(), `community-fake-plans-${process.pid}`) : undefined })); // plans made in play are logged in plans/, a playtest's too; the stand-ins' never // in memory: a restart starts the traveller over
     // The page's own commands, beside the verbs': /note anywhere, /undo in talk (Plan.md 10.4, 10.5; Ken, 14 Dec 2026).
     const PAGE_COMMANDS = [
         { command: "note", args: ["text"], summary: "Save a note on this moment in the journal (.cache/notes): what you say, the talk, their whole context, and the sim." },
@@ -106,8 +111,11 @@ function serve() {
     const keepings = { last: 0 }; // what each reply said, being kept: a promise each, until the page asks for it
     const json = (res, value) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(value)); };
     const server = http.createServer((req, res) => {
+        const own = req.url.match(/^\/(\w+)(\/.*)$/), g = games.get(own && games.has(own[1]) ? own[1] : null);
+        if (g.quest) req.url = own[2];
+        const theChat = () => chatOf(g), thePlay = () => playOf(g);
         // The game is saved after each change the page asks for (what is done behind, chat and play save themselves).
-        if (req.method === "POST" && req.url !== "/api/author") res.on("finish", () => { if (chat) chat.save(); });
+        if (req.method === "POST" && req.url !== "/api/author") res.on("finish", () => { if (g.chat) g.chat.save(); });
         // vox's page (its server, port 8093) may call the door to the game (jd4), and only that.
         if (req.url.startsWith("/api/sim/") && /^http:\/\/(127\.0\.0\.1|localhost):8093$/.test(req.headers.origin || "")) {
             res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
@@ -186,21 +194,21 @@ function serve() {
             return;
         }
         if (req.method === "POST" && req.url === "/api/command") {
-            lastTurn = null;
+            g.lastTurn = null;
             body(q => thePlay().command(q.line, null).then(() => json(res, thePlay().view()), e => fail(e.message.startsWith("play:") ? 400 : 500, e.message)));
             return;
         }
         // A new game (/newgame, from the menu): built now, and saved over the last; the page forgets its talk with it (its
         // talk is kept by game, talk.html key).
         if (req.method === "POST" && req.url === "/api/newgame") {
-            lastTurn = null;
+            g.lastTurn = null;
             body(async () => {
                 try {
-                    if (play) await play.idle(); // the Author's steps in hand, and what was said kept, written into the game being left
-                    if (chat) await chat.idle();
-                    chat = Chat(HOUR, models(), { newGame: true });
-                    play = null;
-                    chat.save();
+                    if (g.play) await g.play.leave(); // the Author's steps in hand, and what was said kept, written into the game being left
+                    if (g.chat) await g.chat.idle();
+                    g.chat = Chat(HOUR, models(), { newGame: true, quest: g.quest });
+                    g.play = null;
+                    g.chat.save();
                     console.log(`${new Date().toISOString()} NEW GAME`);
                     json(res, thePlay().view());
                 } catch (e) { fail(500, e.message); }
@@ -230,11 +238,11 @@ function serve() {
         }
         if (req.method === "POST" && req.url === "/api/undo") {
             body(async q => {
-                if (!lastTurn || lastTurn.person !== q.person) return fail(400, "/undo takes back only the last answer, in this talk, before anything else is done (the menu, a command, another undo, the server restarted)");
+                if (!g.lastTurn || g.lastTurn.person !== q.person) return fail(400, "/undo takes back only the last answer, in this talk, before anything else is done (the menu, a command, another undo, the server restarted)");
                 if (typeof q.answer !== "string" || !q.answer) return fail(400, "/undo needs the answer taken back");
                 try {
-                    const facts = await thePlay().undo(lastTurn.mark);
-                    lastTurn = null;
+                    const facts = await thePlay().undo(g.lastTurn.mark);
+                    g.lastTurn = null;
                     thePlay().note({ kind: "undo", text: q.reason || null, person: q.person, talk: q.talk || null, said: q.said || null, answer: q.answer });
                     thePlay().logTalk(q.person, "undo", { reason: q.reason || null, answer: q.answer });
                     console.log(`${new Date().toISOString()} UNDO with ${q.person}${q.reason ? ` (${q.reason})` : ""}: the sim put back, ${facts} fact(s) kept taken back`);
@@ -245,7 +253,7 @@ function serve() {
         }
         // Goodbye (talk.html): what the visit's talk leaves behind in them (tools/chat.js leave).
         if (req.method === "POST" && req.url === "/api/bye") {
-            lastTurn = null;
+            g.lastTurn = null;
             body(q => {
                 if (typeof q.person !== "string" || !Array.isArray(q.talk)) return fail(400, "/api/bye needs { person, talk }: the visit's talk");
                 let job;
@@ -255,18 +263,31 @@ function serve() {
             return;
         }
         if (req.method === "POST" && req.url === "/api/act") {
-            lastTurn = null;
+            g.lastTurn = null;
             body(q => thePlay().act(q).then(view => json(res, view), e => fail(e.message.startsWith("play:") ? 400 : 500, e.message)));
+            return;
+        }
+        if (req.method === "POST" && req.url === "/api/pick") {
+            g.lastTurn = null;
+            body(q => {
+                try {
+                    const { line, said, once, did, view } = thePlay().pick(q.person, q.id);
+                    thePlay().logTalk(q.person, "quest", { after: q.after, line, said, once, did });
+                    console.log(`${new Date().toISOString()} quest, with ${q.person}: "${said}"${did.length ? `: ${did.join("; ")}` : ""}`);
+                    json(res, { once, did, play: view });
+                } catch (e) { fail(e.message.startsWith("play:") ? 400 : 500, e.message); }
+            });
             return;
         }
         if (req.method === "POST" && req.url === "/api/talk") {
             body(async q => {
                 res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" });
                 const line = x => res.write(JSON.stringify(x) + "\n");
-                // A reply's act, done as it is said (q.does: { verb, ... }, tools/chat.js REPLY_VERBS; talk.html's replies).
+                // A reply's act, done as it is said (q.does: { verb, ... }, tools/chat.js REPLY_VERBS; talk.html's replies), or a
+                // button pressed ({ button }, tools/play.js BUTTONS).
                 // A trade is said, and done by the turn's acts (enact, below).
                 // A slash command typed in talk (q.command, tools/play.js command): done first, and the person told, as a reply's act.
-                lastTurn = { person: q.person, mark: thePlay().mark() };
+                g.lastTurn = { person: q.person, mark: thePlay().mark() };
                 // An answer of theirs /undo took back (POST /api/undo), told with this turn, whatever the traveller says now.
                 if (q.undone && (typeof q.undone.answer !== "string" || !q.undone.answer)) { line({ error: "undone needs the answer taken back" }); return res.end(); }
                 const undone = q.undone ? { answer: q.undone.answer, reason: q.undone.reason || null } : undefined;
@@ -286,7 +307,9 @@ function serve() {
                     // page hides them with this line only.
                     if (a.dropped.length) console.log(`${new Date().toISOString()} ${q.person} set aside standing replies for this line: ${a.dropped.map(x => JSON.stringify(x)).join(", ")}`);
                     // What the turn did in the world (chat.js "acts"), done by the sim; a refusal is set right in one more line.
-                    const e = await thePlay().enact(q.person, a.acts);
+                    const e = await thePlay().enact(q.person, a.acts, q.does && q.does.button || null);
+                    const unfit = thePlay().turnOn(q.person, a.button);
+                    if (unfit) console.log(`${new Date().toISOString()} ${unfit}: not shown`);
                     if (e.done.length) console.log(`${new Date().toISOString()} talk with ${q.person} did: ${e.done.join("; ")}`);
                     let correction = null;
                     if (e.refused) {
@@ -300,7 +323,7 @@ function serve() {
                     console.log(`${new Date().toISOString()} ${q.greet ? "greeting" : "talk"} ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
                     // after: how many lines came before it (0: a talk begun, or started over).
                     thePlay().logTalk(q.person, q.greet ? "greeting" : "say", { after: q.talk.length, said: q.greet ? null : q.say, command: q.command, does: q.does, answer: a.text, acts: e.done, refused: e.refused, correction, cost: a.cost, seconds: a.seconds });
-                    line({ done: { text: a.text, acts: e.done, refused: e.refused, correction, fight: e.fight, dropped: a.dropped, moved: a.moved, replies: thePlay().offered(q.person, a.replies), taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) } });
+                    line({ done: { text: a.text, acts: e.done, refused: e.refused, correction, fight: e.fight, gone: e.gone, buttons: thePlay().buttons(q.person), dropped: a.dropped, moved: a.moved, replies: thePlay().offered(q.person, a.replies), taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) } });
                     res.end();
                 }).catch(e => { // the turn's failure, or a correction's after it
                     console.log(`${new Date().toISOString()} talk ${q.person} FAILED: ${e.message}`);
@@ -327,7 +350,7 @@ function serve() {
             return;
         }
         if (req.method === "POST" && req.url === "/api/sim/tell") {
-            lastTurn = null; // anything done since a turn of talk ends its /undo
+            g.lastTurn = null; // anything done since a turn of talk ends its /undo
             body(q => SimDoor(theChat(), thePlay()).tell(q).then(a => json(res, a), e => fail(400, e.message)));
             return;
         }

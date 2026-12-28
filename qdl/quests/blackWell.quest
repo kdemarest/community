@@ -1,0 +1,34 @@
+quest BlackWell {
+
+  tempter power "See in the dark, for a price."
+
+  cast {
+    hermit: person
+    well:   place
+    // what leads the player there
+    neighbor: person
+  }
+
+  abilities {
+    // in the game's own form (vox: node tools/abilities.js)
+    gives nightEyes { for good, picture goldenOwl { darkSight 4; hpMore - 1 } }
+  }
+
+  world hermit: alive -> dead
+  choice drink: undecided | drunk | refused
+
+  when drink drunk   { done "You drank from the black well." }
+  when drink refused { done "You left the black well alone." }
+  when hermit dead   { fail "{hermit} is dead." }
+
+  when drink undecided {
+    breadcrumb neighbor "{hermit!} walks about at night, and carries no lamp."
+    breadcrumb well "Black water stands, still, by {hermit!}'s door."
+    greet
+    hermit "Drink from the {well!}, and you'll see in the dark. You'll be weaker, for good."
+    > "I'll drink."
+        { give nightEyes; drink = drunk }
+    > "No."
+        { drink = refused }
+  }
+}

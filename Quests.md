@@ -20,7 +20,14 @@ So a quest is a situation with people who want things, not a path. The player's 
 | Term | Meaning |
 |---|---|
 | **Lead** | Something in the world that could become a quest: a secret, a happening, a quarrel, a want, a need, a ruin, a thing the player carries. A lead is a fact about the world, true whether or not anyone ever offers it. |
-| **Hook** | The moment a lead reaches the player: the way it is introduced. Barks, accosts and talk are kinds of hook (below). |
+| **Hook** | Something that happens to the player and brings them a lead: Bori holds out a note, a beast storms into town (Ken, 27 Dec 2026). Barks, accosts and pleas are kinds of hook. |
+| **Giver** | Whoever or whatever puts something to do in the player's Journal: a person, a book, a body, a door. A quest may have more than one, rarely (Ken, 27 Dec 2026). |
+| **Breadcrumb** | Something that waits until the player comes across it: closed shutters, a guard's remark, a body. It leads to a giver, or is one (Ken, 27 Dec 2026). The cards' pointers are the ones built so far. |
+| **Tempter** | What makes a hook, a breadcrumb, a giver or the quest interesting: a mystery, a Legacy moving on, a better town, revenge, somewhere new. It is how they show themselves, not a thing of its own (Ken, 27 Dec 2026). |
+| **Choice** | The player decides something that lasts: how people treat them, or a number of their own. Any type may have one (Ken, 27 Dec 2026; Quest Catalog.md, K). |
+| **Twist** | It isn't what you thought, and it's about you: half fixed from the start, half left open until the critical moment (Ken, 27 Dec 2026; Quest Catalog.md, X). |
+| **Scene** | People act something out around the player, a step at a time, and it waits for them: a hook, a lesson, a twist seen. The camera stays the player's (Ken, 27 Dec 2026; Quest Catalog.md, S). |
+| **Plot thing** | A thing a quest needs, which can't be lost, given away or sold until the quest is over (Ken, 27 Dec 2026). |
 | **Bark** | A line said in passing, unasked ("Talk to me if you get bored, stranger"). Ken's team coined the term on Ultima VII, where he was lead programmer. |
 | **Accost** | A hook that forces a conversation ("Citizen, have you seen anyone enter this residence?"). It is rare. |
 | **Quest type** | A broad shape of story ("a visitor in the night", "who did it", "the feud"), with roles, the wants of each role, twists, and what counts as an end. Types are chosen by the nudge. |
@@ -54,6 +61,8 @@ So a quest is a situation with people who want things, not a path. The player's 
 ```
 
 ## Leads: where they come from
+
+The plain list, kept current, is in `Quest Catalog.md` (Ken, 27 Dec 2026); here is how they work.
 
 Secrets and happenings are only two of many sources. Each source names what it reads and what lead it gives. Built today (`happenings.js`): happening, secret, conflict, goal, trouble, place, need.
 
@@ -113,7 +122,7 @@ A quest type is a premise with roles, not a path. Each type holds:
   - **`abilityToVisitDiana`**: calculated strictly by the sim: he is alive and free, she is somewhere he can reach, nothing wards her.
 
   Every change is logged with who made it and why, so the player can find out what moves him. A callback fires when either reaches its threshold.
-- **Twists**, drawn when the quest is cast. A twist is always **specified and required** unless it becomes moot (Ken, q4): if Diana is already a vampire, that is true in the sim from the start, not a suggestion the author may drop. One that events make moot (the vampire dies before anyone learns Diana wants the visits) is noted as moot. Twists such as:
+- **Twists**, drawn when the quest is cast. (Ken, 27 Dec 2026, changes this: part of a twist waits for the critical moment, to be about this player; Quest Catalog.md, X.) A twist is always **specified and required** unless it becomes moot (Ken, q4): if Diana is already a vampire, that is true in the sim from the start, not a suggestion the author may drop. One that events make moot (the vampire dies before anyone learns Diana wants the visits) is noted as moot. Twists such as:
   - Diana is already turned;
   - Diana wants the visits;
   - Diana is the lure;
@@ -247,6 +256,7 @@ Each names the actor's verb that does it (built 15 Dec 2026, Ken: "fix so those 
 - **Moved on in talk:** the actor playing someone in the quest is told what would move it on, and judges in its own turn whether this turn did it (Ken: "the Actor can subjectively decide a subjective criterium has been met"). No extra call.
 - **Moved on by the sim:** the step's check runs after each act, free.
 - Either one calls the Author back for the next step, or the end. It runs behind the talk, and the new step is in place for the next turn.
+- So does losing one of its own (28 Dec 2026): someone in it, a foe or a thing of its, dead or gone for good, whoever did it. Several lost at once are one step: the Author is told of them all once nothing more is lost for five seconds.
 - **Replies** (built 13 Dec 2026; made general the same day, Ken: "that doesn't sound General to me"): what the traveller may answer, offered as taps; anything else can still be typed. `{ say, does }` (tools/chat.js, `REPLY_VERBS`):
   - **from the person, in a turn:** the actor adds `replies` to the JSON after its reply when it has just asked something whose answer matters (a yes or no to a request, a choice between people or ways), and leaves them out of small talk (Ken, d2: "only when they matter"). They show under that line and are gone with the next. No extra call.
   - **from the Author, in a step:** standing replies for someone in the quest, offered whenever the traveller talks with them during that step. Asked "Do you have that X for me?" (Ken), they are "Here it is." (giving it) and "Not yet."
@@ -344,6 +354,8 @@ Many Skyrim quests make it seem there is time pressure, but there almost never i
 - **Real time pressure is rare and chosen.** A type may declare a true clock (the Author tests' night vigil, where leaving fails it). The hook must make the clock plain before the player accepts.
 
 ## Hooks: how a lead reaches the player
+
+The plain list, kept current, is in `Quest Catalog.md` (Ken, 27 Dec 2026); here is how they work. Since that day a hook is only what happens to the player, and what waits for them is a breadcrumb; this section, written earlier, calls both hooks.
 
 Hooks come in six families. The director picks which leads to hook each day; the actor brings the spoken ones into talk; the sim stages the others.
 

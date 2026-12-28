@@ -1,0 +1,39 @@
+quest GoldForTheSmith {
+
+  tempter wealth "30 salt for three pieces of ore."
+
+  cast {
+    smith: person
+    mine:  area
+    trader: person
+  }
+  world smith: alive -> dead
+  quest deal: unasked | declined | hired | paid
+  count dug to 3
+
+  when smith dead { fail "The smith is dead." }
+  when deal paid { done "The smith paid you." }
+
+  when deal unasked | declined {
+    breadcrumb trader "The {smith!} has no gold left to sell me."
+    greet
+    smith "I need gold ore. Will you dig three pieces from the {mine!}?"
+    > "I'll dig it."  { deal = hired }
+    > "No."           { deal = declined }
+  }
+
+  when deal hired, dug short {
+    on mine goldOre at mine with magicPickaxe { dug + 1 }
+    journal "Dig gold in the mine: {dug} of 3."
+    compass mine
+    smith "Have you dug it?"
+    > "Not yet."
+  }
+
+  when deal hired, dug full {
+    journal "Tell the smith it's dug."
+    compass smith
+    smith "Have you dug it?"
+    > "All three."  { pay 30; deal = paid }
+  }
+}

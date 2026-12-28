@@ -93,9 +93,9 @@ if (argv.includes("--check")) {
     must("a largo of a new kind that says what opens off it passes, and Canon.largoKind reads it", (e => e.length ? (console.log("  " + e.join("\n  ")), false) : true)(Canon.validateWorld(largoAs({ largoKind: "a drowned forest", letsOnto: "camp, ruin, lair" }))) && Canon.largoKind(Object.assign({}, largo, { largoKind: "a drowned forest", letsOnto: "camp, ruin, lair" })).letsOnto.join() === "camp,ruin,lair");
     must("a largo of a new kind that doesn't say what opens off it is refused", has(Canon.validateWorld(largoAs({ largoKind: "a drowned forest", letsOnto: undefined })), /letsOnto: a largo of a new kind/));
     must(`a largo of a listed kind (${largo.largoKind}) that says what opens off it is refused`, has(Canon.validateWorld(largoAs({ letsOnto: "camp" })), /letsOnto: only a largo of a new kind/));
-    // A creature new to the world (vc2): a sentence, or left out.
+    // A creature new to the world (vc2): its text, which vox reads (tools/visitors.js --check), or left out.
     const foe = { role: "evil", name: "the Net-Taker", who: "w.", wants: "w.", kind: "deep spider", many: "one", difficulty: "hard", culture: "none", job: "none" };
-    must("a foe that is a new creature, said in a sentence, passes its shape; an empty one is refused", !Canon.check(Object.assign({ newKind: "a glass-shelled crab that hums." }, foe), Canon.foeStoryShape, "foe").length && has(Canon.check(Object.assign({ newKind: " " }, foe), Canon.foeStoryShape, "foe"), /newKind: a text, or left out/));
+    must("a foe that is a new creature, said in a text, passes its shape; an empty one is refused", !Canon.check(Object.assign({}, foe, { kind: "saltCrab", newKind: 'creature saltCrab like deepSpider { looks "a crab with a shell of glass" }' }), Canon.foeStoryShape, "foe").length && has(Canon.check(Object.assign({ newKind: " " }, foe), Canon.foeStoryShape, "foe"), /newKind: a text, or left out/));
     Canon.World = null;
     console.log(`world --check: ${n - failed} of ${n} passed`);
     process.exit(failed ? 1 : 0);

@@ -19,12 +19,18 @@
 //   live.watching(person)               [{ card, said }]: what in talk with them would move a quest on (chat.turn)
 //   live.moved(card, person, said, reply)  the actor says this turn did: the Author writes the next step
 //   live.check()                        the steps' checks, after an act
+//   live.lost(ids, words)               someone or something is dead or gone for good (ids), as words say: each quest begun that
+//                                       has one of them goes on from there. Several lost at once (a fire, a whole group) come one
+//                                       at a time, and cost one step: the Author is called once no more has come for QUIET
 //   live.now(card)                      { step, writing, error, steps } or null, for the menu
 //   live.log(card)                      the quest log's lines, one a step, for the player
 //   await live.idle()                   the Author's steps in hand written (/undo then takes the quests back with the sim)
+//   await live.settle()                 those, and those still to be begun for what was lost (a test's, and /api/idle)
+//   await live.leave()                  this game is being left (/newgame): no more is begun for it, and what is in hand written
 const fs = require("fs");
 const path = require("path");
 const AUTHOR = "opus"; // the best model writes the story (Ken, 12 Dec 2026)
+const QUIET = 5000; // milliseconds with nothing more of a quest's lost before its Author is told of it all
 const { replyProblem } = require("./chat.js"); // a reply's shape: the actor's and the Author's are one
 const { makePlan, principles, checkPlan, planText } = require("./questPlan.js");
 
@@ -72,7 +78,8 @@ function Live({ world, model, ask, judge, cards, stories, things, deeds, onChang
     const w = new VerbHandle(world, { role: "author" }, true); // a step's check may ask, not act
     const queries = Object.values(Verbs.hash).filter(x => x.kind === "query").map(x => `  w.${x.id}(${x.args.map(a => a.id + (a.optional ? "?" : "")).join(", ")}): ${x.summary}`).join("\n");
     // The quests begun, the sim's (world.liveQuests, world.js; saved with it, s3): card -> { steps: [{ step, why, cost,
-    // turn }], cast, made, plan, planDir, error: string | null, errorTurn, turn }. turn: the talk's turn a step (or a
+    // turn }], cast, made, plan, planDir, error: string | null, errorTurn, turn, lost: [words] }. lost: what of the quest's own
+    // is dead or gone, which its Author hasn't been told yet (none in a save from before 28 Dec 2026). turn: the talk's turn a step (or a
     // quest's start, or a failure) was begun in. context.js t12 reads the current step's minds over the story's.
     const quests = world.liveQuests;
     const live = {
@@ -81,6 +88,7 @@ function Live({ world, model, ask, judge, cards, stories, things, deeds, onChang
         cards: () => Object.keys(quests).map(Number),
     };
     const writing = new Map(); // card -> the Author's step being written: a promise, this process's only
+    let quiet = null, left = false; // quiet: the timer till the Author is told what was lost; left: this game is being left
     // A plan given (tools/play.js, --plan) for a quest a resumed game began already: its plan is the game's.
     plans.forEach((p, card) => { if (live.has(card) && live.get(card).plan) throw new Error(`live: card ${card} has its plan in the game already (${live.get(card).planDir}); a plan given (${p.dir}) is for a new game`); });
 
@@ -90,9 +98,11 @@ function Live({ world, model, ask, judge, cards, stories, things, deeds, onChang
     const planOf = card => live.has(card) && live.get(card).plan ? { plan: live.get(card).plan, dir: live.get(card).planDir } : plans.get(card) || null;
     // Whom a card fights, as the world promised them (Sim.addStoryAreas).
     const foesOf = card => Object.values(world.register).filter(r => r.why.card === card && r.what.difficulty);
+    // How a foe died, whoever did it: "killed by the traveller", "died (fall)"; null for a group killed before that was kept (28 Dec 2026).
+    const howDied = r => (r.type === "group" ? r.death : r.real.death) || null;
     const foeLine = r => {
         const fate = v.fate(r.id), met = r.type === "group" ? r.speaker && `${v.name(r.speaker)} (${r.speaker}) speaks for them` : r.real && `met: ${v.name(r.id)}`;
-        return `- ${r.id}: ${r.what.name} (the ${r.what.role}), ${r.type === "group" ? `${r.what.many ? "a group" : "one"}, ${r.what.culture ? "with minds" : "no mind"}` : "a person"}, how hard a fight: ${r.what.difficulty}; ${r.real ? `in ${world.areaOf(r.real)}` : `in ${r.where.area}`}. ${r.what.who} ${r.what.wants}${met ? ` ${met}.` : ""}${fate ? ` The traveller has ${fate} them.` : ""}`;
+        return `- ${r.id}: ${r.what.name} (the ${r.what.role}), ${r.type === "group" ? `${r.what.many ? "a group" : "one"}, ${r.what.culture ? "with minds" : "no mind"}` : "a person"}, how hard a fight: ${r.what.difficulty}; ${r.real ? `in ${world.areaOf(r.real)}` : `in ${r.where.area}`}. ${r.what.who} ${r.what.wants}${met ? ` ${met}.` : ""}${r.left ? ` ${r.left} of them are left alive.` : ""}${fate === "killed" ? ` Dead${howDied(r) ? `: ${howDied(r)}` : ""}.` : fate ? ` The traveller has ${fate} them.` : ""}`;
     };
     const castOf = card => {
         const ids = new Set(Object.values(cards[card].roles).map(x => x.person).filter(Boolean));
@@ -105,27 +115,32 @@ function Live({ world, model, ask, judge, cards, stories, things, deeds, onChang
     };
     // Anyone with a mind, in any Area (a resident, a visitor, one a quest made beyond town), but the traveller.
     const person = id => { const p = typeof id === "string" && world.personAnywhere(id); return p && p !== world.player && p.mind ? p : null; };
-    const where = t => t.holder ? (t.holder === world.player ? "carried by the traveller" : `carried by ${v.name(t.holder.id)} (${t.holder.id})`) : `lying in ${t.area}${t.at ? `, at ${t.at.id}` : ", in the open"}${t.by ? `, by ${t.by}` : ""}`;
+    const where = t => t.gone ? `gone for good: ${t.gone.why}, day ${t.gone.day}` : t.holder ? (t.holder === world.player ? "carried by the traveller" : `carried by ${v.name(t.holder.id)} (${t.holder.id})`) : `lying in ${t.area}${t.at ? `, at ${t.at.id}` : ", in the open"}${t.by ? `, by ${t.by}` : ""}`;
 
     // A thing promised and not made real yet (the register, Staging.md): its name, and where it waits for the traveller.
     // Someone in it: by name and job once met; by what they are while only promised (Staging.md, s7), and where.
     const someone = id => {
         const r = world.register[id];
         if (r && r.type === "person" && !r.real) return `${r.what.who} (${id}), promised in ${world.area(r.where.area).name}, not met yet`;
-        return `${v.name(id)} (${id}), ${v.job(id)}${v.isAlive(id) ? "" : ", dead"}`;
+        return `${v.name(id)} (${id}), ${v.job(id)}${dead(id)}`;
     };
+    // ", dead" and how, for one dead: as the sim has it (one dead before the game began: how isn't kept).
+    const dead = id => v.isAlive(id) ? "" : `, dead${world.personAnywhere(id, true).death ? ` (${world.personAnywhere(id, true).death})` : ""}`;
     const staged = id => {
         const r = model.Staging.record(world, id);
         if (r.real) throw new Error(`live: ${id} is real, yet no thing in the sim has its id`);
         const w = r.where;
         return { id, name: r.what.name, promised: `${w.holder ? `with ${someone(w.holder)}` : `in ${world.area(w.area).name} (${w.area})`}, made real when the traveller comes there` };
     };
+    // The quest's things: its card's, and those its steps made. thing: the sim's of that id, there or gone for good.
+    const thingsOf = card => things.filter(t => t.card === card).map(t => t.id).concat(live.has(card) ? live.get(card).made : []);
+    const thing = id => world.itemList.find(x => x.id === id) || world.goneList.find(x => x.id === id);
     function brief(card, why) {
         const c = cards[card], st = stories[card], type = QuestTypes.find(c.type);
-        const roles = Object.entries(c.roles).map(([r, x]) => `- ${r}${type.roles[r].giver ? " (the giver)" : ""}: ${x.person ? `${v.name(x.person)} (${x.person}), ${v.job(x.person)}${v.isAlive(x.person) ? "" : ", dead"}` : type.roles[r].foe ? "whom it fights (its foes, below)" : "someone from outside the town, not yet in the world (makePerson, then cast)"}`);
+        const roles = Object.entries(c.roles).map(([r, x]) => `- ${r}${type.roles[r].giver ? " (the giver)" : ""}: ${x.person ? `${v.name(x.person)} (${x.person}), ${v.job(x.person)}${dead(x.person)}` : type.roles[r].foe ? "whom it fights (its foes, below)" : "someone from outside the town, not yet in the world (makePerson, then cast)"}`);
         const l = live.get(card) || { cast: {}, made: [] };
         Object.entries(l.cast).forEach(([r, id]) => roles.push(`- ${r}: ${someone(id)}, cast by a step`));
-        const mine = things.filter(t => t.card === card).map(t => t.id).concat(l.made).map(id => world.itemList.find(x => x.id === id) || staged(id)).map(t => `- ${t.id}: ${t.name || t.id}, ${t.promised || where(t)}`);
+        const mine = thingsOf(card).map(id => thing(id) || staged(id)).map(t => `- ${t.id}: ${t.name || t.id}, ${t.promised || where(t)}`);
         const carried = world.itemList.list.filter(t => t.holder === world.player).map(t => `${t.name || t.id} [${t.id}]`);
         const done = (live.get(card) || { steps: [] }).steps.map((s, i) => `${i + 1}. ${s.step.now}\n   (moved on because: ${s.why})`);
         return [
@@ -215,7 +230,7 @@ function Live({ world, model, ask, judge, cards, stories, things, deeds, onChang
     // The Author called for the next step, behind; one at a time for a quest.
     function write(card, why) {
         const started = turn();
-        if (!live.has(card)) quests[card] = { steps: [], cast: {}, made: [], plan: null, planDir: null, error: null, errorTurn: null, turn: started };
+        if (!live.has(card)) quests[card] = { steps: [], cast: {}, made: [], plan: null, planDir: null, error: null, errorTurn: null, turn: started, lost: [] };
         const l = live.get(card);
         if (writing.has(card) || (current(card) && current(card).done)) return writing.get(card);
         l.error = null;
@@ -250,9 +265,39 @@ function Live({ world, model, ask, judge, cards, stories, things, deeds, onChang
             l.error = e.message;
             l.errorTurn = started;
             console.log(`${new Date().toISOString()} quest ${blind ? "card " + card : `"${stories[card].title}"`} STEP FAILED: ${unseen(e.message)}`);
-        }).finally(() => { writing.delete(card); }));
+        }).finally(() => { writing.delete(card); if (lostOf(card).length) wait(); })); // lost as it was written: told next
         return writing.get(card);
     }
+
+    // What of a quest's own is dead or gone, not told its Author yet.
+    const lostOf = card => live.has(card) && live.get(card).lost || [];
+    const isOver = card => !!current(card) && !!current(card).done;
+    // The step's check, in a condition's words, holds now. One that can't be asked any more (of a thing gone for good) doesn't,
+    // and why is what the Author is told.
+    function holds(card) {
+        const s = current(card);
+        if (!s || s.done || !s.next.check) return { now: false, why: null };
+        try { return { now: !!new Function("w", `return (${s.next.check});`)(w), why: null }; } catch (e) {
+            if (!(e instanceof model.VerbRefused)) throw e;
+            return { now: false, why: `What the step waits for (${s.next.check}) can't be asked any more: ${e.reason}` };
+        }
+    }
+    const seen = card => `This has happened, as the sim shows: ${current(card).next.means} (${current(card).next.check} is true now).`;
+    function wait() {
+        if (left) return;
+        clearTimeout(quiet);
+        quiet = setTimeout(tell, QUIET);
+        quiet.unref(); // a process that ends doesn't wait for it: what was lost is saved with the sim, and told when the game goes on
+    }
+    // The Author of each quest that lost something is told of it all, in one step; one still writing is told when it is done.
+    function tell() {
+        clearTimeout(quiet);
+        live.cards().filter(card => lostOf(card).length && !writing.has(card)).forEach(card => {
+            const l = live.get(card), { now, why } = holds(card), lost = l.lost.splice(0);
+            if (!isOver(card)) write(card, `The world has changed, and what is lost stays lost: ${lost.join("; ")}.${now ? ` ${seen(card)}` : ""}${why ? ` ${why}.` : ""}`);
+        });
+    }
+    if (live.cards().some(card => lostOf(card).length)) wait(); // a game taken up again, saved before its Author was told
 
     return {
         begin: (card, why) => { if (!live.has(card)) write(card, why); },
@@ -261,20 +306,27 @@ function Live({ world, model, ask, judge, cards, stories, things, deeds, onChang
             .map(card => ({ card, said: current(card).next.said })),
         // said: null when they spoke first, as the traveller came to them (chat.greet).
         moved: (card, person, said, reply) => write(card, `In talk with ${v.name(person)}, who judged that this did what the step said: ${said === null ? `the traveller came to them, and ${v.name(person)} said "${reply}"` : `the traveller said "${said}"; ${v.name(person)} answered "${reply}"`}`),
+        // One that lost something is told with that (tell), so the two are one step.
         check() {
-            live.cards().forEach(card => {
-                const s = current(card);
-                if (!s || s.done || !s.next.check || writing.has(card)) return;
-                if (new Function("w", `return (${s.next.check});`)(w)) write(card, `This has happened, as the sim shows: ${s.next.means} (${s.next.check} is true now).`);
+            live.cards().filter(card => !writing.has(card) && !lostOf(card).length).forEach(card => {
+                const { now, why } = holds(card);
+                if (now || why) write(card, now ? seen(card) : `${why}.`);
             });
+        },
+        lost(ids, words) {
+            const its = live.cards().filter(card => !isOver(card) && ids.some(id => castOf(card).has(id) || thingsOf(card).includes(id) || foesOf(card).some(r => r.id === id)));
+            its.forEach(card => { const l = live.get(card); (l.lost = l.lost || []).push(words); });
+            if (its.length) wait();
         },
         now(card) {
             const l = live.get(card);
-            return l ? { step: current(card), writing: writing.has(card), error: l.error, steps: l.steps.length } : null;
+            return l ? { step: current(card), writing: writing.has(card) || lostOf(card).length > 0, error: l.error, steps: l.steps.length } : null;
         },
         current,
         log: card => (live.get(card) || { steps: [] }).steps.map(s => s.step.log),
-        idle: () => Promise.all([...writing.values()]), // for a test, and /undo: the Author's steps written
+        idle: () => Promise.all([...writing.values()]), // for /undo: the Author's steps written
+        async settle() { while (writing.size || live.cards().some(card => lostOf(card).length)) { tell(); await Promise.all([...writing.values()]); } },
+        leave() { left = true; clearTimeout(quiet); return Promise.all([...writing.values()]); },
         // /undo takes back the quests with the rest of the sim (tools/play.js: Save.snapshot), once the Author's steps in
         // hand are written: a step written since the mark goes, with what its acts did in the world, even one begun before.
     };

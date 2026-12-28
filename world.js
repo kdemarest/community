@@ -33,6 +33,9 @@ class World {
 	constructor() {
 		this.itemList = new ListManager([]);
 		this.siteList = new ListManager([]);
+		// The things gone for good (World.destroy): kept whole, as the dead are, so what asks after one is told, and its id is
+		// never used again; but among the world's things (itemList) no longer.
+		this.goneList = new ListManager([]);
 		// The living off stage (Staging.md): real, in an Area not running (p.area: Limbo, or a place of the world), keeping
 		// no day: those of a settlement who are away (backstage), a visitor's kin at their home elsewhere, visitors gone home.
 		this.awayList = new PersonList().setValidator( 'isAlive' );
@@ -75,6 +78,17 @@ class World {
 		// The live quests (tools/live.js), card -> { steps: [{ step, why, cost, turn }], cast: { role: person id },
 		// made: [thing id], plan, planDir, error, errorTurn, turn }: the Author's steps, saved with the sim (s3).
 		this.liveQuests = {};
+		// The quests written in the quest language (tools/questHost.js, the only one to write it; plan-bori.md): { name (the
+		// quest's file), saved (the engine's own save), things: id -> why it can't be lost now, payers: person id -> why they
+		// pay the traveller nothing in talk, texts: a quest's name -> the abilities it brings { text, things, gives }, or null for
+		// none, as it began and for good (plan-abilities.md) } (verbs.js); null in a game without them.
+		this.qdl = null;
+	}
+	// A save from before 28 Dec 2026 has no goneList: nothing could be gone for good then, so it is empty. Nor could a quest of
+	// the quest language bring abilities, so each one in it has none.
+	afterLoad() {
+		if( !this.goneList ) this.goneList = new ListManager([]);
+		if( this.qdl && !this.qdl.texts ) this.qdl.texts = Object.fromEntries( Object.keys(this.qdl.saved.quests).map( name => [name,null] ) );
 	}
 	// A person takes up a job (the verb takeUpJob, Cards.apply): at the workplace of its kind in their settlement with
 	// the fewest workers. Their routine follows the job (Routine.forJob).
@@ -151,6 +165,10 @@ class World {
 		});
 		return out;
 	}
+	// The stories of the town's AI-written quests, one a card; none in a game without those quests (Sim, aiQuests).
+	get stories() {
+		return this.cards && this.cards.length ? Canon.Data.quests.stories : [];
+	}
 	// The verbs as the sim calls them; verbsFor(caller) as an author or an actor does (verbs.js).
 	get verbs() {
 		return new VerbHandle(this,{ role: 'sim' });
@@ -207,13 +225,16 @@ class World {
 	}
 	// Death is a flag, never a deletion (Ken, 12 Dec 2026: "we might raise them at any moment!"): the dead keep
 	// their household, workplace, kin and mind, and move to the ancestors (who the verbs still find), out of the
-	// living the sim steps. why: how they died, in words. raise undoes it.
-	kill(id,why) {
+	// living the sim steps. why: how they died, in words. area: the Area they fell in, as the game saw it (a report's; staging.js, fell),
+	// which may not be where the sim had them; null: where they are. raise undoes it.
+	kill(id,why,area = null) {
 		let p = this.personAnywhere(id);
 		if( !p ) throw new Error( 'World.kill: no one living "'+id+'"' );
 		if( typeof why !== 'string' || !why ) throw new Error( 'World.kill: say how '+id+' died' );
 		p.diedAbroad = p.offStage;	// off stage (Staging.md): raised, they are off stage again, where they were (p.area)
-		p.diedAt = this.areaOf(p);	// the Area they died in: vox leaves a memorial there for one who mattered (vox's HANDOFF-environs.md, memorials); they are in Hades
+		let were = this.areaOf(p);
+		if( area && area !== were ) p.at = p.on = null;	// fallen elsewhere: at no place the sim knows
+		p.diedAt = area || were;	// the Area they died in: vox leaves a memorial there for one who mattered (vox's HANDOFF-environs.md, memorials); they are in Hades
 		p.dead = true;
 		p.death = why;
 		Staging.died(this,p);	// the things promised that they carried lie where they fell
@@ -235,6 +256,21 @@ class World {
 		if( p.venue && !abroad ) p.venue.workerAdd(p);
 		return p;
 	}
+	// A thing gone for good, burned, eaten or broken (the verb happened): out of whoever's hands, off its plinth, and in no Area.
+	// why: how it ended, in words. Nothing brings it back.
+	destroy(id,why) {
+		let t = this.itemList.find( x => x.id === id );
+		if( !t ) throw new Error( 'World.destroy: no thing "'+id+'" in the world' );
+		if( typeof why !== 'string' || !why ) throw new Error( 'World.destroy: say how '+id+' ended' );
+		if( t.holder ) t.holder.inventory.remove( x => x === t );
+		Tomes.lifted(t);
+		Object.assign( t, { holder: null, area: null, at: null, by: null, on: null, gone: { why, day: this.clock.day, hour: this.clock.hour } } );
+		this.itemList.remove( x => x === t );
+		this.goneList.push(t);
+		// Whoever was on their way to it goes back to their day (goTo).
+		this.communities.flatMap( c => c.personList.list ).concat( this.awayList.list ).filter( p => p.destination === t ).forEach( p => { p.destination = null; } );
+		return t;
+	}
 	// Returns the entity with this id, or undefined when there is none: callers that need one assert it.
 	find(id) {
 		console.assert( id, 'World.find needs an id' );
@@ -242,6 +278,7 @@ class World {
 			this.personAnywhere(id,true) ||	// in any Area; the dead are found too: a flag, not gone (World.kill)
 			this.siteList.find( site=>site.id==id ) ||
 			this.itemList.find( item=>item.id==id ) ||
+			this.goneList.find( item=>item.id==id ) ||	// and what is gone for good (World.destroy): Item.gone says so
 			this.communities.reduce( (found,c) => found || c.venueList.find( venue=>venue.id==id ) || c.householdList.find( household=>household.id==id ), undefined )
 		);
 	}
@@ -372,6 +409,7 @@ class Item {
 		this.name = null;		// what it is called ("Sambor's mare's brass bit"); null for things known by their id
 		this.kind = null;		// its item kind's id (world.itemKinds; tools/things.js): null for things from before item kinds
 		this.tome = null;		// a tome (tomes.js): { job, level }; null for anything else
+		this.gone = null;		// gone for good (World.destroy): { why, day, hour }; null while it is in the world
 		this.plinth = null;		// a tome standing on a plinth: the plinth's Site id, and the workplace's id (plinthVenue); null otherwise
 		this.plinthVenue = null;
 	}
@@ -457,7 +495,9 @@ class Sim {
 	// already (the story's, canonData.js quests). The town builds the workplaces they need, casts them onto its
 	// people if they aren't yet, then rolls minds leaning to the roles they carry. With the story, the story's
 	// cards; without, none unless given.
-	constructor({ population, clockRate, seed, testCast = true, playerLegacies = [], story = true, cards = null }) {
+	// aiQuests: false for a game without the AI-written quests (plan-bori.md, m2): the same town and people, built from the
+	// cards as ever, and then no cards: none of their Areas, foes, things, topics, or lines on anyone's mind.
+	constructor({ population, clockRate, seed, testCast = true, playerLegacies = [], story = true, cards = null, aiQuests = true }) {
 		console.assert( Number.isInteger(population) && population > 0 && population <= Canon.maxResidents, 'Sim needs a population from 1 to '+Canon.maxResidents+' (Generation.md, rule 11)' );
 		if( testCast && population < Sim.castNeeds ) throw new Error( 'Sim: the quest test cast needs a town of '+Sim.castNeeds+' or more, not '+population+'; pass testCast: false for a smaller one' );
 		console.assert( clockRate > 0, 'Sim needs a clockRate' );
@@ -524,6 +564,7 @@ class Sim {
 		Knowledge.seed(world,seed);	// who knows what (knowledge.js): the canon, lives, ailments, secrets
 		world.happenings = Happen.fresh();	// what befalls the town, its places and people (happenings.js), rolled each day
 		world.playerRecord = Rubric.freshRecord(playerLegacies);	// what the player has done and where they've been (rubric.js)
+		if( !aiQuests ) world.cards = [];
 		if( story ) this.addStoryAreas();
 
 		Quest.setup(world,testCast);	// checks every quest, and readies a run for each (quest.js)
@@ -568,7 +609,7 @@ class Sim {
 	// promised in its card's Area, whoever else is there (Staging.md, s8; Ken, 20 Dec 2026): one with a mind a person, many
 	// or a mindless one a group.
 	addStoryAreas() {
-		let world = this.world, cards = world.cards, stories = Canon.Data.quests.stories;
+		let world = this.world, cards = world.cards, stories = world.stories;
 		let homePlace = Canon.World.places.find( p => p.name === Canon.Data.town.place );
 		if( !homePlace ) throw new Error( 'Sim: the town\'s place "'+Canon.Data.town.place+'" is no place of the world' );
 		// The home settlement opens off its place: the Ebbing Mere's, a giant cave off the Long Salt Road (Ken, 22 Dec
@@ -587,11 +628,14 @@ class Sim {
 		stories.forEach( (st,i) => st.foes.forEach( (f,j) => {
 			let at = cards[i].foes.find( x => x.role === f.role ).at || world.homeArea;	// Canon.checkQuestStories: every foe's role is one the card fights; at null: the home settlement
 			let mind = f.culture !== 'none', person = mind && f.many === 'one';
+			let id = Sim.foeId(i,j,f.role), kind = f.newKind ? f.kind+'@'+id : f.kind;	// a creature new to the world is this foe's own (staging.js, newKind)
 			let what = { who: f.who, name: f.name, wants: f.wants, role: f.role, difficulty: f.difficulty, job: mind ? f.job : null, culture: mind ? f.culture : null, newKind: f.newKind || null };
-			Object.assign( what, person ? { entity: f.kind, people: Canon.culture(f.culture).people, secret: null, hold: null } : { kind: f.kind, many: f.many === 'many' } );
-			Staging.stage( world, { id: 'f'+(i+1)+String.fromCharCode(97+j)+f.role, type: person ? 'person' : 'group', what, where: { area: at }, why: { card: i } } );
+			Object.assign( what, person ? { entity: kind, people: Canon.culture(f.culture).people, secret: null, hold: null } : { kind, many: f.many === 'many' } );
+			Staging.stage( world, { id, type: person ? 'person' : 'group', what, where: { area: at }, why: { card: i } } );
 		}));
 	}
+	// The id of a story's foe: its card's, its place among the story's foes, and its role ("f4apower").
+	static foeId(card,nth,role) { return 'f'+(card+1)+String.fromCharCode(97+nth)+role; }
 	// Time passing, an hour at a time (the verbs wait and travel); a step of 60000 is an hour of game time.
 	advance(hours) {
 		for( let i = 0; i < hours; i++ ) this.step(60*1000);

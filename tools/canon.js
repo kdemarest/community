@@ -29,6 +29,7 @@ const { ask, jsonBlock } = require("./claude.js");
 const { needFaction } = require("./faction.js");
 const { Things, FILE: KINDS_FILE } = require("./things.js");
 const natures = require("./natures.js").read(); // vox's entity kinds, for whom a card fights (Canon.foeStoryShape)
+const voxText = require("./voxText.js"); // a creature new to the world, as vox reads one (a foe's newKind; plan-new-creatures.md)
 
 const argv = process.argv.slice(2);
 const value = name => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1]; }; // optional flags
@@ -131,8 +132,13 @@ const writes = {
     quests: { stories: ["objects", Canon.questStoryShape, cards.length, cards.length, "each card's story, in the cards' order"] }
 };
 const shape = Canon.describe(writes);
+// How a creature new to the world is written, as vox prints it; none can be till vox can make one. (--kinds asks nothing of the writer.)
+const form = KINDS ? null : voxText.form();
+if (!KINDS && !form) console.log("canon: vox can't make a creature new to the world yet (its tools/abilities.js --json has no creatures), so the writer is told there can be none");
+const newCreature = form ? ["A creature new to the world (a foe's newKind), rarely: a text in the game's own form, saying which of its creatures it is like, how it looks, and only what else differs. It makes that one creature and nothing more, but a condition its own lines may name. All the form may say:", form]
+    : ["There can be no creature new to the world yet, for the game can't make one: leave every foe's newKind out."];
 const creatures = ["The game's creatures (for a foe's kind), each with its people, if it has a mind:", ...Object.entries(natures).map(([k, n]) => `- ${k}: ${n.people ? "of the " + n.people : "no mind"} (${n.is.join(", ")})`),
-    "The cultures and factions a foe with a mind may be of, by id:", ...Canon.culturesAway(town).map(c => c.traces ? `- ${c.id}: ${c.name}, a faction of the ${c.people}. Known: ${c.known} Secret: ${c.secret}` : `- ${c.id}: ${c.name}, of the ${c.people}`)];
+    "The cultures and factions a foe with a mind may be of, by id:", ...Canon.culturesAway(town).map(c => c.traces ? `- ${c.id}: ${c.name}, a faction of the ${c.people}. Known: ${c.known} Secret: ${c.secret}` : `- ${c.id}: ${c.name}, of the ${c.people}`), "", ...newCreature];
 // A foe of a faction whose culture is only sketched has it written now (Ken, 21 Dec 2026, hp3: when a card first needs one).
 const factionsFor = async data => {
     let spent = 0;
@@ -158,7 +164,7 @@ const kindsFor = async data => {
     return spent;
 };
 // A town's stories, checked against its shape, its residents as built, and vox's creatures.
-const errorsIn = data => { const e = Canon.validate(data); return e.length ? e : [...Canon.checkResidents(data, ids, sims), ...Canon.checkFoeKinds(data.quests.stories, natures, data.town)]; };
+const errorsIn = data => { const e = Canon.validate(data); return e.length ? e : [...Canon.checkResidents(data, ids, sims), ...Canon.checkFoeKinds(data.quests.stories, natures, data.town, voxText.reads)]; };
 
 const system = [
     "You write the story of one town of a game's world, over the town as the game has already built it: its people, homes, workplaces, feelings, secrets and wants are given, and are true. AI-played townsfolk will speak from what you write, and quests will be written against it, so it must be concrete and usable in conversation, and about these people.",

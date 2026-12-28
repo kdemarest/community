@@ -19,7 +19,7 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 const answerFor = name => `[nods] ${cap(name)}, yes. Ask about {${third.name}} next.`;
 const answers = (names, deal) => JSON.stringify({ ...Object.fromEntries(names.map(n => [n, answerFor(n)])), ...deal });
 const named = text => [...text.matchAll(/\{([^}]*)\}/g)].map(m => m[1]);
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const wait = ms => module.exports.pauses ? new Promise(r => setTimeout(r, ms)) : null; // the page is tested with the pauses; play.js --test sets them off
 
 function Actor() {
     return {
@@ -49,7 +49,9 @@ function Actor() {
             const making = said.match(/make me (?:a |an )?(\w+) for (\d+)/i);
             if (making) deal.acts = [{ by: "traveller", verb: "pay", amount: Number(making[2]) }, { by: "you", verb: "craft", thing: making[1], name: `a ${making[1]}` }, { by: "you", verb: "give", thing: making[1] }];
             if (/give me the moon/i.test(said)) deal.acts = [{ by: "you", verb: "give", thing: "theMoon" }]; // refused by the sim
-            if (/follow me/i.test(said)) deal.acts = [{ by: "you", verb: "follow" }];
+            if (/come with me/i.test(said)) deal.button = "follow"; // they would: "follow me" is turned on, and nothing done till it's pressed
+            if (/not after all/i.test(said)) deal.button = "none";
+            if (/needed at home/i.test(said)) deal.button = "home";
             const work = said.match(/take up work as an? (\w+)/i);
             if (work) deal.acts = [{ by: "you", verb: "takeUpJob", job: work[1] }];
             if (/send for your cousin/i.test(said)) deal.acts = [{ by: "you", verb: "makePerson", person: "cousin", who: "a cousin, come to help" }]; // someone sent for, here now
@@ -99,4 +101,4 @@ async function ask(model, system, user, meta) {
 const kinds = path.join(os.tmpdir(), `community-kinds-fake-${process.pid}.json`);
 fs.copyFileSync(require("./things.js").FILE, kinds);
 
-module.exports = { Actor, ask, kinds, notes: path.join(os.tmpdir(), `community-notes-fake-${process.pid}`), names: { first: first.name, second: second.name, third: third.name, topic, cap }, game: path.join(os.tmpdir(), `community-game-fake-${process.pid}.json`) };
+module.exports = { pauses: true, Actor, ask, kinds, notes: path.join(os.tmpdir(), `community-notes-fake-${process.pid}`), names: { first: first.name, second: second.name, third: third.name, topic, cap }, game: path.join(os.tmpdir(), `community-game-fake-${process.pid}.json`) };

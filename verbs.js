@@ -40,8 +40,10 @@ class VerbRefused extends Error {
 	}
 }
 
-// game: vox, the game (Staging.md, s11; Ken, 21 Dec 2026): it reads what it builds an Area from (area, staged, residents)
-// and reports what the traveller did there through the verbs that do it (travel, take, give, drop, fight).
+// game: vox, the game (Staging.md, s11; Ken, 21 Dec 2026): it reads what it builds an Area from (area, staged, residents, places,
+// and abilities, a quest's own kinds of thing)
+// and reports what the traveller did there through the verbs that do it (travel, take, give, drop, fight), and every death, and
+// thing made or gone for good, whoever did it, through one (happened; reports.js).
 Verbs.callerRoleList = ['sim','author','actor','test','game'];
 
 // Who is calling: { role:'sim' }, { role:'author' }, or { role:'actor', person:<PersonId> }. A quest's
@@ -81,6 +83,9 @@ function inReach(world,a,b) {
 Verbs.inReach = inReach;	// for the quest runtime: talking needs reach too
 // The refusal when b is out of a's reach, saying where each is; null when within reach. The game (vox) reports what
 // happened in its own world, where it judged reach itself (gameReach).
+// Why a thing can't change hands: a quest of the quest language still needs it (a plot thing: world.qdl, tools/questHost.js),
+// and only that quest's own act moves it; or null. What the game reports is a fact, never refused.
+let neededBy = (world,thing,caller) => world.qdl && !caller.quest && caller.role !== 'game' ? world.qdl.things[thing.id] || null : null;
 let gameReach = (world,a,b,caller) => caller && caller.role === 'game' ? null : reach(world,a,b);
 function reach(world,a,b) {
 	if( inReach(world,a,b) ) return null;
@@ -93,6 +98,12 @@ function reach(world,a,b) {
 
 let ok = value => ({ value: value });
 let no = refused => ({ refused: refused });
+// A thing by its id, for an act on it: one gone for good is refused, saying how it ended (World.destroy).
+let goneById = (world,id) => world.goneList.find( t => t.id === id );
+function thingHere(world,id) {
+	let t = world.itemList.find( item => item.id === id ), gone = !t && goneById(world,id);
+	return t ? ok(t) : no( gone ? Reports.goneWords(gone) : 'no thing has the id "'+id+'"' );
+}
 
 Verbs.typeHash = {
 	person: {
@@ -113,8 +124,29 @@ Verbs.typeHash = {
 		schema: { type: 'string' },
 		resolve: (world,v) => {
 			if( typeof v !== 'string' ) return no( 'a thing is named by its id (a string), not '+JSON.stringify(v) );
-			let t = world.itemList.find( item => item.id === v );
-			return t ? ok(t) : no( 'no thing has the id "'+v+'"' );
+			return thingHere(world,v);
+		}
+	},
+	// Who gives by words: someone, or no one (a well drunk from).
+	giver: {
+		ts: 'PersonId | null',
+		doc: 'A person\'s id, or null when no one gives it: a well drunk from.',
+		schema: { type: ['string','null'] },
+		resolve: (world,v) => v === null ? ok(null) : Verbs.typeHash.person.resolve(world,v)
+	},
+	// Whose abilities (plan-abilities.md): resolved to { id, has }, has null for one with none. has: { text, gives }: a quest's
+	// (World.qdl, texts), or that of one promised who is a creature new to the world (what.newKind; plan-new-creatures.md).
+	owner: {
+		ts: 'QuestName | PersonId | PromisedId',
+		doc: 'The name of a quest of the quest language, such as "BlackWell", under way or over; the id of someone, or a group, promised; or a person\'s id.',
+		schema: { type: 'string' },
+		resolve: (world,v) => {
+			if( typeof v !== 'string' ) return no( 'an owner is a quest\'s name or a person\'s id (a string), not '+JSON.stringify(v) );
+			let texts = world.qdl ? world.qdl.texts : {};	// a game with no quest of the quest language
+			if( Object.hasOwn(texts,v) ) return ok({ id: v, has: texts[v] });
+			let promised = world.register[v];
+			if( promised && promised.what.newKind ) return ok({ id: v, has: { text: promised.what.newKind, gives: [] } });
+			return personById(world,v) || promised && promised.type === 'person' ? ok({ id: v, has: null }) : no( 'no quest of the quest language is called "'+v+'" ('+(Object.keys(texts).join(', ') || 'none has begun')+'), and no person, nor anyone promised who is a creature new to the world, has that id' );	// no person has any to give of their own yet (g4)
 		}
 	},
 	place: {
@@ -138,13 +170,13 @@ Verbs.typeHash = {
 			return world.areaHash[v] ? ok( Object.assign( { isArea: true }, world.areaHash[v] ) ) : no( 'no place or Area has the id "'+v+'"' );
 		}
 	},
-	located: {
+	located: {	// a thing gone for good too: each verb says what that means to it
 		ts: 'PersonId | ThingId',
 		doc: 'A person\'s or a thing\'s id.',
 		schema: { type: 'string' },
 		resolve: (world,v) => {
 			if( typeof v !== 'string' ) return no( 'a person or thing is named by its id (a string), not '+JSON.stringify(v) );
-			let e = personById(world,v) || world.itemList.find( item => item.id === v );
+			let e = personById(world,v) || world.itemList.find( item => item.id === v ) || goneById(world,v);
 			return e ? ok(e) : no( 'no person or thing has the id "'+v+'"' );
 		}
 	},
@@ -157,7 +189,7 @@ Verbs.typeHash = {
 		resolve: (world,v) => {
 			if( typeof v !== 'string' ) return no( 'where to go is an id (a string), not '+JSON.stringify(v) );
 			let e = placeById(world,v) || personById(world,v) || world.itemList.find( item => item.id === v );
-			return e ? ok(e) : no( 'no place, person or thing has the id "'+v+'"' );
+			return e ? ok(e) : goneById(world,v) ? thingHere(world,v) : no( 'no place, person or thing has the id "'+v+'"' );
 		}
 	},
 	amount: {
@@ -180,7 +212,7 @@ Verbs.typeHash = {
 		schema: { type: 'string' },
 		resolve: (world,v) => {
 			if( typeof v !== 'string' ) return no( 'a thing is named by its id (a string), not '+JSON.stringify(v) );
-			let t = world.itemList.find( item => item.id === v );
+			let t = world.itemList.find( item => item.id === v ) || goneById(world,v);	// one gone for good: no one carries it
 			if( t ) return ok(t);
 			let maker = Object.keys(Quest.Data).find( id => (Quest.Data[id].makes || []).includes(v) );
 			return maker ? ok({ notYetMade: v, maker: maker }) : no( 'no thing has the id "'+v+'", and no quest makes it (a quest lists what it makes in makes)' );
@@ -303,15 +335,23 @@ Verbs.typeHash = {
 			return group && group.fate !== 'killed' ? ok(group) : p;	// the group killed, one raised is their own
 		}
 	},
-	// Anyone who may be fought, met or only promised yet: their id.
-	foe: {
-		ts: 'PersonId | PromisedId',
-		doc: 'A person\'s or a group\'s id, met or only promised yet ("f3aevil").',
+	// Whatever has a fate: anyone who may be fought, or a thing, met or only promised yet: its id.
+	fated: {
+		ts: 'PersonId | ThingId | PromisedId',
+		doc: 'A person\'s, a group\'s or a thing\'s id, met or only promised yet ("f3aevil").',
 		schema: { type: 'string' },
 		resolve: (world,v) => {
 			let r = typeof v === 'string' && world.register[v];
-			return r && (r.type === 'group' || r.type === 'person') || typeof v === 'string' && personById(world,v) ? ok(v) : no( 'no person or group, real or promised, has the id '+JSON.stringify(v) );
+			let real = typeof v === 'string' && (personById(world,v) || world.itemList.find( t => t.id === v ) || goneById(world,v));
+			return r && ['group','person','thing'].includes(r.type) || real ? ok(v) : no( 'no person, group or thing, real or promised, has the id '+JSON.stringify(v) );
 		}
+	},
+	// What the game says happened (reports.js), whole and well made.
+	report: {
+		ts: 'Report',
+		doc: 'What happened, as one sentence: word is kill, make or destroy; by, on and with are who did it, whom or what it befell (never null), and what with; uid is the sim\'s own id for one of its own, id the game\'s; how, a word for the cause; n, how many; area, the sim\'s Area it happened in, or null; time, never after the clock; left, for one of a group killed, how many of it still live, else null.',
+		schema: { type: 'object' },
+		resolve: (world,v) => { let bad = Reports.shape(world,v); return bad ? no(bad) : ok(v); }
 	},
 	outcome: {
 		ts: '\'kill\' | \'subdue\' | \'flee\' | \'lose\'',
@@ -424,7 +464,7 @@ Verbs.typeHash = {
 	}
 };
 
-// Types the verbs return, as the typed file spells them.
+// Types the verbs return, or take, as the typed file spells them.
 Verbs.returnTypeHash = {
 	Relation: '\'self\' | \'spouse\' | \'mother\' | \'father\' | \'child\' | \'twin\' | \'sibling\' | \'household\' | \'coworker\'',
 	GameTime: '{ day: number, hour: number, minute: number }',
@@ -436,8 +476,12 @@ Verbs.returnTypeHash = {
 	// and idle (the player, standing).
 	// What the game (vox) reads to build an Area (Staging.md, s11): the Area, what is promised in it, and who is there.
 	Area: '{ id: AreaId, name: string, kind: string, from: AreaId | null, layer: string | null, shows: string | null, light: string | null, settlement: { culture: string, kind: string, population: number, fortune: string } | null, off: AreaId[], largo: { kind: string, words: string, letsOnto: string[] } | null }',
-	Staged: '({ uid: PromisedId, type: \'person\', parent: AreaId, at: PlaceId | null, on: string | null, name: null, who: string, kind: string | null, newKind: string | null, people: string | null, difficulty: \'easy\' | \'fair\' | \'hard\' | \'deadly\' | null } | { uid: PromisedId, type: \'group\', parent: AreaId, name: string, who: string, kind: string, newKind: string | null, people: string | null, difficulty: \'easy\' | \'fair\' | \'hard\' | \'deadly\', many: boolean } | { uid: PromisedId, type: \'thing\', parent: AreaId | PromisedId, at: PlaceId | null, by: string | null, on: string | null, name: string, kind: string | null, words: string | null })[]',
+	Staged: '({ uid: PromisedId, type: \'person\', parent: AreaId, at: PlaceId | null, on: string | null, name: string | null, who: string, kind: string | null, newKind: null, people: string | null, difficulty: \'easy\' | \'fair\' | \'hard\' | \'deadly\' | null } | { uid: PromisedId, type: \'group\', parent: AreaId, name: string, who: string, kind: string, newKind: null, people: string | null, difficulty: \'easy\' | \'fair\' | \'hard\' | \'deadly\', many: boolean } | { uid: PromisedId, type: \'thing\', parent: AreaId | PromisedId, at: PlaceId | null, by: string | null, on: string | null, name: string, kind: string | null, words: string | null })[]',
 	Resident: '{ id: PersonId, name: string, kind: string | null, people: string | null, job: string, works: string | null, household: string | null, at: PlaceId | null, on: string | null }[]',
+	Place: '{ id: PlaceId, kind: string, household: string | null, in: PlaceId | null, by: PlaceId | null, words: string | null }[]',
+	// What the game tells of what happened there (reports.js).
+	Report: '{ word: \'kill\' | \'make\' | \'destroy\', by: Told | null, on: Told, with: Told | null, how: string | null, n: number, area: AreaId | null, time: { day: number, hour: number }, left: number | null }',
+	Told: '{ id: string | number | null, uid: PersonId | ThingId | PromisedId | null, kind: string | null, name: string }',
 	Doing: '{ activity: \'sleep\' | \'rise\' | \'eat\' | \'work\' | \'shop\' | \'visit\' | \'drink\' | \'rest\' | \'play\' | \'school\' | \'pray\' | \'beg\' | \'perform\' | \'errand\' | \'idle\', at: string | null, until: number | null }'
 };
 
@@ -524,12 +568,12 @@ Verbs.hash = {
 	},
 	isAt: {
 		kind: 'query',
-		summary: 'Whether a person or thing is in a place, or in an Area (a carried thing is where its holder is).',
+		summary: 'Whether a person or thing is in a place, or in an Area (a carried thing is where its holder is; one gone for good is nowhere).',
 		args: [ { id: 'who', type: 'located' }, { id: 'place', type: 'placeOrArea' } ],
 		returns: { ts: 'boolean' },
 		callers: ['sim','author','actor'],
 		example: 'w.isAt(\'jagna\', \'innBedroom\') || w.isAt(\'player\', \'area8a\')',
-		run: (world,a) => a.place.isArea ? areaOf(world,a.who) === a.place.id : isWithin(a.who,a.place)
+		run: (world,a) => a.who.gone ? false : a.place.isArea ? areaOf(world,a.who) === a.place.id : isWithin(a.who,a.place)
 	},
 	whereIs: {
 		kind: 'query',
@@ -537,7 +581,9 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'located' } ],
 		returns: { ts: 'PlaceId | AreaId' },
 		callers: ['sim','author','actor','game'],
+		refuses: [ 'the thing is gone for good' ],
 		example: 'w.whereIs(\'jarosz\')',
+		check: (world,a) => a.who.gone ? Reports.goneWords(a.who) : null,
 		run: (world,a) => {
 			let place = placeOf(world,a.who);
 			return place ? place.id : areaOf(world,a.who);
@@ -550,6 +596,8 @@ Verbs.hash = {
 		returns: { ts: 'boolean' },
 		callers: ['sim','author','actor'],
 		example: 'w.inReach(\'player\', \'jagna\')',
+		refuses: [ 'either is a thing gone for good' ],
+		check: (world,a) => { let gone = [a.who,a.other].find( x => x.gone ); return gone ? Reports.goneWords(gone) : null; },
 		run: (world,a) => inReach(world,a.who,a.other)
 	},
 	isAlive: {
@@ -707,9 +755,9 @@ Verbs.hash = {
 	},
 	fate: {
 		kind: 'query',
-		summary: 'How someone stands after a fight: \'killed\', \'subdued\' (beaten, and at the traveller\'s mercy) or null (neither). A person or a group, met or only promised yet.',
-		args: [ { id: 'who', type: 'foe' } ],
-		returns: { ts: '\'killed\' | \'subdued\' | null' },
+		summary: 'How someone or something stands: a person or a group \'killed\' (dead, however they died), \'subdued\' (beaten, and at the traveller\'s mercy) or null (neither); a thing \'destroyed\' (gone for good) or null. Met, or only promised yet.',
+		args: [ { id: 'who', type: 'fated' } ],
+		returns: { ts: '\'killed\' | \'subdued\' | \'destroyed\' | null' },
 		callers: ['sim','author','actor','game'],
 		example: 'w.fate(\'f3aevil\') !== null',
 		run: (world,a) => Staging.fate(world,a.who)
@@ -733,7 +781,7 @@ Verbs.hash = {
 	},
 	staged: {
 		kind: 'query',
-		summary: 'What is promised in an Area and not met yet (Staging.md): the people and groups there, none killed, and the things lying there or held by one of them. parent is where each is: the Area, or the one holding it. kind is the game\'s creature for one (its body until a new creature, newKind, has one of its own), or a thing\'s item kind. What they want and hide is never told.',
+		summary: 'What was promised in an Area and is there now, met or not (Staging.md): the people and groups, none killed, and the things lying there or held by one of those people (one the traveller or anyone else has is not). parent is where each is: the Area, or the one holding it. A person\'s name is null until they are met; then they are among residents too, by the same id. kind is the game\'s creature for one, or a thing\'s item kind; one that is a quest\'s own, or a creature new to the world, is its name, @ and its owner, whose text abilities gives. newKind is always null, and will go. What they want and hide is never told.',
 		args: [ { id: 'area', type: 'area' } ],
 		returns: { ts: 'Staged' },
 		callers: ['game','test'],
@@ -748,9 +796,30 @@ Verbs.hash = {
 		callers: ['game','test'],
 		example: 'w.residents(\'ebbingMereSettlement\').length',
 		run: (world,a) => world.communities.flatMap( c => c.personList.list ).concat( world.awayList.list ).filter( p => p.isAlive && p !== world.player && world.areaOf(p) === a.area.id ).map( p => {
-			let o = Canon.origin(p.culture.id);
-			return { id: p.id, name: String.capitalize(p.text.nameFull), kind: p.entity || null, people: o.culture ? o.culture.people : o.outland.people, job: p.jobType.id, works: p.venue ? p.venue.type.id : null, household: p.household ? p.household.id : null, at: p.at ? p.at.id : null, on: p.on };
+			return { id: p.id, name: Staging.nameOf(p), kind: p.entity || null, people: Staging.peopleOf(p), job: p.jobType.id, works: p.venue ? p.venue.type.id : null, household: p.household ? p.household.id : null, at: p.at ? p.at.id : null, on: p.on };
 		})
+	},
+	places: {
+		kind: 'query',
+		summary: 'The places of an Area, which at, by and household name by id: a settlement\'s workplaces, homes and field, once the traveller has come there (it is built then), and the spots, in one of them or out in the open. kind is a workplace\'s venue type id, \'home\', \'field\' or \'spot\'; household, a home\'s household id, null for any other; in, the place around one (a spot\'s building or spot, a home\'s workplace), null for none; by, the place a spot lies beside, or null; words, what a spot is, null for any other.',
+		args: [ { id: 'area', type: 'area' } ],
+		returns: { ts: 'Place' },
+		callers: ['game','test'],
+		example: 'w.places(\'ebbingMereSettlement\').length',
+		run: (world,a) => Where.placesOf(world,a.area.id).map( p => {
+			let spot = p instanceof Site, outer = Where.outer(p);
+			if( !spot && !p.isVenue && !p.isHousehold && !p.isField ) throw new Error( 'Verbs.places: '+p.id+' is no workplace, home, field or spot' );
+			return { id: p.id, kind: spot ? 'spot' : p.isVenue ? p.type.id : p.isHousehold ? 'home' : 'field', household: p.isHousehold ? p.id : null, in: outer ? outer.id : null, by: spot ? p.by : null, words: spot ? p.words : null };
+		})
+	},
+	abilities: {
+		kind: 'query',
+		summary: 'What an owner brings of its own, its text whole, in the game\'s own form. Of a quest: its abilities, things, creatures and conditions, and what it can give by words, with as many blank lines before it as put each line where it is in the quest\'s file. Of one promised who is a creature new to the world: that creature. Null for a quest that brings none, and for anyone else. It never changes, and stands when the quest is over, or they are dead. A thing or a creature of its own is told (staged, residents) with its name and its owner for a kind: "emberClub@BlackWell", "saltCrab@f4apower".',
+		args: [ { id: 'owner', type: 'owner' } ],
+		returns: { ts: 'string | null' },
+		callers: ['game','test'],
+		example: 'w.abilities(\'BlackWell\')',
+		run: (world,a) => a.owner.has ? a.owner.has.text : null
 	},
 	members: {
 		kind: 'query',
@@ -812,11 +881,12 @@ Verbs.hash = {
 		args: [ { id: 'from', type: 'person' }, { id: 'to', type: 'person' }, { id: 'thing', type: 'thing' } ],
 		callers: ['sim','author','actor','game'],
 		actorAs: 'from',
-		refuses: [ 'either is dead', 'from and to are the same person', 'from doesn\'t carry the thing', 'to is out of from\'s reach (inReach)' ],
+		refuses: [ 'either is dead', 'from and to are the same person', 'from doesn\'t carry the thing', 'a quest still needs the thing (world.qdl)', 'to is out of from\'s reach (inReach)' ],
 		example: 'w.give(\'jagna\', \'player\', \'foundersLamp\')',
 		check: (world,a,caller) => alive(a.from,'give') || alive(a.to,'take anything') ||
 			(a.from === a.to ? a.from.id+' already has it' : null) ||
 			(a.thing.holder !== a.from ? a.from.id+' doesn\'t carry '+a.thing.id+(a.thing.holder ? ' ('+a.thing.holder.id+' does)' : '') : null) ||
+			neededBy(world,a.thing,caller) ||
 			gameReach(world,a.from,a.to,caller),
 		run: (world,a,caller) => {
 			a.from.inventory.remove( t => t === a.thing );
@@ -826,17 +896,37 @@ Verbs.hash = {
 			if( Tomes.teaches(a.to,a.thing) ) Tomes.place(world,a.to,a.thing,a.from);	// a tome given to a worker of its trade goes on a plinth where they work (tomes.js)
 		}
 	},
+	// What it does to one is the game's to do and to keep: here it is only recorded (the verb log), as everything done is (plan-abilities.md, g5).
+	bestow: {
+		kind: 'action',
+		summary: 'Put on someone, by words, what a quest\'s abilities give (abilities), by its name there: a blessing, a curse, a cure, a lesson. who null: no one gives it, as when a well is drunk from.',
+		args: [ { id: 'who', type: 'giver' }, { id: 'to', type: 'person' }, { id: 'what', type: 'text' }, { id: 'quest', type: 'owner', optional: true } ],
+		callers: ['sim'],
+		refuses: [ 'either is dead', 'who and to are the same person', 'who is null, and no quest is said', 'its owner (the quest, else who) gives nothing by that name', 'to is out of who\'s reach (inReach)' ],
+		example: 'w.bestow(\'jagna\', \'player\', \'nightEyes\', \'BlackWell\')',
+		check: (world,a) => {
+			let owner = a.quest || (a.who ? { id: a.who.id, has: null } : null);	// said by someone, with no quest: their own, and no one has any yet
+			if( !owner ) return 'no one gives it, so its quest must be said';
+			let gives = owner.has ? owner.has.gives.map( g => g.name ) : [];
+			return (a.who ? alive(a.who,'give') : null) || alive(a.to,'be given anything') ||
+				(a.who === a.to ? a.to.id+' can\'t give it to themselves' : null) ||
+				(gives.includes(a.what) ? null : owner.id+' has no "'+a.what+'" to give by words ('+(gives.length ? 'it gives '+gives.join(', ') : 'it has nothing')+')') ||
+				(a.who ? reach(world,a.who,a.to) : null);
+		},
+		run: () => {}
+	},
 	pay: {
 		kind: 'action',
 		summary: 'Give someone salt (money).',
 		args: [ { id: 'from', type: 'person' }, { id: 'to', type: 'person' }, { id: 'amount', type: 'amount' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'from',
-		refuses: [ 'either is dead', 'from and to are the same person', 'from carries less salt than the amount', 'to is out of from\'s reach (inReach)' ],
+		refuses: [ 'either is dead', 'from and to are the same person', 'from carries less salt than the amount', 'a quest is under way in which from pays the traveller, and this is talk, and no trade (world.qdl)', 'to is out of from\'s reach (inReach)' ],
 		example: 'w.pay(\'player\', \'jagna\', 10)',
-		check: (world,a) => alive(a.from,'pay') || alive(a.to,'be paid') ||
+		check: (world,a,caller) => alive(a.from,'pay') || alive(a.to,'be paid') ||
 			(a.from === a.to ? 'paying oneself does nothing' : null) ||
 			(a.from.salt < a.amount ? a.from.id+' carries '+Canon.salt(a.from.salt)+', not '+Canon.salt(a.amount) : null) ||
+			(world.qdl && caller.role === 'actor' && !caller.trade && a.to === world.player ? world.qdl.payers[a.from.id] || null : null) ||	// or they'd be paid twice
 			reach(world,a.from,a.to),
 		run: (world,a,caller) => {
 			a.from.salt -= a.amount;
@@ -869,10 +959,11 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' } ],
 		callers: ['sim','author','actor','game'],
 		actorAs: 'who',
-		refuses: [ 'who is dead', 'who doesn\'t carry the thing' ],
+		refuses: [ 'who is dead', 'who doesn\'t carry the thing', 'a quest still needs the thing (world.qdl)' ],
 		example: 'w.drop(\'player\', \'foundersLamp\')',
-		check: (world,a) => alive(a.who,'drop anything') ||
-			(a.thing.holder !== a.who ? a.who.id+' doesn\'t carry '+a.thing.id : null),
+		check: (world,a,caller) => alive(a.who,'drop anything') ||
+			(a.thing.holder !== a.who ? a.who.id+' doesn\'t carry '+a.thing.id : null) ||
+			neededBy(world,a.thing,caller),
 		run: (world,a) => {
 			a.who.inventory.remove( t => t === a.thing );
 			a.thing.holder = null;
@@ -1087,11 +1178,21 @@ Verbs.hash = {
 			return alive(a.who,'fight') || (a.who.subdued ? a.who.id+' is beaten, and can\'t fight' : null) ||
 			(group ? (t.fate === 'killed' ? t.what.name+' ('+t.id+') is dead' : null) : alive(t,'be fought')) ||
 			(t === a.who ? 'fighting oneself' : null) ||
-			(group ? (t.real ? t.id+' is real, and vox\'s to fight' : world.areaOf(a.who) !== t.where.area ? t.what.name+' ('+t.id+') is in '+t.where.area+', not here' : null) : gameReach(world,a.who,t,caller)) ||
+			(group ? (t.real ? t.id+' is real, and vox\'s to fight' : !game && world.areaOf(a.who) !== t.where.area ? t.what.name+' ('+t.id+') is in '+t.where.area+', not here' : null) : gameReach(world,a.who,t,caller)) ||
 			(a.outcome !== 'kill' && Staging.fate(world,t.id) === 'subdued' ? t.id+' is subdued already: at your mercy, to talk with or kill' : null) ||
 			(a.outcome === 'kill' && !group && !game && world.plot().get(a.target.id) ? a.target.id+' is plot, and can\'t be killed while '+world.plot().get(a.target.id) : null);
 		},
 		run: (world,a) => Staging.foughtTo( world, a.target, a.outcome, a.who )
+	},
+	happened: {
+		kind: 'action',
+		summary: 'What the game says happened there: a death, or a thing made or gone for good, whoever did it, or no one. It is a fact: neither reach nor plot armour refuses it. What the dead carried of the sim\'s lies where they fell; a group is killed when none of it is left; a thing destroyed is out of the world, and its fate says so. Of what isn\'t the sim\'s own (no uid), nothing changes here.',
+		args: [ { id: 'report', type: 'report' } ],
+		callers: ['game'],
+		refuses: [ 'a field missing, or one too many', 'a word that isn\'t kill, make or destroy', 'a uid the sim doesn\'t know, or one only promised yet', 'one dead or gone already', 'the traveller\'s own death', 'a thing killed, or a person or group destroyed', 'a thing made that has a uid', 'left for one of no group, or none for one of a group', 'a time after the clock' ],
+		example: 'w.happened({ word: \'kill\', by: null, on: { id: 12, uid: \'jarosz\', kind: \'human\', name: \'Jarosz\' }, with: null, how: \'fall\', n: 1, area: \'ebbingMereSettlement\', time: { day: 0, hour: 11 }, left: null })',
+		check: (world,a) => Reports.refusal( world, a.report ),
+		run: (world,a) => Reports.happen( world, a.report )
 	},
 	raise: {
 		kind: 'action',
@@ -1111,11 +1212,12 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'person' }, { id: 'thing', type: 'thing' }, { id: 'how', type: 'way' } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
-		refuses: [ 'who is dead', 'who has it already', 'no one has it (take it)', 'its holder is dead', 'it is out of who\'s reach (inReach)' ],
+		refuses: [ 'who is dead', 'who has it already', 'no one has it (take it)', 'a quest still needs it (world.qdl)', 'its holder is dead', 'it is out of who\'s reach (inReach)' ],
 		example: 'w.acquire(\'player\', \'t1a\', \'buy\')',
-		check: (world,a) => alive(a.who,'get anything') ||
+		check: (world,a,caller) => alive(a.who,'get anything') ||
 			(a.thing.holder === a.who ? a.who.id+' has '+a.thing.id+' already' : null) ||
 			(!a.thing.holder ? 'no one has '+a.thing.id+': take it' : null) ||
+			neededBy(world,a.thing,caller) ||
 			(a.thing.holder ? alive(a.thing.holder,'hand it over') || reach(world,a.who,a.thing.holder) : reach(world,a.who,a.thing)),
 		run: (world,a) => {
 			a.thing.holder.inventory.remove( t => t === a.thing );
@@ -1131,13 +1233,14 @@ Verbs.hash = {
 		args: [ { id: 'who', type: 'person' }, { id: 'partner', type: 'person' }, { id: 'price', type: 'price' }, { id: 'buy', type: 'text', optional: true }, { id: 'sell', type: 'thing', optional: true } ],
 		callers: ['sim','author','actor'],
 		actorAs: 'who',
-		refuses: [ 'either is dead', 'who trades with themselves', 'neither or both of buy and sell', 'the buyer carries less salt than the price', 'who doesn\'t carry what they sell', 'partner is out of who\'s reach (inReach)' ],
+		refuses: [ 'either is dead', 'who trades with themselves', 'neither or both of buy and sell', 'the buyer carries less salt than the price', 'who doesn\'t carry what they sell', 'a quest still needs what they sell (world.qdl)', 'partner is out of who\'s reach (inReach)' ],
 		example: 'w.trade(\'player\', \'Rudó.blacksmith.w\', 4, \'a crowbar\')',
-		check: (world,a) => alive(a.who,'trade') || alive(a.partner,'trade') ||
+		check: (world,a,caller) => alive(a.who,'trade') || alive(a.partner,'trade') ||
 			(a.who === a.partner ? 'trading with oneself' : null) ||
 			(!a.buy === !a.sell ? 'a trade buys (buy: what) or sells (sell: a thing carried): one of them' : null) ||
 			(a.buy && a.who.salt < a.price ? a.who.id+' carries '+Canon.salt(a.who.salt)+', not '+Canon.salt(a.price) : null) ||
 			(a.sell && a.sell.holder !== a.who ? a.who.id+' doesn\'t carry '+a.sell.id : null) ||
+			(a.sell ? neededBy(world,a.sell,caller) : null) ||
 			(a.sell && a.partner.salt < a.price ? a.partner.id+' carries '+Canon.salt(a.partner.salt)+', not '+Canon.salt(a.price) : null) ||
 			reach(world,a.who,a.partner),
 		run: (world,a) => {
@@ -1631,7 +1734,8 @@ Object.values(Verbs.hash).forEach( verb => {
 // ---- The typed file, the tool schemas and the manual -----------------------------------------
 
 function signature(verb,role) {
-	let params = argsFor(verb,role).map( arg => arg.id+(arg.optional ? '?' : '')+': '+Verbs.typeHash[arg.type].ts );
+	// makeSpot's in is a word TypeScript keeps for itself: shown as in_, which no caller needs to know, since arguments go in order
+	let params = argsFor(verb,role).map( arg => (arg.id === 'in' ? 'in_' : arg.id)+(arg.optional ? '?' : '')+': '+Verbs.typeHash[arg.type].ts );
 	return verb.id+'('+params.join(', ')+'): '+(verb.returns ? verb.returns.ts : 'void');
 }
 function verbsFor(role) {
@@ -1647,11 +1751,11 @@ function exampleFor(verb,role) {
 	return example.replace( /\(\s*'[^']*'\s*,?\s*/, '(' );
 }
 
-// The id types (PersonId...), each once: the first type that spells it says what it is.
+// The types that are a name (PersonId, EntityKind...), each once: the first type that spells it says what it is.
 function idTypes() {
 	let seen = {};
 	return Object.values(Verbs.typeHash).filter( t => {
-		if( !/Id/.test(t.ts) || t.ts.includes('|') || seen[t.ts] ) return false;
+		if( !/^[A-Z]\w*$/.test(t.ts) || Verbs.returnTypeHash[t.ts] || seen[t.ts] ) return false;
 		seen[t.ts] = true;
 		return true;
 	});

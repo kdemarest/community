@@ -1,0 +1,50 @@
+quest TheWolf {
+  tempter safety "Nobody goes out after dark."
+  cast {
+    smith: person
+    baker: person
+    wolf:  creature
+  }
+  world smith: alive -> dead
+  world baker: alive -> dead
+  world wolf:  alive -> dead
+  quest deal: open | hired | paid
+  quest from: nobody | smith | baker
+  when deal paid { done "You were paid for the wolf." }
+  when smith dead, baker dead { fail "Everyone who asked is dead." }
+  when deal open, wolf alive {
+    greet
+    smith "The {wolf!} got in again. Will you kill it?"
+    > "I'll kill it."  { deal = hired; from = smith }
+    baker "Will you kill that {wolf!}?"
+    > "I'll kill it."  { deal = hired; from = baker }
+  }
+  when deal open, wolf dead {
+    smith "That {wolf!} got in every night."
+    > "I killed it."  { pay 20; deal = paid }
+    baker "That {wolf!} got in every night."
+    > "I killed it."  { pay 20; deal = paid }
+  }
+  when from smith, smith dead { fail "The smith who asked you is dead." }
+  when from baker, baker dead { fail "The baker who asked you is dead." }
+  when deal hired, wolf alive {
+    journal "Kill the wolf."
+    compass wolf
+    smith "Is it dead yet?"
+    > "Not yet."
+    baker "Is it dead yet?"
+    > "Not yet."
+  }
+  when deal hired, from smith {
+    journal "Tell the smith."
+    compass smith
+    smith "Is it dead?"
+    > "It's dead."  { pay 20; deal = paid }
+  }
+  when deal hired, from baker {
+    journal "Tell the baker."
+    compass baker
+    baker "Is it dead?"
+    > "It's dead."  { pay 20; deal = paid }
+  }
+}

@@ -52,7 +52,7 @@ ${Canon.describe(Canon.questPlanShape, "  ")}`;
     const user = [
         `### The quest to design\n\nIts card, drawn and cast onto the town's people by the game:\n${cardText(c, card)}\n\nIts story, written when the town was made (what people see, what is true, who is in it and what is on their minds):\n${JSON.stringify(story, null, 1)}`,
         `### The world's places (ids, for a place that exists; the card's own new Areas, above, exist too)\n${places.join("\n")}`,
-        `### The creatures the game has (any creature in the quest is one of these, or people)\n${creatures.join("\n")}`,
+        `### The creatures the game has (any creature in the quest is one of these, one its story makes (newKind), or people)\n${creatures.join("\n")}`,
         `### The culture\n${part("c4")}`,
         `### The town\n${part("c5")}`,
         `### The town's people\n${people.map(resident).join("\n")}`

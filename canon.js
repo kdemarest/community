@@ -333,15 +333,15 @@ Canon.settlementStoryShape = {
 };
 // Whom a card fights (Staging.md, s8; Ken, 20 Dec 2026: "enemies should be able to exist in any area. to not matter whether
 // there are other creatures there or a settlement there"): staged in the card's Area whatever else is there
-// (Sim.addStoryAreas): one with a mind as a person, many or a mindless one as a group. kind is checked against vox's
-// entities where vox can be read (Canon.checkFoeKinds).
+// (Sim.addStoryAreas): one with a mind as a person, many or a mindless one as a group. kind and newKind are
+// checked against vox's creatures where vox can be read (Canon.checkFoeKinds).
 Canon.foeStoryShape = {
 	role:		['text', 'the card\'s role they are, word for word, of those it fights ("evil")'],
 	name:		['text', 'what people call it, or them, a few words: "the Net-Taker", "the grave-fence"'],
 	who:		['text', 'what it is, or they are, as anyone who had met them would know it, a sentence: no secret told'],
 	wants:		['text', 'told to them alone, as "you": what you are doing there, what you want, what you take a stranger who comes for, and what could calm you or win you round, two or three sentences; for a creature with no mind, what it does'],
-	kind:		['text', 'the nearest of the game\'s creatures to it, one of those listed, word for word: how it is shown until it has a body of its own'],
-	newKind:	['maybe', 'only when it is a creature new to the world, none of those listed, which should be rare (Ken, 21 Dec 2026): what it is, a sentence for the game to make it from: its body, how it moves, what it does'],
+	kind:		['text', 'the nearest of the game\'s creatures to it, one of those listed, word for word; or, for a creature new to the world, the name newKind gives it'],
+	newKind:	['maybe', 'only when it is a creature new to the world, none of those listed, which should be rare (Ken, 21 Dec 2026): how it differs from the one it is most like, in the game\'s own form, which the list of the game\'s creatures ends with'],
 	many:		['oneOf', 'one, or many (a band, a pack, two hired hands)', ['one','many']],
 	difficulty:	['oneOf', 'how hard a fight it is, or they are together, for the traveller as they are when they come', Staging.difficulties],
 	culture:	['text', 'the id of the world\'s culture they are of, one of the kind\'s people, living somewhere beyond the town\'s own place (those listed with the creatures); "none" for a creature with no mind'],
@@ -466,17 +466,30 @@ Canon.checkQuestStories = function(stories,cards) {
 };
 // Each foe's kind against vox's entities (natures: tools/natures.js read(), so only in Node: tools/canon.js as it writes,
 // tools/visitors.js --check): one vox has, of the people its culture is, or of none for one with no mind.
+// One new to the world (newKind; plan-new-creatures.md) is a text of the game's own form, which reads(text), vox's own
+// reader (tools/voxText.js), says what it brings: that one creature, by the name the foe's kind is, like one vox has, whose
+// people it is of.
 // And a people who live somewhere away from the town's own place, for that is where one made comes from (Visitors.origins).
 // A faction lives at its places (Canon.factionShape), a culture where a place's who names it.
 Canon.livesAt = (place,culture) => culture.places ? culture.places.includes( place.id ) : place.who.includes( culture.name.replace(/^the /i,'') );
 // The cultures living away from the town's place, and every faction (sketched or whole: { id, name, people, places... }),
 // which is never the town's own, wherever it holds (the Deep Hulls' island in the town's own lake).
 Canon.culturesAway = town => Canon.World.cultures.filter( c => Canon.World.places.some( p => p.name !== town.place && p.who && Canon.livesAt(p,c) ) ).concat( Canon.World.factions );
-Canon.checkFoeKinds = function(stories,natures,town) {
+function newKindProblem(kind,brings) {
+	if( brings.wrong ) return brings.wrong;
+	if( !Array.isArray(brings.creatures) || !brings.like ) throw new Error( 'Canon.checkFoeKinds: vox\'s reader took '+kind+'\'s text, and doesn\'t say which creatures it makes, or what each is like ("vox needs.md", 28 Dec 2026)' );
+	if( brings.creatures.join() !== kind ) return 'it makes '+(brings.creatures.join(', ') || 'no creature')+', and the foe\'s kind is "'+kind+'": it makes one creature, by that name';
+	let more = brings.things.concat( brings.gives.map( g => g.name ) );
+	return more.length ? 'it brings '+more.join(', ')+' too: only the creature, and conditions its own lines name' : null;
+}
+Canon.checkFoeKinds = function(stories,natures,town,reads) {
 	let away = Canon.culturesAway(town).map( c => c.id );
 	return stories.flatMap( (s,i) => s.foes.flatMap( (f,j) => {
-		let at = 'quests.stories['+i+'].foes['+j+']', n = natures[f.kind];
-		if( !n ) return [at+'.kind: the game has no creature "'+f.kind+'"'];
+		let at = 'quests.stories['+i+'].foes['+j+']', brings = f.newKind ? reads(f.newKind) : null;
+		let wrong = brings && newKindProblem(f.kind,brings);
+		if( wrong ) return [at+'.newKind: '+wrong];
+		let like = brings ? brings.like[f.kind] : f.kind, n = natures[like];
+		if( !n ) return [at+'.kind: the game has no creature "'+like+'"'+(brings ? ', which '+f.kind+' is like' : '')];
 		if( f.culture !== 'none' && !away.includes(f.culture) ) return [at+'.culture: the '+f.culture+' live nowhere in the world but the town\'s own place, and a foe comes from elsewhere: one of '+away.join(', ')];
 		let people = f.culture === 'none' ? null : Canon.peopleOf(f.culture);
 		return n.people === people ? [] : [at+': a '+f.kind+' is of '+(n.people ? 'the '+n.people : 'no people: it has no mind')+', so its culture is '+(n.people ? 'one of theirs' : '"none"')+', not "'+f.culture+'"'];

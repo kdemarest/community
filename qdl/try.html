@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>community: try a quest</title>
+<!-- A quest tried on by itself, with no town, no AI and nothing spent: the real language, checker and engine (read.js, rules.js,
+check.js, engine.js) in a pretend world (pretend.js), where what the world does is a button (Ken's yes, 27 Dec 2026; plan-qdl.md, s3).
+try.html?quest=bori opens one. The quests are quests/*.quest, listed in quests/list.json. -->
+<style>
+	body { font: 17px/1.4 sans-serif; margin: 10px 12px 60px; background: #111; color: #ddd; }
+	h1 { font-size: 20px; margin: 2px 0 8px; } h2 { font-size: 14px; margin: 18px 0 6px; color: #9cf; text-transform: uppercase; letter-spacing: .05em; }
+	a { color: #9cf; }
+	button, select { font: inherit; color: #eee; background: #2a3440; border: 1px solid #4a5a6a; border-radius: 8px; padding: 9px 12px; }
+	button { display: block; width: 100%; text-align: left; margin: 6px 0 0; } button:active { background: #3d5063; }
+	#bar { display: flex; gap: 8px; } #bar select { flex: 1; min-width: 0; } #bar button { width: auto; margin: 0; }
+	.card { background: #1b1f24; border-radius: 10px; padding: 10px 12px; margin: 8px 0; } .card b { color: #fc9; } .small { color: #999; font-size: 14px; }
+	#journal { border-left: 4px solid #fc9; } .world button { background: #33291f; border-color: #6a563f; }
+	#justnow { border-left: 4px solid #7c7; } #error { color: #f77; white-space: pre-wrap; }
+	pre { background: #1a1a1a; padding: 8px; font-size: 12.5px; white-space: pre-wrap; } #justnow:empty, #error:empty { display: none; }
+</style></head>
+<body>
+<h1>Try a quest</h1>
+<div id="bar"><select id="which"></select><button id="over">Start over</button></div>
+<div class="small" id="checked"></div>
+<div class="card" id="error"></div>
+<div class="card" id="justnow"></div>
+<div id="now"></div>
+<details><summary class="small">What's happened so far</summary><div id="log" class="small"></div></details>
+<details><summary class="small">The quest as written</summary><pre id="text"></pre></details>
+<script src="../utilModule.js"></script>
+<script src="read.js"></script>
+<script src="rules.js"></script>
+<script src="check.js"></script>
+<script src="engine.js"></script>
+<script src="pretend.js"></script>
+<script>
+/* global Qdl, QuestEngine, Pretend, Module */
+const $ = id=>document.getElementById( id );
+const fail = e=>{ $( 'error' ).textContent = e.message || String( e ); };
+window.addEventListener( 'error', e=>fail( e.error || e ) );
+window.addEventListener( 'unhandledrejection', e=>fail( e.reason ) );
+Module.realize();
+
+let quest, world, engine, log;
+let lasts;	// each gift of the quest's own, by name: 'good', seconds, or null (check.js, brings)
+// Who has said their line to you, played as a game plays it (engine.js, greet and goesOn): { who: { line, open } }. A greeting is said
+// as you come up; after a reply, their next line is said at once if it goes on, and else waits till you come up again, or for its button.
+let spoken = {};
+const isOpen = p=>spoken[p.who] && spoken[p.who].line === p.line ? spoken[p.who].open : p.greet;
+const put = ( to, tag, text, cls )=>{ const e = document.createElement( tag ); if( text ) e.textContent = text; if( cls ) e.className = cls; to.append( e ); return e; };
+const words = name=>name.replace( /[A-Z]/g, c=>` ${c.toLowerCase()}` );
+const the = name=>quest.cast[name] && quest.cast[name].kind === 'person' ? world.cast[name].name : `the ${words( name )}`;
+const big = s=>s[0].toUpperCase() + s.slice( 1 );
+const idName = id=>id === 'player' || id === 'you' ? 'you' : the( Object.keys( world.cast ).find( n=>world.cast[n].id === id ) );
+
+async function get( file ) { const r = await fetch( file, { cache: 'no-store' } ); if( !r.ok ) throw new Error( `${file}: ${r.status}` ); return r.text(); }
+
+async function begin( name ) {
+	const text = await get( `quests/${name}.quest` );
+	$( 'text' ).textContent = text;
+	$( 'which' ).value = name;
+	history.replaceState( null, '', `?quest=${name}` );
+	quest = Qdl.read( text );
+	const brings = Pretend.brings( quest.abilities ), { mistakes, rules, situations } = Qdl.check( quest, Pretend.words, brings );
+	$( 'checked' ).textContent = mistakes.length ? 'The checker found mistakes.' : `Checked: every one of its ${situations} situations is handled. ${rules} rules.`;
+	world = new Pretend( quest );
+	engine = new QuestEngine( world.host() );
+	engine.start( quest, world.cast, brings );
+	lasts = Object.fromEntries( ( brings ? brings.gives : [] ).map( g=>[ g.name, g.lasts ] ) );	// most quests have no gifts
+	log = [];
+	spoken = {};
+	draw( [] );
+}
+function reply( p, r ) {
+	act( `You told ${p.name}: "${r.say}"`, ()=>{
+		const once = engine.pick( r.id ), now = engine.shows().people.find( x=>x.who === p.who );
+		if( now ) spoken[p.who] = { line: now.line, open: now.goesOn && now.line !== p.line };
+		return once;
+	} );
+}
+
+// Something is done: what comes of it is told once, then everything is drawn afresh.
+function act( what, how ) {
+	$( 'error' ).textContent = '';
+	const was = world.did.length;
+	try {
+		const once = how() || [];
+		const told = once.map( o=>o.read ? `The ${o.name} says: "${o.read}"` : `${o.name}: "${o.say}"` );
+		for( const [ act, a ] of world.did.slice( was ) ) told.push( {
+			pay: ()=>`${big( idName( a.from ) )} pays you ${a.amount} salt.`,
+			give: ()=>`${big( idName( a.from ) )} gives you ${idName( a.thing )}.`,
+			feel: ()=>`${big( idName( a.who ) )} feels ${Math.abs( a.by )} ${a.by > 0 ? 'better' : 'worse'} about you.`,
+			bestow: ()=>`${a.who ? `${big( idName( a.who ) )} gives you` : 'You get'} ${words( a.what )}${lasts[a.what] === 'good' ? ', for good' : lasts[a.what] ? `, for ${lasts[a.what]} seconds` : ''}.`
+		}[act]() );
+		log.push( [ what, ...told ].join( ' ' ) );
+		draw( told );
+	} catch( e ) { draw( [] ); fail( e ); }
+}
+
+function draw( told ) {
+	const all = engine.shows(), q = engine.save().quests[quest.name], now = $( 'now' ), rule = quest.rules[q.rule];
+	$( 'justnow' ).replaceChildren();
+	told.forEach( t=>put( $( 'justnow' ), 'div', t ) );
+	$( 'log' ).replaceChildren();
+	log.forEach( t=>put( $( 'log' ), 'div', t ) );
+	now.replaceChildren();
+
+	put( now, 'h2', 'Journal' );
+	const j = put( now, 'div', null, 'card' );
+	j.id = 'journal';
+	if( all.journal.length ) put( j, 'div', all.journal[0].line );
+	else put( j, 'div', q.over ? 'Nothing: it ended before you ever came across it.' : 'Nothing yet.', 'small' );
+	if( all.compass.length ) put( j, 'div', all.compass[0].to ? `Compass: ${idName( all.compass[0].to )}` : 'Compass: no marker', 'small' );
+	if( q.over ) { put( j, 'div', q.over.how === 'done' ? 'The quest is done.' : 'The quest has failed.', 'small' ); return; }
+
+	if( all.scenes.length ) put( now, 'h2', 'In front of you' );
+	for( const s of all.scenes ) {
+		const c = put( now, 'div', null, 'card' );
+		for( const x of s.steps ) {
+			const { small } = x.act ? Qdl.Steps[x.act] : {};
+			put( c, 'div', x.say ? `${x.name}: "${x.say}"` : `${x.name} ${x.act}${small ? ` ${small}` : ''}${x.to ? ` ${idName( x.to )}` : ''}${x.harmless ? ', harmlessly' : ''}.` );
+		}
+		if( s.again ) put( c, 'div', 'This goes on until you do something.', 'small' );
+	}
+
+	const hooks = all.crumbs.filter( c=>c.kind === 'hook' ), crumbs = all.crumbs.filter( c=>c.kind === 'breadcrumb' );
+	const crumb = c=>{
+		const card = put( now, 'div', null, 'card' ), does = rule.crumbs[Number( c.id.match( /\d+$/ )[0] )].does.length;
+		put( card, 'b', big( c.name ) );
+		put( card, 'div', quest.cast[Object.keys( world.cast ).find( n=>world.cast[n].id === c.from )].kind === 'person' ? `"${c.line}"` : c.line );
+		if( does ) put( card, 'button', 'Look closer' ).onclick = ()=>act( `You came across this: ${c.line}`, ()=>engine.pick( c.id ) );
+	};
+	if( hooks.length ) put( now, 'h2', 'This happens to you' );
+	hooks.forEach( crumb );
+
+	if( all.people.length ) put( now, 'h2', 'People' );
+	for( const p of all.people ) {
+		const c = put( now, 'div', null, 'card' );
+		put( c, 'b', p.name );
+		if( !isOpen( p ) ) { put( c, 'button', p.greet ? `Come up to ${p.name} again` : p.button ).onclick = ()=>{ spoken[p.who] = { line: p.line, open: true }; draw( [] ); }; continue; }
+		put( c, 'div', `"${p.line}"` );
+		for( const r of p.replies ) put( c, 'button', r.say ).onclick = ()=>reply( p, r );
+	}
+
+	if( crumbs.length ) put( now, 'h2', 'What you might come across' );
+	crumbs.forEach( crumb );
+
+	put( now, 'h2', 'Make something happen' );
+	const w = put( now, 'div', null, 'world' ), happen = ( label, how )=>{ put( w, 'button', label ).onclick = ()=>act( `${label}.`, how ); };
+	for( const o of rule.ons ) {
+		// A thing the quest lends can't be used before you have it.
+		const lent = o.with && quest.rules.some( r=>r.says.some( s=>s.replies.some( c=>c.does.some( d=>d.give === o.with ) ) ) );
+		if( lent && !world.did.some( ( [ act, a ] )=>act === 'give' && a.thing === world.cast[o.with].id ) ) continue;
+		happen( `You ${o.word === 'struckBy' ? 'are struck by' : o.word} ${quest.cast[o.on] ? the( o.on ) : words( o.on )}${o.with ? ` with the ${words( o.with )}` : ''}${o.at ? ` at ${the( o.at )}` : ''}`, ()=>engine.happened( world.report( o.word, o.on, { with: o.with, at: o.at } ) ) );
+	}
+	for( const [ n, f ] of Object.entries( quest.facts ) ) {
+		if( f.kind !== 'world' ) continue;
+		const is = world.is( n );
+		for( const v of f.values ) {
+			if( v === is || !f.both && (v === f.values[0] || is === Qdl.Dead) ) continue;
+			happen( v === Qdl.Dead ? `${big( the( n ) )} dies` : f.rare.includes( v ) ? `Something rare happens to ${the( n )}` : quest.cast[n] ? `${big( the( n ) )} goes ${v}` : `You turn: ${n} ${v}`, ()=>world.becomes( n, v ) );
+		}
+	}
+}
+
+( async()=>{
+	const names = JSON.parse( await get( 'quests/list.json' ) ), titles = await Promise.all( names.map( async n=>( await get( `quests/${n}.quest` ) ).match( /quest (\w+)/ )[1].replace( /([a-z])([A-Z])/g, '$1 $2' ) ) );
+	names.forEach( ( n, i )=>{ put( $( 'which' ), 'option', titles[i] ).value = n; } );
+	$( 'which' ).onchange = ()=>begin( $( 'which' ).value ).catch( fail );
+	$( 'over' ).onclick = ()=>begin( $( 'which' ).value ).catch( fail );
+	await begin( new URLSearchParams( location.search ).get( 'quest' ) || 'bori' );
+} )();
+</script>
+</body></html>

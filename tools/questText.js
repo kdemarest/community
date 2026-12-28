@@ -44,17 +44,15 @@ module.exports = function (context, world) {
     return { resident, cardText };
 };
 
-// The creatures the game has: vox's entity kinds (../vox/js/entities.js, Senses), people aside, with a few notes each.
+// The creatures the game has: vox's entity kinds (tools/natures.js), the town's own peoples aside, with a few notes each.
+const Townsfolk = ["man", "elf", "dwarf", "gnome"];
 module.exports.creatures = function () {
-    const fs = require("fs"), path = require("path"), model = require("./model.js");
-    const ENTITIES = path.join(model.ROOT, "..", "vox", "js", "entities.js");
-    if (!fs.existsSync(ENTITIES)) throw new Error(`questText: no ${ENTITIES}: clone vox beside community`);
-    const sensesBlock = fs.readFileSync(ENTITIES, "utf8").split("let Senses = {")[1];
-    if (!sensesBlock) throw new Error(`questText: ${ENTITIES} has no "let Senses = {", where the entity kinds were`);
-    const creatures = sensesBlock.split("\n\t};")[0].split("\n").map(l => l.match(/^\t\t(?:'([^']+)'|(\w+)):\s*(.*)$/)).filter(Boolean)
-        .map(m => ({ kind: m[1] || m[2], rest: m[3] })).filter(c => !["default", "man", "elf", "dwarf"].includes(c.kind))
-        .map(c => ({ kind: c.kind, notes: [/mind: false/.test(c.rest) && "mindless", /incorporeal: true/.test(c.rest) && "incorporeal",
-            /blind: true/.test(c.rest) && "blind, senses life", (c.rest.match(/likes: '([^']+)'/) || [])[1] && "drawn to " + c.rest.match(/likes: '([^']+)'/)[1]].filter(Boolean) }));
-    if (creatures.length < 15) throw new Error(`questText: only ${creatures.length} entity kinds read from ${ENTITIES}; its Senses table has changed shape`);
-    return creatures;
+    const kinds = require("./natures.js").read();
+    for (const k of Townsfolk) if (!kinds[k]) throw new Error(`questText: vox has no kind "${k}" (vox/tools/natures.js), one of the town's peoples left out of the creatures`);
+    return Object.entries(kinds).filter(([kind]) => !Townsfolk.includes(kind)).map(([kind, r]) => {
+        for (const f of ["mindless", "incorporeal", "blind"]) if (typeof r[f] !== "boolean") throw new Error(`questText: the ${kind}'s ${f} is ${JSON.stringify(r[f])}, not true or false (vox/tools/natures.js)`);
+        if (!Array.isArray(r.likes)) throw new Error(`questText: the ${kind}'s likes is ${JSON.stringify(r.likes)}, not a list (vox/tools/natures.js)`);
+        return { kind, notes: [r.mindless && "mindless", r.incorporeal && "incorporeal", r.blind && "blind, senses life",
+            r.likes.length && "drawn to " + r.likes.join(" and ")].filter(Boolean) };
+    });
 };

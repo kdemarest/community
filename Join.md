@@ -1,6 +1,6 @@
 # wn4: joining community's sim to vox (hh plan, 26 Dec 2026)
 
-Ken: "jp1-jp5 go, jd1-jd5 as recommended" (26 Dec 2026). **Community's side built** (tools/simDoor.js, tools/serve.js; `node tools/simDoor.js --test`); vox's side waits for Ken's order. The door's final shape is in "vox needs.md", 2026-12-26.
+Ken: "jp1-jp5 go, jd1-jd5 as recommended" (26 Dec 2026). **Community's side built** (tools/simDoor.js, tools/serve.js; `node tools/simDoor.js --test`); vox's side was ordered 27 Dec 2026, switched off until Ken says. The door's final shape is in "vox needs.md", 2026-12-26 and 2026-12-27 (jn1-jn4: who and where the traveller is, what is real of what was promised, `give`, and the places of an Area).
 
 ## What exists
 - **vox's seam** (`vox/js/sim.js`): the only door to the sim. It asks `area`, `staged`, `residents`, `fate`, `whereIs` and tells `travel`, `fight … kill`, `take`, `drop`, as caller `game`, and checks each record whole. Today it talks to a hand-written stand-in (`js/simWorld.js`). Its questions answer at once (vox's note: at the join, an area's records are fetched before it's built).
@@ -13,7 +13,7 @@ vox's page asks community's server over HTTP. The sim keeps one home: community'
 ## Parts
 1. **community: `tools/simDoor.js`** (new, small): the sim's side of the door. It owns three things, and nothing else:
    - `ask(asks)`: a batch of `{ verb, args }`, each run by `Verbs.call` as caller `game`. Refuses loudly a verb that isn't a query the game may call.
-   - `tell(report)`: one report `{ act, args, clock, pack }`, run through play's own acts (travel, take, drop, fight), so deeds, kills and quest checks happen as on the menu. Refuses any other act.
+   - `tell(report)`: one report `{ act, args, clock, pack }`, run through play's own acts (travel, take, drop, give, fight; and since 28 Dec 2026 `happened`, for every death and thing made or gone, plan-reports.md), so deeds, kills and quest checks happen as on the menu. Refuses any other act.
    - The game check: each call names its game; the wrong one is refused, naming both.
 2. **community: `tools/serve.js`**: two routes, `POST /api/sim/ask` and `POST /api/sim/tell`, handing straight to simDoor. The CORS header for vox's page (127.0.0.1:8093) on those two only.
 3. **vox: its seam** (vox's Claude builds it; community only says what it answers):
@@ -48,7 +48,7 @@ Verbs.call and the verbs' own checks; play's acts; the save; serve.js; vox's sea
 Built as: travel, take, drop and fight reported by the game are facts (the game caller: no reach, no plot armour), still through play's acts; travel adds no journey hours (the game walked it). Every refusal names what was asked and why: an unknown verb or act, a verb not the game's, the wrong game, a pack that disagrees, a record of the wrong shape (vox's checks), the server down (jd5).
 
 ## Left out (YAGNI), for Ken to ask for
-- Talking with people inside vox (talk.html stays the way to talk).
-- `give`, residents' deaths, subduing told from vox.
+- Talking with people inside vox (talk.html stays the way to talk). Its shape is agreed since (27 Dec 2026, "vox needs.md", what a speaker knows), not built.
+- Residents' deaths, subduing told from vox. (`give` was left out here, and built 27 Dec 2026: vox's jn3, from Ken's i4.)
 - The sim's code in the browser; save slots; vox playing the sim offline.
 - Time finer than hours.

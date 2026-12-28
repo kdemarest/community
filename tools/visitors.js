@@ -192,7 +192,7 @@ const refusedTwice = context.Verbs.can(kw, "dismiss", { by: "player", who: regul
 must(`one not hired can't be dismissed ("${refusedTwice}")`, refusedTwice !== null);
 kv.dismiss("player", hr.id);
 must("dismissed, they go back to the town and their day, for hire again", !hr.following && !hr.hireling.hired && hr.area === null && context.Verbs.can(kw, "hire", { by: "player", who: hr.id }, { role: "sim" }) === null);
-must("hire and dismiss are talk's acts too, the traveller's", /"verb": "hire"/.test(Context.chatRules) && /"verb": "dismiss"/.test(Context.chatRules));
+must("hiring, following and going home are buttons beside the talk (tools/play.js BUTTONS), never talk's acts", !/"verb": "(hire|dismiss|follow|resume)"/.test(Context.chatRules) && /"button": "follow"/.test(Context.chatRules));
 
 // Step 8 (Ken, 17 Dec 2026): an official, refugees and a seeker, each as a happening brings them.
 Visitors.here(kt).forEach(x => Visitors.leave(kw, kt, x));	// room for them
@@ -341,8 +341,46 @@ must("every culture has its Mix", Canon.World.cultures.every(x => Canon.mix(x.id
 // what has no mind, fought as it is. Each subdued, then still there to be talked to, or killed.
 {
     const { Staging, Influence } = context;
-    const errors = Canon.checkFoeKinds(Canon.Data.quests.stories, require("./natures.js").read(), Canon.Data.town);
+    const natures = require("./natures.js").read(), voxText = require("./voxText.js");
+    const errors = Canon.checkFoeKinds(Canon.Data.quests.stories, natures, Canon.Data.town, voxText.reads);
     must(`the town's foes are each of a kind vox has, of its people${errors.length ? ": " + errors.join("; ") : ""}`, !errors.length);
+    // Foes who are creatures new to the world (plan-new-creatures.md), each its story's: one with a mind, one without, and many. Their
+    // texts are read by vox, or a stand-in for it till it can.
+    {
+        const { reads, vox } = voxText.tested();
+        if (vox) console.log(`     (vox can't read a creature yet, "${vox}": a stand-in reads them here)`);
+        const stories = Canon.Data.quests.stories, sorts = { "one with a mind": f => f.culture !== "none" && f.many === "one", "one without": f => f.culture === "none" && f.many === "one", many: f => f.many === "many" };
+        const camel = k => k.replace(/ (.)/g, (_, c) => c.toUpperCase()), were = [], check = () => Canon.checkFoeKinds(stories, natures, Canon.Data.town, reads);
+        const text = (name, like) => `creature ${name} like ${camel(like)} { looks "something never seen before"; hp 7 }`;
+        const picked = Object.entries(sorts).map(([sort, is]) => {
+            const i = stories.findIndex(st => st.foes.some(is));
+            if (i < 0) throw new Error(`visitors: no story of the town has a foe of the sort: ${sort}`);
+            const j = stories[i].foes.findIndex(is), f = stories[i].foes[j];
+            were.push([f, { ...f }]);
+            return { sort, f, id: Sim.foeId(i, j, f.role), like: f.kind };
+        });
+        const names = ["paleOne", "netTaker", "pitHand"];
+        picked.forEach(({ f, like }, n) => Object.assign(f, { kind: names[n], newKind: text(names[n], like) }));
+        must(`a story's new creatures pass: ${picked.map(p => `${p.f.kind}, like a ${p.like}`).join("; ")}${check().map(e => "\n  " + e).join("")}`, !check().length);
+        const s = Sim.ofTown(), w = s.world, gv = w.verbsFor({ role: "game" });
+        picked.forEach(({ sort, f, id }) => {
+            const area = w.register[id].where.area, mine = () => gv.staged(area).find(r => r.uid === id), first = mine();
+            if (w.currentArea !== area) s.travel(area);
+            const met = mine(), real = w.find(id), lives = real && gv.residents(area).find(r => r.id === id);
+            must(`${sort}: told as ${first.kind}, before they are met and after, with its text to ask for`, first.kind === `${f.kind}@${id}` && first.newKind === null && met.kind === first.kind && gv.abilities(id) === f.newKind && (sort === "one with a mind" ? lives && lives.kind === first.kind && first.people === Canon.peopleOf(f.culture) : !real));
+        });
+        const speaks = picked[2], group = w.register[speaks.id];
+        if (w.currentArea !== group.where.area) s.travel(group.where.area);
+        must("one of many who steps forward to talk is of their kind", gv.residents(group.where.area).every(r => r.id !== speaks.id + "Speaker") && context.Staging.speaker(w, group).entity === group.what.kind);
+        const kept = context.Save.read(context.Save.write(s)).world;
+        must("saved and taken up again: its text is there to ask for", kept.verbsFor({ role: "game" }).abilities(speaks.id) === speaks.f.newKind);
+        // What is wrong with one is said, for its writer to set right.
+        const { f, like } = picked[0], good = f.newKind;
+        const wrong = { "a name that isn't the foe's kind": text("other", like), "a creature like none there is": text(f.kind, "moon bat"), "two creatures": good + "\n" + text("other", like), "a thing besides": good + "\nthing emberClub like club { while held { darkSight 4 } }", "one of another people": text(f.kind, "goblin"), "no mind, where its foe has one": text(f.kind, "cave bear") };
+        const said = Object.entries(wrong).map(([what, newKind]) => { f.newKind = newKind; const e = check(); return `${what}: ${e.length === 1 ? e[0] : JSON.stringify(e)}`; });
+        must(`a text that is wrong is refused, one reason each:\n       ${said.join("\n       ")}`, said.every((x, n) => [/makes other/, /no creature "moonBat"/, /makes paleOne, other/, /brings emberClub too/, /goblins/, /no mind/][n].test(x)));
+        were.forEach(([foe, was]) => { Object.keys(foe).forEach(k => delete foe[k]); Object.assign(foe, was); });
+    }
     const wilds = Object.values(kw.areaHash).find(a => a.id !== kw.homeArea && !a.settlement && a.card !== null);
     if (!wilds) throw new Error("visitors: no Area of the town's cards has no settlement, to put a foe in");
     if (!wilds.light) wilds.light = "dark";

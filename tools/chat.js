@@ -36,7 +36,7 @@ function replyProblem(r) {
 // What talk may enact (Context.chatRules "acts"; Ken, 13 Dec 2026: "every verb that the talk enacts needs to in fact
 // happen"): by whom, each verb and the arguments it is given; tools/play.js enact fills in the rest and does them.
 const TALK_ACTS = {
-    you: { give: ["thing"], pay: ["amount"], craft: ["thing", "name"], follow: [], resume: [], fight: [],
+    you: { give: ["thing"], pay: ["amount"], craft: ["thing", "name"], fight: [],
         feel: ["about", "change", "why"], changeMind: ["part"], takeUpJob: ["job"], appoint: ["who", "office"], marry: ["to"], moveIn: ["home"],
         separate: [], takeUpHabit: ["habit"], giveUpHabit: ["habit"], joinGuild: ["guild"], leaveGuild: ["guild"], makePerson: ["person", "who"] },
     traveller: { give: ["thing"], pay: ["amount"], fight: [] }
@@ -47,6 +47,10 @@ function actProblem(a) {
     const missing = by[a.verb].filter(k => a[k] === undefined || a[k] === null || a[k] === "");
     return missing.length ? `the act ${JSON.stringify(a)} lacks ${missing.join(", ")}` : null;
 }
+
+// The buttons a person turns on for the traveller, or takes back (Context.chatRules "button"; Ken, 27 Dec 2026: the follow me
+// button "is turned on by the AI running the character", and go home "when the time is right"): tools/play.js shows and does them.
+const TURNED_ON = ["follow", "home", "none"];
 
 const MODEL = "sonnet"; // quick and good at voices; the context does the work
 const KEEPER = "haiku"; // a small judgement, every turn: cheap
@@ -99,12 +103,14 @@ const isMistake = m => m === null || m && typeof m.truth === "string" && typeof 
 // models: optional, for tests (tools/talkcheck.js, tools/fakeModels.js): { Actor, ask, game } standing in for the
 // real ones, the same in shape, and a game file of their own; without it, the real claude and the town's game.
 // newGame: start the game over, whatever was saved (its first save writes over it).
-function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
+// quest: a game played with a quest of the quest language (its file's name in qdl/quests; tools/questHost.js), and none of the
+// AI-written ones: a game of its own, saved in a file of its own beside the town's.
+function Chat(hour, models = { Actor, ask }, { newGame = false, quest = null } = {}) {
     const context = model.load(); // the one model the server runs: play.js and live.js use it too, never a copy of their own
     const { Sim, Context, Canon, Verbs, Save } = context;
-    const GAME = models.game || path.join(model.ROOT, ".cache", "game", Canon.Data.town.seed + ".json");
+    const GAME = (models.game || path.join(model.ROOT, ".cache", "game", Canon.Data.town.seed + ".json")).replace(/\.json$/, quest ? `-${quest}.json` : ".json");
     const resumed = !newGame && fs.existsSync(GAME);
-    const sim = resumed ? Sim.load(fs.readFileSync(GAME, "utf8")) : Sim.ofTown();
+    const sim = resumed ? Sim.load(fs.readFileSync(GAME, "utf8")) : Sim.ofTown({ aiQuests: !quest });
     if (!resumed) while (sim.world.verbs.time().hour < hour) sim.step(60 * 1000); // a step of 60000 is an hour of game time
     if (resumed) console.log(`${new Date().toISOString()} game resumed from ${GAME}: day ${sim.world.verbs.time().day}, hour ${sim.world.verbs.time().hour}`);
     const world = sim.world, v = world.verbs;
@@ -160,7 +166,9 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         const id = home.area.id;
         return reaches[id] || (reaches[id] = new Set([home.culture.id, home.largo, ...said.pages.filter(p => p.area === id).map(p => p.id)]));
     };
-    const folkReach = person => { const r = reachOf(person); if (homeOf(person)) homeOf(person).community.personList.list.forEach(p => r.add(p.id)); return r; };
+    // With its people's own pages: those who live in it beyond town, and those of the town killed since the game began, of whom
+    // what befell them is known (tools/play.js, befalls), in a game taken up again too.
+    const folkReach = person => { const r = reachOf(person); (homeOf(person) ? homeOf(person).community.personList.list : world.home.ancestorList.list.filter(p => p.diedAt)).forEach(p => r.add(p.id)); return r; };
     said.pages.filter(p => !p.area).forEach(p => reach.add(p.id)); // a page talk made in town is the town's
     said.pages.filter(p => p.kind === "settlement").forEach(p => world.lightArea(p.area, p.light)); // backgrounds written before light the Areas they hold
     homes.forEach(h => reach.add(h.id));
@@ -182,9 +190,9 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         if (!built) throw new Error(`chat: ${place.name}'s settlement isn't built yet (Sim.settle, on entering it)`);
         const home = { area: place, settlement: place.settlement, culture: Canon.culture(built.cultureId) };
         const id = home.area.id, s = home.settlement;
-        const i = Canon.Data.quests.stories.findIndex(st => st.settlements.some(x => x.area === id));
+        const i = world.stories.findIndex(st => st.settlements.some(x => x.area === id));
         if (i < 0) throw new Error(`chat: no story says who lives in ${home.area.name} (${id})`);
-        const st = Canon.Data.quests.stories[i], area = st.areas.find(a => a.area === id), c = home.culture;
+        const st = world.stories[i], area = st.areas.find(a => a.area === id), c = home.culture;
         const brief = [
             `The quest: ${st.title}. What people see: ${st.surface} The truth: ${st.truth}`,
             `The place: ${area ? area.name : home.area.name}${area && area.shows ? `. What one finds there: ${area.shows}` : ""}`,
@@ -302,7 +310,7 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
     // The traveller as they stand now (tools/play.js: where they are, what they carry, their Legacies), given with
     // each person's own context; a conversation whose traveller has changed starts over, so the person sees it.
     let traveller = () => "";
-    const own = person => [Context.text(contextOf(person).filter(p => p.cache !== "everyone")), traveller()].filter(Boolean).join("\n\n");
+    const own = person => [Context.text(contextOf(person).filter(p => p.cache !== "everyone")), traveller(person.id)].filter(Boolean).join("\n\n");
     const said_ = t => `${t.who === "traveller" ? "The traveller" : "You"}: ${unmarked(t.text)}`;
     // What to send: the new line alone, if the actor's conversation is this talk so far; else the talk anew.
     let leaving = null; // what the last talk is leaving behind (leave), awaited before the next
@@ -312,14 +320,14 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         await background(person); // a settlement beyond town: its background, written on first talk there
         const theirs = sharedOf(person);
         if (theirs !== shared) { if (actor) actor.close(); actor = null; shared = theirs; at = { person: null, lines: 0 }; }
-        const now = traveller();
+        const now = traveller(person.id);
         if (at.person === person.id && at.lines === talk.length && at.traveller === now) return line;
         if (at.person) await theActor().clear();
         at = { person: person.id, lines: 0, traveller: now };
         return [own(person), "", talk.length ? "The conversation so far:\n" + talk.map(said_).join("\n") : "The traveller has just walked up to you.", "", line].join("\n");
     }
     // The answers for taps, after the reply's --- (Context.chatRules): { name: answer }.
-    const OTHER_ANSWERS = ["moved", "replies", "acts", "dropped"];
+    const OTHER_ANSWERS = ["moved", "replies", "acts", "dropped", "button"];
     function taps(text, names) {
         const body = text.trim().replace(/^```(json)?\s*|\s*```$/g, "");
         let t;
@@ -354,6 +362,13 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         if (bad) throw new Error(`chat: ${bad}`);
         return t.acts;
     }
+    // The button this turn turned on or took back, "button" in the JSON after the --- line: null when it said nothing of one (most turns).
+    function buttonOf(text) {
+        const t = JSON.parse(text.trim().replace(/^```(json)?\s*|\s*```$/g, "")); // taps() has read it already
+        if (t.button === undefined) return null;
+        if (!TURNED_ON.includes(t.button)) throw new Error(`chat: "button" is one of ${TURNED_ON.join(", ")}, not ${JSON.stringify(t.button)}`);
+        return t.button;
+    }
     // The Author's standing replies the person set aside as not fitting what is so now, "dropped" in the JSON after the
     // --- line, for this line only (Ken, 13 Dec 2026: "things could change yet again"): each exactly one of them.
     function droppedOf(text, standing) {
@@ -379,14 +394,14 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
     // just send for a retry"), up to RETRIES times; returns them and how many retries it took. The server logs the
     // retries, and the ledger names them, to see whether they matter. also (a turn's, optional):
     // { quests } when a live quest was to be judged, { replies: true } in a turn: their answers are in the same object,
-    // and asked again with it; returned as moved, replies and acts.
+    // and asked again with it; returned as moved, replies, acts and button.
     const RETRIES = 2;
     async function answers(person, text, wanted, problem, also = {}) {
         let cost = 0;
-        const more = [also.quests ? `"moved": [the numbers of those this turn moved on, of ${also.quests.map(q => q.card).join(", ")}], or []` : null, also.replies ? `"replies" as you meant them, if you offered any, and "acts", if anything was done` : null, also.standing ? `"dropped", if any of the traveller's standing answers no longer fit` : null].filter(Boolean);
+        const more = [also.quests ? `"moved": [the numbers of those this turn moved on, of ${also.quests.map(q => q.card).join(", ")}], or []` : null, also.replies ? `"replies" as you meant them, if you offered any, "acts", if anything was done, and "button", if you turned one on` : null, also.standing ? `"dropped", if any of the traveller's standing answers no longer fit` : null].filter(Boolean);
         for (let retry = 0; ; retry++) {
             if (!problem) {
-                try { return { taps: taps(text, wanted), moved: also.quests ? movedOf(text, also.quests) : [], replies: also.replies ? repliesOf(text) : [], acts: also.replies ? actsOf(text) : [], dropped: also.standing ? droppedOf(text, also.standing) : [], retries: retry, cost }; } catch (e) { problem = e.message; }
+                try { return { taps: taps(text, wanted), moved: also.quests ? movedOf(text, also.quests) : [], replies: also.replies ? repliesOf(text) : [], acts: also.replies ? actsOf(text) : [], button: also.replies ? buttonOf(text) : null, dropped: also.standing ? droppedOf(text, also.standing) : [], retries: retry, cost }; } catch (e) { problem = e.message; }
             }
             if (retry === RETRIES) throw new Error(`${problem} (after ${RETRIES} retries)`);
             const a = await sent(`Your answers weren't right: ${problem}. Give only the JSON object${more.length ? `, with ${more.join(" and ")}, and` : ","} with an answer for each of these names, keyed exactly so: ${wanted.map(n => JSON.stringify(n)).join(", ")}.`, null, { person: person.id, reason: "talk: answers retry" });
@@ -411,7 +426,7 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
             // The quests' topics too, in any case, marked first so a name inside one ("Sambor's bit") stays in it
             // (canonData.js quests; Ken, 12 Dec 2026: "a short wording for the quest should appear as something the
             // player can tap"). Not pages: a tap on one is said live.
-            const topics = world.story ? Canon.Data.quests.stories.map((st, i) => ({ id: "topic:" + i, n: st.topic.replace(/^(the|a|an) /i, ""), way: true })) : [];
+            const topics = world.stories.map((st, i) => ({ id: "topic:" + i, n: st.topic.replace(/^(the|a|an) /i, ""), way: true }));
             const re = (list, flags) => new RegExp(`(?<![\\p{L}\\p{N}])(${list.sort((a, b) => b.n.length - a.n.length).map(f => f.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}\\p{N}])`, flags);
             const byForm = new Map(forms.concat(topics).map(f => [f.way ? f.n.toLowerCase() : f.n, f.id]));
             markers = { topics: topics.length ? re(topics, "giu") : null, names: re(forms.filter(f => !f.way), "gu"), ways: re(forms.filter(f => f.way), "giu"), id: n => byForm.get(n) || byForm.get(n.toLowerCase()) };
@@ -469,9 +484,9 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         // (context.js Context.chat: t9b is what is around them, vox's), and the traveller's lines given with it.
         contextFor(id) {
             const person = find(id);
-            return { person: person.id, parts: contextOf(person).map(p => ({ id: p.id, title: p.title, cache: p.cache, text: p.text })), traveller: traveller() };
+            return { person: person.id, parts: contextOf(person).map(p => ({ id: p.id, title: p.title, cache: p.cache, text: p.text })), traveller: traveller(person.id) };
         },
-        // The traveller's lines in each person's context (tools/play.js).
+        // The traveller's lines in each person's context (tools/play.js): f(person id).
         setTraveller: f => { traveller = f; },
         // What everyone in town saw the traveller do (a fight): a fact on its page, true for all whose reach holds it.
         deed: (pageId, fact) => {
@@ -487,6 +502,7 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         turnNo: () => said.turns,
         save, // the game, whole (tools/serve.js, after each change)
         idle: () => settled, // what was said, kept (and the game saved with it)
+        quest, // the quest of the quest language this game is played with, or null (tools/questHost.js)
         resumed, // a game saved before, taken up again (tools/play.js makes the quests' things only in a new one)
         async undo(mark) {
             await settled;
@@ -515,7 +531,8 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         //   quests: [{ card, said }]: what in talk would move a live quest on (tools/live.js watching); the person
         //   judges whether this turn did, and the turn returns moved: the cards it moved.
         //   standing: the Author's replies to them, shown as taps already (tools/play.js standing): not offered again.
-        // Every turn returns replies: those the person offers the traveller ([] most turns; REPLY_VERBS, above).
+        // Every turn returns replies: those the person offers the traveller ([] most turns; REPLY_VERBS, above); and button:
+        // one they turned on or took back (null most turns; TURNED_ON, above).
         //   undone: { answer, reason }: their last answer, taken back by /undo (Plan.md 10.5), and why.
         async turn(id, talk, say, onText, opts = {}) {
             if (typeof say !== "string" || !say.trim()) throw new Error("chat: the traveller says nothing");
@@ -627,7 +644,7 @@ function Chat(hour, models = { Actor, ask }, { newGame = false } = {}) {
         const parts = a.text.split(/\n-{3,}\s*\n/);
         const text = (parts.length === 2 ? parts[0] : a.text.split(/\n\s*(\{|```)/)[0]).trim();
         const got = marked(await answers(person, parts.length === 2 ? parts[1] : "", names(text), parts.length === 2 ? null : "the reply had no --- line before them", { quests: quests.length ? quests : null, replies: true, standing: standing.length ? standing : null }), person);
-        return { text: mark(text, person), moved: got.moved, replies: got.replies, acts: got.acts, dropped: got.dropped, taps: got.taps, retries: got.retries, cost: a.cost + got.cost, seconds: a.seconds, keeping: keepBehind(person, text) };
+        return { text: mark(text, person), moved: got.moved, replies: got.replies, acts: got.acts, button: got.button, dropped: got.dropped, taps: got.taps, retries: got.retries, cost: a.cost + got.cost, seconds: a.seconds, keeping: keepBehind(person, text) };
     }
 }
 const plain = text => text.replace(/\{\^?([^}]*)\}/g, "$1");

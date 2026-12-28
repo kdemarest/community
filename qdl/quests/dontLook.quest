@@ -1,0 +1,62 @@
+quest DontLook {
+
+  tempter mystery "Who puts a note in a dead man's eye?"
+
+  cast {
+    skeleton: thing
+    note:     thing
+    scribe:   person
+    writer:   person
+    brother:  person
+    lake:     area
+  }
+
+  world writer: alive -> dead
+  quest deal: unfound | seeking | declined | hired | seen | paid
+
+  text note "He looked. Don't you."
+
+  when deal seeking, writer dead { fail "Whoever wrote the {note} is dead." }
+  when writer dead { fail "The {writer!} is dead." }
+  when deal paid { done "You know what's under the lake." }
+
+  when deal unfound {
+    breadcrumb note "A {skeleton!}, with a {note!} stuffed in its eye."
+      { read note; deal = seeking }
+    writer "Something under the {lake!} took my {brother!}. Will you go and look?"
+    > "I'll look."  { deal = hired }
+    > "No."
+  }
+
+  when deal seeking {
+    journal "Find who wrote the note."
+    compass none
+    breadcrumb scribe "That's the {writer!}'s hand."
+    writer "You found my {brother!}. Something under the {lake!} did that. Will you look?"
+    > "I'll look."  { deal = hired }
+    > "No."         { deal = declined }
+  }
+
+  when deal declined {
+    journal "The writer wants you to look under the lake."
+    compass writer
+    writer "Will you look under the {lake}?"
+    > "I'll look."  { deal = hired }
+    > "No."
+  }
+
+  when deal hired {
+    on search lake { deal = seen }
+    journal "Look under the lake."
+    compass lake
+    writer "Have you looked?"
+    > "Not yet."
+  }
+
+  when deal seen {
+    journal "Tell the writer what you saw."
+    compass writer
+    writer "What is it?"
+    > "I'll show you."  { pay 20; deal = paid }
+  }
+}
