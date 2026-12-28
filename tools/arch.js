@@ -24,7 +24,7 @@ const PROMISED = ["Canon.areasOff"]; // made for vox, which means to call it (vo
 const wrong = [], say = (rule, text) => wrong.push(`${rule}: ${text}`);
 const files = FOLDERS.flatMap(d => fs.readdirSync(path.join(ROOT, d), { recursive: true }).map(f => path.join(d, f))).filter(f => f.endsWith(".js"));
 const text = Object.fromEntries(files.map(f => [f, fs.readFileSync(path.join(ROOT, f), "utf8")]));
-const PAGES = ["index.html", "talk.html", "status.html", "qdl/try.html"], pages = PAGES.map(f => fs.readFileSync(path.join(ROOT, f), "utf8"));
+const PAGES = ["index.html", "talk.html", "status.html", "progress.html", "qdl/try.html"], pages = PAGES.map(f => fs.readFileSync(path.join(ROOT, f), "utf8"));
 
 // Each file read once: what it exports as a module of the sim's, the names it uses, the names it makes, and what it requires.
 function walk(node, see, up = null) {

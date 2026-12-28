@@ -1,0 +1,220 @@
+{
+  "about": "The one home of what Community is working on, in order, shown by progress.html (Ken, 28 Dec 2026; the standard is in dev/CLAUDE.md, \"Work lists\"). Kept by community's Claude, changed as each step changes. state: done (checked by someone other than its builder, or by Ken), now, checking (built, not yet proven), ken (waits for him), next. A job's order is its place in this list. plan: its hh, a file here; null when it has none yet; left out for what isn't building (a page with questions for Ken). page: something else to open. questions: the file its questions for Ken are in; the open ones are read from there (tools/progress.js), never written here. steps: in order, each with a state of its own. problems: what is broken now, a line each: Go shows a red dot for them.",
+  "updated": "2026-12-28 10:04",
+  "problems": [],
+  "jobs": [
+    {
+      "title": "\"Largo\" becomes \"hub\" in the code",
+      "why": "One word in both projects, yours.",
+      "state": "now",
+      "plan": null,
+      "steps": [
+        {
+          "title": "Community's side",
+          "state": "done"
+        },
+        {
+          "title": "Vox's side",
+          "state": "done"
+        },
+        {
+          "title": "Vox checks the two against each other",
+          "state": "done"
+        },
+        {
+          "title": "Commit, when you say so",
+          "state": "now"
+        }
+      ]
+    },
+    {
+      "title": "The quest language's gaps",
+      "why": "PLAYER can hand things over and pay, quests notice every act, and what a quest changes lasts.",
+      "state": "now",
+      "plan": "plan-qdl-gaps.md",
+      "steps": [
+        {
+          "title": "Plan",
+          "state": "done"
+        },
+        {
+          "title": "Build, in a copy",
+          "state": "done"
+        },
+        {
+          "title": "A second Claude checks it: ten faults found",
+          "state": "done"
+        },
+        {
+          "title": "Mend all ten",
+          "state": "now"
+        },
+        {
+          "title": "The same Claude checks it again",
+          "state": "next"
+        },
+        {
+          "title": "Go live, with Vox",
+          "state": "next"
+        },
+        {
+          "title": "Commit",
+          "state": "next"
+        }
+      ]
+    },
+    {
+      "title": "The rebuild, to your architecture law",
+      "why": "Every settlement equal, one home for every fact, all data in data files. Food, stores and morale go.",
+      "state": "now",
+      "plan": "plan-rebuild.md",
+      "steps": [
+        {
+          "title": "An outside check of the code",
+          "state": "done"
+        },
+        {
+          "title": "First plan: wrong, it still had a main town",
+          "state": "done"
+        },
+        {
+          "title": "New plan: no main town, only settlements in Areas",
+          "state": "now"
+        },
+        {
+          "title": "Take out food, stores, needs and morale",
+          "state": "next"
+        },
+        {
+          "title": "Your answers",
+          "state": "next"
+        },
+        {
+          "title": "Build, in goes, each checked by a second Claude",
+          "state": "next"
+        },
+        {
+          "title": "A new outside check of everything",
+          "state": "next"
+        }
+      ]
+    },
+    {
+      "title": "The Wrong One, written again",
+      "why": "The quest where you fight your own body, now that the language can say more.",
+      "state": "next",
+      "plan": null,
+      "page": "pitch8.html",
+      "steps": []
+    },
+    {
+      "title": "How family, settlement and species feel about PLAYER",
+      "why": "And who has you under sanction.",
+      "state": "ken",
+      "plan": "plan-standing.md",
+      "questions": "plan-standing.md",
+      "steps": [
+        {
+          "title": "Plan",
+          "state": "done"
+        },
+        {
+          "title": "Your answers",
+          "state": "ken"
+        },
+        {
+          "title": "Build, after the rebuild",
+          "state": "next"
+        }
+      ]
+    },
+    {
+      "title": "Who fits each part of a quest",
+      "why": "Until this is settled, the ten old quests can't be played.",
+      "state": "ken",
+      "plan": null,
+      "questions": "plan-qdl-gaps.md",
+      "steps": []
+    },
+    {
+      "title": "New creatures from quests",
+      "why": "Ours is built. Vox takes them in after its own clean-up.",
+      "state": "next",
+      "plan": "plan-new-creatures.md",
+      "steps": []
+    },
+    {
+      "title": "One world with Vox",
+      "why": "Both sides of the door are built. It opens after both clean-ups, when you say.",
+      "state": "next",
+      "plan": null,
+      "page": "status.html?md=Join.md",
+      "steps": []
+    },
+    {
+      "title": "The world language, for real",
+      "why": "So a quest's place gets built as written.",
+      "state": "next",
+      "plan": null,
+      "page": "status.html?md=reports/2026-12-28-wgl.md",
+      "steps": [
+        {
+          "title": "A first draft, tried on Vox: nobody else has checked it",
+          "state": "checking"
+        },
+        {
+          "title": "Plan",
+          "state": "next"
+        },
+        {
+          "title": "Build",
+          "state": "next"
+        }
+      ]
+    },
+    {
+      "title": "Quests from anything",
+      "why": "Even a rock can give you a quest.",
+      "state": "next",
+      "plan": null,
+      "steps": []
+    },
+    {
+      "title": "Legacies, explained",
+      "why": "For the AIs that write quests.",
+      "state": "ken",
+      "page": "status.html?md=Legacies.md",
+      "questions": "Legacies.md",
+      "steps": []
+    },
+    {
+      "title": "What the game can do",
+      "why": "The catalog every quest author gets.",
+      "state": "ken",
+      "page": "status.html?md=Game%20Catalog.md",
+      "questions": "Game Catalog.md",
+      "steps": []
+    }
+  ],
+  "done": [
+    {
+      "title": "An outside check of Community's code",
+      "page": "status.html?md=reports/2026-12-28-audit.md"
+    },
+    {
+      "title": "A quest from dealt cards, in four stages: The Wrong One",
+      "page": "pitch8.html"
+    },
+    {
+      "title": "The rules for quests: one strange idea, one main thrust, no chases",
+      "page": "status.html?md=Virtues.md"
+    },
+    {
+      "title": "Community's work and your architecture rules, on GitHub"
+    },
+    {
+      "title": "Every old quest tried in the quest language (a second Claude ran them; its list of gaps is unchecked)",
+      "page": "status.html?md=QDL%20Shortcomings.md"
+    }
+  ]
+}

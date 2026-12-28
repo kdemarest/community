@@ -24,7 +24,8 @@
 //   GET  /api/context?person=      all the AI playing someone is sent: { person, parts }
 //   GET  /api/idle                 answers once nothing set going by talk is left to do (a test waits on it)
 //   GET  /api/sim/game, POST /api/sim/ask, /api/sim/tell     vox's door (Join.md), open to vox's page too (its server, port 8093)
-//   GET  /api/report               Go's pin for community (lens/bridge/pins.json): { line, problems }, from status.md
+//   GET  /api/report               Go's pin for community (lens/bridge/pins.json): { line, problems }, from progress.json
+//   GET  /api/progress             progress.json, with each job's open questions for Ken (tools/progress.js); /api/questions?file=  { page } to answer them on
 //   GET  /api/lens-link?url=       Open in Lens, with the Community folder's Claude (lens/link.js): { link }
 // The game is saved as it changes. The log and the pid file are in ~/.cache/community/.
 const fs = require("fs");
@@ -37,6 +38,7 @@ const { Game, MODELS, FILES } = require("../game/game.js");
 const { PLAYABLE } = require("../game/questParts.js");
 const { SimDoor } = require("../game/simDoor.js");
 const fake = require("./fakeModels.js");
+const { progress, questionsAt, report } = require("./progress.js");
 
 const argv = process.argv.slice(2), command = argv[0];
 const valueOf = name => { const i = argv.indexOf(name); if (i >= 0 && !argv[i + 1]) throw new Error(`serve: ${name} needs a value`); return i < 0 ? null : argv[i + 1]; };
@@ -54,19 +56,6 @@ const running = () => {
     }
 };
 const log = text => console.log(`${new Date().toISOString()} ${text}`);
-
-// Go's pin for community (Ken, 26 Dec 2026, lw2): how many big areas and small items are open in status.md, and the bullets under
-// "## Problems". A status.md without its sections throws: the pin then says what's wrong.
-function statusReport() {
-    const file = path.join(ROOT, "status.md"), sections = {};
-    let at = null;
-    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
-        if (line.startsWith("## ")) sections[at = line.slice(3).trim()] = [];
-        else if (at && line.startsWith("- ")) sections[at].push(line.slice(2).trim().replace(/\*\*|`/g, ""));
-    }
-    for (const need of ["Big picture", "Problems", "Pending, small"]) if (!sections[need]) throw new Error(`tools/serve.js: ${file} has no "## ${need}" section (the pin's report reads it)`);
-    return { line: `${sections["Big picture"].length} big areas, ${sections["Pending, small"].length} small items open`, problems: sections.Problems };
-}
 
 // The page's own commands, beside the verbs': /note anywhere, /undo in talk, /newgame on the menu.
 const PAGE_COMMANDS = [
@@ -105,7 +94,9 @@ function serve() {
             return k;
         },
         "/api/sim/game": (q, g) => SimDoor(g()).now(),
-        "/api/report": statusReport,
+        "/api/report": report,
+        "/api/progress": progress,
+        "/api/questions": q => ({ page: questionsAt(q.file) }),
         "/api/lens-link": q => ({ link: require(path.join(ROOT, "..", "lens", "link.js")).openLink("Community", q.url) })
     };
     const POST = {

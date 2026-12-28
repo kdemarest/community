@@ -186,9 +186,9 @@ function mines() {
     return `Dug for ${both(Object.keys(MineKinds))}, on two to four levels. ${Object.keys(MineStates).map(m => `${upper(m)}: ${both(Object.keys(Dwellers[MineStates[m].dwellers].kinds))}`).join(". ")}.`;
 }
 function hubs() {
-    const all = V.Community.LargoKinds, ours = Sim.Canon.hubKinds;
+    const all = V.Community.HubKinds, ours = Sim.Canon.hubKinds;
     same("hubs (community's data/canonShapes.js)", Object.keys(ours), Object.keys(all));
-    return Object.keys(ours).map(k => entry("pl", (all[k].built ? V.LargoShapes[k].called : all[k].placeholder.called).replace(/^the /, ""), `${upper(ours[k].text)}. Opens onto: ${ours[k].letsOnto.join(", ")}.`, all[k].built ? "" : LATER)).join("\n");
+    return Object.keys(ours).map(k => entry("pl", (all[k].built ? V.HubShapes[k].called : all[k].placeholder.called).replace(/^the /, ""), `${upper(ours[k].text)}. Opens onto: ${ours[k].letsOnto.join(", ")}.`, all[k].built ? "" : LATER)).join("\n");
 }
 const settings = () => both(Object.values(V.ArterySettings).map(s => s.called));
 const otherPlaces = () => Object.values(V.Community.PlaceholderKinds).map(k => k.called).join(", ");

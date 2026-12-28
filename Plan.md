@@ -72,14 +72,14 @@ From then on, each phase adds its own tests to the suite.
 
 *Ken sees:* `node tools/quests.js` (add `--lines` for the talk), playing each quest through, stage by stage.
 
-## 4. Packages (d2)
+## 4. Stints (d2; called packages until 28 Dec 2026)
 
 *Done, 4 Dec 2026.*
-- `routine.js`: eleven routines (trade, early, evening, guard, temple, leisure, child, little, domestic, indigent, idle), each a list of packages `{ from, to, do, at, if, unless }`, chosen by job, and for children by age. Exceptions on top: every seventh day is a rest day for most; half of each barracks' guards keep the night watch. Places are place kinds (home, work, tavern, shop, kin, temple, school...), each picked once when a package begins; visiting goes to a relative's home.
+- `routine.js`: eleven routines (trade, early, evening, guard, temple, leisure, child, little, domestic, indigent, idle), each a list of stints `{ from, to, do, at, if, unless }`, chosen by job, and for children by age. Exceptions on top: every seventh day is a rest day for most; half of each barracks' guards keep the night watch. Places are place kinds (home, work, tavern, shop, kin, temple, school...), each picked once when a stint begins; visiting goes to a relative's home.
 - The schedule strings, their glyphs and the location-type classes are gone from `habit.js`.
-- Checked when the module loads: every routine covers every hour with an unconditional package, and names only activities, places and conditions that exist. The shape is typed at the end of `verbs.d.ts`, so a model can write routines.
+- Checked when the module loads: every routine covers every hour with an unconditional stint, and names only activities, places and conditions that exist. The shape is typed at the end of `verbs.d.ts`, so a model can write routines.
 - New verb `doing(who)`: the activity, where, and until when (or an errand, sent by goTo). 29 verbs.
-- `node tools/sim.js --check-routines`: a week in which everyone must reach every package's place in time. Eight towns of 60 pass, with the rest day and the night watch.
+- `node tools/sim.js --check-routines`: a week in which everyone must reach every stint's place in time. Eight towns of 60 pass, with the rest day and the night watch.
 
 Planned as:
 1. Routines become blocks: `{ from, to, do, at, unless }`, one set per job, with exceptions (sick, festival, night watch).
@@ -243,6 +243,7 @@ Ken: "we need to be able to generate minds all over the place, for everything fr
 ## 9f. Tomes (Ken, 17 Dec 2026)
 
 Books of one trade, leveled: "Fisher I", "Fisher II", "Fisher III" (`tomes.js`; `node tools/tomes.js --check`, 14 checks). Only the trades that make something have them (Ken, 17 Dec 2026: "restrict tomes to trades that directly produce something"): food, gear, building and potions (the alchemist, Ken), 29 trades, but not those who only sell (`Tomes.makes`, `Tomes.sellers`). Leadership, planning and the other services (a good politician "improves the welfare of their people") may have books of soft skills some day.
+- **To change (Ken, 28 Dec 2026), in the rebuild; it isn't built yet:** "The Tome is just another object." Anyone may hold one and carry it about, a worker of its trade too, however they came by it. It does its work only while it stands on the plinth. PLAYER puts it there. A worker of the trade tells PLAYER so, if PLAYER wants it to improve their work. Handed to the worker, the worker simply holds on to it. This replaces the next line, where a gift leaps to the plinth.
 - **Delivered to a worker of its trade** (the verb give): it goes on a plinth made where they work, a spot of the workplace that glows while a tome stands on it. A plinth left empty is used again. Given to anyone else (a child, a visiting journeyman), it is only carried. A worker of its trade who sees the traveller carrying one brings it up first (context.js); the gift is news, told on by those who saw it.
 - **Skill goes up while it stands there, and down when it doesn't** (Ken: "skill just goes up when the book on plinth happens, and down if book on plinth stops for any reason"): every worker of the trade in that settlement is one step more skilled for each level (I one, III three), up to epic, and makes more for it (`person.skillAt`). Only the highest level on a plinth counts (Ken, q1). Taken off (the verbs take, acquire) or its workplace gone, it counts no longer. Nothing is learned or tracked; no reading (Ken dropped it, b6), no copies (t5).
 - **Where they come from** (17 Dec 2026): **rare traders** (one of the world's rares, never a settlement's regular) who carry none bring one a third of the times they come (`Tomes.traderOdds`), of a trade the settlement they come to has workers in, I most often, III seldom (`Tomes.levelOdds`, 6:3:1); their talk knows it as the rarest thing they sell, dear, sold by giving it as the traveller pays. **Quests**: the Author may end a quest that went well with a reward (tools/live.js, `reward`), a tome made into the hands of one in its minds, who means to hand it over (the verb makeTome, the author's and the sim's).

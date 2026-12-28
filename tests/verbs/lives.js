@@ -56,11 +56,11 @@ module.exports = function ({ context, sim, world, w, check, refuses, come, settl
     w.marry(m1.id, m2.id);
     check("marry again, after parting", w.relation(m1.id, m2.id) === "spouse");
     w.giveUpHabit(fa.id, "drink");
-    const drinks = () => [...Array(24).keys()].some(hh => Routine.at(fa, w.time().day, hh).pkg.do === "drink");
+    const drinks = () => [...Array(24).keys()].some(hh => Routine.at(fa, w.time().day, hh).stint.do === "drink");
     check(`giveUpHabit: ${fa.id} never drinks now, in any hour of the day`, !drinks());
     refuses("give up a habit twice", () => w.giveUpHabit(fa.id, "drink"), "already");
     w.takeUpHabit(fa.id, "pray");
-    check(`takeUpHabit: ${fa.id} prays when they took their ease`, [...Array(24).keys()].some(hh => Routine.at(fa, w.time().day, hh).pkg.do === "pray"));
+    check(`takeUpHabit: ${fa.id} prays when they took their ease`, [...Array(24).keys()].some(hh => Routine.at(fa, w.time().day, hh).stint.do === "pray"));
     refuses("no such habit", () => w.takeUpHabit(fa.id, "juggle"), "a habit is one of");
     const guild = Canon.World.guilds[0].id;
     w.joinGuild("player", guild);

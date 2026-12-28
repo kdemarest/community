@@ -19,7 +19,7 @@ bench.run(async () => {
     const hub = world.verbsFor({ role: "test" }).area(world.hubOf(world.homeArea));
     let below = world.homeArea;
     while (world.area(below).from !== hub.id) below = world.area(below).from; // the Area the home's chain reaches the hub by
-    ok(hub.largo && hub.largo.words && hub.largo.letsOnto.length && hub.off.includes(below), "the home's hub says its kind, and what opens off it");
+    ok(hub.hub && hub.hub.words && hub.hub.letsOnto.length && hub.off.includes(below), "the home's hub says its kind, and what opens off it");
 
     // The cards' things: real where the player is, promised elsewhere till they come. A fixture stands, and is never held.
     const things = Object.values(world.register).filter(r => r.type === "thing"), at = r => M.Staging.where(world, r.id);

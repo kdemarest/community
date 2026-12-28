@@ -95,7 +95,7 @@ let AreaSays = {
 		for( let i of p.items ) o.finish[i.what] = true;
 		return { look: (c) => { let no = p.items.filter( i => !c.cuts.some( x => x.kind == i.what && !( x.made && x.made.none ) ) ); return no.length ? 'no '+no.map( i => i.what ).join(', ')+' found a way through' : null; } };
 	},
-	from: () => ( { cannot: 'a dungeon always opens onto the town: no gate from another place leads to one but a largo\'s own (AreaKinds, sims)' } ),
+	from: () => ( { cannot: 'a dungeon always opens onto the town: no gate from another place leads to one but a hub\'s own (AreaKinds, sims)' } ),
 };
 
 // ---------- what a room says: r, { id: its space's or null, purpose, role, layout: its RoomThemes row, set: an update to its recipe } ----------

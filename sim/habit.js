@@ -5,7 +5,7 @@ let Habit = {};
 Habit.Manager = class {
 	constructor(person) {
 		this.person = person;
-		// What they are doing by their routine (routine.js): the package, and the place picked for it
+		// What they are doing by their routine (routine.js): the stint, and the place picked for it
 		// when it began. null until their first step. --follow prints it.
 		this.doing = null;
 		// A break from an errand (goTo) to eat or sleep: { need, do, place }, or null (checkBreak).
@@ -15,7 +15,7 @@ Habit.Manager = class {
 		return this.person.settlement.clock;
 	}
 
-	// The package they follow now, and its place, picked once when the package begins.
+	// The stint they follow now, and its place, picked once when the stint begins.
 	follow() {
 		let clock = this.clock;
 		let now = Routine.at( this.person, clock.day, clock.hour );
@@ -25,8 +25,8 @@ Habit.Manager = class {
 				routineId: now.routineId,
 				index: now.index,
 				startDay: now.startDay,
-				pkg: now.pkg,
-				place: Routine.placeFor( this.person, now.pkg )
+				stint: now.stint,
+				place: Routine.placeFor( this.person, now.stint )
 			};
 		}
 		return this.doing;

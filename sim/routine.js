@@ -3,24 +3,24 @@ Module.add('routine',function() {
 // Daily routines, as Skyrim's AI packages (Plan.md, phase 4; NPC Minds.md, d2). They replace the
 // 24-letter schedule strings ('......mEwwwwEswwwvEssrr.'), whose hours a model counts badly.
 //
-// A routine is a list of packages, each a block of the day:
+// A routine is a list of stints, each a block of the day:
 //   { from: 6, to: 12, do: 'work', at: 'work', if: 'restDay', unless: 'nightWatch' }
 //   from, to: whole hours, 0 to 24. to before from runs past midnight (from 22 to 6).
 //   do: the activity (Routine.activityHash): sleep, rise, eat, work, shop, visit, drink, rest, play,
 //       school, pray, beg.
 //   at: where (Routine.placeHash): a kind of place (home, work, eatery, tavern, shop, kin, temple,
 //       school, entertainment), or several with weights ({ home: 2, tavern: 1 }), picked once each
-//       time the package begins. Left out, the activity's own.
-//   if, unless: a condition's name (Routine.conditionHash): the package counts only while it holds,
+//       time the stint begins. Left out, the activity's own.
+//   if, unless: a condition's name (Routine.conditionHash): the stint counts only while it holds,
 //       or doesn't.
-// For each hour the first package that covers it, and whose conditions hold, wins: so the exceptions
+// For each hour the first stint that covers it, and whose conditions hold, wins: so the exceptions
 // (a rest day, the night watch) go on top, as in Skyrim's package stack. Every routine covers every
-// hour with packages that have no condition, so someone always has something to do (checked below).
+// hour with stints that have no condition, so someone always has something to do (checked below).
 // A quest's or a mind's goTo overrides the routine until resume(), as a Skyrim quest package does.
 
 let Routine = {};
 
-// What each activity is, in words for the log (--follow), and where it happens unless a package says.
+// What each activity is, in words for the log (--follow), and where it happens unless a stint says.
 Routine.activityHash = {
 	sleep:	{ text: 'sleeping',				at: 'home' },
 	rise:	{ text: 'getting up',			at: 'home' },
@@ -50,7 +50,7 @@ function venueAny(person,test) {
 Routine.placeHash = {
 	home:	person => person.household,
 	work:	person => {
-		if( !person.venue ) throw new Error( 'Routine: '+person.id+' ('+person.jobType.id+') has a work package but no workplace: give the job another routine (Routine.forJob)' );
+		if( !person.venue ) throw new Error( 'Routine: '+person.id+' ('+person.jobType.id+') has a work stint but no workplace: give the job another routine (Routine.forJob)' );
 		return person.venue;
 	},
 	eatery:	person => venueAny( person, venue => venue.type.id === 'tavern' ) || person.household,
@@ -62,7 +62,7 @@ Routine.placeHash = {
 	// The home a visitor has come to (visit.host: a messenger's recipient's; visitors.js).
 	host:	person => {
 		let h = person.visit && person.visit.host;
-		if( !h ) throw new Error( 'Routine: '+person.id+' has a package at their host, and no host (visit.host; visitors.js)' );
+		if( !h ) throw new Error( 'Routine: '+person.id+' has a stint at their host, and no host (visit.host; visitors.js)' );
 		return h;
 	},
 	kin:	person => {
@@ -76,7 +76,7 @@ Routine.placeHash = {
 	}
 };
 
-// Conditions a package may name in if or unless.
+// Conditions a stint may name in if or unless.
 Routine.conditionHash = {
 	// Every seventh day the town rests: no work for most.
 	restDay:	(person,day) => day % 7 === 6,
@@ -288,61 +288,61 @@ Routine.idFor = function(person) {
 	return id;
 };
 
-let covers = (pkg,hour) => pkg.from < pkg.to ? hour >= pkg.from && hour < pkg.to : hour >= pkg.from || hour < pkg.to;
-let holds = (pkg,person,day) =>
-	(!pkg.if || Routine.conditionHash[pkg.if](person,day)) &&
-	(!pkg.unless || !Routine.conditionHash[pkg.unless](person,day));
+let covers = (stint,hour) => stint.from < stint.to ? hour >= stint.from && hour < stint.to : hour >= stint.from || hour < stint.to;
+let holds = (stint,person,day) =>
+	(!stint.if || Routine.conditionHash[stint.if](person,day)) &&
+	(!stint.unless || !Routine.conditionHash[stint.unless](person,day));
 
-// The package a person follows at an hour of a day: { routineId, index, pkg, startDay }. startDay is
-// the day this package's block began (yesterday, for a block past midnight), so a block is one
+// The stint a person follows at an hour of a day: { routineId, index, stint, startDay }. startDay is
+// the day this stint's block began (yesterday, for a block past midnight), so a block is one
 // visit, wherever the hours fall.
 Routine.at = function(person,day,hour) {
 	let routineId = Routine.idFor(person);
 	let list = Routine.Data[routineId];
 	for( let i = 0 ; i < list.length ; i++ ) {
-		let pkg = list[i];
-		if( !covers(pkg,hour) ) continue;
-		let startDay = pkg.from > pkg.to && hour < pkg.to ? day-1 : day;
-		if( !holds(pkg,person,startDay) ) continue;
-		return { routineId, index: i, pkg: Routine.habitual(person,pkg), startDay };
+		let stint = list[i];
+		if( !covers(stint,hour) ) continue;
+		let startDay = stint.from > stint.to && hour < stint.to ? day-1 : day;
+		if( !holds(stint,person,startDay) ) continue;
+		return { routineId, index: i, stint: Routine.habitual(person,stint), startDay };
 	}
-	throw new Error( 'Routine: '+routineId+' has no package for '+hour+':00 that holds for '+person.id );
+	throw new Error( 'Routine: '+routineId+' has no stint for '+hour+':00 that holds for '+person.id );
 };
 
 // A person's own habits over their routine's (the verbs takeUpHabit and giveUpHabit; person.habits): a habit given up
 // is time taken at their ease at home; time at their ease goes to a habit taken up.
 Routine.habits = ['drink','pray','visit','shop','play','beg'];
-Routine.habitual = function(person,pkg) {
+Routine.habitual = function(person,stint) {
 	let h = person.habits;
-	if( !h.givenUp.length && !h.takenUp.length ) return pkg;
-	if( h.givenUp.includes(pkg.do) ) return { from: pkg.from, to: pkg.to, do: 'rest', at: 'home' };
-	if( pkg.do === 'rest' && h.takenUp.length ) return { from: pkg.from, to: pkg.to, do: h.takenUp[0] };
-	return pkg;
+	if( !h.givenUp.length && !h.takenUp.length ) return stint;
+	if( h.givenUp.includes(stint.do) ) return { from: stint.from, to: stint.to, do: 'rest', at: 'home' };
+	if( stint.do === 'rest' && h.takenUp.length ) return { from: stint.from, to: stint.to, do: h.takenUp[0] };
+	return stint;
 };
 
-// Where to go for a package: picks among weighted kinds of place, then the place.
-Routine.placeFor = function(person,pkg) {
-	let at = pkg.at || Routine.activityHash[pkg.do].at;
+// Where to go for a stint: picks among weighted kinds of place, then the place.
+Routine.placeFor = function(person,stint) {
+	let at = stint.at || Routine.activityHash[stint.do].at;
 	let kind = typeof at === 'string' ? at : new Pick.Table().scanKeys(at).pick();
 	return Routine.placeHash[kind](person);
 };
 
 // Each routine checked once, when the module loads: names that exist, hours that are whole, and
-// every hour covered by a package with no condition.
+// every hour covered by a stint with no condition.
 Routine.validate = function() {
 	let errors = [];
 	Object.entries(Routine.Data).forEach( ([id,list]) => {
-		list.forEach( (pkg,i) => {
+		list.forEach( (stint,i) => {
 			let where = id+'['+i+']';
-			Object.keys(pkg).forEach( k => { if( !['from','to','do','at','if','unless'].includes(k) ) errors.push(where+': '+k+' is not a package field'); } );
-			if( !Number.isInteger(pkg.from) || !Number.isInteger(pkg.to) || pkg.from < 0 || pkg.from > 23 || pkg.to < 1 || pkg.to > 24 || pkg.from === pkg.to ) errors.push(where+': from and to are whole hours, from 0 to 23 and to 1 to 24, not equal');
-			if( !Routine.activityHash[pkg.do] ) errors.push(where+': no activity "'+pkg.do+'" (they are '+Object.keys(Routine.activityHash).join(', ')+')');
-			let kinds = pkg.at === undefined ? [] : typeof pkg.at === 'string' ? [pkg.at] : Object.keys(pkg.at);
+			Object.keys(stint).forEach( k => { if( !['from','to','do','at','if','unless'].includes(k) ) errors.push(where+': '+k+' is not a stint field'); } );
+			if( !Number.isInteger(stint.from) || !Number.isInteger(stint.to) || stint.from < 0 || stint.from > 23 || stint.to < 1 || stint.to > 24 || stint.from === stint.to ) errors.push(where+': from and to are whole hours, from 0 to 23 and to 1 to 24, not equal');
+			if( !Routine.activityHash[stint.do] ) errors.push(where+': no activity "'+stint.do+'" (they are '+Object.keys(Routine.activityHash).join(', ')+')');
+			let kinds = stint.at === undefined ? [] : typeof stint.at === 'string' ? [stint.at] : Object.keys(stint.at);
 			kinds.forEach( k => { if( !Routine.placeHash[k] ) errors.push(where+': no kind of place "'+k+'" (they are '+Object.keys(Routine.placeHash).join(', ')+')'); } );
-			['if','unless'].forEach( c => { if( pkg[c] !== undefined && !Routine.conditionHash[pkg[c]] ) errors.push(where+': no condition "'+pkg[c]+'"'); } );
+			['if','unless'].forEach( c => { if( stint[c] !== undefined && !Routine.conditionHash[stint[c]] ) errors.push(where+': no condition "'+stint[c]+'"'); } );
 		});
 		for( let hour = 0 ; hour < 24 ; hour++ ) {
-			if( !list.some( pkg => !pkg.if && !pkg.unless && covers(pkg,hour) ) ) errors.push(id+': nothing to do at '+hour+':00 when no condition holds');
+			if( !list.some( stint => !stint.if && !stint.unless && covers(stint,hour) ) ) errors.push(id+': nothing to do at '+hour+':00 when no condition holds');
 		}
 	});
 	Object.entries(Routine.forJob).forEach( ([job,id]) => {

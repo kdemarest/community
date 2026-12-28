@@ -84,7 +84,7 @@ function showFollowed() {
         shown.doing = d;
         shown.arrived = false;
         shown.since = clockText();
-        const p = d.pkg;
+        const p = d.stint;
         const why = `${d.routineId}: ${p.do} ${p.from}-${p.to}${p.if ? ", if " + p.if : ""}${p.unless ? ", unless " + p.unless : ""}`;
         console.log(`${clockText()}  ${context.Routine.activityHash[p.do].text}, at ${placeName(d.place)}  (${why})`);
     }

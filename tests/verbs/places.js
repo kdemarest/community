@@ -47,7 +47,7 @@ module.exports = function ({ context, sim, world, w, gv, check, refuses, come, h
     world.areaHash.chapelCrypt = { id: "chapelCrypt", name: "the crypt under the chapel", kind: "a bone well", from: "drownedChapel", shows: null, card: null, settlement: null, light: "dark" };
     check("area: the Areas that open off it, of any kind (a bone well)", gv.area("drownedChapel").off.includes("chapelCrypt") && gv.area("chapelCrypt").kind === "a bone well");
     delete world.areaHash.chapelCrypt;
-    check("area: no hub for an Area that isn't one", gv.area("drownedChapel").largo === null);
+    check("area: no hub for an Area that isn't one", gv.area("drownedChapel").hub === null);
     check("staged: refused to an actor, for it tells what the player hasn't met", !Verbs.call(world, "staged", { area: "drownedChapel" }, { role: "actor", person: "jagna" }).ok);
     come("drownedChapel");
     const hermitMade = world.find("hermitQ");

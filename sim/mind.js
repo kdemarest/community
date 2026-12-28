@@ -182,7 +182,7 @@ class MindData {
 			// The player has no routine: nothing they do fills their needs yet (the player's own business).
 			let doing = this.person.noHabits || !habit.atDestination ? null
 				: this.person.destination ? (habit.onBreak ? habit.onBreak.do : null)	// an errand fills nothing; a break from it does
-				: habit.doing ? habit.doing.pkg.do : null;
+				: habit.doing ? habit.doing.stint.do : null;
 			Object.entries(Mind.needHash).forEach( ([need,n]) => {
 				let v = this.needs[need] - n.fall + (doing && n.fill[doing] ? n.fill[doing] : 0);
 				this.needs[need] = Math.max( 0, Math.min( 100, v ) );

@@ -23,7 +23,7 @@ Module.add( 'save', ()=>{
 //   data, {u:1} undefined, {n:'NaN'} a number JSON can't hold.
 
 let FORMAT = 'community-save';
-let VERSION = 3;	// raised whenever what is saved changes shape: an older save doesn't open
+let VERSION = 4;	// raised whenever what is saved changes shape: an older save doesn't open
 
 // Live objects of these classes in static data would mean the sim's state leaked into it.
 let LIVE_CLASS_NAMES = ['Sim','World','Settlement','Person','Venue','Household'];

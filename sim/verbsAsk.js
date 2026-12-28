@@ -81,9 +81,9 @@ let VerbsAsk = {
 			if( !d ) {
 				let clock = world.clock;
 				let now = Routine.at( p, clock.day, clock.hour );
-				return { activity: now.pkg.do, at: null, until: now.pkg.to };
+				return { activity: now.stint.do, at: null, until: now.stint.to };
 			}
-			return { activity: d.pkg.do, at: d.place.id, until: d.pkg.to };
+			return { activity: d.stint.do, at: d.place.id, until: d.stint.to };
 		}
 	},
 	mood: {
@@ -217,20 +217,19 @@ let VerbsAsk = {
 // What the game (vox) reads to build an Area (Staging.md, s11): only it, and tests, for these say what the player hasn't met.
 let VerbsGame = {
 	// -- what the game reads (Staging.md, s11): only it, and tests, for these say what the player hasn't met --
-	// vox's word: a hub is told as a largo (kind, and the field largo) till vox's side changes too (Ken, 28 Dec 2026: "Let's use the word hub").
 	area: {
 		kind: 'query',
-		summary: 'An Area, as the game builds it: its name, its kind (any words: one the game doesn\'t build yet it stands in for), the Area it opens off (from), its layer, what shows on arriving, its light, its settlement (null for none, and for the town, whose people residents gives), the Areas that open off it (off: a largo\'s doors, a town\'s sewer), and for a largo its kind of largo (largo: kind, one of the listed or new words; words, what it is; letsOnto, the kinds of Area that suit opening off it), null for any other Area.',
+		summary: 'An Area, as the game builds it: its name, its kind (any words: one the game doesn\'t build yet it stands in for), the Area it opens off (from), its layer, what shows on arriving, its light, its settlement (null for none, and for the town, whose people residents gives), the Areas that open off it (off: a hub\'s doors, a town\'s sewer), and for a hub its kind of hub (hub: kind, one of the listed or new words; words, what it is; letsOnto, the kinds of Area that suit opening off it), null for any other Area.',
 		args: [ { id: 'id', type: 'area' } ],
-		returns: '{ id: AreaId, name: string, kind: string, from: AreaId | null, layer: string | null, shows: string | null, light: string | null, settlement: { culture: string, kind: string, population: number, fortune: string } | null, off: AreaId[], largo: { kind: string, words: string, letsOnto: string[] } | null }',
+		returns: '{ id: AreaId, name: string, kind: string, from: AreaId | null, layer: string | null, shows: string | null, light: string | null, settlement: { culture: string, kind: string, population: number, fortune: string } | null, off: AreaId[], hub: { kind: string, words: string, letsOnto: string[] } | null }',
 		callers: ['game','test'],
 		run: (world,a) => {
 			let x = a.id, place = Canon.World.places.find( p => p.id === x.id );
 			let s = x.settlement ? { culture: x.settlement.culture, kind: x.settlement.kind, population: x.settlement.population, fortune: x.settlement.fortune } : null;
 			if( x.kind === 'hub' && !place ) throw new Error( 'Verbs.area: '+x.id+' is a hub, and no place of the world: a hub is one (Canon.World.places)' );
 			let rk = x.kind === 'hub' ? Canon.hubKind(place) : null;
-			return { id: x.id, name: x.name, kind: x.kind === 'hub' ? 'largo' : x.kind, from: x.from || null, layer: place ? place.layer : null, shows: x.shows || null, light: x.light || null, settlement: s, off: Object.values(world.areaHash).filter( b => b.from === x.id ).map( b => b.id ),
-				largo: rk ? { kind: place.hubKind, words: rk.text, letsOnto: rk.letsOnto.slice() } : null };
+			return { id: x.id, name: x.name, kind: x.kind, from: x.from || null, layer: place ? place.layer : null, shows: x.shows || null, light: x.light || null, settlement: s, off: Object.values(world.areaHash).filter( b => b.from === x.id ).map( b => b.id ),
+				hub: rk ? { kind: place.hubKind, words: rk.text, letsOnto: rk.letsOnto.slice() } : null };
 		}
 	},
 	staged: {

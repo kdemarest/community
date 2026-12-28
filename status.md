@@ -1,8 +1,8 @@
-# community: where things stand
+# community: what has been built, and its papers
 
 [Talk with a resident](talk.html) · [The sim](index.html) · [Try a quest](qdl/try.html) · [Play Bori's quest](bori/talk.html) · [Play the black well](blackWell/talk.html) · [Latest report](status.html?md=reports/2026-12-28-new-creatures.md)
 
-Kept by community's Claude; shown at `status.html` (tools/serve.js). Short lines; details live in Quests.md, Staging.md, Plan.md and the code. Updated 28 Dec 2026.
+**What's being worked on, and what's next, is on [the progress page](progress.html).** This page says what has been built and where its papers are. Kept by community's Claude. Updated 28 Dec 2026.
 
 ## Ken's four jobs (his yes, 27 Dec 2026): our half of each is built, and committed 27 Dec 2026
 
@@ -14,18 +14,14 @@ Each was a task of its own: it owned the design, planned first (hh), and asked t
 - **4. New creatures as rows:** our half built ([what it does](status.html?md=reports/2026-12-28-new-creatures.md); [the plan](status.html?md=plan-new-creatures.md)); nothing shows until vox can read one, and then Ken is asked whether Bori's beast becomes the first
 - **Left to us after vox's part:** drop `newKind` from what vox reads, once it says so
 - **The talk page, reworked as Ken played** (27 Dec 2026): name and work at the left, what's around and attitude as icons at the right, what's around in a pop-up; Quest beside Trade, grey while its replies are up; the thumbs up gone (/note does it) and Start over gone (28 Dec)
-- **Clean-up to the architecture rules** (Ken, 28 Dec 2026): live since 28 Dec, 08:35 ([what changed](status.html?md=reports/2026-12-28-cleanup.md); [the map](status.html?md=Modules.md); [the plan](status.html?md=plan-cleanup.md)). Old saved games don't open: type `/newgame` on the talk page. Not yet tried with a real AI person. vox still has its side to change. Not committed
-- **"Largo" is now "hub"** (Ken, 28 Dec 2026), and a Massive's middle area is its "center": in our documents for quests now; in the code of both projects, together with vox, at or after the swap
 - **Every old quest tried in the quest language, and the rubric made into virtues** (Ken, 28 Dec 2026): done. [What the language lacks](status.html?md=QDL%20Shortcomings.md), [the rules, constraints and virtues](status.html?md=Virtues.md) (third draft, on Ken's notes; stakes, stories, textures, play styles and ways past a foe are now in the [catalog](status.html?md=Quest%20Catalog.md)), [what the old author tests taught](status.html?md=Author%20Lessons.md). Not committed
 - **How an AI should make a quest** (with Ken, 28 Dec 2026): deal a hand of cards, pitch, pick, plan, write, read as PLAYER. First test run: [six pitches](pitches.html) for six made-up players, each with its draft, critique and result; Ken decided: every quest is seeded by drawing cards ([how it works](status.html?md=Pitch%20Test.md)). Third run, the same cards after Ken found it too complicated, and written in QDL and WGL: [The Wrong One](pitch8.html). Second run: [one quest, The Lent Body](pitch7.html), from a dealt hand, its author given [what the game can do](status.html?md=Game%20Catalog.md) and its critic checking that the game can do it. [Legacies explained](status.html?md=Legacies.md), ten questions for Ken
-- **The quest language's gaps** (Ken, 28 Dec 2026: l2, l3, and all verbs): [planned](status.html?md=plan-qdl-gaps.md), one question for Ken (l1); built first after the clean-up
-- **How family, associates, town and species feel about PLAYER,** and who has them under sanction (Ken, 28 Dec 2026): [planned](status.html?md=plan-standing.md), two questions for Ken; built after the clean-up
 - **Quests played inside vox:** vox is planning it (its item 27), nothing built; our answers are at the end of "vox needs.md". Ours to mend first: the shield lesson never says who you are facing, and stops with an error if you face any way but ahead or right
 
 ## Big picture
 
 - **Integration with vox (the sim seam):** community's side of the door built; vox's being built
-  - Built: verbs area, staged, residents; spots and `on`; largos; fixtures and words (5dce640)
+  - Built: verbs area, staged, residents; spots and `on`; hubs; fixtures and words (5dce640)
   - Built: wn4, community's side of the door (tools/simDoor.js; [Join.md](status.html?md=Join.md)); vox's side built too (27 Dec), played through all 8 Areas on a server of its own, switched off until Ken says; pushed (2d48748). Five additions vox asked for built 27 Dec (jn1-jn4, jn6, "vox needs.md")
 - **A quest language, QDL ([the language](status.html?md=Qdl.md)):** Ken's order, 27 Dec 2026: quests as facts and rules a checker can prove, plain short lines, no AI in the quest's own words
   - Built 27 Dec, by itself: the language, its checker, the engine and a page to play a quest on ([try one](qdl/try.html); [the plan](status.html?md=plan-qdl.md); [report](status.html?md=reports/2026-12-27-qdl.md)); 131 tests pass
@@ -38,16 +34,7 @@ Each was a task of its own: it owned the design, planned first (hh), and asked t
 - **A world language, WGL ([first thoughts](status.html?md=Wgl.md)):** Ken's idea, 27 Dec 2026: a quest's place, rooms, traps, one-off monster and things, said as "like this, but"; a draft built and tried on vox 28 Dec, standing alone ([what it found](status.html?md=reports/2026-12-28-wgl.md)): the language says nearly all that eight of our quests' places need, and vox can build about half of it; not committed
 - **Every death, and everything made or destroyed:** Ken's yes, 27 Dec 2026, on vox's page (r21), before the two are joined: the shape is agreed with vox ("vox needs.md", at the end; `HANDOFF-reports.md`); both halves built 28 Dec, not yet tried together; no real Author has been told of a loss
 - **New creatures as rows ([the note](status.html?md=HANDOFF-new-creatures.md)):** Ken's yes, 27 Dec 2026, on vox's page (r22), before the two are joined: a creature new to the world is a row, like one of vox's but for what differs, in place of a foe's `newKind` sentence; community's half built, fourth in the list above; then vox's (its queue, item 23)
-- **Quests from anything (gq1, wn5):** "a f****** rock should be able to give you a quest"; needs its own hh
-- **Largos and arteries:** community names no artery yet; waits for vox's Road plan (hh)
-
-## Problems
-
-Nothing broken now.
-
-## Pending, small
-
-Nothing waiting.
+- **Hubs and arteries:** community names no artery yet; waits for vox's Road plan (hh)
 
 ## Set aside
 

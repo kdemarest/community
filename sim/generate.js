@@ -17,7 +17,7 @@ Generate.traitCount = 3;	// how many traits everyone has: what they are, first a
 
 let { groupsOf, weightOf, pick, pickSome, nameOf, elsewhere, homeOf, hasOtherWork, fill } = Roll, { candidates } = Life;
 
-let drinks = person => Routine.Data[Routine.idFor(person)].some( pkg => pkg.do === 'drink' );
+let drinks = person => Routine.Data[Routine.idFor(person)].some( stint => stint.do === 'drink' );
 
 // The goals a grown person may roll now (MindTables.goals), as a person is now.
 function goalFitsFor(ctx,owes) {

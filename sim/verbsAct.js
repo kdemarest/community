@@ -264,7 +264,7 @@ let VerbsAct = {
 	},
 	travel: {
 		kind: 'action',
-		summary: 'The player goes to an Area, and those following them go too. The journey takes hours (2 within a largo, 8 to another), unless the game walked it (its clock says the hours). A settlement there is built when first come to.',
+		summary: 'The player goes to an Area, and those following them go too. The journey takes hours (2 within a hub, 8 to another), unless the game walked it (its clock says the hours). A settlement there is built when first come to.',
 		args: [ { id: 'who', type: 'person' }, { id: 'to', type: 'area' } ],
 		callers: ['sim','actor','game'],
 		actorAs: 'who',

@@ -1,5 +1,5 @@
-// Routines (sim/routine.js) over a week, so the rest day comes: everyone reaches the place of every package of theirs, in the step it
-// begins, and is there till it ends. Prints how many packages of each routine ran, the rest day's and the night watch's included.
+// Routines (sim/routine.js) over a week, so the rest day comes: everyone reaches the place of every stint of theirs, in the step it
+// begins, and is there till it ends. Prints how many stints of each routine ran, the rest day's and the night watch's included.
 //   node tests/routines.js [--seed N]
 const { Routine, Sim } = require("../tools/model.js").load();
 const at = process.argv.indexOf("--seed"), DAYS = 7, DAY = 24 * 60 * 60 * 1000;
@@ -16,21 +16,21 @@ function checkRoutines() {
         if (!d) return;
         const t = tracked.get(p);
         if (!t || t.doing !== d) {
-            if (t && !t.reached) seen.missed.push(`${p.id}: ${t.doing.routineId} ${t.doing.pkg.do} ${t.doing.pkg.from}-${t.doing.pkg.to} at ${t.doing.place.id}, from ${t.since}: never got there`);
+            if (t && !t.reached) seen.missed.push(`${p.id}: ${t.doing.routineId} ${t.doing.stint.do} ${t.doing.stint.from}-${t.doing.stint.to} at ${t.doing.place.id}, from ${t.since}: never got there`);
             tracked.set(p, { doing: d, reached: false, since: clockText() });
-            const key = `${d.routineId}: ${d.pkg.do} ${d.pkg.from}-${d.pkg.to}${d.pkg.if ? " if " + d.pkg.if : ""}`;
+            const key = `${d.routineId}: ${d.stint.do} ${d.stint.from}-${d.stint.to}${d.stint.if ? " if " + d.stint.if : ""}`;
             seen.ran[key] = (seen.ran[key] || 0) + 1;
-            if (d.pkg.if) seen.conditions[d.pkg.if] = (seen.conditions[d.pkg.if] || 0) + 1;
+            if (d.stint.if) seen.conditions[d.stint.if] = (seen.conditions[d.stint.if] || 0) + 1;
         }
         if (p.at === d.place) tracked.get(p).reached = true; // there in the step it began: no walking (tw)
-        else if (!tracked.get(p).wrong) { tracked.get(p).wrong = true; seen.missed.push(`${p.id}: ${d.routineId} ${d.pkg.do} ${d.pkg.from}-${d.pkg.to} at ${d.place.id}, from ${clockText()}: is at ${p.at ? p.at.id : "no place"} instead`); }
+        else if (!tracked.get(p).wrong) { tracked.get(p).wrong = true; seen.missed.push(`${p.id}: ${d.routineId} ${d.stint.do} ${d.stint.from}-${d.stint.to} at ${d.place.id}, from ${clockText()}: is at ${p.at ? p.at.id : "no place"} instead`); }
     });
 }
 
 while (sim.clock.time < DAYS * DAY) { sim.step(1000); checkRoutines(); } // a game minute a step
 
 Object.keys(seen.ran).sort().forEach(k => console.log(`  ${String(seen.ran[k]).padStart(4)}  ${k}`));
-console.log(`Packages begun under a condition: ${Object.keys(Routine.conditionHash).map(c => `${c} ${seen.conditions[c] || 0}`).join(", ")}`); // none of a condition: 0
+console.log(`Stints begun under a condition: ${Object.keys(Routine.conditionHash).map(c => `${c} ${seen.conditions[c] || 0}`).join(", ")}`); // none of a condition: 0
 seen.missed.forEach(m => console.log("  missed: " + m));
-console.log(`routines: ${Object.values(seen.ran).reduce((a, b) => a + b, 0)} packages in ${DAYS} days, ${seen.missed.length ? `${seen.missed.length} whose place was never reached: FAILED` : "each at its place: all passed"}`);
+console.log(`routines: ${Object.values(seen.ran).reduce((a, b) => a + b, 0)} stints in ${DAYS} days, ${seen.missed.length ? `${seen.missed.length} whose place was never reached: FAILED` : "each at its place: all passed"}`);
 if (seen.missed.length) process.exitCode = 1;

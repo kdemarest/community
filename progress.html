@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community: progress</title>
+<style>
+	:root { --bg: #14110e; --card: #1f1a15; --ink: #ece3d4; --dim: #a99c88; --gold: #e0b25a; --green: #7fb685; --blue: #8fb8de; --line: #3a3128; }
+	* { box-sizing: border-box; } body { margin: 0 auto; max-width: 720px; padding: 12px 14px 60px; background: var(--bg); color: var(--ink); font: 17px/1.4 system-ui, sans-serif; }
+	h1 { font-size: 23px; margin: 2px 0; } h2 { font-size: 14px; letter-spacing: .05em; text-transform: uppercase; color: var(--dim); margin: 22px 0 8px; }
+	.when { color: var(--dim); font-size: 14px; margin: 0; }
+	.job { background: var(--card); border-radius: 11px; padding: 12px 14px; margin: 0 0 10px; border-left: 4px solid var(--line); }
+	.job.now, .job.checking { border-color: var(--gold); } .job.ken { border-color: var(--blue); }
+	.top { display: flex; gap: 9px; align-items: baseline; } .top b { flex: 1; font-size: 18px; } .n { color: var(--dim); font-weight: 600; }
+	.tag { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--dim); } .now .tag, .checking .tag { color: var(--gold); } .ken .tag { color: var(--blue); }
+	.why { color: var(--dim); font-size: 15px; margin: 3px 0 0; }
+	ol { list-style: none; margin: 9px 0 0; padding: 0; } li { display: flex; gap: 10px; padding: 3px 0; font-size: 16px; } li i { font-style: normal; width: 19px; text-align: center; flex: none; }
+	li.done { color: var(--dim); } li.done i { color: var(--green); } li.now { font-weight: 600; } li.now i { color: var(--gold); } li.ken i, li.ken { color: var(--blue); } li.next { color: var(--dim); }
+	a { color: inherit; text-decoration: none; }
+	.asks { display: block; width: 100%; margin: 11px 0 2px; padding: 10px 12px; text-align: left; font: inherit; font-size: 16px; color: var(--ink); background: #1b2530; border: 1px solid #35506b; border-radius: 9px; }
+	.asks span { display: block; padding: 2px 0 5px; } .asks b { display: block; color: var(--blue); padding-top: 3px; } .open { color: var(--gold); font-size: 14px; }
+	.links { display: flex; gap: 10px; margin-top: 9px; } .links a { color: var(--gold); border: 1px solid var(--line); border-radius: 8px; padding: 7px 13px; font-size: 15px; } .links span { color: var(--dim); font-size: 15px; padding: 7px 0; }
+	.bad, #err { color: #ff7b6b; white-space: pre-wrap; }
+</style></head><body><div id="out"></div><div id="err"></div>
+<script>
+// Community's progress: what is being worked on, what waits for Ken, what comes next in order, and what is done. All of it from progress.json,
+// and the questions from the files they are in (tools/progress.js), read again every 5 s. A word the file shouldn't hold is an error on the page.
+const Marks = { done: '✓', now: '▶', checking: '▶', ken: '?', next: '○' };
+const Tags = { now: 'Being built', checking: 'Being checked', ken: 'Waits for you', next: 'Next' };
+const safe = s => s.replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( /"/g, '&quot;' );
+function must( row, fields, where ) {
+	for( const f of fields ) if( typeof row[f] !== 'string' || !row[f] ) throw new Error( `progress.json: ${where} has no ${f}` );
+	if( 'state' in row && !Marks[row.state] ) throw new Error( `progress.json: ${where}: "${row.state}" is no state (${Object.keys( Marks ).join( ', ' )})` );
+}
+const steps = job => job.steps.length ? '<ol>'+job.steps.map( s => { must( s, [ 'title', 'state' ], `a step of "${job.title}"` ); return `<li class="${s.state}"><i>${Marks[s.state]}</i><span>${safe( s.title )}</span></li>`; } ).join( '' )+'</ol>' : '';
+// Its plan (hh), or that it has none yet, and anything else there is to open.
+function links( job ) {
+	const to = ( words, at ) => `<a href="${safe( at )}">${words} ›</a>`, all = [];
+	if( job.plan ) all.push( to( 'The plan', 'status.html?md='+encodeURIComponent( job.plan ) ) );
+	if( job.plan === null ) all.push( '<span>No plan yet</span>' );
+	if( job.page ) all.push( to( 'Open', job.page ) );
+	return `<div class="links">${all.join( '' )}</div>`;
+}
+// Its open questions, and a tap to where he answers them.
+function asks( job ) {
+	const all = job.asks || []; // a job with no file of questions has none
+	if( !all.length ) return '';
+	const first = all.slice( 0, 3 ).map( a => `<span>${safe( a.ask )}</span>` ).join( '' ), more = all.length > 3 ? `<span>and ${all.length-3} more</span>` : '';
+	return `<button class="asks" data-file="${safe( job.questions )}">${first}${more}<b>Answer ${all.length === 1 ? 'it' : `these ${all.length}`} ›</b></button>`;
+}
+function card( job, n ) {
+	must( job, [ 'title', 'why', 'state' ], `job ${n}` );
+	return `<div class="job ${job.state}"><div class="top"><span class="n">${n}</span><b>${safe( job.title )}</b><span class="tag">${Tags[job.state]}</span></div><p class="why">${safe( job.why )}</p>${steps( job )}${links( job )}${asks( job )}</div>`;
+}
+function show( p ) {
+	must( p, [ 'updated' ], 'the file' );
+	const jobs = p.jobs.map( ( job, i ) => ( { state: job.state, html: card( job, i+1 ) } ) );
+	const part = ( title, states ) => { const some = jobs.filter( j => states.includes( j.state ) ); return some.length ? `<h2>${title}</h2>`+some.map( j => j.html ).join( '' ) : ''; };
+	return `<h1>Community</h1><p class="when">Updated ${safe( p.updated.split( ' ' )[1] )}. The numbers are the order of work.</p>`
+		+p.problems.map( x => `<p class="bad">${safe( x )}</p>` ).join( '' )+part( 'Being worked on', [ 'now', 'checking' ] )+part( 'Waits for you', [ 'ken' ] )+part( 'Next', [ 'next' ] )
+		+'<h2>Done today</h2><div class="job"><ol style="margin:0">'+p.done.map( d => { must( d, [ 'title' ], 'a done row' ); const t = safe( d.title ); return `<li class="done"><i>✓</i>${d.page ? `<a href="${safe( d.page )}">${t} <span class="open">open</span></a>` : `<span>${t}</span>`}</li>`; } ).join( '' )+'</ol></div><p class="when"><a href="status.html">What has been built, and its papers ›</a></p>';
+}
+let shown = '';
+async function load() {
+	try {
+		const r = await fetch( 'api/progress' );
+		if( !r.ok ) throw new Error( await r.text() );
+		const html = show( await r.json() );
+		if( html !== shown ) document.getElementById( 'out' ).innerHTML = shown = html;
+		document.getElementById( 'err' ).textContent = '';
+	} catch( e ) { document.getElementById( 'err' ).textContent = 'Can\'t show the progress: '+e.message; }
+}
+document.addEventListener( 'click', async e => {
+	const b = e.target.closest( '.asks' );
+	if( !b ) return;
+	const r = await fetch( 'api/questions?file='+encodeURIComponent( b.dataset.file ) );
+	if( r.ok ) location.href = ( await r.json() ).page;
+	else document.getElementById( 'err' ).textContent = 'Can\'t open the questions: '+await r.text();
+} );
+load(); setInterval( load, 5000 );
+</script></body></html>

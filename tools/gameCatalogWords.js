@@ -228,7 +228,7 @@ const conditions = {
 };
 
 // A trap's, vent's or purpose's words that name what vox's code calls it: what we call it.
-const says = [[/\blargo's\b/g, "hub's"], [/\blargo\b/g, "hub"], [/ \((js\/|community's|a placeholder)[^)]*\)/g, ""], [/\bthe Massive's hub, the masses round it\b/g, "the middle of a great hall, great blocks of rock round it"],
+const says = [[/ \((js\/|community's|a placeholder)[^)]*\)/g, ""], [/\bthe Massive's hub, the masses round it\b/g, "the middle of a great hall, great blocks of rock round it"],
     [/\btimber\b/g, "stalk"], [/the main one the town's hub, its gates/g, "the main one the middle of the town, its gates"]];
 
 // What someone may do in talk (community's talk/acts.js, the acts of the one who speaks), as said of them.
