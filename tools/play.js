@@ -23,7 +23,7 @@
 //   play.enact(person, acts)                   what a turn of talk did (tools/chat.js "acts"), done by the sim in order
 //   play.commands(person), play.command(line, person)  slash commands: the hint list, and one done (in talk with person)
 //   play.mark(), await play.undo(mark)         /undo: everything as it was before a turn of talk
-//   play.note({ kind, text, person, talk, ... })  the journal of /note, /undo and the thumbs up: notes.jsonl, and the sim's save beside it
+//   play.note({ kind, text, person, talk, ... })  the journal of /note and /undo: notes.jsonl, and the sim's save beside it
 //   play.logTalk(person, kind, entry)          the log of every talk: talks.jsonl, beside the journal
 // Trade (Ken, 12 Dec 2026: "goods are typed in by the player during the buy sell process. KISS"; 13 Dec: the price is
 // whatever is agreed in talk): the player types what to buy, or picks what to sell from what they carry, and says
@@ -672,7 +672,7 @@ function Play(chat, { blind = false, plans = [], planRoot } = {}) {
         },
         // The log of every talk (Ken, 26 Dec 2026: "I don't know if you keep logs of my interactions, but you should"): a
         // line of talks.jsonl, beside the journal, for each thing said, as it is done: when, which game and its time, with
-        // whom, and what (kind: greeting, say, tap, undo, up, bye, or failed, with the error). Kept when the page forgets the talk (Start over, a new game).
+        // whom, and what (kind: greeting, say, tap, undo, up, bye, or failed, with the error). Kept when the page forgets the talk (a new game).
         logTalk(person, kind, entry) {
             const fs = require("fs"), path = require("path");
             fs.mkdirSync(chat.notesDir, { recursive: true });

@@ -27,7 +27,6 @@
 // The game is saved (tools/chat.js, .cache/game/<seed>.json; a playtest's in its own dir) and resumed at start; --new-game, or
 // POST /api/newgame (/newgame) -> the menu of a new game, starts it over.
 // POST /api/note { text, person?, talk? } -> { notes, save }: /note, in the journal (tools/play.js note).
-// POST /api/up { person, talk } -> { notes, save }: the thumbs up on their last line, in the journal with the talk, and in the log.
 // Every talk is logged as it goes (tools/play.js logTalk): .cache/notes/talks.jsonl; a test's, or a playtest's, in its own dir.
 // POST /api/undo { person, answer, reason } -> { facts }: /undo, the last turn of talk taken back, and nothing more (Plan.md
 // 10.5; Ken, 14 Dec 2026: "undo should stop after the thing is undone"); the next turn, { ..., undone: { answer, reason } },
@@ -219,20 +218,6 @@ function serve() {
             body(q => {
                 if (typeof q.text !== "string" || !q.text.trim()) return fail(400, "/note needs what to note: /note <text>");
                 try { const n = thePlay().note({ kind: "note", text: q.text.trim(), person: q.person || null, talk: q.talk || null }); console.log(`${new Date().toISOString()} noted: ${q.text.trim().slice(0, 80)}`); json(res, n); } catch (e) { fail(500, e.message); }
-            });
-            return;
-        }
-        // The thumbs up (talk.html, by Goodbye; Ken, 26 Dec 2026): their last line liked, kept whole as a note is.
-        if (req.method === "POST" && req.url === "/api/up") {
-            body(q => {
-                const last = Array.isArray(q.talk) && q.talk[q.talk.length - 1];
-                if (typeof q.person !== "string" || !last || last.who !== "them") return fail(400, "/api/up needs { person, talk }, the talk ending with the line of theirs that is liked");
-                try {
-                    const n = thePlay().note({ kind: "up", text: last.text, person: q.person, talk: q.talk });
-                    thePlay().logTalk(q.person, "up", { answer: last.text });
-                    console.log(`${new Date().toISOString()} THUMBS UP for ${q.person}: ${last.text.slice(0, 80)}`);
-                    json(res, n);
-                } catch (e) { fail(500, e.message); }
             });
             return;
         }

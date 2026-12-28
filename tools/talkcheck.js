@@ -72,14 +72,28 @@ function talk() {
     until('document.getElementById("cost").innerText.includes("now true")');
     must("what it said was kept, and shown", js('document.getElementById("cost").innerText').includes(`${FIRST}: now true`));
     // What's around ▸ (context.js Context.around, vox's purposes): what their actor is told is around them, then everything.
+    // Who they are at the left, what's around and how they stand at the right; what's around, in a box over the page, read whole (Ken, 27 Dec 2026).
+    const at = js('(() => { const r = id => document.getElementById(id).getBoundingClientRect(), [n, j, e, a] = ["name", "job", "aroundbtn", "attitude"].map(r); return { left: n.left < 30 && j.left < 30 && j.top >= n.bottom - 1, right: e.left > n.left + 60 && a.left >= e.right - 1 && a.right <= innerWidth - 15, number: document.getElementById("attitude").innerText.trim() }; })()');
+    must(`their name and work at the left; the eye, the face and its number at the right (${JSON.stringify(at)})`, at.left && at.right && /^(0|[+−][1-5])$/.test(at.number));
     js('document.getElementById("aroundbtn").click(), 1');
-    until('!document.getElementById("around").hidden && document.querySelector("#around [data-all]")');
+    until('document.getElementById("aroundbox").open && document.querySelector("#around [data-all]")');
+    const room = js('(() => { const a = document.getElementById("around"); return { shown: a.clientHeight, all: a.scrollHeight }; })()');
+    const box = js('(() => { const b = document.getElementById("aroundbox").getBoundingClientRect(); return { top: b.top, bottom: innerHeight - b.bottom, left: b.left }; })()');
+    must(`none of it is cut off (${room.shown} px for ${room.all}), and there is outside to tap (${JSON.stringify(box)})`, room.shown >= room.all - 1 && box.top >= 10 && box.bottom >= 10 && box.left >= 10);
+    if (process.env.TALKCHECK_SHOT) drive("shot", process.env.TALKCHECK_SHOT + "-around.png");
     must("What's around shows what is around them, as their actor is told it", js('document.getElementById("around").innerText').length > 40 && !js('document.getElementById("around").innerText').includes("t9b"));
     js('document.querySelector("#around [data-all]").click(), 1');
     until('document.getElementById("around").textContent.includes("t9b Around you")');
     must("and everything: every part of their context", js('document.getElementById("around").textContent.includes("t1 How to play") && document.querySelectorAll("#around h4").length >= 13'));
+    js('document.getElementById("around").click(), 1');
+    must("a tap inside it leaves it open", js('document.getElementById("aroundbox").open'));
+    js('document.getElementById("aroundx").click(), 1');
+    must("its x closes it", !js('document.getElementById("aroundbox").open'));
     js('document.getElementById("aroundbtn").click(), 1');
-    until('document.getElementById("around").hidden');
+    until('document.getElementById("aroundbox").open');
+    drive("tap", "8", "300");
+    until('!document.getElementById("aroundbox").open');
+    must("and so does a tap outside it", js('document.getElementById("talk").classList.contains("on") && talk.length') > 0);
 
     // A tap: the answer at once, in the same moment as the tap; then the answers for its own names.
     js(`(() => { window.tappedAt = Date.now(); window.answeredAt = null;
@@ -210,13 +224,13 @@ function menu() {
             minded = band;
             click(`[data-approach="${band.id}"]`);
             until('document.getElementById("talk").classList.contains("on") && talk.length > 0 && partial === undefined');
-            const stance = js('document.getElementById("attitude").innerText');
-            must(`${band.name}: ${js("who.name")} steps forward and speaks, under their name "${stance}"`, /−3 hostile/i.test(stance));
+            const stance = js('document.getElementById("attitude").title + "; " + document.getElementById("attitude").innerText.trim()');
+            must(`${band.name}: ${js("who.name")} steps forward and speaks, under their name "${stance}"`, /^−3 hostile.*; −3$/i.test(stance));
             js('document.getElementById("input").value = "Have at you", document.getElementById("form").requestSubmit(), 1');
             until('document.querySelector("[data-fought=subdue]")');
             must("attacking the one who speaks is attacking them all", js('document.querySelector("[data-fought=subdue]").dataset.with') === band.id);
             click("[data-fought=subdue]");
-            until('/subdued/i.test(document.getElementById("attitude").innerText)');
+            until('/subdued/i.test(document.getElementById("job").innerText)');
             js('document.getElementById("input").value = "Now talk", document.getElementById("form").requestSubmit(), 1');
             until('talk.filter(t => t.who === "traveller").length === 2 && partial === undefined && taps');
             must("subdued, they can still be talked with", js('talk[talk.length - 1].who') === "them");
@@ -299,7 +313,7 @@ function menu() {
 
 }
 
-// What talk does: trade, replies, acts, /undo, /note, the thumbs up, Goodbye, slash commands.
+// What talk does: trade, replies, acts, /undo, /note, Goodbye, slash commands.
 function acts() {
     // Trade (Ken, 12 Dec 2026): typed, said, and decided by the person at a price they name (the test actor always
     // agrees, for 1 salt), done by the turn's acts; then sold back from what the traveller carries.
@@ -360,17 +374,10 @@ function acts() {
     js(`${box}.dispatchEvent(new InputEvent("beforeinput", { inputType: "insertLineBreak", cancelable: true, bubbles: true })), 1`);
     until('partial === undefined && talk[talk.length - 1].who === "them" && /whoever it was/.test(talk[talk.length - 2].text)');
     must("Enter sends it, and the box is one line again", js(`${box}.value === "" && ${box}.offsetHeight`) === high);
-    // The thumbs up, by Goodbye (Ken, 26 Dec 2026): their last line kept with the talk; every talk is logged as it goes.
-    const fits = js('(() => { const b = [...document.querySelectorAll(".options:not(#buttons) button")].map(x => x.getBoundingClientRect()); return b.every(r => Math.abs(r.top + r.height / 2 - b[0].top - b[0].height / 2) < 4) && b[b.length - 1].right <= innerWidth && b[b.length - 1].left >= b[b.length - 2].right; })()');
-    must("the thumb is right of Goodbye, on the same row", fits && js('document.getElementById("up").previousElementSibling.id') === "bye" && !js('document.getElementById("up").classList.contains("on")'));
-    js('document.getElementById("up").click(), document.getElementById("up").click(), 1');
-    until('document.getElementById("up").classList.contains("on")');
-    const up = linesOf(notesFile).pop(), liked = js("talk[talk.length - 1].text");
-    must("tapped twice, one thumbs up is kept in the journal, with the talk, their context and the sim's save", linesOf(notesFile).length === notes.length + 1 && up.kind === "up" && up.text === liked && up.talk[up.talk.length - 1].text === liked && up.context && up.save);
+    // Every talk is logged as it goes (Ken, 26 Dec 2026).
     const log = logOf(notesFile), sold = log.filter(l => l.said === "Make me a crowbar for 2");
-    must(`logged: the sale and its acts, taken back and done again, and the thumbs up (${log.length} lines)`, sold.length === 2 && sold.every(l => l.acts.length === 3) && log.some(l => l.kind === "undo" && l.reason === "too eager") && log[log.length - 1].kind === "up" && log[log.length - 1].answer === liked);
+    must(`logged: the sale and its acts, taken back and done again (${log.length} lines)`, sold.length === 2 && sold.every(l => l.acts.length === 3) && log.some(l => l.kind === "undo" && l.reason === "too eager"));
     sayNow("Give me the moon");
-    must("the thumb goes out with their next line", !js('document.getElementById("up").classList.contains("on")'));
     must("an act the sim refuses: said so, and the person's next line sets it right", /Refused: .*theMoon/.test(js('document.getElementById("dealt").innerText')) && js('talk[talk.length - 1].text') === "[frowns] Ah, no: that I can't do.");
     sayNow("I read you the page");
     must(`a feeling about the traveller, whom talk names "traveller", is done and told: ${js('document.getElementById("dealt").innerText')}`, /feels warmer toward you: read me the page/.test(js('document.getElementById("dealt").innerText')) && !js('!!document.querySelector("#lines .error")'));
@@ -453,10 +460,15 @@ function quest() {
     come(giver);
     until("shownReplies.length === 2");
     must(`they speak first, in the quest's own words: "${last()}"`, last() === "Can you read? I can't. What does this note say?" && replies().join("|") === "Let me see.|Not now.");
-    must("the Quest button is there", js('document.querySelector("#buttons [data-quest]").innerText') === "Quest");
+    const quest = 'document.getElementById("questbtn")', row = () => js('(() => { const b = [...document.querySelectorAll(".options:not(#buttons) button:not([hidden])")], r = b.map(x => x.getBoundingClientRect()); return { ids: b.map(x => x.id).join(), fits: r.every(x => Math.abs(x.top + x.height / 2 - r[0].top - r[0].height / 2) < 4) && r[0].left >= 0 && r[r.length - 1].right <= innerWidth && r.every((x, i) => !i || x.left >= r[i - 1].right - 0.5), width: innerWidth, from: r[0].left, to: r[r.length - 1].right }; })()');
+    const at = row();
+    must(`the Quest button is beside Topics and Trade, all on one row (${JSON.stringify(at)})`, js(`${quest}.title`) === "Quest" && js(`!!${quest}.querySelector("svg")`) && at.ids.startsWith("topics,trade,questbtn,") && at.fits);
+    must("and grey while the quest's replies are up", js(`${quest}.disabled`));
+    if (process.env.TALKCHECK_SHOT) drive("shot", process.env.TALKCHECK_SHOT + "-quest-grey.png");
     tap("Not now.");
-    must("not now: they leave it there", replies().length === 0 && last() === "Not now.");
-    js('document.querySelector("#buttons [data-quest]").click(), 1');
+    must("not now: they leave it there, and the Quest button can be tapped", replies().length === 0 && last() === "Not now." && !js(`${quest}.disabled`));
+    if (process.env.TALKCHECK_SHOT) drive("shot", process.env.TALKCHECK_SHOT + "-quest.png");
+    js(`${quest}.click(), 1`);
     until("shownReplies.length === 2");
     must("the Quest button brings the question back", last() === "Can you read? I can't. What does this note say?" && replies().length === 2);
     tap("Let me see.", 'shownReplies.some(r => r.say === "I\'ll kill it.")');
@@ -479,7 +491,7 @@ function quest() {
     js('document.getElementById("input").value = "What sort of beast is it?", document.getElementById("form").requestSubmit(), 1');
     until('partial === undefined && talk[talk.length - 1].text.includes("You said")');
     must("typed talk is ordinary talk", spent() === 1);
-    js('document.querySelector("#buttons [data-quest]").click(), 1');
+    js(`${quest}.click(), 1`);
     until("shownReplies.length === 1");
     must("and the quest waits under its button", last() === "Is it dead yet?" && replies().join() === "Not yet.");
     bye();
@@ -512,7 +524,7 @@ function quest() {
     must("and the line is in view, above its replies", js('(() => { const l = [...document.querySelectorAll("#lines .line")].pop().getBoundingClientRect(), b = document.getElementById("lines").getBoundingClientRect(); return l.bottom <= b.bottom + 1 && l.top >= b.top; })()'));
     if (process.env.TALKCHECK_SHOT) drive("shot", process.env.TALKCHECK_SHOT + "-talk.png");
     tap("Your bow killed it.");
-    must(`paid double: "${last()}"`, last() === "[pays you 40 salt]" && js("play.salt") === salt + 40 && !js('document.querySelector("#buttons [data-quest]")'));
+    must(`paid double: "${last()}"`, last() === "[pays you 40 salt]" && js("play.salt") === salt + 40 && js(`${quest}.hidden`));
     bye();
     must(`and over: "${js('document.querySelector("#quest").innerText')}"`, js('document.querySelector("#quest").innerText') === `✓ ${name} paid you.`);
     if (process.env.TALKCHECK_SHOT) drive("shot", process.env.TALKCHECK_SHOT + "-menu.png");
@@ -531,7 +543,7 @@ function quest() {
     must(`they speak first: "${last()}"`, last() === "Drink from the well, and you'll see in the dark. You'll be weaker, for good.");
     const before = spent();
     tap("I'll drink.");
-    must(`the gift is given, and no model asked for it: "${last()}"`, last() === "[gives you night eyes, for good]" && spent() === before && !js('document.querySelector("#buttons [data-quest]")'));
+    must(`the gift is given, and no model asked for it: "${last()}"`, last() === "[gives you night eyes, for good]" && spent() === before && js(`${quest}.hidden`));
     if (process.env.TALKCHECK_SHOT) drive("shot", process.env.TALKCHECK_SHOT + "-well.png");
     bye();
     must("and over", text("quest") === "✓ You drank from the black well.");

@@ -53,6 +53,18 @@ body {
 .plate h1::after { background: linear-gradient(to right, var(--rule), transparent); }
 .plate .sub { margin-top: 5px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
 
+/* In talk: who they are at the left; at the right, what's around them and how they stand toward the traveller (Ken, 27 Dec 2026) */
+.who { display: flex; align-items: center; gap: 10px; padding: 2px 0 8px; border-bottom: 1px solid transparent; border-image: linear-gradient(to right, var(--rule), transparent) 1; }
+.who .them { flex: 1; min-width: 0; }
+.who h1 { font-size: 19px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 12px rgba(0,0,0,.9); }
+.who .sub { margin-top: 3px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.who button, #attitude { display: flex; align-items: center; gap: 5px; background: none; border: 0; padding: 8px; color: var(--dim); font: inherit; font-size: 17px; }
+.who button { cursor: pointer; }
+#attitude { padding-right: 0; }
+/* The page's icons: lines, in the colour of the words around them */
+svg { width: 24px; height: 24px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg .bold { stroke-width: 3.4; }
+
 /* The traveller's menu (tools/play.js): headings that open, each with its choices */
 #menu { flex: 1; overflow-y: auto; margin-top: 14px; text-align: center; }
 #menu .head { display: block; width: 100%; background: none; border: 0; font: inherit; color: var(--ink); font-size: 15px;
@@ -116,20 +128,25 @@ body {
 @keyframes pulse { 50% { opacity: .25; } }
 
 /* What you can do: the options, and a line to type on */
-.options { padding-top: 6px; display: flex; justify-content: space-evenly; }	/* one row, on a phone too */
+.options { padding-top: 6px; display: flex; justify-content: space-evenly; align-items: center; }	/* one row, on a phone too */
 .options button {
 	background: none; border: 0; font: inherit; color: var(--dim); font-size: 15px; letter-spacing: .05em; padding: 6px 7px; white-space: nowrap; cursor: pointer;
 }
 .options button:active, .options button:hover { color: var(--ink); }
+.options button:disabled { opacity: .35; cursor: default; }
+#questbtn:enabled { color: var(--noun); }	/* their quest: grey while its replies are up (Ken, 27 Dec 2026) */
 #buttons button { color: var(--noun); }	/* hire me, follow me, go home: what they would do (tools/play.js BUTTONS) */
-#buttons button:disabled { opacity: .35; cursor: default; }
-#up svg { vertical-align: -3px; }
-#up.on { color: var(--noun); }	/* their last line is liked, and kept */
+.options .icon { padding: 6px 12px; }
 /* The quests' topics the traveller has heard, this person's first (Ken, 12 Dec 2026: "a little topic drop down") */
 #topiclist { text-align: center; padding: 4px 0; }
 /* What is around the person, as their actor is told it (context.js Context.around, vox's), and their whole context */
 .unfurl { background: none; border: 0; font: inherit; color: var(--faint); font-size: 12px; letter-spacing: .1em; padding: 4px 8px; cursor: pointer; }
-#around { font-size: 13px; color: var(--dim); white-space: pre-line; padding: 4px 14px 8px; max-height: 50vh; overflow-y: auto; }
+/* over the page, in a box: its x, or a tap outside it, closes it (Ken, 27 Dec 2026) */
+#aroundbox { margin: auto; width: calc(100% - 28px); max-width: 34em; max-height: calc(100% - 28px); border: 1px solid var(--faint); border-radius: 12px; background: #1c1712; color: var(--ink); overflow: hidden; }
+#aroundbox[open] { display: flex; }
+#aroundbox::backdrop { background: rgba(0,0,0,.6); }
+#around { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; color: var(--ink); white-space: pre-line; padding: 14px 0 12px 16px; overflow-y: auto; }
+#aroundx { flex: none; align-self: flex-start; background: none; border: 0; padding: 11px; color: var(--dim); cursor: pointer; }
 #around h4 { margin: 10px 0 2px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); font-weight: normal; }
 #topiclist button { background: none; border: 1px solid rgba(230,207,150,.25); border-radius: 14px; font: inherit; color: var(--noun); font-size: 15px; padding: 4px 12px; margin: 3px; cursor: pointer; }
 #topiclist .none { color: var(--dim); font-size: 14px; font-style: italic; }
@@ -178,15 +195,17 @@ body {
 </section>
 
 <section id="talk" class="screen">
-	<div class="plate"><h1 id="name"></h1><div class="sub" id="job"></div><div class="sub" id="attitude"></div><button id="aroundbtn" class="unfurl" type="button">What's around ▸</button></div>
-	<div id="around" hidden></div>
+	<div class="who">
+		<div class="them"><h1 id="name"></h1><div class="sub" id="job"></div></div>
+		<button id="aroundbtn" type="button" title="What's around" aria-label="What's around"><svg viewBox="0 0 24 24"><path d="M2 12c2.2-4.2 5.8-6.5 10-6.5s7.8 2.3 10 6.5c-2.2 4.2-5.8 6.5-10 6.5S4.2 16.2 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+		<div id="attitude" role="img"></div>
+	</div>
 	<div id="lines"></div>
 	<div class="options">
 		<button id="topics" type="button">Topics…</button>
-		<button id="trade" type="button">Trade…</button>
-		<button id="forget" type="button">Start over.</button>
-		<button id="bye" type="button">Goodbye.</button>
-		<button id="up" type="button" title="Good: keep this moment, thumbs up" aria-label="Thumbs up"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></button>
+		<button id="trade" class="icon" type="button" title="Trade" aria-label="Trade"><svg viewBox="0 0 24 24"><path d="M12 3.5v16.5M7.5 20h9M5 7h14"/><path d="M5 7l-3 7a3.1 3.1 0 0 0 6 0zM19 7l-3 7a3.1 3.1 0 0 0 6 0z"/></svg></button>
+		<button id="questbtn" type="button" hidden></button>
+		<button id="bye" class="icon" type="button" title="Goodbye" aria-label="Goodbye"><svg viewBox="0 0 24 24"><path d="M13 4H5v16h8M10 12h11M17.5 8.5L21 12l-3.5 3.5"/></svg></button>
 	</div>
 	<div class="options" id="buttons" hidden></div>
 	<div id="topiclist" hidden></div>
@@ -197,6 +216,7 @@ body {
 	<form class="say" id="form"><textarea id="input" rows="1" autocomplete="off" enterkeyhint="send" placeholder="Say something, or / for a command…"></textarea></form>
 	<div id="cost"></div>
 </section>
+<dialog id="aroundbox"><div id="around"></div><button id="aroundx" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></dialog>
 
 <script>
 'use strict';
@@ -233,13 +253,11 @@ let fighting = null;	// whom a fight is with, while its outcome is chosen
 let reading = null;	// the carried thing whose words show
 let adding = false;	// the list of Legacies to add, showing
 let getting = null;	// the carried thing whose ways to get it show
-// What's around ▸: what is around the person now, exactly as their actor is told it (GET /api/context, its t9b), and
+// What's around, the eye: what is around the person now, exactly as their actor is told it (GET /api/context, its t9b), and
 // under it "everything": every part of their context and the traveller's lines given with it (Ken, 18 Dec 2026).
-// all: false for what is around them, true for everything; null closes it.
+// all: false for what is around them, true for everything.
 async function unfurled(all) {
 	const box = $('around');
-	$('aroundbtn').textContent = all === null ? "What's around ▸" : "What's around ▾";
-	if( all === null ) { box.hidden = true; box.textContent = ''; return; }
 	const r = await fetch('api/context?person=' + encodeURIComponent(who.id));
 	if( !r.ok ) throw new Error('GET /api/context: ' + r.status + ' ' + await r.text());
 	const c = await r.json();
@@ -247,9 +265,12 @@ async function unfurled(all) {
 	box.innerHTML = all
 		? c.parts.map( p => '<h4>' + esc(p.id + ' ' + p.title) + '</h4>' + esc(p.text) ).join('') + (c.traveller ? '<h4>The traveller, as given</h4>' + esc(c.traveller) : '') + '<p><button class="unfurl" data-all="0">less ▴</button></p>'
 		: esc(part('t9b').text) + '<p><button class="unfurl" data-all="1">everything ▸</button></p>';
-	box.hidden = false;
+	if( !$('aroundbox').open ) $('aroundbox').showModal();
+	box.scrollTop = 0;
 }
-$('aroundbtn').onclick = () => then( () => unfurled( $('around').hidden ? false : null ) );
+$('aroundbtn').onclick = () => then( () => unfurled(false) );
+$('aroundx').onclick = () => $('aroundbox').close();
+$('aroundbox').onclick = e => { if( e.target === $('aroundbox') ) $('aroundbox').close(); };	// outside it: what it holds fills it
 $('around').onclick = e => { const b = e.target.closest('[data-all]'); if( b ) then( () => unfurled( b.dataset.all === '1' ) ); };
 async function start() {
 	const r = await fetch('api/play');
@@ -267,11 +288,16 @@ async function act(q) {
 }
 
 // How someone stands toward the traveller (influence.js; Ken, 20 Dec 2026: 0 neutral, 5 warm friendship, -5 a fight).
-const standing = p => (p.attitude.n > 0 ? '+' : '') + String(p.attitude.n).replace('-', '−') + ' ' + p.attitude.word + (p.subdued ? ' · subdued' : '');
-// Under the name of the one the traveller is with, in talk. One killed, or gone, is no more in Talk to.
+const signed = n => (n > 0 ? '+' : '') + String(n).replace('-', '−');
+const standing = p => signed(p.attitude.n) + ' ' + p.attitude.word + (p.subdued ? ' · subdued' : '');
+// At the right of the name of the one the traveller is with, in talk: a face, and the number. One killed, or gone, is no more in Talk to.
+const FACE = { up: 'M8 14c1 1.8 2.4 2.7 4 2.7s3-.9 4-2.7', flat: 'M8.5 15.2h7', down: 'M8 16.8c1-1.8 2.4-2.7 4-2.7s3 .9 4 2.7' };
 function showAttitude() {
-	const p = play.talk.find( x => x.id === who.id );
-	$('attitude').textContent = p ? 'attitude ' + standing(p) : 'gone';
+	const p = play.talk.find( x => x.id === who.id ), n = p ? p.attitude.n : 0;
+	$('attitude').innerHTML = !p ? '' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9v.6M15 9v.6"/><path d="' + FACE[ n > 0 ? 'up' : n < 0 ? 'down' : 'flat' ] + '"/></svg>' + esc(signed(n));
+	$('attitude').title = p ? standing(p) : 'gone';
+	$('attitude').setAttribute('aria-label', 'Attitude ' + $('attitude').title);
+	$('job').textContent = who.job + (!p ? ' · gone' : p.subdued ? ' · subdued' : '');
 }
 // The outcomes a fight may have: no killing one a quest needs (plot); one subdued already can only be killed.
 // A kill may be done with a weapon the traveller carries, where a quest would notice (play.weapons, tools/play.js): a button for each.
@@ -340,7 +366,7 @@ function open(id) {
 	$('topiclist').hidden = true;	// the last person's lists
 	$('tradebox').hidden = true;
 	$('dealt').hidden = true;
-	$('replies').hidden = true;
+	hideReplies();
 	offered = [];
 	withheld = [];
 	if( !who ) throw new Error('no one "' + id + '" in the town');
@@ -354,9 +380,7 @@ function open(id) {
 	taps = null;
 	resumed = talk.length > 0;
 	$('name').textContent = who.name;
-	$('job').textContent = who.job;
 	showAttitude();
-	unfurled(null);
 	$('cost').textContent = '';
 	spent = 0;
 	draw();
@@ -369,7 +393,7 @@ async function comeUp() {
 	const p = questOf();
 	if( p && p.greet ) return questSay(p);
 	const heard = play.quest && play.quest.heard.find( h => h.who === who.id );
-	if( heard && !talk.some( t => t.text === heard.line ) ) { theySay(heard.line); $('replies').hidden = true; return; }
+	if( heard && !talk.some( t => t.text === heard.line ) ) { theySay(heard.line); hideReplies(); return; }
 	return say(null);
 }
 // What the traveller may answer this person now, as taps (tools/chat.js, replies): those they offered with their
@@ -392,12 +416,17 @@ function showReplies(some) {
 	shownReplies = some;
 	$('replies').innerHTML = shownReplies.map( (x, i) => '<button data-i="' + i + '"' + (x.refused ? ' disabled title="' + esc(x.refused) + '"' : '') + '>' + esc(x.say) + '</button>' ).join('');
 	$('replies').hidden = !shownReplies.length;
+	drawQuest();
+}
+function hideReplies() {
+	$('replies').hidden = true;
+	drawQuest();
 }
 $('replies').addEventListener('click', e => {
 	const b = e.target.closest('button');
 	if( !b || b.disabled || busy() ) return;
 	const x = shownReplies[Number(b.dataset.i)];
-	$('replies').hidden = true;
+	hideReplies();
 	then( () => x.id ? questPick(x) : say(x.say, x.does) );
 });
 
@@ -441,25 +470,34 @@ async function questPick(x) {
 // they have turned it on. Pressed, it is said, and done. One the sim would refuse now is grey. gone: sent home from another Area,
 // they are there: the talk is over.
 const SAY = 'Say something, or / for a command…';
-// Before them, the button of a quest they have something to say of (Quest, or its own name).
 let buttons = [], gone = false;
 function drawButtons(now = buttons) {
 	buttons = now;
-	const quest = questOf();
-	$('buttons').innerHTML = (quest ? '<button type="button" data-quest="1">' + esc(quest.button) + '</button>' : '') + buttons.map( b => '<button type="button" data-id="' + esc(b.id) + '"' + (b.refused ? ' disabled title="' + esc(b.refused) + '"' : '') + '>' + esc(b.label) + '</button>' ).join('');
-	$('buttons').hidden = !buttons.length && !quest;
+	drawQuest();
+	$('buttons').innerHTML = buttons.map( b => '<button type="button" data-id="' + esc(b.id) + '"' + (b.refused ? ' disabled title="' + esc(b.refused) + '"' : '') + '>' + esc(b.label) + '</button>' ).join('');
+	$('buttons').hidden = !buttons.length;
 }
+// Beside Topics and Trade, the button of a quest they have something to say of (Quest, or its own name): it brings back their line
+// and its replies. While those replies are up there is nothing for it to bring, and it is grey (Ken, 27 Dec 2026).
+function drawQuest() {
+	const quest = who && questOf();	// no one yet: the page has just opened
+	$('questbtn').hidden = !quest;
+	const sign = quest && quest.button === 'Quest';	// one that names its own button (Shield) shows the name
+	$('questbtn').className = sign ? 'icon' : '';
+	$('questbtn').title = quest ? quest.button : '';
+	$('questbtn').innerHTML = !quest ? '' : sign ? '<svg viewBox="0 0 24 24"><path class="bold" d="M12 4v10M12 19.4v.1"/></svg>' : esc(quest.button) + '…';
+	$('questbtn').disabled = !$('replies').hidden && shownReplies.some( x => x.id );	// only a quest's replies have an id
+}
+$('questbtn').addEventListener('click', () => { if( !busy() ) then( () => questSay( questOf() ) ); });
 $('buttons').addEventListener('click', e => {
 	const el = e.target.closest('button');
 	if( !el || el.disabled || busy() ) return;
-	if( el.dataset.quest ) return then( () => questSay( questOf() ) );
 	const b = buttons.find( x => x.id === el.dataset.id );
 	then( () => say(b.say, { button: b.id }) );
 });
 
 // The conversation as drawn: partial is their reply so far, while it streams in (undefined otherwise).
 let partial;
-let liked = null;	// the line of theirs given a thumbs up (an entry of talk): the thumb is lit while it is the last
 function draw(error) {
 	const last = talk.length - 1;
 	const live = partial === undefined;
@@ -471,7 +509,6 @@ function draw(error) {
 	else if( partial ) html += '<div class="line them">' + words(partial.replace(/\{([^}]*)$/, '$1')) + '</div>';
 	if( error ) html += '<div class="line error">' + esc(error) + '</div>';
 	$('lines').innerHTML = html;
-	$('up').classList.toggle('on', live && last >= 0 && liked === talk[last]);
 	if( waiting && waiting.spin ) document.querySelectorAll('.line.them:not(.old) .noun').forEach( n => n.classList.toggle('spin', n.dataset.key === waiting.key) );
 	$('lines').scrollTop = $('lines').scrollHeight;
 }
@@ -581,7 +618,7 @@ function tap(n) {
 		taps = null;
 		offered = [];	// the replies were to the line before
 		withheld = [];
-		$('replies').hidden = true;
+		hideReplies();
 		draw();
 		const r = await fetch('api/chose', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk: before, name: w.text, answer }) });
 		if( !r.ok ) throw new Error('POST /api/chose: ' + r.status + ' ' + await r.text());
@@ -669,17 +706,6 @@ async function note(text, inTalk) {
 	if( inTalk ) $('cost').innerHTML = '<div class="kept">Noted, with the talk and the sim: ' + esc(n.notes) + '</div>';
 	return n;
 }
-// The thumbs up, by Goodbye (Ken, 26 Dec 2026): their last line liked, kept in the journal with the talk, their context
-// and the sim (POST /api/up). Tapped as they speak, it waits for the line's end. The thumb lights once it is kept.
-$('up').addEventListener('click', () => then( async () => {
-	const last = talk[talk.length - 1];
-	if( !last || last.who !== 'them' ) throw new Error('thumbs up: they have said nothing yet');
-	if( liked === last ) return;	// kept already
-	const r = await fetch('api/up', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person: who.id, talk }) });
-	if( !r.ok ) throw new Error('POST /api/up: ' + r.status + ' ' + await r.text());
-	liked = last;
-	draw();
-}));
 // The hint list (Ken, 13 Dec 2026: "when I type slash, a hint list comes up so I know what is available"): the
 // commands whose name begins as typed; the test's only once "/t" is typed. A tap puts the command in the box.
 let commandList = { for: undefined, list: null };
@@ -827,7 +853,6 @@ $('topiclist').addEventListener('click', e => {
 	$('topiclist').hidden = true;
 	then( () => say('What about ' + b.dataset.topic + '?') );
 });
-$('forget').addEventListener('click', () => { if( busy() ) return; localStorage.removeItem(key(who.id)); talk = []; taps = null; draw(); then( comeUp ); });
 
 // Inside Lens (or any app's WebView, Ocular included) there is nothing to open it in: no "!". Lens's pages name the
 // phone AiTasks in their user agent (LensPage.userAgent), and every WebView's says "; wv)"; Chrome's says neither.

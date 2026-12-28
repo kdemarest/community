@@ -13,6 +13,8 @@ Each was a task of its own: it owned the design, planned first (hh), and asked t
 - **3. Abilities by name in a quest:** our half built ([play the black well](blackWell/talk.html); [what it does](status.html?md=reports/2026-12-28-abilities.md); [the plan](status.html?md=plan-abilities.md)); vox's half is built too (28 Dec), so a quest may bring an invented thing of its own; still to do: telling vox when a talk gives an ability; a person's own abilities not begun
 - **4. New creatures as rows:** our half built ([what it does](status.html?md=reports/2026-12-28-new-creatures.md); [the plan](status.html?md=plan-new-creatures.md)); nothing shows until vox can read one, and then Ken is asked whether Bori's beast becomes the first
 - **Left to us after vox's part:** drop `newKind` from what vox reads, once it says so
+- **The talk page, reworked as Ken played** (27 Dec 2026): name and work at the left, what's around and attitude as icons at the right, what's around in a pop-up; Quest beside Trade, grey while its replies are up; the thumbs up gone (/note does it) and Start over gone (28 Dec)
+- **Clean-up to the architecture rules** (Ken, 28 Dec 2026): [the plan](status.html?md=plan-cleanup.md) is written; Ken answered its questions; building it in a copy (`dev/community-next`), swapped in when Ken isn't playing. No other code changes here until then
 - **Quests played inside vox:** vox is planning it (its item 27), nothing built; our answers are at the end of "vox needs.md". Ours to mend first: the shield lesson never says who you are facing, and stops with an error if you face any way but ahead or right
 
 ## Big picture
