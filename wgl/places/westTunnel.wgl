@@ -1,0 +1,35 @@
+// Bori's quest (qdl/quests/bori.quest), as ../Wgl.md first wrote it
+area westTunnel like cave {
+  rooms: easy, medium, rest, hard, climax
+  goes: down
+  water: knee deep
+  light: dim
+  traps: low
+  lives: giant rat few, cave spider
+
+  // someone got this far before you
+  room 3 like camp {
+    holds: hunter dead, brokenBow
+    wall says: "It came out of the water."
+  }
+
+  climax like den {
+    size: large
+    has: pool, columns few, bones many
+    light: none
+    holds: beast asleep in the pool
+  }
+}
+
+creature beast like cave bear {
+  looks "a bear the size of a cart, black and wet, one white eye";
+  hp 8;
+  resists stab;
+}
+creature hunter like man
+thing ring like gold {
+  called: "a ring"
+  says: "For my son"
+  carried by: beast
+}
+thing brokenBow like bow { called: "a broken bow" }

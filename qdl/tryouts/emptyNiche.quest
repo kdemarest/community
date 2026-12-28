@@ -1,0 +1,71 @@
+// Sambor's Empty Niche (the town's card 0, a stolen thing)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest EmptyNiche {
+
+  tempter mystery "Who steals one old piece of brass?"
+  tempter choice "Give it back, and it will be sold."
+
+  cast {
+    owner:   person   // [l1] old, and can't read
+    taker:   person   // [l1] of the town's watch, a friend of the owner
+    witness: person   // [l1] fond of the taker
+    brass:   plot thing
+    // what leads the player there
+    niche:   place
+  }
+
+  world owner:   alive -> dead
+  world taker:   alive -> dead
+  world witness: alive -> dead
+  quest search: unasked | looking | seen | carrying  // [l4] who took it, and why, is only in the lines: typed talk with the taker doesn't know it
+  choice fate: undecided | returned | hidden
+
+  when fate returned { done "{owner} has the brass back." }  // [l3] and then sells it and goes, which can't happen
+  when fate hidden   { done "{taker} has it still, and {owner} doesn't know." }
+  when owner dead    { fail "{owner} is dead." }
+  when taker dead, search unasked | looking | seen { fail "{taker!} is dead, and the brass is lost." }  // [l7] it ought to be on the body
+
+  when search unasked {
+    breadcrumb niche "By {owner!}'s door is a little empty shelf. Something stood there for years."
+    greet
+    owner "My old {brass!} is gone! I brought it from under the sky. Will you find it?"
+    > "I'll find it."  { search = looking; owner "{witness!} was up late that night, and {taker!} kept watch. Ask them." }
+    > "Not now."
+  }
+
+  when search looking, witness dead {
+    journal "Ask {taker}, who kept watch that night."
+    compass taker
+    owner "{taker} kept watch that night. Ask there."
+    > "I will."
+    taker "You want to know who took it?"
+    > "It was you."  { search = seen }
+  }
+  when search looking {
+    journal "Ask {witness} what happened that night."
+    compass witness
+    owner "{witness} was up late that night. Ask there."
+    > "I will."
+    witness "I saw {taker} at that door, hiding a little lamp. Don't say I told you."
+    > "I won't."  { search = seen }
+  }
+
+  when search seen {
+    journal "Ask {taker} about the brass."
+    compass taker
+    taker "I took it. {owner} meant to sell it, and nobody sells a thing like that."
+    > "Give it to me."   { give brass; search = carrying; taker feels - 2 }
+    > "I'll keep quiet."   { fate = hidden; taker feels + 3; owner feels - 1 }  // [l12] the owner can't dislike what no one has told them
+    > "Sell it? Why?"    { taker "To pay for one last climb to see the dead sun. Nobody comes back." }
+    witness "Did you talk to {taker}?"
+    > "Not yet."
+  }
+
+  when search carrying {
+    journal "Bring the brass to {owner}."
+    compass owner
+    owner "You have it! Where was it?"
+    > "{taker} had it."      { fate = returned; owner feels + 4; taker feels - 4 }  // [l2]
+    > "I found it outside."  { fate = returned; owner feels + 4; taker feels + 2 }  // [b8] two ways to hand it back, and one value for both
+  }
+}

@@ -1,63 +1,46 @@
 #!/usr/bin/env node
-// Talk with one person of the canon's town (Ken, 11 Dec 2026: "I'd like to be able to hold a conversation
-// with one of them"). The actor model plays them from Context.chat (context.js): their world in brief,
-// their culture, their town, their own life and moment. They only talk, for now: no verbs, no quests.
-//   node tools/talk.js <person> ["what you say"] [--new] [--hour H]
-// <person>: an id or a first name. With words, one turn: you say them, they answer, and the conversation
-// is kept in .cache/talk/<id>.json for the next turn. Without words, in a terminal: a conversation you
-// type into, line by line (an empty line or Ctrl-D ends it). --new starts the conversation over.
-// --hour: the hour of the first day the town has run to before you meet them (default 11, at work).
-// Each reply's cost is printed, at API prices, and goes in the ledger; so are the facts kept from it (tools/chat.js).
+// Talk with one person of the canon's town from the terminal, the real AI playing them (Ken, 11 Dec 2026), in a game of its own, never the
+// one played on the page: it is kept in .cache/talk/, and taken up again the next time, with the talk so far.
+//   node tools/talk.js <person> ["what you say"] [--new] [--fake]
+// <person>: an id or a first name. With words, one turn. Without, in a terminal: a conversation you type into, line by line (an empty line
+// or Ctrl-D ends it). --new starts the game and the talk over. --fake: the stand-in AIs (tools/fakeModels.js), which cost nothing.
+// Each reply's cost is printed, at API prices, and goes in the ledger.
 const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
-const model = require("./model.js");
-const { Chat, plain } = require("./chat.js");
+const fake = require("./fakeModels.js");
+const { ROOT } = require("./model.js");
+const { FILE } = require("./things.js");
+const { Game, MODELS } = require("../game/game.js");
 
-const argv = process.argv.slice(2);
-const value = name => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1]; }; // optional flags
-const HOUR = Number(value("--hour") || 11);
-const words = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--hour");
-const who = words[0];
-const said = words.slice(1).join(" ");
+const argv = process.argv.slice(2), [who, ...rest] = argv.filter(a => !a.startsWith("--")), said = rest.join(" "), DIR = path.join(ROOT, ".cache", "talk");
 if (!who) throw new Error('talk: name a person: node tools/talk.js <id or first name> ["what you say"]');
 
-const chat = Chat(HOUR);
-const person = chat.find(who);
-const v = chat.world.verbs;
-const CACHE = path.join(model.ROOT, ".cache", "talk");
-const file = path.join(CACHE, person.id.replace(/[^\w.-]/g, "_") + ".json");
-let talk = !argv.includes("--new") && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
-const name = v.name(person.id);
+const fresh = argv.includes("--new");
+const game = Game({ newGame: fresh, models: argv.includes("--fake") ? fake : MODELS, files: { saves: DIR, notes: path.join(DIR, "notes"), kinds: FILE } });
+const person = game.find(who), name = person.text.called, file = path.join(DIR, `${person.id}.talk.json`);
+const talk = !fresh && game.resumed && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
 
 async function turn(text) {
     process.stdout.write(`\n${name}: `);
-    const a = await chat.turn(person.id, talk, text, delta => process.stdout.write(plain(delta)));
-    talk.push({ who: "traveller", text }, { who: "them", text: a.text });
-    fs.mkdirSync(CACHE, { recursive: true });
+    const r = await game.talk(person.id, talk, { say: text }, delta => process.stdout.write(delta));
+    talk.push({ who: "player", text }, { who: "them", text: r.picked ? r.picked.line : r.text });
     fs.writeFileSync(file, JSON.stringify(talk, null, 1));
-    console.log(`\n(${a.seconds.toFixed(0)} s, $${a.cost.toFixed(3)} at API prices; answers ready for ${Object.keys(a.taps).join(", ") || "nothing"})`);
-    const k = await a.keeping;
-    k.kept.forEach(f => console.log(f.mistaken ? `  kept on ${f.page}, mistaken: ${f.fact} (really: ${f.mistaken.truth}; ${f.mistaken.source})` : `  kept on ${f.page}: ${f.fact}`));
-    console.log(`(kept in ${k.seconds.toFixed(0)} s more, $${k.cost.toFixed(3)})\n`);
+    if (r.picked) return console.log(`${r.picked.line}\n`);
+    console.log(`\n(${r.seconds.toFixed(0)} s, $${r.cost.toFixed(3)} at API prices${r.acts.length ? `; ${r.acts.join(", ")}` : ""})\n`);
+    await r.keeping;
 }
 
 (async () => {
-    if (!talk.length) console.log(`${name}, ${person.age}, ${v.job(person.id)}. (${chat.system(person.id).length} characters of context)`);
-    if (said) return turn(said).then(() => chat.close());
+    if (!talk.length) console.log(`${name}, ${person.age}, ${person.text.job}.`);
+    if (said) return turn(said);
     if (!process.stdin.isTTY) throw new Error("talk: give what you say as words, or run it in a terminal to type");
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    const lines = readline.createInterface({ input: process.stdin, output: process.stdout });
     process.stdout.write("> ");
-    for await (const line of rl) {
+    for await (const line of lines) {
         if (!line.trim()) break;
         await turn(line.trim());
         process.stdout.write("> ");
     }
-    rl.close();
-    chat.close();
-})().catch(e => {
-    console.error(e.message);
-    chat.close();
-    process.exit(1);
-});
-
+    lines.close();
+})().catch(e => { console.error(e.message); process.exitCode = 1; }).finally(async () => { game.close(); await game.idle(); });

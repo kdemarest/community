@@ -1,175 +1,22 @@
+<!DOCTYPE html>
 <html>
 <head>
-<meta charset="utf-8"/>
-
-<link rel="stylesheet" type="text/css" href="minireset.css">
-<link rel="stylesheet" type="text/css" href="index.css">
-
-<script src="utilModule.js" charset="utf-8"></script>
-<script src="utilDebug.js" charset="utf-8"></script>
-
-<script src="utilities.js" charset="utf-8"></script>
-<script src="utilClone.js" charset="utf-8"></script>
-<script src="utilPick.js" charset="utf-8"></script>
-<script src="utilMarkup.js" charset="utf-8"></script>
-<script src="time.js" charset="utf-8"></script>
-<script src="clock.js" charset="utf-8"></script>
-
-<script src="dataNames.js" charset="utf-8"></script>
-<script src="dataCulture.js" charset="utf-8"></script>
-<script src="dataAspect.js" charset="utf-8"></script>
-<script src="journal.js" charset="utf-8"></script>
-
-<script src="cBuilder.js" charset="utf-8"></script>
-
-<script src="stats.js" charset="utf-8"></script>
-<script src="person.js" charset="utf-8"></script>
-<script src="habit.js" charset="utf-8"></script>
-<script src="venue.js" charset="utf-8"></script>
-<script src="household.js" charset="utf-8"></script>
-<script src="aspect.js" charset="utf-8"></script>
-<script src="community.js" charset="utf-8"></script>
-
-<script src="views.js" charset="utf-8"></script>
-<script src="gui.js" charset="utf-8"></script>
-
-<script src="viewSituation.js" charset="utf-8"></script>
-<script src="viewPerson.js" charset="utf-8"></script>
-<script src="viewHousehold.js" charset="utf-8"></script>
-<script src="viewDialog.js" charset="utf-8"></script>
-<script src="viewJournal.js" charset="utf-8"></script>
-<script src="viewPlaces.js" charset="utf-8"></script>
-
-<script src="world.js" charset="utf-8"></script>
-<script src="staging.js" charset="utf-8"></script>
-<script src="reports.js" charset="utf-8"></script>
-<script src="verbs.js" charset="utf-8"></script>
-<script src="routine.js" charset="utf-8"></script>
-<script src="mind.js" charset="utf-8"></script>
-<script src="mindTables.js" charset="utf-8"></script>
-<script src="nudge.js" charset="utf-8"></script>
-<script src="perception.js" charset="utf-8"></script>
-<script src="generate.js" charset="utf-8"></script>
-<script src="canon.js" charset="utf-8"></script>
-<script src="canonCore.js" charset="utf-8"></script>
-<script src="canonWorld.js" charset="utf-8"></script>
-<script src="axes.js" charset="utf-8"></script>
-<script src="questSeed.js" charset="utf-8"></script>
-<script src="questTypes.js" charset="utf-8"></script>
-<script src="cards.js" charset="utf-8"></script>
-<script src="canonData.js" charset="utf-8"></script>
-<script src="influence.js" charset="utf-8"></script>
-<script src="insight.js" charset="utf-8"></script>
-<script src="knowledge.js" charset="utf-8"></script>
-<script src="happenings.js" charset="utf-8"></script>
-<script src="folk.js" charset="utf-8"></script>
-<script src="visitors.js" charset="utf-8"></script>
-<script src="hirelings.js" charset="utf-8"></script>
-<script src="tomes.js" charset="utf-8"></script>
-<script src="rubric.js" charset="utf-8"></script>
-<script src="context.js" charset="utf-8"></script>
-<script src="quest.js" charset="utf-8"></script>
-<script src="questData.js" charset="utf-8"></script>
-<script src="dialog.js" charset="utf-8"></script>
-<script src="save.js" charset="utf-8"></script>
-
+<meta charset="utf-8">
+<title>community: watch the town</title>
+<link rel="stylesheet" href="page/watch.css">
+<!-- The town's sim, run and watched: who is where, who they are, and the news (page/watch.js). Nothing is played here: that is talk.html. -->
+<script src="sim/files.js"></script>
 <script>
-
-Module.realize();
-
-window.Debug = DebugSetup({
-	inception: false,
-	production: true,
-	household: false,
-	script: true,
-	validator: false
-});
-
-// The page: build the sim (world.js), then the GUI over it.
-function main() {
-	// The canon's town (canonData.js), built from its seed with its story laid over it (Sim.ofTown). ?seed=N
-	// builds another town of its size from seed N instead, without the story (which names the canon's town's
-	// residents), and ?seed=new a new one each load; its seed is printed to replay it.
-	let seedParam = new URLSearchParams(location.search).get('seed');
-	let seed = seedParam === null ? Canon.Data.town.seed : seedParam === 'new' ? Math.freshSeed() : Number(seedParam);
-	console.assert( Number.isInteger(seed), '?seed= needs a whole number or new, not '+seedParam );
-	let story = seed === Canon.Data.town.seed;
-	console.log( 'Town seed '+seed+(story ? ' (the canon\'s town, with its story)' : ': add ?seed='+seed+' to the address to build it again (no story: the canon\'s is written for seed '+Canon.Data.town.seed+')') );
-	let sim = new Sim({ population: Sim.populationFor(Canon.Data.settlement.residents), clockRate: 1.0, seed: seed, story: story });
-	window.sim = sim;	// for the console, Ocular and tests: the one place to reach the model from outside
-	let community = sim.world.community;
-
-	// What the model tells the watcher goes to the GUI.
-	sim.events.listen( (type,payload) => guiMessage(type,payload) );
-
-	console.logInception( community.venueList.map( obj => obj.text.text ).join('\n') );
-	console.logInception( community.householdList.map( obj => obj.text.text ).join('\n') );
-	console.logInception( "Population="+community.population+" and "+community.ancestorList.length+" dead" );
-
-	// Views of one tier hide each other when one shows (View.Showable).
-	Gui.panelTier = {
-		viewJournal: 0,
-		viewHousehold: 1,
-		viewPerson: 1
-	}
-
-	function viewMakerFn() {
-		this.add('places',		new View.Places(		'viewPlaces' ) );
-		this.add('situation',	new View.Situation(		'viewSituation' ) );
-		this.add('household',	new View.Household(		'viewHousehold' ) );
-		this.add('person',		new View.Person(		'viewPerson' ) );
-		this.add('dialog',		new View.Dialog(		'viewDialog' ) );
-		this.add('journal',		new View.Journal(		'viewJournal' ) );
-	}
-
-	let gui = Gui.createManager( ()=>{} );
-	gui.create( viewMakerFn );
-	guiMessage( 'observer', sim.player );
-
-	Time.animationFrameTicker( dt => {
-		sim.step(dt);
-		gui.tick(dt);
-		gui.render(dt);
-	});
-}
-
+	ModelFiles.forEach( f => document.write( '<script src="'+f+'"><\/script>' ) );	// the model, in its order, before the page's own code
 </script>
-
-
-
+<script src="page/watch.js"></script>
 </head>
 <body>
-	<div id="guiMain">
-		<div class='col0'>
-			<div id="guiCity">
-				<div id="viewPlaces">
-				</div>
-				<div id="viewDialog" style="position:absolute; display:none;">
-				</div>
-			</div>
-		</div>
-		<div class='col1'>
-			<div id="guiCommunity">
-				<div id="guiTopPanel">
-					<div id="viewJournal" class='topview'>
-					</div>
-				</div>
-				<div id="guiMidPanel">
-					<div id="viewHousehold" class="midview">
-					</div>
-					<div id="viewPerson" class="midview">
-					</div>
-				</div>
-				<div id="viewSituation">
-				</div>
-			</div>
-		</div>
+	<div id="places"></div>
+	<div id="side">
+		<div id="who"></div>
+		<div id="news"></div>
 	</div>
-	<script>
-	document.addEventListener("DOMContentLoaded", () => {
-		main();
-	})
-	</script>
-
+	<script>watch();</script>
 </body>
 </html>

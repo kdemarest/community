@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes a culture's kit (canon.js, Canon.kitShape; Generation.md, "Towns from kits") into the world
-// (canonWorld.js, kits): what every settlement of that culture shares, a town or a camp (SettlementKindHash), so
+// (data/canonWorld.js, kits): what every settlement of that culture shares, a town or a camp (SettlementKindHash), so
 // code can build one before any model writes its story. Its first pieces: names, and what the sim's jobs and kinds
 // of place are called among them. Written once per culture, when a settlement of it is first wanted.
 //   node tools/kit.js <culture id> [<culture id>...] [--model opus] [--again] [--prompt]
@@ -11,10 +11,9 @@
 // Through claude -p on the subscription (tools/claude.js); every call's cost is printed, at API prices.
 // Also a module (Quests.md, the Areas plan, step 3): needKit(Canon, id) writes a culture's kit the first time a
 // settlement of it is wanted, into canonWorld.js and the caller's loaded world, and is a no-op once it has one.
-const fs = require("fs");
 const path = require("path");
 const model = require("./model.js");
-const { ask, jsonBlock } = require("./claude.js");
+const { given, written, today, once } = require("./writer.js");
 const { readWorld, writeWorld } = require("./worldFile.js");
 
 const CACHE = path.join(model.ROOT, ".cache", "kit");
@@ -24,22 +23,19 @@ const CACHE = path.join(model.ROOT, ".cache", "kit");
 // Returns { world, spent }: the world as written, and the dollars spent at API prices.
 async function writeKits({ ids = [], again = false, fill = false, model: MODEL = "opus", prompt = false, log = console.log } = {}) {
 
-    // The model through canon.js and canonCore.js only: the world is read as data (worldFile.js), so a world without its
+    // The model through data/canonCore.js only: the world is read as data (worldFile.js), so a world without its
     // kits, which no longer passes canon.js's checks, can still be given them.
-    const { Canon } = model.load({}, { through: "canonCore.js" });
+    const { Canon } = model.load({}, { through: "data/canonCore.js" });
     const { world, notes } = readWorld();
     world.kits = world.kits || {};	// a world written before kits existed has none: this tool is what gives them
     ids.forEach(id => { if (!world.cultures.some(c => c.id === id)) throw new Error(`kit: no culture "${id}" in the world (it has ${world.cultures.map(c => c.id).join(", ")})`); });
 
-    const coreCanon = fs.readFileSync(path.join(model.ROOT, "..", "vox", "guidance", "Core Canon.md"), "utf8");
-    const generation = fs.readFileSync(path.join(model.ROOT, "Generation.md"), "utf8");
-    const rules = generation.match(/<!-- tools\/world\.js gives the writer[^>]*-->\s*([\s\S]*?)<!-- end of the rules for the writer -->/);
-    if (!rules) throw new Error("kit: Generation.md has no rules for the writer between its two markers");
+    const { coreCanon, rules } = given();
     const system = [
         "You write one culture's kit for a game's world: what every settlement of that culture shares, whether a town or a camp, so the game's code can build one. Names, and what the game's jobs and kinds of place are among them.",
         "The world is fixed by Core Canon.md, and this game's world by its canon; the culture is given whole. Never contradict any of it.",
         "", "--- Core Canon.md ---", coreCanon,
-        "", "--- The rules for the writer (Generation.md) ---", rules[1].trim()
+        "", "--- The rules for the writer (Generation.md) ---", rules
     ].join("\n");
     const userFor = c => [
         `Write the kit of ${c.name} (id "${c.id}", ${c.people}).`,
@@ -67,18 +63,17 @@ async function writeKits({ ids = [], again = false, fill = false, model: MODEL =
         `The jobs: ${want.trades.join(", ") || "(none)"}. The kinds of place: ${want.places.join(", ") || "(none)"}.`
     ].join("\n");
 
-    let spent = 0;
+    let spent = 0, changed = false;
     if (fill) {
         for (const id of Object.keys(world.kits)) {
             const want = lacks(world.kits[id]);
             if (!want.trades.length && !want.places.length) { log(`kit: ${id} lacks nothing`); continue; }
             const c = world.cultures.find(x => x.id === id);
-            const a = await ask(MODEL, system, fillFor(c, want), { role: "tool", reason: `kit fill: ${id}` });
-            spent += a.cost;
-            log(`kit: ${id}, filling ${[...want.trades, ...want.places].join(", ")}: ${a.seconds.toFixed(0)} s, $${a.cost.toFixed(3)} at API prices`);
-            const got = jsonBlock(a.text, `kit fill: ${id}`);
-            const missed = [...want.trades.filter(k => !(got.trades && typeof got.trades[k] === "string" && got.trades[k].trim())), ...want.places.filter(k => !(got.places && typeof got.places[k] === "string" && got.places[k].trim()))];
-            if (missed.length) throw new Error(`kit: ${id}'s fill lacks ${missed.join(", ")}; nothing written. The answer:\n${a.text}`);
+            const said = (part, k) => part && typeof part[k] === "string" && part[k].trim();
+            const { data: got, cost } = await written({ what: `kit fill: ${id}`, model: MODEL, system, user: fillFor(c, want), meta: { role: "tool", reason: `kit fill: ${id}` }, log,
+                check: x => [...want.trades.filter(k => !said(x.trades, k)), ...want.places.filter(k => !said(x.places, k))].map(k => `${k}: missing`) });
+            spent += cost;
+            changed = true;
             want.trades.forEach(k => { world.kits[id].trades[k] = got.trades[k]; log(`  ${k}: ${got.trades[k]}`); });
             want.places.forEach(k => { world.kits[id].places[k] = got.places[k]; log(`  ${k}: ${got.places[k]}`); });
         }
@@ -86,44 +81,32 @@ async function writeKits({ ids = [], again = false, fill = false, model: MODEL =
     for (const id of ids) {
         if (world.kits[id] && !again) { log(`kit: ${id} has its kit already (--again writes it anew)`); continue; }
         const c = world.cultures.find(x => x.id === id);
-        let errors = [], data = null;
-        for (let attempt = 1; attempt <= 2 && !data; attempt++) {
-            const keep = path.join(CACHE, `${id}.try${attempt}.json`);
-            let answer;
-            if (!again && fs.existsSync(keep)) { answer = JSON.parse(fs.readFileSync(keep, "utf8")); log(`kit: ${id}, answer ${attempt} kept from before; checking it again`); }
-            else {
-                const a = await ask(MODEL, system, attempt === 1 ? userFor(c) : `${userFor(c)}\n\nYour last answer had these errors; answer again, whole, with them fixed:\n- ${errors.join("\n- ")}`, { role: "tool", reason: `kit: ${id}` });
-                spent += a.cost;
-                log(`kit: ${id}${attempt > 1 ? " (again)" : ""}: ${a.seconds.toFixed(0)} s, $${a.cost.toFixed(2)} at API prices`);
-                try { answer = jsonBlock(a.text, `kit: ${id}`); } catch (e) { errors = [e.message]; continue; }
-                fs.mkdirSync(CACHE, { recursive: true });
-                fs.writeFileSync(keep, JSON.stringify(answer, null, 1));
-            }
-            errors = Canon.check(answer, Canon.kitShape, `kits.${id}`);
-            if (!errors.length) data = answer;
-        }
-        if (!data) throw new Error(`kit: ${id} failed its checks twice; nothing written:\n  ${errors.join("\n  ")}`);
+        const { data, cost } = await written({ what: `kit: ${id}`, model: MODEL, system, user: userFor(c), meta: { role: "tool", reason: `kit: ${id}` }, log,
+            check: x => Canon.check(x, Canon.kitShape, `kits.${id}`), keep: n => path.join(CACHE, `${id}.try${n}.json`), useKept: !again });
+        spent += cost;
         world.kits[id] = data;
+        changed = true;
     }
+    if (!changed) return { world, spent };
     const errors = Canon.validateWorld(world);
     if (errors.length) throw new Error(`kit: the world fails its checks with the kits; nothing written:\n  ${errors.join("\n  ")}`);
     const kept = notes.filter(n => !n.startsWith("// Kits:"));
-    const size = writeWorld(world, kept.concat([`// Kits: ${Object.keys(world.kits).join(", ")}, written by node tools/kit.js (latest ${new Date().toISOString().slice(0, 10)}).`]));
-    log(`kit: wrote canonWorld.js (${(size / 1024).toFixed(1)} KB) with the kits of ${Object.keys(world.kits).join(", ")}; $${spent.toFixed(2)} spent, at API prices`);
+    const size = writeWorld(world, kept.concat([`// Kits: ${Object.keys(world.kits).join(", ")}, written by node tools/kit.js (latest ${today()}).`]));
+    log(`kit: wrote data/canonWorld.js (${(size / 1024).toFixed(1)} KB) with the kits of ${Object.keys(world.kits).join(", ")}; $${spent.toFixed(2)} spent, at API prices`);
     return { world, spent };
 }
 
 // The lazy chain's first link (Ken, 13 Dec 2026: "if kit y doesn't exist, then clearly kit y must be made first"):
 // a culture's kit in the caller's loaded world (Canon, a loaded model's), written first if it has none. One writing
 // per culture at a time: callers who want it meanwhile wait on the same one. Resolves to the dollars spent.
-const writing = new Map();
+const writing = once();
 function needKit(Canon, id, log = console.log) {
     if (Canon.World.kits[id]) return Promise.resolve(0);
-    if (!writing.has(id)) writing.set(id, writeKits({ ids: [id], log }).then(({ world, spent }) => {
+    return writing(id, async () => {
+        const { world, spent } = await writeKits({ ids: [id], log });
         Canon.World.kits[id] = world.kits[id];
         return spent;
-    }).finally(() => writing.delete(id)));
-    return writing.get(id);
+    });
 }
 
 module.exports = { writeKits, needKit };

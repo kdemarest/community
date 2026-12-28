@@ -25,30 +25,31 @@
 const fs = require("fs");
 const path = require("path");
 const model = require("./model.js");
-const { ask, jsonBlock } = require("./claude.js");
+const { ask } = require("./claude.js");
+const { given, written, today } = require("./writer.js");
 const { needFaction } = require("./faction.js");
 const { Things, FILE: KINDS_FILE } = require("./things.js");
-const natures = require("./natures.js").read(); // vox's entity kinds, for whom a card fights (Canon.foeStoryShape)
-const voxText = require("./voxText.js"); // a creature new to the world, as vox reads one (a foe's newKind; plan-new-creatures.md)
+const vox = require("./vox.js"); // vox's kinds of creature, for whom a card fights (Canon.foeStoryShape); and a creature new to the world, as vox reads one (a foe's newKind)
+const natures = vox.natures();
 
 const argv = process.argv.slice(2);
 const value = name => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1]; }; // optional flags
 const MODEL = value("--model") || "opus"; // the default writer: the town is written once, so the best
 const MORE = value("--brief") || "";       // optional: Ken's wishes for this town
-const OUT = path.join(model.ROOT, "canonData.js");
+const OUT = path.join(model.ROOT, "data", "canonData.js");
 const CACHE = path.join(model.ROOT, ".cache", "town");
 
 if (argv.includes("--print")) {
     const { Canon } = model.load();
     if (!Canon.Data) throw new Error("canon: there is no town yet: node tools/canon.js writes it");
     console.log(Canon.asText(Canon.Data));
-    process.exit(0);
+    return;
 }
 
 // Writing: the whole model but the old town (which may be missing, or of an older shape); Canon.Data is
 // set to the new town's frame below, and the sim builds the town from it without a story.
-const context = model.load({}, { without: ["canonData.js"] });
-const { Canon, Sim, Cards, Generate } = context;
+const context = model.load({}, { without: ["data/canonData.js"] });
+const { Canon, Context, Sim, Cards, Pick } = context;
 // --fill: the town as written, read as data (it may no longer pass canon.js's checks, which is why it is filled).
 const FILL = argv.includes("--fill"), KINDS = argv.includes("--kinds");
 const stored = FILL || KINDS ? (() => {
@@ -88,18 +89,18 @@ if (townErrors.length) throw new Error("canon: " + townErrors.join("; "));
 // The town as built: the sim, as the page builds it (Sim.ofTown), without the story it is about to get.
 Canon.Data = { town, settlement: { name: town.place, fortune: FORTUNE.id, residents: RESIDENTS } };
 // The cards: drawn from the seed, before anyone exists; the sim casts them (Sim, cards).
-const drawn = stored ? stored.quests.cards : Cards.draw(Generate.generatorFor(`${SEED}:draw`), Canon.World, Canon.Data);
+const drawn = stored ? stored.quests.cards : Cards.draw(Pick.generatorFor(`${SEED}:draw`), Canon.World, Canon.Data);
 const sim = new Sim({ population: Sim.populationFor(RESIDENTS), seed: SEED, clockRate: 1.0, story: false, cards: drawn });
 const cards = sim.world.cards;
 const world = sim.world;
-const people = world.community.personList.list.filter(p => p.isAlive && p.mind && p !== world.player);
+const people = world.settlement.personList.list.filter(p => p.isAlive && p.mind && p !== world.player);
 const ids = people.map(p => p.id);
 const sims = { // the sim's workplaces and homes, which the town's places are (Canon.checkResidents)
     all: [...world.venueList.list, ...world.householdList.list].map(x => x.id),
     worked: world.venueList.list.filter(x => x.workerArray.some(w => w.isAlive)).map(x => x.id)
 };
 
-// Each resident, and each card, as the writer reads them (tools/questText.js, shared with tools/questPlan.js).
+// Each resident, and each card, as the writer reads them (tools/questText.js).
 const { resident, cardText } = require("./questText.js")(context, world);
 const cardsText = cards.map(cardText).join("\n\n");
 
@@ -110,20 +111,17 @@ const built = [
     "", "Its homes (id: who lives there):",
     ...world.householdList.list.map(h => `- ${h.id}: ${h.memberList.filter(p => p.isAlive).map(p => p.id).join(", ") || "empty"}`),
     "", "Its empty and fallen buildings:",
-    ...world.community.derelictList.list.map(d => `- ${d.text.title}: ${d.why}`),
+    ...world.settlement.derelictList.list.map(d => `- ${d.text.title}: ${d.why}`),
     "", "Its residents (id: name, age, sex; the sim's job, and where they work):",
     ...people.map(resident)
 ].join("\n");
 
 if (argv.includes("--town")) {
     console.log(`Seed ${SEED}, ${RESIDENTS} residents drawn (the builder made ${people.length}), ${FORTUNE.id}\n\n${built}\n\nIts quest cards:\n\n${cardsText}\n\n(${built.length + cardsText.length} characters)`);
-    process.exit(0);
+    return;
 }
 
-const coreCanon = fs.readFileSync(path.join(model.ROOT, "..", "vox", "guidance", "Core Canon.md"), "utf8");
-const generation = fs.readFileSync(path.join(model.ROOT, "Generation.md"), "utf8");
-const rules = generation.match(/<!-- tools\/world\.js gives the writer[^>]*-->\s*([\s\S]*?)<!-- end of the rules for the writer -->/);
-if (!rules) throw new Error("canon: Generation.md has no rules for the writer between its two markers");
+const { coreCanon, rules } = given();
 
 // What the author writes: the settlement but what code gave it (its name, fortune and size), and the newcomers.
 const writes = {
@@ -133,7 +131,7 @@ const writes = {
 };
 const shape = Canon.describe(writes);
 // How a creature new to the world is written, as vox prints it; none can be till vox can make one. (--kinds asks nothing of the writer.)
-const form = KINDS ? null : voxText.form();
+const form = KINDS ? null : vox.abilitiesForm();
 if (!KINDS && !form) console.log("canon: vox can't make a creature new to the world yet (its tools/abilities.js --json has no creatures), so the writer is told there can be none");
 const newCreature = form ? ["A creature new to the world (a foe's newKind), rarely: a text in the game's own form, saying which of its creatures it is like, how it looks, and only what else differs. It makes that one creature and nothing more, but a condition its own lines may name. All the form may say:", form]
     : ["There can be no creature new to the world yet, for the game can't make one: leave every foe's newKind out."];
@@ -152,7 +150,7 @@ const factionsFor = async data => {
 // Each thing of the stories given its item kind where it has none (vc6): judged by tools/things.js, which proposes a
 // placeholder kind for one vox lacks. One that couldn't exist in the world is loud: its story names it.
 const kindsFor = async data => {
-    const judge = Things({ ask, world: context.Context.chatWorldText(), file: KINDS_FILE });
+    const judge = Things({ ask, world: Context.worldText(), file: KINDS_FILE });
     let spent = 0;
     for (const [i, st] of data.quests.stories.entries()) for (const t of st.things.filter(x => !x.kind)) {
         const j = await judge.judge(t.name);
@@ -164,14 +162,14 @@ const kindsFor = async data => {
     return spent;
 };
 // A town's stories, checked against its shape, its residents as built, and vox's creatures.
-const errorsIn = data => { const e = Canon.validate(data); return e.length ? e : [...Canon.checkResidents(data, ids, sims), ...Canon.checkFoeKinds(data.quests.stories, natures, data.town, voxText.reads)]; };
+const errorsIn = data => { const e = Cards.checkTown(data); return e.length ? e : [...Canon.checkResidents(data, ids, sims), ...Canon.checkFoeKinds(data.quests.stories, natures, data.town, vox.abilities)]; };
 
 const system = [
     "You write the story of one town of a game's world, over the town as the game has already built it: its people, homes, workplaces, feelings, secrets and wants are given, and are true. AI-played townsfolk will speak from what you write, and quests will be written against it, so it must be concrete and usable in conversation, and about these people.",
     "The world is fixed by Core Canon.md, and this game's world by its canon, both below; the town's culture and its newcomers' are given whole. Never contradict any of it, and don't restate it: build the town on it. Its people speak and live by their culture.",
     "Anyone your story names is one of the residents listed, by their id, in the fields that take ids, and by their name in its text. Invent no other townsfolk; people elsewhere (in another town, or long dead) may be named in text.",
     "", "--- Core Canon.md ---", coreCanon,
-    "", "--- The rules for the writer (Generation.md) ---", rules[1].trim()
+    "", "--- The rules for the writer (Generation.md) ---", rules
 ].join("\n");
 
 // The world, briefly where the town needs little of it: other places and the guilds' Ways in a line.
@@ -186,7 +184,7 @@ const user = [
     `Its fortune (rule 15): ${FORTUNE.text}. Its offices, troubles and rumors grow from what the town as built holds: its fortune, its people's feelings, secrets and wants, its empty houses.`,
     "The newcomers: no resident below is of their culture yet (the game names everyone from the town's own culture for now), so write them as a household or two who are here, without naming them; they come in later.",
     "", "The town as built:", built,
-    "", `Its quests, drawn first and cast onto its people (their minds lean to their parts). Write each card's story in quests.stories, in order, over the card as given: the people cast are its people, its subject and places are the world's; a new Area gets a name and a kind its largo lets onto, or a new kind in their spirit. The town's troubles and rumors touch these cards; its arc grows from the world arc card; its opening is one card's hook as it shows when the player arrives.`,
+    "", `Its quests, drawn first and cast onto its people (their minds lean to their parts). Write each card's story in quests.stories, in order, over the card as given: the people cast are its people, its subject and places are the world's; a new Area gets a name and a kind its hub lets onto, or a new kind in their spirit. The town's troubles and rumors touch these cards; its arc grows from the world arc card; its opening is one card's hook as it shows when the player arrives.`,
     cardsText,
     "", ...creatures,
     "", "This game's world:", JSON.stringify(worldBrief, null, 1),
@@ -204,11 +202,11 @@ function writeTown(data, how) {
         "Module.add('canonData',function() {",
         "",
         `// The town, built by the sim from seed ${SEED} and its story written over it by ${how}.`,
-        "// Of this game's world (canonWorld.js), inside vox's Core Canon. canon.js says what each field is, and checks it here;",
+        "// Over 500 lines: a town's story, as data. Of this game's world (canonWorld.js), inside vox's Core Canon. canon.js says what each field is, and checks it here;",
         "// the sim checks each resident it names when it builds the town (Sim.ofTown).",
         "Canon.Data = " + JSON.stringify(data, null, "\t") + ";",
         "",
-        "let errors = Canon.validate(Canon.Data);",
+        "let errors = Cards.checkTown(Canon.Data);",
         "if( errors.length ) throw new Error( 'The town (canonData.js) has errors; if canon.js\\'s shape has changed since it was written, node tools/canon.js writes it anew:\\n  '+errors.join('\\n  ') );",
         "",
         "return {};",
@@ -228,8 +226,8 @@ if (KINDS) {
         if (errors.length) throw new Error("canon --kinds: the town has errors; node tools/canon.js --fill or anew first:\n  " + errors.join("\n  "));
         if (data.quests.stories.every(st => st.things.every(t => t.kind))) { console.log("canon --kinds: every thing has its kind"); return; }
         const spent = await kindsFor(data);
-        const size = writeTown(data, `its writer, its things' item kinds judged by tools/things.js through node tools/canon.js --kinds on ${new Date().toISOString().slice(0, 10)}`);
-        console.log(`canon --kinds: wrote canonData.js (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(4)} at API prices`);
+        const size = writeTown(data, `its writer, its things' item kinds judged by tools/things.js through node tools/canon.js --kinds on ${today()}`);
+        console.log(`canon --kinds: wrote data/canonData.js (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(4)} at API prices`);
     })().catch(e => { console.error(e.message); process.exit(1); });
     return;
 }
@@ -237,7 +235,7 @@ if (KINDS) {
 // --fill: ask only for the story fields each card's story lacks, and keep the rest as written.
 if (FILL) {
     const lacking = Object.keys(Canon.questStoryShape).filter(k => Canon.questStoryShape[k][0] !== "maybe" && stored.quests.stories.some(st => st[k] === undefined));
-    if (!lacking.length) { console.log("canon --fill: the quests' stories lack nothing"); process.exit(0); }
+    if (!lacking.length) { console.log("canon --fill: the quests' stories lack nothing"); return; }
     const fields = Object.fromEntries(lacking.map(k => [k, Canon.questStoryShape[k]]));
     const fillUser = [
         `The town of ${town.place} and its quests are written; the game has since asked more of each quest's story. Write only these fields for each card's story, in the cards' order, fitting what is written.`,
@@ -249,27 +247,20 @@ if (FILL) {
         "", ...creatures,
         "", `Answer with one \`\`\`json block: { "stories": [ one object per card, in order, with exactly these fields ] }, and nothing else:`, Canon.describe(fields, "  ")
     ].join("\n");
-    if (argv.includes("--prompt")) { console.log(`--- system (${system.length} characters) ---\n${system}\n\n--- the fill (${fillUser.length} characters) ---\n${fillUser}`); process.exit(0); }
+    if (argv.includes("--prompt")) { console.log(`--- system (${system.length} characters) ---\n${system}\n\n--- the fill (${fillUser.length} characters) ---\n${fillUser}`); return; }
     (async () => {
-        let errors = [], spent = 0;
-        for (let attempt = 1; attempt <= 2; attempt++) {
-            const a = await ask(MODEL, system, attempt === 1 ? fillUser : `${fillUser}\n\nYour last answer had these errors; answer again, whole, with them fixed:\n- ${errors.join("\n- ")}`, { role: "author", reason: `town fill: ${town.place}` });
-            spent += a.cost;
-            console.log(`canon --fill: ${lacking.join(", ")}: ${a.seconds.toFixed(0)} s, $${a.cost.toFixed(2)} at API prices`);
-            let got;
-            try { got = jsonBlock(a.text, "canon --fill"); } catch (e) { errors = [e.message]; continue; }
-            if (!Array.isArray(got.stories) || got.stories.length !== cards.length) { errors = [`stories: one for each of the ${cards.length} cards`]; continue; }
+        const filled = got => {
             const data = JSON.parse(JSON.stringify(stored));
             data.quests.stories.forEach((st, i) => lacking.forEach(k => { st[k] = got.stories[i][k]; }));
-            errors = errorsIn(data);
-            if (errors.length) continue;
-            spent += await kindsFor(data);
-            const size = writeTown(data, `its writer, its quests' ${lacking.join(" and ")} filled by ${MODEL} through node tools/canon.js --fill on ${new Date().toISOString().slice(0, 10)}`);
-            spent += await factionsFor(data);
-            console.log(`canon --fill: wrote canonData.js (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} at API prices`);
-            return;
-        }
-        throw new Error("canon --fill: the answer doesn't fit; nothing written:\n  " + errors.join("\n  "));
+            return data;
+        };
+        const { data: got, cost } = await written({ what: `canon --fill: ${lacking.join(", ")}`, model: MODEL, system, user: fillUser, meta: { role: "author", reason: `town fill: ${town.place}` },
+            check: x => !Array.isArray(x.stories) || x.stories.length !== cards.length ? [`stories: one for each of the ${cards.length} cards`] : errorsIn(filled(x)) });
+        const data = filled(got);
+        let spent = cost + await kindsFor(data);
+        const size = writeTown(data, `its writer, its quests' ${lacking.join(" and ")} filled by ${MODEL} through node tools/canon.js --fill on ${today()}`);
+        spent += await factionsFor(data);
+        console.log(`canon --fill: wrote data/canonData.js (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} at API prices`);
     })().catch(e => { console.error(e.message); process.exit(1); });
     return;
 }
@@ -277,38 +268,21 @@ if (FILL) {
 // --prompt: print what the writer is given, and ask nothing (to review the shapes).
 if (argv.includes("--prompt")) {
     console.log(`--- system (${system.length} characters) ---\n${system}\n\n--- the town (${user.length} characters) ---\n${user}`);
-    process.exit(0);
+    return;
 }
 
 (async () => {
-    let errors = [], data = null, spent = 0;
-    for (let attempt = 1; attempt <= 2; attempt++) {
-        const keep = path.join(CACHE, `${town.place}-${town.culture}-${town.newcomers}-${SEED}-${RESIDENTS}-${FORTUNE.id}.try${attempt}.json`);
-        let answer;
-        if (!argv.includes("--again") && fs.existsSync(keep)) {
-            answer = JSON.parse(fs.readFileSync(keep, "utf8"));
-            console.log(`canon: answer ${attempt} kept from before; checking it again`);
-        } else {
-            console.log(`canon: asking ${MODEL}${attempt > 1 ? " again, with the errors" : ""}...`);
-            const a = await ask(MODEL, system, attempt === 1 ? user : `${user}\n\nYour last answer had these errors; answer again, whole, with them fixed:\n- ${errors.join("\n- ")}`, { role: "author", reason: `town: ${town.place}` });
-            spent += a.cost;
-            console.log(`canon: ${a.seconds.toFixed(0)} s, $${a.cost.toFixed(2)} at API prices`);
-            try { answer = jsonBlock(a.text, "canon"); } catch (e) { errors = [e.message]; continue; }
-            fs.mkdirSync(CACHE, { recursive: true });
-            fs.writeFileSync(keep, JSON.stringify(answer, null, 1));
-        }
-        data = {
-            town,
-            settlement: Object.assign({ name: town.place, fortune: FORTUNE.id, residents: RESIDENTS }, answer.settlement),
-            newcomers: answer.newcomers,
-            quests: { cards, stories: answer.quests && answer.quests.stories }
-        };
-        errors = errorsIn(data);
-        if (!errors.length) break;
-    }
-    if (errors.length) throw new Error("canon: the answer doesn't fit canon.js's shape or the town as built; nothing written:\n  " + errors.join("\n  "));
-    spent += await kindsFor(data);
-    const size = writeTown(data, `${MODEL}, through node tools/canon.js on ${new Date().toISOString().slice(0, 10)}${MORE ? ", with the brief: " + JSON.stringify(MORE) : ""}`);
+    const townFrom = answer => ({
+        town,
+        settlement: Object.assign({ name: town.place, fortune: FORTUNE.id, residents: RESIDENTS }, answer.settlement),
+        newcomers: answer.newcomers,
+        quests: { cards, stories: answer.quests && answer.quests.stories }
+    });
+    const { data: answer, cost } = await written({ what: `canon: ${town.place}`, model: MODEL, system, user, meta: { role: "author", reason: `town: ${town.place}` }, check: x => errorsIn(townFrom(x)),
+        keep: n => path.join(CACHE, `${town.place}-${town.culture}-${town.newcomers}-${SEED}-${RESIDENTS}-${FORTUNE.id}.try${n}.json`), useKept: !argv.includes("--again") });
+    const data = townFrom(answer);
+    let spent = cost + await kindsFor(data);
+    const size = writeTown(data, `${MODEL}, through node tools/canon.js on ${today()}${MORE ? ", with the brief: " + JSON.stringify(MORE) : ""}`);
     spent += await factionsFor(data);
     console.log(`canon: wrote ${path.relative(process.cwd(), OUT)} (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} at API prices`);
     console.log(`  ${data.settlement.name}, of ${culture.name}, with ${newcomers.name}; seed ${SEED}, ${people.length} people. node tools/canon.js --print shows it all.`);

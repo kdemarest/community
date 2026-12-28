@@ -1,0 +1,75 @@
+// The Voice in the Shut Room (card 5, a forbidden door)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest ShutRoom {
+
+  tempter mystery "A nailed door that knows your name."
+  tempter family "His sister is behind it, far away."
+
+  cast {
+    brother: person   // [l1] his sister was taken long ago; [l14] "her" and "his" in the lines are only right if the parts are filled so
+    sister:  person   // [g5] speaks here, and is a hundred miles off
+    landlord: person  // [l1] owns the house, and knows
+    smith:   person   // [l1] mended the grille
+    door:    thing
+    pipe:    thing
+    board:   thing
+  }
+
+  world brother:  alive -> dead
+  world sister:   alive -> dead
+  world landlord: alive -> dead
+  world smith:    alive -> dead
+  quest search: unasked | asking | named | opened
+  choice secret: kept | told | buried  // [b8] the first value is "not yet decided", so "kept" can't also be an answer
+
+  text board "Shut by me. The woman in the pipe is {sister}. Do not tell her brother."
+
+  when secret told   { done "{brother} knows {sister!} is alive." }  // [l9] buying her free is the next quest
+  when secret buried { done "The door is shut again, and {brother} doesn't know." }
+  when brother dead  { fail "{brother} is dead." }
+  when sister dead   { fail "The room is quiet now." }
+
+  when search unasked {
+    breadcrumb smith "{brother!} stands outside that nailed door every night."
+    greet
+    brother "That {door!} is nailed shut, and something talks behind it. Will you find out what?"
+    > "I'll find out."  { search = asking; brother "{landlord!} owns the house. {smith!} worked on it. Ask them." }
+    > "No."
+  }
+
+  when search asking {
+    on open door { search = opened }
+    journal "Find out what talks behind the door."
+    compass door
+    landlord "It's an old {pipe!}, that's all. Leave it shut."
+    > "I'll leave it."
+    > "I'll open it."  { landlord "Then it's on your head." }  // [l3] nobody can bar the way
+    smith "I mended a {pipe!} under that room. Someone in it said a name. {brother}."
+    > "Whose voice?"  { smith "I don't know. I ran."; search = named }
+    brother "Did you hear it?"
+    > "Not yet."
+  }
+  when search named {
+    on open door { search = opened }
+    journal "Open that nailed door."
+    compass door
+    landlord "Don't open it. There are ears at the other end of that {pipe!}."
+    > "Whose?"  { landlord "Whoever bought {sister!}." }
+    brother "Did you hear it?"
+    > "Not yet."
+  }
+
+  when search opened {
+    journal "Listen at the {pipe!}."
+    compass door
+    sister "Is someone there? I'm {sister!}. Tell {brother} I'm alive. Tell {brother} what they want for me."
+    > "I'll tell {brother}."
+    > "What do they want?"    { sister "Two hundred salt. I can pay in secrets." }
+    landlord "Now you know. If {brother} goes after her, they both die. Say nothing."
+    > "I'll say nothing."  { secret = buried; landlord feels + 4; sister feels - 6 }
+    > "I can't do that."
+    brother "Well? What is it?"
+    > "It's your {sister!}."  { secret = told; brother feels + 6; landlord feels - 5 }
+    > "Only an old {pipe!}."    { secret = buried; brother feels + 1; landlord feels + 4 }
+  }
+}

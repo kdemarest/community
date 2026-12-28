@@ -1,31 +1,21 @@
 #!/usr/bin/env node
 // Draws a town's quest cards and casts them onto its people (cards.js; Quests.md, "Cards before people"):
 // one Town Concern, one world arc and six others, no axis or type twice. Calls no model.
-//   node tools/cards.js [--seed <text>] [--check]
+//   node tools/cards.js [--seed <text>]
 // --seed: the draw's seed, to draw the same again; optional, a fresh one without, printed.
-// --check: checks the types, then draws and casts 50 seeds, each checked (Cards.check).
 const model = require("./model.js");
 
 const argv = process.argv.slice(2);
 const value = name => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1]; }; // optional flags
-const { Sim, Cards, QuestTypes, Generate, Canon, JobTypeHash } = model.load();
+const { Sim, Cards, QuestTypes, Pick, Canon, JobTypeHash } = model.load();
 const sim = Sim.ofTown();
 const world = sim.world, v = world.verbs;
 const deal = seed => {
-    const rng = Generate.generatorFor(seed);
+    const rng = Pick.generatorFor(seed);
     const cards = Cards.cast(rng, world, Cards.draw(rng, Canon.World, Canon.Data));
     return { cards, figures: Cards.check(world, cards) };
 };
 
-if (argv.includes("--check")) {
-    const n = QuestTypes.check();
-    const most = [];
-    for (let i = 0; i < 50; i++) most.push(deal("check " + i).figures.mostRoles);
-    console.log(`Cards check passed: ${n} types; 50 draws cast and checked (most roles one person carried: ${Math.max(...most)}).`);
-    process.exit(0);
-}
-
-QuestTypes.check();
 const SEED = value("--seed") || String(Date.now());
 const { cards, figures } = deal(SEED);
 const who = id => { const p = world.find(id); return `${v.name(id)} (${p.age}, ${v.job(id)})`; };
@@ -48,8 +38,8 @@ cards.forEach((c, i) => {
         if (x.person && r.leans) leans.set(x.person, [...(leans.get(x.person) || []), ...r.leans]);
     });
     const at = id => { const a = c.away.find(x => x.area === id); return a.name || `a new Area (${a.hint})`; };
-    const largoName = id => id ? Canon.World.places.find(p => p.id === id).name : "no largo yet";
-    c.away.forEach(a => console.log(`   away: ${a.hint}: ${a.name ? `${a.name} (${a.kind}${a.kind === "largo" ? "" : ", off " + largoName(a.largo)}), a place of the world` : `a new Area off ${largoName(a.largo)}, its kind and name written by the story`}`));
+    const hubName = id => id ? Canon.World.places.find(p => p.id === id).name : "no hub yet";
+    c.away.forEach(a => console.log(`   away: ${a.hint}: ${a.name ? `${a.name} (${a.kind}${a.kind === "hub" ? "" : ", off " + hubName(a.hub)}), a place of the world` : `a new Area off ${hubName(a.hub)}, its kind and name written by the story`}`));
     c.things.forEach(t => console.log(`   to find: ${t.is}, ${t.with ? "carried by the " + t.with : t.town ? "in town" : "at " + at(t.at)}`));
     c.foes.forEach(f => console.log(`   to fight: the ${f.role}${f.at ? ", at " + at(f.at) : ""}`));
     if (c.pointers.length) console.log(`   points the way: ${c.pointers.map(who).join(", ")}`);

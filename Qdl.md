@@ -4,6 +4,8 @@
 
 Designed with Ken, 27 Dec 2026. The language, its checker and its engine were built the same day, by themselves, in `qdl/` ([the plan](status.html?md=plan-qdl.md)). **[Try a quest](qdl/try.html).** Bori's is played on our talk page since 28 Dec ([play it](bori/talk.html); [the plan](status.html?md=plan-bori.md)). vox is next.
 
+**Writing one:** aim for the virtues in [Virtues.md](status.html?md=Virtues.md).
+
 ## The one idea
 
 - **A quest never stores what step it's on.** It looks at a few facts, and the first rule that fits says what happens now.
@@ -286,9 +288,9 @@ quest OneDose {
     greet
     healer "One dose left, and two dying: a {child!}, and a {soldier!}. Who gets it?"
     > "The child."
-        { saved = child; mother feels + 60; wife feels - 60 }
+        { saved = child; mother feels + 6; wife feels - 6 }
     > "The soldier."
-        { saved = soldier; wife feels + 60; mother feels - 60 }
+        { saved = soldier; wife feels + 6; mother feels - 6 }
   }
 }
 ```
@@ -308,9 +310,9 @@ quest OneDose {
   }
 ```
 
-- **mother feels + 60** is how much she likes you, from -100 to 100. The game already keeps that number.
+- **mother feels + 6** is how much she likes you, from -10 to 10. The game already keeps that number.
 - **give nightEyes** puts on you what the quest calls night eyes, for good: next section.
-- **It can be made by doing, too:** `on kill thief { thiefFate = killed; town feels - 30 }`.
+- **It can be made by doing, too:** `on kill thief { thiefFate = killed; town feels - 3 }`.
 - **The game remembers it** after the quest is over, so a later twist can use it.
 
 **What the checker catches,** tried on these:

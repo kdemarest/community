@@ -1,0 +1,79 @@
+// A Ring in the Wrong Pocket (2020)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest RingInPocket {
+
+  tempter wealth "Easy pay, for a crime."
+
+  cast {
+    rogue: person   // [l1] a thief with a market stall
+    mark:  person   // [l1] an honest trader
+    stall: place    // the jeweler's
+    ring:  plot thing
+  }
+
+  world rogue: alive -> dead
+  world mark:  alive -> dead
+  world hour:  day <-> night
+  quest deal: unasked | offered | refused | hired | begun | stolen | planted | paid
+
+  when deal paid  { done "You framed {mark} for {rogue}." }  // [l3] the mark should lose the stall; [l12] nor does the town learn of it
+  when rogue dead { fail "{rogue} is dead." }
+  when mark dead  { fail "{mark!} is dead." }
+
+  when deal unasked, hour night {
+    rogue "Come and see me by day. I'll have work."
+    > "I'll come by."
+  }
+  when deal unasked {
+    greet
+    rogue "You look like you could use some salt. Want to earn it?"  // [l2] he said one thing to a fat purse, another to a thin one
+    > "Doing what?"  { deal = offered }
+    > "No."
+  }
+
+  when deal offered | refused {
+    rogue "I make noise. You take a {ring!} from that {stall!} and slip it to {mark!}."
+    > "I'll do it."  { deal = hired }
+    > "Why {mark}?"  { rogue "Someone wants {mark} gone, and pays well." }
+    > "No."          { deal = refused }
+  }
+
+  when deal hired, hour night {
+    journal "Meet {rogue} by day."
+    compass rogue
+    rogue "Not now. It needs people watching."
+    > "Tomorrow, then."
+  }
+  when deal hired {
+    journal "Tell {rogue} you're ready."
+    compass rogue
+    greet
+    rogue "Say the word, and I'll start."
+    > "I'm ready."  { deal = begun }
+  }
+
+  when deal begun {
+    on take ring at stall { deal = stolen }
+    journal "Take the ring from the stall."
+    compass stall
+    scene { rogue "Gather round! One sip of this, and you'll never be sick again!" }  // [g4] a crowd can't gather, nor the stall's owner be looking away
+    rogue "Go on, while they're all looking at me."
+    > "I'm going."
+  }
+
+  when deal stolen {
+    on give mark with ring { deal = planted }  // [l13] "with" is a tool in use: there's no way to say what is given to whom, or that it's done unseen
+    journal "Slip the ring to {mark}."
+    compass mark
+    rogue "Now {mark}. Quickly."
+    > "I'm going."
+  }
+
+  when deal planted {
+    journal "Go back to {rogue}."
+    compass rogue
+    greet
+    rogue "Clean work. Here's 30 salt. Come back if you want more."
+    > "I might."  { pay 30; deal = paid; rogue feels + 2 }
+  }
+}

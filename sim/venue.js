@@ -1,0 +1,108 @@
+Module.add( 'venue', ()=> {
+
+class Structure {
+	constructor() {
+		this.peopleDaysToBuild = 100;
+		this.integrity = 1.0;	// always 0.0 - 1.0
+		this.state = 'kept';	// Household.buildingStates: kept, makeshift, empty, burned, ruined
+	}
+	repair( peopleDays ) {
+		this.integrity = Math.clamp( this.integrity + peopleDays/this.peopleDaysToBuild, 0.0, 1.0 );
+	}
+	get needsRepair() {
+		return this.integrity < 1.0;
+	}
+}
+
+class StructureHolder {
+	constructor() {
+		this.structure	= new Structure();
+	}
+	get needsRepair() {
+		return this.structure.needsRepair;
+	}
+}
+
+class Venue extends StructureHolder {
+	constructor( type, workerCapacity, directProduction ) {
+		super();
+		console.assert( type && VenueTypeHash[type.id] && workerCapacity );
+		Object.assign( this, type );
+		this.isVenue	= true;
+		this.type		= type;
+		this.id			= type.id+'.'+Date.makeUid();
+		this.workerCapacity	= workerCapacity;
+		this.directProduction = directProduction;
+		this.workerHash	= new HashManager();
+		this.householdList	= [];
+		this.text		= new Venue.Text(this);
+	}
+//-------------------------
+
+	get isOperational() {
+		return !this.structure.needsRepair;
+	}
+	get workerArray() {
+		return Object.values(this.workerHash.hash);
+	}
+	workerAdd(person) {
+		this.workerHash.hash[person.id] = person;
+	}
+	workerRemove(person) {
+		delete this.workerHash.hash[person.id];
+	}
+	get workerCount() {
+		return this.workerHash.count;
+	}
+	get percentWorkerCapacity() {
+		return this.workerCount / this.workerCapacity;
+	}
+	_addHousehold(household) {
+		this.householdList.push(household);
+	}
+	produce(gatherFn) {
+		if( !this.directProduction ) {
+			return;
+		}
+
+		console.assert(gatherFn);
+		gatherFn( this.type.produces.id, this.directProduction );
+	}
+
+}
+
+Venue.Text = class {
+	constructor(venue) {
+		this.venue = venue;
+	}
+	get name() {
+		let sizeName = ['small','medium','large','huge'][Math.min(3,Math.floor(Math.sqrt(1+this.venue.workerCapacity))-1)];
+		return sizeName+' '+this.venue.type.id;
+	}
+	get text() {
+		return this.name+' is '+Math.percent(this.venue.percentWorkerCapacity)+'% worked by '+Array.joinAnd(this.workerNameArray)
+	}
+	get workerNameArray() {
+		let nameList = [];
+		this.venue.workerHash.traverse( worker => 
+			nameList.push(worker.text.name+' the '+worker.text.job)
+		);
+		return nameList;
+	}
+	get summary() {
+		return this.name+' ('+this.venue.workerCapacity+') makes '+this.venue.type.produces.id;
+	}
+
+}
+
+class VenueList extends ListManager {
+}
+
+return {
+	Venue: Venue,
+	VenueList: VenueList,
+	Structure: Structure,
+	StructureHolder: StructureHolder
+}
+
+});

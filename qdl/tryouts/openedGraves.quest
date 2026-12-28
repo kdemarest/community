@@ -1,0 +1,120 @@
+// The Opened Shoal (card 4, a desecration; from its plan and the playtest, plans/2026-12-18-card4-desecration)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest OpenedGraves {
+
+  tempter revenge "Someone robbed her mother's grave."
+  tempter choice "Tell her it was one of her own?"
+
+  cast {
+    mourner: person   // [l1] their mother is dead and buried
+    keeper:  person   // [l1] a smith, who keeps the graves
+    child:   person   // [l1] the mourner's
+    mother:  person   // [l1] the mourner's, dead
+    robber:  person   // [l1] from outside, camped at the graves
+    diggers: person   // [l8] two hired hands, written as one
+    shoal:   area
+    brass:   plot thing
+    lantern: plot thing
+  }
+
+  world mourner: alive -> dead
+  world keeper:  alive -> dead
+  world child:   alive -> dead
+  world robber:  alive -> dead
+  world diggers: alive -> dead
+  quest hunt: unasked | asking | rowing | shown | confessed | burying | over  // [l4] the keeper's shame is only in the lines
+  quest found: nothing | theLantern
+  choice truth: untold | told | hidden | ownedUp
+
+  when hunt over, truth told    { done "{mourner} knows it was {keeper}." }
+  when hunt over, truth hidden  { done "{mourner} blames someone else. {keeper} owes you." }  // [l9] if the child ever tells, she should turn on you
+  when hunt over                { done "{keeper} told the truth, and those graves are closed." }
+  when mourner dead { fail "{mourner} is dead." }
+  when keeper dead, truth untold { fail "{keeper!} is dead, and took the truth along." }
+
+  when hunt unasked {
+    greet
+    mourner "They dug up my {mother!}, and took her old {brass!}. Help me find who did it."
+    > "I'll help."  { hunt = asking; mourner "{keeper!} makes grave markers. Start there." }
+    > "Not now."
+  }
+
+  when hunt asking, child dead {
+    journal "Ask {keeper} who digs there at night."
+    compass keeper
+    mourner "{keeper} makes grave markers. Start there."
+    > "I will."
+    keeper "Raiders did it. Stay off the {shoal!}."
+    > "I'll see for myself."  { hunt = rowing }
+  }
+  when hunt asking {
+    journal "Ask {keeper} who digs there at night."
+    compass keeper
+    mourner "{keeper} makes grave markers. Start there."
+    > "I will."
+    keeper "Raiders did it. Stay off the {shoal!}."
+    > "I'll see for myself."  { hunt = rowing }
+    child "I saw {keeper}'s {lantern!} on the {shoal!}. It has green glass."
+    > "Did you?"  { hunt = rowing }
+  }
+
+  when hunt rowing, robber alive {
+    on search shoal { found = theLantern }
+    journal "Find who is digging on the shoal."
+    compass shoal
+    diggers "Keep back! We're paid to dig, not to talk."
+    > "Who pays you?"  { diggers "That one, over there." }
+    robber "No need for blood. Take the brass, and that {lantern!}, and let me go."
+    > "Give them here."  { give brass; give lantern; robber "{keeper} took my salt to look away."; hunt = shown }  // [l3] and now they should pack up and leave
+    > "You'll pay for this."
+    mourner "Row out there. Find out who did it."
+    > "I will."
+  }
+  when hunt rowing {
+    on take lantern { hunt = shown }
+    journal "Search the shoal for a {lantern!}."
+    compass shoal
+    mourner "Is it done?"
+    > "Not yet."
+  }
+
+  when hunt shown {
+    journal "Show {keeper} the {lantern!}."
+    compass keeper
+    greet
+    keeper "That's my {lantern!}. I took salt to look away. Please, don't tell {mourner}."
+    > "I won't."            { truth = hidden; hunt = confessed; keeper feels + 6 }
+    > "{mourner} must know."  { truth = told; hunt = confessed; keeper feels - 5 }
+    > "Tell {mourner} yourself."  { truth = ownedUp; hunt = confessed; keeper feels + 1 }
+  }
+
+  when hunt confessed, truth ownedUp, keeper alive {
+    journal "Hear what {keeper} tells {mourner}."
+    compass mourner
+    scene { keeper walks to mourner  keeper "It was me. I let them do it." }  // [g4] the whole village should be there
+    mourner "{keeper} said it to my face. Will you help me bury the brass again?"
+    > "I will."  { mourner feels + 6; hunt = burying }
+  }
+  when hunt confessed, truth told | ownedUp {
+    journal "Bring the brass to {mourner}."
+    compass mourner
+    greet
+    mourner "You have the brass! Who was it?"
+    > "It was {keeper}."  { mourner feels + 6; hunt = burying }  // [l2]
+  }
+  when hunt confessed {   // the lie
+    journal "Bring the brass to {mourner}."
+    compass mourner
+    greet
+    mourner "You have the brass! Who was it?"
+    > "Someone from far off."  { mourner feels + 4; hunt = burying }
+  }
+
+  when hunt burying {
+    on bury brass at shoal { hunt = over }  // [l3] the graves should be whole again, for good
+    journal "Bury the brass on the shoal again."
+    compass shoal
+    mourner "Lay it in her hands. I'll follow."  // [l6]
+    > "I'm going."
+  }
+}

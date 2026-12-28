@@ -1,0 +1,29 @@
+// Jolan's Sun (qdl/tryouts/sunInTheFist.quest)
+area halls like deephall {
+  rooms: easy, medium, medium, hard, climax
+  goes: down
+  light: dim
+  built by: dwarven
+  state: ruined
+  locks: rockfall
+  lives: kobold miner, shadow
+
+  room 4 like shrine {
+    shape: rectangle
+    ceiling: high
+    has: columns, altar
+    light: bright
+    wall says: "Take the sun, and the door below opens."
+    lacks: "a font with a socket in it, that takes the crystal back"
+  }
+
+  climax like tomb {
+    has: chasm, statue some
+    light: none
+    holds: guardian, slate
+    lacks: "a great door, shut until the crystal is taken from the font"
+  }
+}
+
+creature guardian like clockwork guardian
+thing slate like inscribed slate { says: "It keeps them in. Put it back." }

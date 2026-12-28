@@ -1,0 +1,29 @@
+// The Bell Under the Water (qdl/tryouts/bellUnderWater.quest)
+area pits like cistern {
+  rooms: easy, medium, rest, medium, climax
+  goes: down
+  water: chest deep
+  lives: drowned one, water snake
+  treasure: 1
+
+  room 3 like pump room {
+    size: small
+    has: bed, table
+    light: lit
+    holds: ringer friendly
+    lives: nothing
+    lacks: "a rope up through the roof to the bell, that the ringer never lets go"
+  }
+
+  climax like drowned hall {
+    size: huge
+    ceiling: domed
+    has: pool, columns many
+    holds: overseer asleep
+    lacks: "a bell the size of a house, under the water, rung from the room above"
+    lacks: "the overseer wakes if the bell stops"
+  }
+}
+
+creature ringer like dwarf
+creature overseer like drowned priest { hp 15; }

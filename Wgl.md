@@ -2,7 +2,9 @@
 
 [Catalog](status.html?md=Quest%20Catalog.md) · [QDL, the quest](status.html?md=Qdl.md) · [WGL, its world](status.html?md=Wgl.md) · [Treasures](status.html?md=Treasures.md)
 
-Ken, 27 Dec 2026: a small grammar to describe a place, its rooms, its mood, its traps, its last room, a one-off monster and where the things lie. For discussion. Nothing is built.
+Ken, 27 Dec 2026: a small grammar to describe a place, its rooms, its mood, its traps, its last room, a one-off monster and where the things lie. For discussion. A draft was built and tried on vox, 28 Dec 2026: [what it found](status.html?md=reports/2026-12-28-wgl.md).
+
+**Writing a place:** aim for the virtues in [Virtues.md](status.html?md=Virtues.md).
 
 ## The idea in three lines
 

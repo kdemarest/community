@@ -91,7 +91,64 @@ It doesn't know there is a page, an AI, or a vox.
 
 ## Where the code stands
 
-- **1 and 2:** built, 27 Dec 2026, in a folder that uses nothing outside itself (`qdl/`, its README).
-- **The host, on our talk page:** built, 28 Dec 2026, for Bori's quest (`tools/questHost.js`; [the plan](status.html?md=plan-bori.md)). It answers `ask` with the sim's `fate`, does pay, give, feel and bestow, has vox read what a quest brings of its own ([the plan](status.html?md=plan-abilities.md)), and passes on every report the sim gets: `kill`, `make` and `destroy`, whoever did it ([the plan](status.html?md=plan-reports.md)). It can't show scenes or hooks yet, nor words an `on` says, and refuses a quest that has them. vox will need a host of its own.
-- **3:** works, and isn't clean. One turn of talk makes 15 different calls across two files (tools/serve.js to tools/chat.js and tools/play.js). Several serve only the AI-written quests, which go when the quest language comes. The rest needs its own tidying before vox joins.
-- **4:** not written. vox's door for what community promises (js/sim.js) already works by contract, and `make` would be one more call through it.
+- **1 and 2:** built, in `qdl/`, which uses nothing outside itself.
+- **3:** built, in `talk/` (`talk/conversation.js` says its calls).
+  - `greet` and `say` are as above. `leave` is called `bye`. Two more serve our page: `tap`, a name tapped, and `correct`, when the world refused an act they had just said they did.
+  - `press` is the game's (`game/buttons.js`): hiring someone is an act in the world, and they only speak of it.
+  - What they do comes back with their words, as a list, and the game does it.
+  - It is handed our sim itself, not only `ask` and `do`: what the AI is told of a person comes from all over it. So another game couldn't take this folder whole yet.
+  - vox's route to it, with `senses`, isn't built.
+- **The host:** `game/questHost.js`, for our talk page. It can't show scenes or hooks yet, nor words an `on` says, and refuses a quest that has them. vox will need a host of its own.
+- **4:** a draft, 28 Dec 2026, joined to nothing (`wgl/`, its README; [what it found](status.html?md=reports/2026-12-28-wgl.md)). vox's door for what community promises already works by contract, and `make` would be one more call through it.
+
+`node tools/arch.js` checks what a machine can of this page: who may use whom, no circles, one list of the sim's files, no file too long, nothing dead.
+
+## Who may use whom
+
+- **`sim/` and `data/`** use nothing else. Nothing in them knows of a page, a file, an AI or a quest. Each file uses only those before it in `sim/files.js`.
+- **`talk/`** uses the sim and the AIs it is handed.
+- **`game/`** uses the sim, `talk/` and `qdl/`.
+- **`tools/serve.js`** only answers addresses: it calls `game/game.js`.
+- **The pages** ask the server, and know nothing else. (`index.html` runs a sim of its own, to watch.)
+- **vox** reads `node tools/contract.js --json`, never our files, and plays through `POST /api/sim/ask` and `tell` (`Join.md`).
+
+## The sim's systems
+
+Each owns its own state. The others use its calls, never its insides. Each file's header has the calls.
+
+- **Places and holdings** (`places.js`): where anyone or anything is, and who holds what. `Where` asks; `Move` is the only code that moves a thing, a person or salt.
+- **The world** (`world.js`, `sim.js`): the settlements, Areas, things, offices, the dead and the gone; the clock, and running it. `World.kill` is the one way to die.
+- **People and settlements** (`person.js`, `personText.js`, `household.js`, `venue.js`, `settlement.js`, `settlementBuilder.js`, `folk.js`): who lives where, their kin and their work.
+- **Days** (`routine.js`, `habit.js`): where each person is, hour by hour, and why.
+- **Stores and needs** (`aspect.js`, `stats.js`): food, water, and what each trade makes and each person uses.
+- **Minds** (`mind.js`, `mindRead.js`): a mind's parts, and who may write each. Rolled by `generate.js`, `roll.js` and `life.js` from `data/mindTables.js`.
+- **Feeling about the player** (`influence.js`), on the one scale for every feeling, -10 to 10.
+- **Knowledge** (`knowledge.js`, `reach.js`, `pages.js`): every fact anyone holds, the town's and talk's alike, who has it, and how it spreads.
+- **Promises** (`staging.js`): the register of what the world owes a quest or a story, and making it real when the player comes.
+- **Reports** (`reports.js`): what the game says happened.
+- **Comings and goings** (`visitors.js`, `visitorKinds.js`, `hirelings.js`, `happenings.js`, `tomes.js`).
+- **The player's record** (`playerRecord.js`): what they've done, learned and killed, and how often they've talked with each person.
+- **The canon** (`canon.js`, `canonCheck.js`, `data/canonShapes.js`): the world and the town as written, looked up and checked.
+- **Quest cards** (`cards.js`, `axes.js`, `data/questTypes.js`): a town's troubles, drawn and cast.
+- **Verbs** (`verbs.js` and the four files of rows): the one way in for everyone else, to ask and to do.
+- **Saving** (`save.js`): the whole sim as text, and /undo's snapshot.
+
+## Talk's parts
+
+- `conversation.js`: a turn, start to end
+- `instructions.js`: every word an AI is told to do
+- `acts.js`: the one table of what talk may do. The AI's instructions, the check and the doing are all made from it
+- `reply.js`: reads the AI's answer once, and checks it
+- `context.js`, `around.js`: what the AI is told of the person and the moment
+- `marks.js`: the names worth tapping
+- `kept.js`, `leaving.js`: what is kept of what was said, and what a talk leaves behind
+
+## The game's parts
+
+- `game.js`: opens, saves and undoes; joins the rest. A server, a tool or a test calls only this
+- `menu.js`, `player.js`, `commands.js`, `buttons.js`: what the player sees and may do
+- `enact.js`: what talk's acts do. `learn.js`: what the player learns by being told. `ends.js`: a death, or a thing gone for good
+- `questHost.js`, `questParts.js`: plays a quest of the quest language, and casts it
+- `stories.js`: the town's own troubles, put in the world
+- `journal.js`: Ken's notes and the log of talk
+- `simDoor.js`: vox's door

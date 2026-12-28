@@ -193,7 +193,7 @@ const plays = {
     },
     "one dose: a choice, and who feels what": g => {
         g.say("healer", "The child.");
-        same(g.world.did, [["feel", { who: "mother.1", about: "player", by: 60, why: "OneDose" }], ["feel", { who: "wife.1", about: "player", by: -60, why: "OneDose" }]]);
+        same(g.world.did, [["feel", { who: "mother.1", about: "player", by: 6, why: "OneDose" }], ["feel", { who: "wife.1", about: "player", by: -6, why: "OneDose" }]]);
         assert.strictEqual(g.journal(), "done: The child lived.");
         assert.strictEqual(g.engine.save().quests.OneDose.facts.saved, "child");
     },

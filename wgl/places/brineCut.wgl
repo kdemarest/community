@@ -1,0 +1,18 @@
+// The Bercsenyes Cut (qdl/tryouts/brineCut.quest)
+area mine like mines {
+  rooms: easy, medium, hard, climax
+  dug for: salt
+  state: abandoned
+  traps: none
+  lives: goblin
+  lacks: "drums, heard from the way in"
+  lacks: "a mouth that can be walled up, for good, with three stones"
+
+  climax like deep working {
+    holds: priest friendly, band many
+    wall says: "This place kills people."
+  }
+}
+
+creature priest like goblin
+creature band like goblin

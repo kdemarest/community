@@ -1,0 +1,88 @@
+// The Bercsényes Cut (card 7, retake the hold)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest BrineCut {
+
+  tempter home "Her family's mine, stolen."
+  tempter choice "The thieves are right."
+
+  cast {
+    exile:   person   // [l1] a widow with a child, and debts
+    doubter: person   // [l1] nursed the exile's husband
+    husband: person   // [l1] the exile's, dead
+    priest:  person   // speaks for the band
+    band:    creature // [l8] eight goblins, written as one
+    mine:    area
+    wall:    thing
+  }
+
+  world exile:   alive -> dead
+  world doubter: alive -> dead
+  world priest:  alive -> dead
+  world band:    alive -> dead
+  quest hunt: unasked | hired | shown | over
+  choice side: neither | retaken | sealed
+  count stones to 3
+
+  when hunt over, side retaken { done "{exile} has the mine again." }  // [l3] and its salt makes people sick: a slow harm no quest can start
+  when hunt over               { done "The mine is shut, for good." }
+  when exile dead              { fail "{exile} is dead." }
+
+  when hunt unasked {
+    greet
+    exile "Goblins took our {mine!}. Hear those drums? Drive them out. I'll pay you 40 salt."
+    > "I'll do it."  { hunt = hired }
+    > "Not now."
+    doubter "Don't help {exile!}. That mine kills people."
+    > "How?"  { doubter "The salt is bad. It killed {husband!} slowly." }
+  }
+
+  when hunt hired | shown, side neither, priest dead, band dead {
+    journal "Tell {exile} those goblins are dead."
+    compass exile
+    greet
+    exile "Is it ours again?"
+    > "It's yours."  { side = retaken; hunt = over; pay 40; exile feels + 5; doubter feels - 4 }
+  }
+
+  when hunt hired {
+    journal "Drive those goblins out of the mine."
+    compass mine
+    exile "Are they gone?"
+    > "Not yet."
+    priest "Stop! We take nothing. This place kills people. We're closing it. Look!"
+    > "Show me."     { hunt = shown }
+    > "Get out."     // [l3] this should start the fight
+  }
+
+  when hunt shown, side sealed, stones short {
+    on build wall at mine { stones + 1 }
+    journal "Lay stones on the {wall}: {stones} of 3."
+    compass wall
+    priest "Lift with us."
+    > "I will."
+    exile "What are you doing out there?"
+    > "I'll tell you soon."
+  }
+  when hunt shown, side sealed {
+    journal "Tell {exile} the mine is shut."
+    compass exile
+    greet
+    exile "What did you do?"
+    > "It was killing people."  { hunt = over }
+  }
+  when hunt shown, priest dead {
+    journal "Kill those last goblins."
+    compass mine
+    exile "Are they gone?"
+    > "Not yet."
+  }
+  when hunt shown {
+    journal "Help {priest} close the mine, or drive them out."
+    compass mine
+    priest "Help us close it. Or fight us, and die of it later."
+    > "I'll help."  { side = sealed; priest feels + 6; exile feels - 6; priest "Good. Bring stones to that {wall!}." }
+    > "I need to think."
+    exile "Are they gone?"
+    > "They say it's poisoned."  { exile "They would say that." }
+  }
+}

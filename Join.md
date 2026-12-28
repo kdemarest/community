@@ -1,17 +1,17 @@
 # wn4: joining community's sim to vox (hh plan, 26 Dec 2026)
 
-Ken: "jp1-jp5 go, jd1-jd5 as recommended" (26 Dec 2026). **Community's side built** (tools/simDoor.js, tools/serve.js; `node tools/simDoor.js --test`); vox's side was ordered 27 Dec 2026, switched off until Ken says. The door's final shape is in "vox needs.md", 2026-12-26 and 2026-12-27 (jn1-jn4: who and where the traveller is, what is real of what was promised, `give`, and the places of an Area).
+Ken: "jp1-jp5 go, jd1-jd5 as recommended" (26 Dec 2026). **Community's side built** (game/simDoor.js, tools/serve.js; `node tests/simDoor.js`); vox's side was ordered 27 Dec 2026, switched off until Ken says. The door's final shape is in "vox needs.md", 2026-12-26 and 2026-12-27 (jn1-jn4: who and where the traveller is, what is real of what was promised, `give`, and the places of an Area).
 
 ## What exists
 - **vox's seam** (`vox/js/sim.js`): the only door to the sim. It asks `area`, `staged`, `residents`, `fate`, `whereIs` and tells `travel`, `fight … kill`, `take`, `drop`, as caller `game`, and checks each record whole. Today it talks to a hand-written stand-in (`js/simWorld.js`). Its questions answer at once (vox's note: at the join, an area's records are fetched before it's built).
-- **community's sim** runs in Node, in `tools/serve.js` (port 8091): the world, the game's save (`tools/chat.js`), the traveller's acts (`tools/play.js`, which record deeds, kills and the quests' checks), and talk through the models. It can't move into vox's page: talk needs Node, and both use `Module.add('verbs')`.
+- **community's sim** runs in Node, in `tools/serve.js` (port 8091): the world, the game's save (`game/game.js`), the traveller's acts (`game/player.js`, which record deeds, kills and the quests' checks), and talk through the models. It can't move into vox's page: talk needs Node, and both use `Module.add('verbs')`.
 - **vox's save** is in the browser (localStorage); **the sim's** is community's file.
 
 ## The shape
 vox's page asks community's server over HTTP. The sim keeps one home: community's save (vox's k4.8). vox keeps its own save (blocks, the pack's looks) and remembers which sim game it belongs to.
 
 ## Parts
-1. **community: `tools/simDoor.js`** (new, small): the sim's side of the door. It owns three things, and nothing else:
+1. **community: `game/simDoor.js`** (new, small): the sim's side of the door. It owns three things, and nothing else:
    - `ask(asks)`: a batch of `{ verb, args }`, each run by `Verbs.call` as caller `game`. Refuses loudly a verb that isn't a query the game may call.
    - `tell(report)`: one report `{ act, args, clock, pack }`, run through play's own acts (travel, take, drop, give, fight; and since 28 Dec 2026 `happened`, for every death and thing made or gone, plan-reports.md), so deeds, kills and quest checks happen as on the menu. Refuses any other act.
    - The game check: each call names its game; the wrong one is refused, naming both.
@@ -30,7 +30,7 @@ vox's page asks community's server over HTTP. The sim keeps one home: community'
 Verbs.call and the verbs' own checks; play's acts; the save; serve.js; vox's seam, record checks and stand-in; the shapes vox already reads.
 
 ## Steps
-- **jp1** simDoor.js `ask`, with its tests (a world from tools/game.js's builder, no server): a batch answered; an action, or a verb not the game's, refused.
+- **jp1** simDoor.js `ask`, with its tests (a world from game/game.js, no server): a batch answered; an action, or a verb not the game's, refused.
 - **jp2** simDoor.js `tell` through play's acts, with tests: a take records it and the traveller holds it; a kill marks the fate and the deed; an unknown act refused.
 - **jp3** the game check and `pack` (jd1), with tests: wrong game refused; a pack that disagrees refused (or replaced, by jd1).
 - **jp4** serve.js routes and CORS; one end-to-end run on a spare port with the models faked (`serve.js start --port 8096 --fake`): ask, tell, ask again sees the change. Then stop it.

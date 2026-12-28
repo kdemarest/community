@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 // Writes the world of this game (Generation.md; canon.js, Canon.worldShape) with the author model, into
-// canonWorld.js: Delkus as this game has it, inside vox's Core Canon, the fixed layer true in every game (../vox/guidance/Core Canon.md).
-//   node tools/world.js [--model opus] [--brief "<more>"] [--again]   writes canonWorld.js
+// data/canonWorld.js: Delkus as this game has it, inside vox's Core Canon, the fixed layer true in every game (../vox/guidance/Core Canon.md).
+//   node tools/world.js [--model opus] [--brief "<more>"] [--again]   writes it
 //   node tools/world.js --print                                       prints the world as it is
 //   node tools/world.js --prompt                                      prints what the writer is given, asking nothing
 //   node tools/world.js --outlands [--again]                          writes only the last layer, the Outlands and each
 //                                                                     culture's Mix, into the world as it stands
 //   node tools/world.js --factions [--again]                          writes only the factions of the peoples with no
 //                                                                     culture, and their traces, into the world as it stands
-//   node tools/world.js --check                                       checks the world and the factions' checks, asking nothing
 // In layers (Ken, 11 Dec 2026), each reading all that came before and free to rewrite any of it to fit a
 // better idea: the bones (civilizations, history), where (places, deep powers, the factions of the peoples with no culture
 // and their traces: Generation.md, rule 24), the stakes (arcs,
@@ -23,95 +22,28 @@
 const fs = require("fs");
 const path = require("path");
 const model = require("./model.js");
-const { ask, pool, jsonBlock } = require("./claude.js");
+const { pool } = require("./claude.js");
+const { given, written, today } = require("./writer.js");
 const { readWorld, writeWorld } = require("./worldFile.js");
 
 const argv = process.argv.slice(2);
 const value = name => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1]; }; // optional flags
 const MODEL = value("--model") || "opus"; // written once, so the best
 const MORE = value("--brief") || "";       // optional: Ken's wishes for this world
-const OUT = path.join(model.ROOT, "canonWorld.js");
+const OUT = path.join(model.ROOT, "data", "canonWorld.js");
 const CACHE = path.join(model.ROOT, ".cache", "world");
 
 if (argv.includes("--print")) {
     const { Canon } = model.load();
     if (!Canon.World) throw new Error("world: there is no world yet: node tools/world.js writes it");
     console.log(Canon.asText(Canon.World));
-    process.exit(0);
+    return;
 }
 
-const { Canon } = model.load({}, { through: "canonCore.js" });
-
-// --check: the world as it stands, and the factions' checks and lookups on a world given made-up factions (free).
-if (argv.includes("--check")) {
-    const { world } = readWorld();
-    let failed = 0, n = 0;
-    const must = (what, ok) => { n++; if (!ok) { failed++; console.log(`FAIL: ${what}`); } };
-    const has = (errors, re) => errors.some(e => re.test(e));
-    const before = Canon.validateWorld(world);
-    if (world.factions) must(`the world passes its checks${before.length ? ":\n  " + before.join("\n  ") : ""}`, !before.length);
-    else must(`the world, written before factions, fails only for want of them${before.length ? ":\n  " + before.join("\n  ") : ""}`, before.length === 1 && /^world\.factions: a list/.test(before[0]));
-    const lacking = Canon.factionPeoples(world);
-    must(`the peoples with factions: the hostile ones and those no culture is of (${lacking.join(", ")})`, Canon.hostilePeoples.every(p => lacking.includes(p)) && lacking.every(p => Canon.hostilePeoples.includes(p) || !world.cultures.some(c => c.people === p)));
-    const shallow = world.places.find(p => p.layer === "the inhabited deep" && p.name !== "nowhere"), deep = world.places.find(p => p.layer === "the far deep");
-    const faction = (people, i) => ({ id: `test${people}${i}`, name: `the Test ${people} ${i}`, people, known: "nothing", secret: "a test's.", places: [deep.id],
-        regard: [`the Test ${people === "demons" ? "lunars" : "demons"} 0: rivals.`],
-        traces: [{ id: `trace${people}${i}a`, name: "round stones", seen: "smooth cold stones.", truth: "eggs.", refs: [shallow.id] }, { id: `trace${people}${i}b`, name: "a shrine", seen: "a shrine.", truth: "theirs.", refs: [deep.id] }], refs: [] });
-    const made = () => Object.assign({}, world, { factions: lacking.map(p => faction(p, 0)) });
-    must("a world with a faction for each people lacking a culture passes", (e => e.length ? (console.log("  " + e.join("\n  ")), false) : true)(Canon.validateWorld(made())));
-    let w = made(); w.factions = w.factions.slice(1);
-    must(`a people left without a culture or a faction is refused (${lacking[0]})`, has(Canon.validateWorld(w), new RegExp(`one to three of the ${lacking[0]}`)));
-    w = made(); w.factions[0].traces[0].refs = ["nowhereAtAll"];
-    must("a trace naming no id is refused", has(Canon.validateWorld(w), /nowhereAtAll" is no id/));
-    w = made(); w.factions[0].traces[0].refs = [deep.id];
-    must("a faction with no trace in the inhabited deep is refused", has(Canon.validateWorld(w), /none in a place of the inhabited deep/));
-    w = made(); w.factions[0].people = world.cultures[0].people;
-    must(`a faction of a people with a culture (${world.cultures[0].people}) is refused`, has(Canon.validateWorld(w), /\.people: one of/));
-    w = made(); w.factions[0].places = ["nowhereAtAll"];
-    must("a faction's place that isn't the world's is refused", has(Canon.validateWorld(w), /places: "nowhereAtAll" is no place/));
-    // Lookups, on the made world as Canon.World.
-    w = made(); Canon.World = w;
-    const f = w.factions[0];
-    must("Canon.culture on a faction with only its sketch throws, naming tools/faction.js", (() => { try { Canon.culture(f.id); return false; } catch (e) { return /only its sketch: node tools\/faction\.js/.test(e.message); } })());
-    must("Canon.peopleOf and Canon.isCulture read a sketched faction", Canon.peopleOf(f.id) === f.people && Canon.isCulture(f.id));
-    must("a faction lives at its places (Canon.culturesAway)", Canon.culturesAway({ place: "no town's" }).some(c => c.id === f.id));
-    const words = (k, n) => Array.from({ length: n }, (_, i) => `${k}${i}`);
-    const c = { id: f.id, name: f.name, selfName: "s.", people: f.people, gods: "g.", spearing: "s.", government: "g.", family: "f.",
-        norms: ["debt: a test's."], opinions: ["the gods: a test's."], superstitions: ["s."], sayings: ["a", "b", "c"], oaths: ["o."],
-        address: ["a stranger: x", "a child: y"], language: "l.", names: "n.", speech: "s.", heroes: ["h", "i"], mysteries: ["m."],
-        regard: [`${w.factions[1].name}: rivals.`, `${world.cultures[0].name}: prey.`], men: words("M", 80), women: words("W", 80), families: words("F", 60).map(x => [x, x]), refs: f.traces.map(t => t.id) };
-    f.culture = c;
-    must("a faction's culture, whole, passes", (e => e.length ? (console.log("  " + e.join("\n  ")), false) : true)(Canon.validateWorld(w)));
-    must("Canon.culture and Canon.origin give a faction's culture once whole", Canon.culture(f.id) === c && Canon.origin(f.id).faction === f && Canon.origin(f.id).culture === c);
-    f.culture = Object.assign({}, c, { refs: [f.traces[0].id] });
-    must("a faction's culture that drops a trace is refused", has(Canon.validateWorld(w), /its trace .* is missing/));
-    f.culture = Object.assign({}, c, { name: "the Renamed" });
-    must("a faction's culture that renames it is refused", has(Canon.validateWorld(w), /culture\.name:/));
-    // A largo of a kind of its own (Ken, 21 Dec 2026, vc1): its words, and the kinds of Area that open off it.
-    const largo = world.places.find(p => p.areaKind === "largo");
-    const largoAs = x => { const r = Object.assign({}, largo, x); for (const k of Object.keys(x)) if (x[k] === undefined) delete r[k]; return Object.assign({}, made(), { places: world.places.map(p => p === largo ? r : p) }); };
-    must("a largo of a new kind that says what opens off it passes, and Canon.largoKind reads it", (e => e.length ? (console.log("  " + e.join("\n  ")), false) : true)(Canon.validateWorld(largoAs({ largoKind: "a drowned forest", letsOnto: "camp, ruin, lair" }))) && Canon.largoKind(Object.assign({}, largo, { largoKind: "a drowned forest", letsOnto: "camp, ruin, lair" })).letsOnto.join() === "camp,ruin,lair");
-    must("a largo of a new kind that doesn't say what opens off it is refused", has(Canon.validateWorld(largoAs({ largoKind: "a drowned forest", letsOnto: undefined })), /letsOnto: a largo of a new kind/));
-    must(`a largo of a listed kind (${largo.largoKind}) that says what opens off it is refused`, has(Canon.validateWorld(largoAs({ letsOnto: "camp" })), /letsOnto: only a largo of a new kind/));
-    // A creature new to the world (vc2): its text, which vox reads (tools/visitors.js --check), or left out.
-    const foe = { role: "evil", name: "the Net-Taker", who: "w.", wants: "w.", kind: "deep spider", many: "one", difficulty: "hard", culture: "none", job: "none" };
-    must("a foe that is a new creature, said in a text, passes its shape; an empty one is refused", !Canon.check(Object.assign({}, foe, { kind: "saltCrab", newKind: 'creature saltCrab like deepSpider { looks "a crab with a shell of glass" }' }), Canon.foeStoryShape, "foe").length && has(Canon.check(Object.assign({ newKind: " " }, foe), Canon.foeStoryShape, "foe"), /newKind: a text, or left out/));
-    Canon.World = null;
-    console.log(`world --check: ${n - failed} of ${n} passed`);
-    process.exit(failed ? 1 : 0);
-}
+const { Canon, Legacies } = model.load({}, { through: "data/canonCore.js" });
 
 // What the writer is given: Core Canon.md, Generation.md's rules, the Flogue material as examples.
-const GUIDANCE = path.join(model.ROOT, "..", "vox", "guidance");
-const read = (file, why) => {
-    if (!fs.existsSync(file)) throw new Error(`world: no ${file} (${why})`);
-    return fs.readFileSync(file, "utf8");
-};
-const coreCanon = read(path.join(GUIDANCE, "Core Canon.md"), "vox's world guidance: clone vox beside community");
-const sources = read(path.join(GUIDANCE, "Sources.md"), "vox's digest of the Flogue documents");
-const generation = read(path.join(model.ROOT, "Generation.md"), "community's generation rules");
-const rules = generation.match(/<!-- tools\/world\.js gives the writer[^>]*-->\s*([\s\S]*?)<!-- end of the rules for the writer -->/);
-if (!rules) throw new Error("world: Generation.md has no rules for the writer between its two markers");
+const { coreCanon, rules, sources } = given();
 
 const describe = shape => Canon.describe(shape, "  ");
 
@@ -120,14 +52,14 @@ const system = [
     "You write the world of one game: the generated layer of a fantasy world whose bedrock is fixed by Core Canon.md, below. AI-played townsfolk will speak from what you write, and quests will be written against it, so it must be concrete and usable in conversation: names, beliefs, prices, sayings, things a person would mention.",
     "Core Canon.md holds in everything you write: never contradict it, and don't restate it; build on it. The rules after it say what to generate and how.",
     "", "--- Core Canon.md ---", coreCanon,
-    "", "--- The rules for the writer (Generation.md) ---", rules[1].trim(),
+    "", "--- The rules for the writer (Generation.md) ---", rules,
     "", "--- The Flogue material (Sources.md): earlier documents' ideas, to draw on as examples, never as the only answer; where they disagree with Core Canon.md, Core Canon.md wins ---", sources
 ].join("\n");
 
 // The three guilds' roots, drawn at random once and kept, so a rerun asks for the same (Canon.drawGuilds).
 const GUILDS_FILE = path.join(CACHE, "guilds.json");
 const guildsFrom = !argv.includes("--again") && fs.existsSync(GUILDS_FILE) ? JSON.parse(fs.readFileSync(GUILDS_FILE, "utf8")) : Canon.drawGuilds(Math.random);
-const rootText = g => Canon.legacies[g] ? `${g} (a Legacy, a way of adventuring: ${Canon.legacies[g]})` : `${g} (a profession)`;
+const rootText = g => Legacies[g] ? `${g} (a Legacy, a way of adventuring: ${Legacies[g].text})` : `${g} (a profession)`;
 
 // The world's fields with the cultures only sketched; each culture is written whole after the layers.
 // The factions are only sketched too: each faction's culture is written whole when first needed (tools/faction.js).
@@ -151,7 +83,7 @@ const LAYERS = [
         given: `The three guilds grow from these, one each (guilds[].from is the word before the parenthesis): ${guildsFrom.map(rootText).join("; ")}.` }
 ];
 // Every entry names, in refs, the ids of what it touches (Canon.refsDoc): the fixed ones every game has, and the
-// world's own written so far. Code reads what goes with what from them (axes.js, questSeed.js).
+// world's own written so far. Code reads what goes with what from them (axes.js, cards.js).
 const REFS = `Every entry has an id and refs: the ids of what it touches. Name only ids that exist: the fixed ones below, and the world's own as written so far (an id of a later layer is named once it exists; the editor's pass at the end adds any that are missing). The fixed ids, every game's:\n${Canon.fixedIdsText()}`;
 const pick = (shape, keys) => Object.fromEntries(keys.map(k => [k, shape[k]]));
 
@@ -193,44 +125,27 @@ const file = name => path.join(CACHE, name);
 const keep = (name, data) => { fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(file(name), JSON.stringify(data, null, 1)); };
 // A step's kept answer: none after --again, or once an earlier step was asked anew this run (stale).
 let stale = argv.includes("--again");
-const asked = new Set();	// the steps whose model was asked this run
 const kept = name => !stale && fs.existsSync(file(name)) ? JSON.parse(fs.readFileSync(file(name), "utf8")) : null;
 
-// Asks, checks, and asks once more with the errors if the answer fails. Every answer is kept as it
-// came (.cache/world/<name>.try<n>.json) before it is checked, so a fault in a check costs no call: the
-// next run checks the kept answers first. Asking makes every later step stale.
+// A step's answer, its AI asked and asked again with its errors (tools/writer.js): { data, fresh }. Its every answer is kept as it came, at
+// .cache/world/<name>.try<n>.json, and checked again first when useKept.
 async function write(what, name, user, check, useKept) {
-    let errors = [];
-    for (let attempt = 1; attempt <= 2; attempt++) {
-        const tryName = name.replace(/\.json$/, `.try${attempt}.json`);
-        let data = useKept && fs.existsSync(file(tryName)) ? JSON.parse(fs.readFileSync(file(tryName), "utf8")) : null;
-        if (data) console.log(`world: ${what}, answer ${attempt} kept from before; checking it again`);
-        else {
-            const ask2 = attempt === 1 ? user : `${user}\n\nYour last answer had these errors; answer again, whole, with them fixed:\n- ${errors.join("\n- ")}`;
-            asked.add(name);
-            const answer = await ask(MODEL, system, ask2, { role: "tool", reason: `world: ${what}` });
-            spent += answer.cost;
-            console.log(`world: ${what}${attempt > 1 ? " (again)" : ""}: ${answer.seconds.toFixed(0)} s, $${answer.cost.toFixed(2)} at API prices`);
-            try { data = jsonBlock(answer.text, `world: ${what}`); } catch (e) { errors = [e.message]; continue; }
-            keep(tryName, data);
-        }
-        errors = check(data);
-        if (!errors.length) return data;
-    }
-    throw new Error(`world: ${what} failed its checks twice:\n  ${errors.join("\n  ")}`);
+    const got = await written({ what: `world: ${what}`, model: MODEL, system, user, check, meta: { role: "tool", reason: `world: ${what}` }, keep: n => file(name.replace(/\.json$/, `.try${n}.json`)), useKept });
+    spent += got.cost;
+    return got;
 }
 // A step: its kept answer, or asked; once one is asked, every later step is too (its kept answer would
 // rest on what was there before).
 async function step(what, name, ask2) {
     const had = kept(name);
     if (had) { console.log(`world: ${what}, kept from before`); return had; }
-    const data = await ask2(!stale);
+    const { data, fresh } = await ask2(!stale);
     keep(name, data);
-    if (asked.has(name)) stale = true;
+    if (fresh) stale = true;
     return data;
 }
 
-// The last layer (Ken, 16 Dec 2026: "an opus layer after the other layers"): the Outlands, four far lands no traveller
+// The last layer (Ken, 16 Dec 2026: "an opus layer after the other layers"): the Outlands, four far lands no player
 // of this game will reach, whose people turn up in the world's towns and may tell anything of home, since no one can
 // check; and each culture's Mix, how many newcomers its settlements hold and from where (Canon.outlandShape, mixShape).
 const LATER = ["outlands", "mixes"];	// the world's fields this layer writes: the checks before it leave them out
@@ -241,7 +156,7 @@ const outlandsBrief = world => ({
 });
 const outlandsUser = world => [
     "Write the last layer of this game's world: the Outlands, and each culture's Mix.",
-    "The Outlands are four lands so far from the world's places that no traveller of this game will ever go there; the world knows them only from the few of their people who turn up in its towns. Each is one sentence of the place and one of its people, strange, unlike each other and unlike the world's own places: islands amidst lava; a ruined topland city whose thermal power still works; a deep land of dusty passages. Core Canon.md holds there too: the sun is as dead there as here.",
+    "The Outlands are four lands so far from the world's places that no player of this game will ever go there; the world knows them only from the few of their people who turn up in its towns. Each is one sentence of the place and one of its people, strange, unlike each other and unlike the world's own places: islands amidst lava; a ruined topland city whose thermal power still works; a deep land of dusty passages. Core Canon.md holds there too: the sun is as dead there as here.",
     "A Mix says how many of a culture's settlements are newcomers of another culture living among them, and from where. few: a closed or proud people, among whom a newcomer is rare (as in Japan or Korea); some: a few households of others; many: a crossroads, up to half of them newcomers (as in New York). from: the one to three cultures or Outlands whose people most often settle among them, those who would want to and whom they would let in. Let the cultures' natures, homes and regard decide it.",
     "", "The world:", JSON.stringify(outlandsBrief(world), null, 1), MORE,
     "", "Answer with one ```json block, an object with these fields, and nothing else:",
@@ -259,7 +174,7 @@ async function outlandsOnly() {
     const whole = Object.assign({}, world, answer);
     const errors = Canon.validateWorld(whole);
     if (errors.length) throw new Error(`world: the world with its Outlands fails its checks; nothing written (the answer is kept in ${CACHE}):\n  ${errors.join("\n  ")}`);
-    const size = writeWorld(whole, notes.concat([`// Its Outlands and Mixes written by ${MODEL} through node tools/world.js --outlands on ${new Date().toISOString().slice(0, 10)}.`]));
+    const size = writeWorld(whole, notes.concat([`// Its Outlands and Mixes written by ${MODEL} through node tools/world.js --outlands on ${today()}.`]));
     console.log(`world: wrote the Outlands (${answer.outlands.map(o => o.name).join(", ")}) and the Mixes into ${path.relative(process.cwd(), OUT)} (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} spent, at API prices`);
 }
 
@@ -293,7 +208,7 @@ async function factionsOnly() {
     const whole = Object.assign({}, world, answer);
     const errors = Canon.validateWorld(whole);
     if (errors.length) throw new Error(`world: the world with its factions fails its checks; nothing written (the answer is kept in ${CACHE}):\n  ${errors.join("\n  ")}`);
-    const size = writeWorld(whole, notes.concat([`// Its factions written by ${MODEL} through node tools/world.js --factions on ${new Date().toISOString().slice(0, 10)}.`]));
+    const size = writeWorld(whole, notes.concat([`// Its factions written by ${MODEL} through node tools/world.js --factions on ${today()}.`]));
     console.log(`world: wrote the factions (${answer.factions.map(f => `${f.name}, ${f.people}`).join("; ")}) into ${path.relative(process.cwd(), OUT)} (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} spent, at API prices. world/Factions.md shows them.`);
 }
 
@@ -304,7 +219,7 @@ if (argv.includes("--prompt")) {
     LAYERS.forEach(l => { console.log(`\n--- layer "${l.id}" ---\n${layerUser(l, so)}`); l.fields.forEach(k => { so[k] = `<${k}, as written>`; }); });
     console.log(`\n--- each culture whole: these fields ---\n${describe(Canon.cultureShape)}`);
     console.log(`\n--- the factions alone, into a world written before them (--factions) ---\n${factionsUser({ cultures: [{ id: "<id>", name: "<the cultures, briefly>" }] }, true)}`);
-    process.exit(0);
+    return;
 }
 
 async function whole() {
@@ -337,7 +252,7 @@ async function whole() {
         const name = `culture-${c.id}.json`;
         const had = cultureStale ? null : kept(name);
         if (had) { console.log(`world: ${c.name}, kept from before`); return had; }
-        const result = await write(c.name, name, [
+        const { data: result, fresh } = await write(c.name, name, [
             `Write one culture of this game's world whole: ${c.name} (id "${c.id}", ${c.people}).`,
             `Your sketch of it: ${c.sketch} They live: ${c.home}`,
             "", "The world:", worldText,
@@ -353,7 +268,7 @@ async function whole() {
                 Canon.checkRefs(Object.assign({}, sketch, { cultures: sketch.cultures.map(o => o.id === c.id ? data : o) }), null, true));
         }, !cultureStale);
         keep(name, result);
-        if (asked.has(name)) stale = true;
+        if (fresh) stale = true;
         return result;
     }
     world = Object.assign({}, world, { cultures: tried, kits: {} });	// kits: tools/kit.js's (below)
@@ -393,7 +308,7 @@ async function whole() {
     const errors = Canon.validateWorld(world);
     if (errors.length) throw new Error(`world: the world fails its checks; nothing written (the steps are kept in ${CACHE}):\n  ${errors.join("\n  ")}`);
     const size = writeWorld(world, [
-        `// The world of this game, written by ${MODEL} through node tools/world.js on ${new Date().toISOString().slice(0, 10)}${MORE ? ", with the brief: " + JSON.stringify(MORE) : ""}.`,
+        `// The world of this game, written by ${MODEL} through node tools/world.js on ${today()}${MORE ? ", with the brief: " + JSON.stringify(MORE) : ""}.`,
         "// Inside vox's Core Canon.md (fixed); Generation.md says how. canon.js says what each field is, and checks it here."
     ]);
     console.log(`world: wrote ${path.relative(process.cwd(), OUT)} (${(size / 1024).toFixed(1)} KB); $${spent.toFixed(2)} spent this run, at API prices`);

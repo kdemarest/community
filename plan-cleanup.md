@@ -2,7 +2,7 @@
 
 [Modules](status.html?md=Modules.md) · [Status](status.html)
 
-Ken, 28 Dec 2026: "I am deeply committed to good architecture." The rules are in `dev/CLAUDE.md`, "Architecture". **A plan only: no code is changed.** The decisions are at the end.
+Ken, 28 Dec 2026: "I am deeply committed to good architecture." The rules are in `dev/CLAUDE.md`, "Architecture". **Built 28 Dec 2026,** all ten steps ([the report](status.html?md=reports/2026-12-28-cleanup.md)). What the code is now is in [Modules](status.html?md=Modules.md). The decisions are at the end.
 
 **In short**
 - **Delete first.** Three quest systems become one, and what nothing uses goes: about 5,500 lines.

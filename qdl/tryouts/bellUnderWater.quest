@@ -1,0 +1,92 @@
+// The Bell Under the Water (card 2, a sealed evil)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest BellUnderWater {
+
+  tempter mystery "Who rings a bell under the water?"
+  tempter safety "When it stops, something wakes."
+
+  cast {
+    warner:   person     // [l1] young; no one believes them
+    doubter:  person     // [l1] a hunter, fond of the warner
+    elder:    person     // [l1] remembers the first years
+    bell:     thing
+    pits:     area
+    ringer:   person     // [l1] from a dead city, very old, down in the pits
+    overseer: creature   // a dead man who can talk: a creature may, in this language
+  }
+
+  world warner:   alive -> dead
+  world doubter:  alive -> dead
+  world elder:    alive -> dead
+  world ringer:   alive -> dead
+  world overseer: alive -> dead
+  quest search: unasked | listening | pointed | told
+  choice seal: open | fought | stilled
+
+  when seal fought, overseer dead { done "The overseer is dead, and the bell can stop at last." }
+  when seal stilled { done "{ringer} still rings, and the overseer still sleeps." }
+  when ringer dead  { fail "The {bell!} has stopped." }  // [l3] now it should wake, and come up to the town
+
+  when search unasked, warner dead { fail "No one hears the {bell!} now." }
+  when search unasked {
+    greet
+    warner "Listen! There's a {bell!} under the water, down in the {pits!}. Do you hear it?"
+    > "I hear it."     { search = listening; warner "{elder!} heard it too, long ago. Ask there." }
+    > "I hear nothing."
+    doubter "There's no {bell!}. Don't you start."
+    > "We'll see."
+  }
+
+  when search listening, elder dead, warner dead {
+    journal "Find who rings the bell in the pits."
+    compass pits
+    ringer "You heard me, up there?"
+    > "I did."  { search = pointed }
+  }
+  when search listening, elder dead {
+    journal "Follow the water down to the {pits}."
+    compass pits
+    on search pits { search = pointed }
+    warner "It comes from the pits. Nobody else will go."
+    > "I'll go and look."
+  }
+  when search listening {
+    journal "Ask {elder} about the bell."
+    compass elder
+    warner "{elder} heard it too, long ago. Ask there."
+    > "I will."
+    elder "That's an old {bell} from a dead city. Someone rings it, down in the {pits}."
+    > "I'll find out who."  { search = pointed }
+  }
+
+  when search pointed {
+    journal "Find who rings the bell in the pits."
+    compass pits
+    ringer "While I ring, the {overseer!} sleeps, behind that wall. I'm old. I can't do this forever."
+    > "I'll kill it."          { seal = fought; search = told; ringer feels + 4 }  // [l3] letting it out is only said: the wall can't open
+    > "Can it be calmed?"      { search = told }
+  }
+
+  when search told, seal open, overseer dead {
+    journal "Tell {ringer} the overseer is dead."
+    compass ringer
+    ringer "It's gone quiet. What did you do?"
+    > "I killed it."  { seal = fought; ringer feels + 4 }
+  }
+  when search told, seal open {
+    journal "Talk to the overseer through the wall."
+    compass overseer
+    overseer "Who's there? Dig me out! Those slaves owe me!"
+    > "You owe the dead."   { seal = stilled; ringer feels + 6 }  // [l10] too easy: nothing can make the talk hard, or go wrong
+    > "I'll dig you out."   { seal = fought; ringer feels - 2 }
+    ringer "Be careful what you say to it."
+    > "I will."
+  }
+
+  when seal fought {
+    journal "Kill the overseer."
+    compass overseer
+    ringer "It's awake! Kill it!"
+    > "I'm on it."
+  }
+}

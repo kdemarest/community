@@ -1,8 +1,7 @@
 // The world as pages to read (Ken, 16 Dec 2026: "I lack a decent js file viewer"): canonWorld.js written out as
 // Markdown in world/, one page per part and one per culture, each entry's refs linked to the entries they name, so
 // the world reads in Obsidian. Written whenever canonWorld.js is (worldFile.js's writeWorld), so never stale; the
-// pages are only a view: an edit to one is lost at the next write.
-//   node tools/worldPages.js        writes them from canonWorld.js as it stands
+// pages are only a view: an edit to one is lost at the next write. node tools/worldFile.js writes them again.
 //   writePages(world) -> the number of pages written
 const fs = require("fs");
 const path = require("path");
@@ -88,10 +87,4 @@ function writePages(world) {
     return names.length;
 }
 
-if (require.main === module) {
-    const { readWorld } = require("./worldFile.js");
-    const n = writePages(readWorld().world);
-    console.log(`worldPages: wrote ${n} pages to ${DIR}`);
-}
-
-module.exports = { writePages, DIR };
+module.exports = { writePages };

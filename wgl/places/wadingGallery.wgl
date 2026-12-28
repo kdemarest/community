@@ -1,0 +1,36 @@
+// The Eye-Shot (qdl/tryouts/eyeShot.quest); its plan's place, plans/2026-12-26-card3-forbiddenKnowledge
+area grotto like cave {
+  rooms: easy, medium, climax
+  water: chest deep
+  light: none
+  lives: nothing
+  traps: none
+  crossed by: river
+  from: "the black water, by boat; or a dry side way off the Long Salt Road"
+  lacks: "two ways in"
+  lacks: "two falls, loud enough to drown small sounds"
+
+  room 1 like grotto {
+    wall says: "Old arrowheads, all at eye height. All misses."
+    lacks: "dozens of bottles turning in the back water, each with the same page"
+  }
+
+  climax like grotto {
+    size: large
+    has: pool, nest
+    holds: beast in the pool, book, porter dead, board
+    lacks: "a dry shelf high over the pool, reached by a climb, where the book lies and the beast can't come"
+  }
+}
+
+creature beast like cave lamprey {
+  looks "a lamprey as long as a boat, with no eyes and a ring of teeth";
+  hp 12;
+  relentless;
+}
+creature porter like man
+thing book like book {
+  called: "Marton's book"
+  says: "The water has risen. It can reach me now. It has no eyes. Shoot the mouth."
+}
+thing board like note { called: "a boat's name-board" }

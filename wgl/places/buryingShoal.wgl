@@ -1,0 +1,22 @@
+// The Opened Shoal (qdl/tryouts/openedGraves.quest); its plan, plans/2026-12-18-card4-desecration
+area shoal like shoal {
+  water: dry
+  light: none
+  lacks: "a bank of salt in open black water, under no roof, come to by boat"
+  lacks: "seven graves in a row, open, salt heaped beside each, their iron markers bent back"
+  lacks: "the graves filled again, once the brass is buried"
+
+  climax like camp {
+    has: crate, bed
+    holds: robber, diggers few, lantern
+    lacks: "a tarp, lit from behind"
+  }
+}
+
+creature robber like smuggler
+creature diggers like cutthroat
+thing brass like gold {
+  called: "a horse-brass"
+  carried by: robber
+}
+thing lantern like lantern { called: "a lantern with a cracked green pane" }

@@ -21,8 +21,8 @@ quest OneDose {
     greet
     healer "One dose left, and two dying: a {child!}, and a {soldier!}. Who gets it?"
     > "The child."
-        { saved = child; mother feels + 60; wife feels - 60 }
+        { saved = child; mother feels + 6; wife feels - 6 }
     > "The soldier."
-        { saved = soldier; wife feels + 60; mother feels - 60 }
+        { saved = soldier; wife feels + 6; mother feels - 6 }
   }
 }

@@ -1,0 +1,12 @@
+// Gold for the Smith (qdl/quests/gold.quest)
+area mine like mines {
+  rooms: easy, medium, climax
+  dug for: gold
+  state: working
+  traps: none
+  lacks: "at least three blocks of gold in reach"
+
+  climax like ore face {
+    holds: pickaxe
+  }
+}

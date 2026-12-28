@@ -21,7 +21,7 @@ Module.add( 'qdlRead', ()=>{
 //           scene: { again, line, steps: [ { who, act, to, harmless, say, line } ] }
 //           ons: [ { word, on, at, with, line, does } ]
 //   does    [ { set: 'deal', to: 'hired' } | { add: 'dug', n: 1 } | { pay: 20 } | { give: 'bow' } | { bestow: 'nightEyes' }
-//             | { read: 'note' } | { feels: 'mother', by: 60 } | { who: 'guard', say: 'Good.' } ], each with its line
+//             | { read: 'note' } | { feels: 'mother', by: 6 } | { who: 'guard', say: 'Good.' } ], each with its line
 //           give nightEyes is a bestow, since nobody in the cast is called that: what its abilities give, put on the player
 // It knows the language's own words, and nothing of any game: what the game has is check's to ask (check.js).
 

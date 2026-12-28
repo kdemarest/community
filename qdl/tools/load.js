@@ -1,4 +1,4 @@
-// The quest language and its engine in Node, with nothing else present but what adds a module (../../utilModule.js), so
+// The quest language and its engine in Node, with nothing else present but what adds a module (../../sim/utilModule.js), so
 // anything they'd reach for outside this folder fails here.
 //   const { Qdl, QuestEngine } = require("./load.js").load();
 //   require("./load.js").quest("bori")      the text of one of ours (quests/)
@@ -14,7 +14,7 @@ function load({ pretend = false } = {}) {
     const context = vm.createContext({});
     vm.runInContext("var window = globalThis;", context);
     const run = f => vm.runInContext(fs.readFileSync(f, "utf8"), context, { filename: f });
-    run(path.join(ROOT, "..", "utilModule.js"));
+    run(path.join(ROOT, "..", "sim", "utilModule.js"));
     [...PARTS, ...(pretend ? ["pretend.js"] : [])].forEach(f => run(path.join(ROOT, f)));
     vm.runInContext("Module.realize();", context);
     return context;

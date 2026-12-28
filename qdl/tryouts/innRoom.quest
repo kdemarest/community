@@ -1,0 +1,33 @@
+// A room at the inn (2020)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest InnRoom {
+
+  tempter yours "You need a bed."
+
+  cast {
+    keeper: person   // [l1] keeps the inn
+    room:   place
+  }
+
+  world keeper: alive -> dead
+  quest stay: none | following | shown
+
+  when stay shown  { done "You have a room until morning." }  // [l11] 8 hours, then it's to let again; [l11] this quest can't come back
+  when keeper dead { fail "{keeper} is dead." }
+
+  when stay none {   // [l9] no rooms once her own secret has begun (keepersSecret)
+    greet
+    keeper "Welcome in. A {room!} is 10 salt a night."
+    > "I'll take a room."  { stay = following }  // [l2] the 10 salt can't be paid, nor refused to a player without it
+    > "Not tonight."
+  }
+
+  when stay following {
+    journal "Follow {keeper} to your room."
+    compass room
+    scene { keeper walks to room  keeper opens room  keeper "Sleep well." }
+    on open room { stay = shown }  // [g2] should be: you and the keeper are both in it
+    keeper "It's just up here."
+    > "Coming."
+  }
+}

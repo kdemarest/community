@@ -1,0 +1,73 @@
+// Whose Stilts (card 6, a feud)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest WhoseStilts {
+
+  tempter town "Two families, one house, and a cut bridge."
+  tempter choice "Both of them are right."
+
+  cast {
+    headman: person   // [l1] holds that office
+    farmer:  person   // [l1] of the other family, lives in the house, can't read
+    bride:   person   // [l1] the headman's favorite, lives there too
+    teacher: person   // [l1] keeps the old records
+    bridge:  thing
+    tally:   thing
+    book:    thing
+  }
+
+  world headman: alive -> dead
+  world farmer:  alive -> dead
+  world bride:   alive -> dead
+  world teacher: alive -> dead
+  quest search: unasked | hired | priced | read
+  choice house: disputed | headmans | farmers
+
+  text tally "{headman} sank the posts. The farmer's parents paid for them with a boat."
+
+  when house headmans { done "The house goes to {bride!}." }  // [l3] the family should move out
+  when house farmers  { done "{farmer} keeps the house." }
+  when headman dead   { fail "{headman} is dead." }
+  when farmer dead    { fail "{farmer!} is dead." }
+  when search unasked | hired | priced, teacher dead { fail "{teacher!} is dead, and no one else can read the tally." }
+
+  when search unasked {
+    breadcrumb bridge "In the night, someone cut that bridge by {headman!}'s house."  // [b7] it may only name the giver, so the bridge itself can't be marked
+    greet
+    headman "I built that house! Now {farmer!} won't give it back. Will you settle this?"
+    > "I'll try."  { search = hired; headman "{teacher!} has the old {tally!}. It says who built what." }
+    > "No."
+  }
+
+  when search hired {
+    journal "Ask {teacher} for the tally."
+    compass teacher
+    teacher "I'll read it to you. But bring me a {book!} first, one I haven't read."
+    > "I'll find one."  { search = priced }
+    > "Why not now?"    { teacher "Because everyone wants something from me, and no one brings books." }
+    farmer "I can't read what they say I signed. So I say nothing."
+    > "I'll find out."
+    headman "Well? Whose is it?"
+    > "I don't know yet."
+  }
+  when search priced {
+    journal "Bring {teacher} a book."
+    compass none
+    teacher "Do you have a book for me?"
+    > "Here."  { read tally; search = read }  // [l2], [g2] it can be said with no book at all
+    > "Not yet."
+    headman "Well? Whose is it?"
+    > "I don't know yet."
+  }
+
+  when search read {
+    journal "Tell {headman} whose house it is."
+    compass headman
+    greet  // [b6] the farmer greets you too: greet is the whole rule's
+    headman "What does it say? The house is mine, isn't it?"
+    > "It's yours."            { house = headmans; headman feels + 5; farmer feels - 6 }
+    > "{farmer} paid for it."  { house = farmers; farmer feels + 6; headman feels - 4; bride feels - 2 }
+    farmer "Did you read it? What does it say?"
+    > "It's yours. It was paid for."     { house = farmers; farmer feels + 6; headman feels - 4; bride feels - 2 }
+    > "I'll talk to {headman}."
+  }
+}

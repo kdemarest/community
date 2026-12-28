@@ -1,0 +1,9 @@
+{
+ "acts": ["kill", "take", "give", "read", "search", "open", "close", "shoot", "build", "bury"],
+ "things": [],
+ "states": [
+  { "name": "life", "of": ["person", "creature"], "ask": "fate", "means": { "null": ["alive"], "killed": ["dead"], "subdued": ["other", "alive"] } },
+  { "name": "door", "of": ["place", "thing"], "ask": "door", "means": { "open": ["open"], "shut": ["shut"] } },
+  { "name": "hour", "of": ["you"], "ask": "hour", "means": { "day": ["day"], "night": ["night"] } }
+ ]
+}

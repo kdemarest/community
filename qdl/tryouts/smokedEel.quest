@@ -1,0 +1,51 @@
+// Smoked eel for the pantry (2020)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest SmokedEel {
+
+  tempter wealth "10 salt for one errand."
+
+  cast {
+    cook:   person   // [l1] grown, no dealer in food, with 10 salt to spend
+    seller: person   // [l1] a grocer; failing that, a farmer, a fisher or a hunter
+    eel:    plot thing
+  }
+
+  world cook:   alive -> dead
+  world seller: alive -> dead
+  quest deal: unasked | hired | carrying | paid | off
+
+  when deal paid { done "{cook} has eel again." }  // [l5] "Thank you again for the eel."
+  when deal off  { done "{seller} is dead, so there is no eel." }
+  when cook dead { fail "{cook} is dead." }
+  when deal unasked, seller dead { fail "There is no eel to be had." }
+
+  when deal unasked {
+    greet
+    cook "I'm out of food. Fetch me smoked {eel!} from {seller!}, and I'll give you 10 salt."
+    > "I'll get it."  { deal = hired }
+    > "Not now."
+  }
+
+  when deal hired, seller dead {
+    journal "Tell {cook} that {seller} is dead."
+    compass cook
+    cook "Where's my {eel}?"
+    > "{seller} is dead."  { deal = off }
+  }
+
+  when deal hired {
+    journal "Get smoked eel from {seller}."
+    compass seller
+    seller "Eel for {cook}? Take this one. It's fresh off the smoke."
+    > "Thanks."  { give eel; deal = carrying }  // [g2] eel you already had doesn't count
+    cook "Did {seller} have any {eel}?"
+    > "Not yet."
+  }
+
+  when deal carrying {
+    journal "Bring the eel to {cook}."
+    compass cook
+    cook "Is that my {eel}?"
+    > "Here you go."  { pay 10; deal = paid }  // [l2] the eel stays in the player's pack
+  }
+}

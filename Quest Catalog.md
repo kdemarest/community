@@ -2,19 +2,27 @@
 
 [Catalog](status.html?md=Quest%20Catalog.md) · [QDL, the quest](status.html?md=Qdl.md) · [WGL, its world](status.html?md=Wgl.md) · [Treasures](status.html?md=Treasures.md)
 
-Everything a quest can be made of (Ken, 27 Dec 2026). Every entry has a number to answer by: T types, L leads, H hooks, B breadcrumbs, G givers, E tempters, K choices, X twists, S scenes, W when, R rewards. How one quest is written down is the QDL's job: [Qdl.md](status.html?md=Qdl.md).
+Everything a quest can be made of (Ken, 27 Dec 2026). Every entry has a number to answer by: T types, L leads, H hooks, B breadcrumbs, G givers, U situations, V consequences, Q stakes, M stories, N textures, A focal areas, J play styles, E tempters, K choices, F ways past a foe, X twists, S scenes, W when, R rewards. How to use them well is in [Rules, Constraints and Virtues](status.html?md=Virtues.md). How one quest is written down is the QDL's job: [Qdl.md](status.html?md=Qdl.md).
 
 - [The words, kept straight](#the-words-kept-straight)
 - [One lead, many hooks and breadcrumbs](#one-lead-many-hooks-and-breadcrumbs)
 - [T. The nine types](#t-the-nine-types)
 - [The nine kinds, and where each went](#the-nine-kinds-and-where-each-went)
-- [Stories, laid over the types](#stories-laid-over-the-types)
+- [Plots, laid over the types](#plots-laid-over-the-types)
 - [L. Leads](#l-leads)
 - [H. Hooks](#h-hooks)
 - [B. Breadcrumbs](#b-breadcrumbs)
 - [G. Givers](#g-givers)
+- [U. Situations](#u-situations)
+- [V. Consequences](#v-consequences)
+- [Q. Stakes](#q-stakes)
+- [M. Stories](#m-stories)
+- [N. Textures](#n-textures)
+- [A. Focal areas](#a-focal-areas)
+- [J. Play styles](#j-play-styles)
 - [E. Tempters](#e-tempters)
 - [K. Choices](#k-choices)
+- [F. Ways past a foe](#f-ways-past-a-foe)
 - [X. Twists](#x-twists)
 - [S. Scenes](#s-scenes)
 - [Plot things](#plot-things)
@@ -48,9 +56,18 @@ Everything a quest can be made of (Ken, 27 Dec 2026). Every entry has a number t
   - The beast wore a collar, and the badge on it is your old company's.
 - **Scene:** people act something out around you, a step at a time, and it waits for you. It's how any of these can be shown instead of said.
   - Bori walks up and holds out the note.
-- **Reward:** what they get for it.
-  - 20 salt, or double with Bori's own bow.
-- **The order:** a lead; then hooks and breadcrumbs, in any order or none; a giver; the invite; the type; the reward. The tempter runs through all of it.
+- **Situation:** what's going on when the quest begins, and how much is wrong. (U, below.)
+- **Consequence:** what PLAYER lives with afterwards. (V, below.)
+- **Stakes:** what PLAYER can win or lose that the game itself keeps: a thing, a power, a person, a place in the town. (Q, below.)
+  - 20 salt, or 40 with Bori's own bow.
+- **Reward:** the Stakes that are won.
+- **Story:** why any of it matters. The game keeps no record of honor. (M, below.)
+  - A son who wants his father's killer dead.
+- **Texture:** what the quest feels like. (N, below.)
+  - Spooky: a note, a black lake, shutters closed at noon.
+- **Focal area:** the place a quest is mostly about exploring (Ken, 28 Dec 2026). Most quests have one. (A, below.)
+- **Play style:** what this PLAYER enjoys. (J, below.) It isn't a Legacy, which is what they can do.
+- **The order:** a lead; then hooks and breadcrumbs, in any order or none; a giver; the invite; the type; the reward. The story, the texture and the tempter run through all of it.
 - **To tell them apart, ask:**
   - Would it be true if the player never came? It's a **lead**.
   - Does it happen to me? It's a **hook**.
@@ -256,9 +273,9 @@ The nine come from Tim Cain, who made Fallout, not from a Skyrim developer. I lo
 - **Timed:** later, and rarely. Our rule is that a quest waits for the player.
 - **Explore** isn't one of the nine, but it belongs: "find out what's down there". Later.
 
-## Stories, laid over the types
+## Plots, laid over the types
 
-We already have 29 stories (questTypes.js), built from a survey of Skyrim's quests. **A type is what you do. A story is why.** Each story is made of one or more types in a row. So a big quest is only small ones with a reason between them.
+We already have 29 plots (questTypes.js), built from a survey of Skyrim's quests. (They were called stories until 28 Dec 2026. A story is now why it matters: M, below.) **A type is what you do. A plot is what happens.** Each plot is made of one or more types in a row. So a big quest is only small ones with a reason between them.
 
 - **Something is loose**
   - The monster at the door: Knowledge, then Kill
@@ -497,6 +514,234 @@ It waits. The player comes across it, or never does.
 - There must always be a way to finish it, or an ending. If the writer dies, the quest has to say what then.
 - The marker never gives the mystery away. It can show where to ask first, or show nothing. It can't sit on someone you haven't heard of.
 
+## U. Situations
+
+**What's going on when the quest begins,** from the smallest to the largest (Ken, 28 Dec 2026). A lead says where the quest comes from. The situation says how much is wrong. Most quests should sit low on this list, so that the high ones feel high.
+
+- **U1. A wish:** nothing is wrong. Someone would love something they can't get.
+- **U2. A chance:** a door stands open, a map turns up, someone makes an offer.
+- **U3. An unmet need:** the smith has no iron, and work has stopped.
+- **U4. Something odd:** a thing isn't as it always is, and nobody can say why.
+- **U5. A loss:** someone or something is gone.
+- **U6. A wrong:** somebody did this, and hasn't answered for it.
+- **U7. A dispute:** two sides, and it's getting worse.
+- **U8. A danger on its way:** not here yet, and everyone can hear it.
+- **U9. One life, or one family, at the edge.**
+- **U10. A town in trouble:** it may not be here next year.
+- **U11. A people in trouble:** a whole culture or species.
+- **U12. The world in danger.** Once in a game, or twice.
+
+## V. Consequences
+
+**What PLAYER lives with afterwards** (Ken, 28 Dec 2026). A reward is handed over, and that's the end of it. A consequence keeps on happening. The best ones come from which side of the Choice PLAYER took.
+
+**How others feel about PLAYER**
+- **V1. One person** loves them, or never forgives them.
+- **V2. A family** takes them in, or shuts the door.
+- **V3. A town** cheers, or falls quiet when they walk in.
+- **V4. A guild or a faction** counts them as a friend, or an enemy.
+- **V5. A culture** thinks better or worse of them, in towns they've never seen.
+- **V6. A species** does: the goblins talk before they shoot, or don't.
+- **V7. One side loves them for it, and the other side hates them.**
+- **V8. A name sticks:** what people call them from now on.
+
+**What stays with PLAYER**
+- **V9. Someone follows them,** and won't be sent away.
+- **V10. Someone owes them,** or they owe someone.
+- **V11. An enemy got away,** and will be back.
+- **V12. A mark:** it shows, and some people know what it means.
+- **V13. A power with a price.**
+- **V14. A thing with a will of its own.**
+- **V15. A promise** that will come due.
+
+**What happens in the world**
+- **V16. A way opens, or closes for good.**
+- **V17. Something is loose** that wasn't.
+- **V18. Someone else is in charge.**
+- **V19. Somebody's life goes another way:** they leave, marry, take up a trade.
+- **V20. A place is used differently:** the chapel is a school again.
+- **V21. Two peoples stand closer, or further apart.**
+
+## Q. Stakes
+
+**What PLAYER can win or lose that the game itself keeps** (Ken, 28 Dec 2026). Taken from everything the town and vox can do today. If the game keeps no record of it, it's a story (M), not a stake.
+
+After each one: **works** (the town does it now), **vox** (only vox does it), **planned**, or **not yet**.
+
+**PLAYER's own powers**
+- **Q1. A new Legacy.** Rare, at the end of something big. (works; a quest's reply giving one is planned, and vox has none yet)
+- **Q2. A Legacy grows** by a level. (not yet: only a test can do it)
+- **Q3. A lasting power:** any number on the list in [Treasures](status.html?md=Treasures.md), up or down. More health, sight in the dark, a longer leap, a longer breath, half harm from fire. (works in the town; vox is next)
+- **Q4. A blessing or a curse** that lasts for a time. (works in the town; vox is next)
+- **Q5. A cure** for what ails PLAYER. (works in the town; vox is next)
+- **Q6. A craft:** forge, brew, enchant, cook. (not yet)
+- **Q7. A trick:** a better way to use what they carry. (not yet: nothing remembers it)
+
+**Things**
+- **Q8. Money:** salt or gold. (works)
+- **Q9. A powerful item:** like one we know, with powers of its own. A club that burns what it hits. (works in the town; vox is next)
+- **Q10. A treasure:** a golden animal that changes what PLAYER can do. (vox)
+- **Q11. A weapon:** a club, a spear, a war hammer. (works)
+- **Q12. Protection:** a helmet, a shield. (works)
+- **Q13. A tool:** a pickaxe, a wrench, a hammer, a crowbar, a rope. (works)
+- **Q14. Supplies:** food, a potion, a flask, a light. (works)
+- **Q15. A key.** (works)
+- **Q16. A book of a trade.** Give it to the town, and every worker of that trade gets better. (works)
+- **Q17. Something one of a kind,** with a past and no power. (works)
+
+**People**
+- **Q18. How someone feels about PLAYER,** from -10 to 10. (works)
+- **Q19. How a family or a town feels,** and whether PLAYER is under a sanction. (planned)
+- **Q20. A companion** who comes along. (works; from a quest's reply, planned)
+- **Q21. A hireling,** with a Legacy of their own. (works)
+- **Q22. A marriage for PLAYER.** (not yet: PLAYER has no home to share)
+- **Q23. Someone's life,** saved, lost, or brought back. (works; from a quest's reply, planned)
+
+**A place in the world**
+- **Q24. An office of the town,** such as headman. (works in talk; a quest can't give it yet)
+- **Q25. A place in a guild.** (the town can do it; a quest can't give it yet)
+- **Q26. A home.** (not yet)
+- **Q27. A job.** (not yet)
+- **Q28. A title.** (not yet)
+- **Q29. Better prices.** (not yet)
+
+**The world itself**
+- **Q30. Somewhere new to go.** (works)
+- **Q31. A way opened:** a door, a gate, a shortcut. (works; from a quest's reply, planned)
+- **Q32. A foe gone** from a place. (works)
+- **Q33. A place changed:** a mended bridge, a drained pit, a shop open again. (not yet: it needs WGL)
+- **Q34. The next quest.** (not yet: one quest can't know of another)
+
+**Losing works the same way.** Any of these can be lost as well as won: a power, a thing, a friend, an office, a life. Taking things and salt from PLAYER in a quest is planned.
+
+## M. Stories
+
+**Why any of it matters.** The game keeps no record of these. A story lives in what people say, what lies about, and what PLAYER comes to feel. Some of them also show in the game, and then a Stake stands behind them.
+
+**Someone needs PLAYER**
+- **M1. A life in danger:** someone missing, captive or hunted. In the game: a life. (Q23)
+- **M2. A home or a livelihood** about to be lost. In the game: a book, a thing, a foe gone. (Q16, Q17, Q32)
+- **M3. Family:** a son to bring home, a father to forgive.
+- **M4. Love:** a rival, a secret, two families in the way.
+- **M5. The town's safety.** In the game: a foe gone. (Q32)
+
+**Something must be put right**
+- **M6. Justice:** find who did it, or clear who didn't.
+- **M7. Revenge.** In the game: someone's death. (Q23)
+- **M8. A quarrel:** two sides, and neither will bend. In the game: how they feel. (Q18)
+- **M9. A debt.** In the game: money, or a thing. (Q8, Q17)
+- **M10. A promise** made, or broken.
+- **M11. The dead's rest:** a grave robbed, a spirit that won't lie down.
+- **M12. Redemption:** someone did wrong, and wants to mend it.
+
+**Who someone is**
+- **M13. Honor, and a name.**
+- **M14. A family's prestige.**
+- **M15. Belonging:** a trial to join, a door that has always been shut. In the game: a guild, an office. (Q24, Q25)
+- **M16. Rivalry:** someone wants the same thing, and is ahead.
+- **M17. Betrayal,** or loyalty when it costs something.
+- **M18. Ambition:** someone wants to rise, and PLAYER can help or stop it.
+- **M19. Freedom:** from a master, a bargain, a curse.
+
+**What is hidden**
+- **M20. A mystery:** who, why, and what's behind the door.
+- **M21. Forbidden knowledge.**
+- **M22. Curiosity alone:** a locked door, and a voice behind it.
+- **M23. Wonder:** something nobody has seen before.
+
+**What makes a good one**
+- One story leads. A second may cross it.
+- You can say it in one line: "He sold his brother, and wants him back."
+- It belongs to someone here, or to something PLAYER has seen.
+- It has a Stake to hold on to. A story with nothing to win, lose or do is only talk.
+
+## N. Textures
+
+**What a quest feels like** (Ken, 28 Dec 2026). Pick one, and let it show in the places, the things and the lines. A second may cut across it once, for surprise.
+
+- **N1. Personal:** small, close, and about someone PLAYER knows
+  - A dead man's coat, and his daughter wearing it.
+- **N2. Epic:** old powers, great places, and much at risk
+  - A stair cut for giants. A name carved forty feet high.
+- **N3. Spooky:** something is wrong here, and nobody will say what
+  - Shutters closed at noon. A cradle that rocks.
+- **N4. Victorian horror:** a respectable house, and what it hides
+  - Clean plates for nine, and one person living there.
+- **N5. Grim:** nobody comes out of it clean
+  - One dose, and two people dying.
+- **N6. Adventure:** ropes, ruins, and a map with a piece missing
+  - A gap just too wide, and something gold on the far side.
+- **N7. Detective:** clues, and a truth to put together
+  - Three people saw it. Two of them agree too well.
+- **N8. Intrigue:** favors, lies, and who owes whom
+  - A purse left on the table, and nobody mentions it.
+- **N9. Comic:** a small thing taken much too seriously
+  - Two families, one goose, and a written treaty.
+- **N10. Wonder:** something nobody has seen before
+  - A garden that grows in the dark, and turns to look at you.
+
+## A. Focal areas
+
+**The place a quest is mostly about exploring,** where PLAYER learns something interesting. It can be a whole area, or some part of one.
+
+**A whole area**
+- **A1. A settlement:** a town, a village, a goblin camp.
+- **A2. A hub:** the open country that other areas open off, such as a valley with the road.
+- **A3. A dungeon,** quite often made for the quest: a crypt, a sewer, a cistern, a cave, deep halls, a mine.
+
+**Part of one**
+- **A4. A building:** a mill, a chapel, somebody's house.
+- **A5. A room in a dungeon:** a tomb, a library, a den.
+- **A6. A district:** the salt pans, the old stilts, the market.
+- **A7. A canyon,** or a chasm.
+- **A8. A river,** a lake, or what lies under it.
+- **A9. A road,** or a bridge on it.
+
+## J. Play styles
+
+**What different PLAYERs enjoy.** The same quest can thrill one and bore another. Two well-known studies are behind this list: Richard Bartle's four kinds of player (achiever, explorer, socializer, killer), and Quantic Foundry's twelve reasons people play. These are cut to fit our game. Most people are two or three of them at once.
+
+After each: what to give them, and how the game could tell one day.
+
+- **J1. The climber** wants numbers to go up, and to grow strong.
+  - Give: Legacies, lasting powers, powerful items. (Q1 to Q3, Q9)
+  - Tell by: takes the reward that adds power
+- **J2. The completionist** wants everything found and finished.
+  - Give: sets, lists, one more room. Never something they can miss for good.
+  - Tell by: few quests left open, every chest opened
+- **J3. The fighter** wants to kill things.
+  - Give: foes, better weapons, a worse foe next time.
+  - Tell by: kills, and going back for more
+- **J4. The daredevil** wants danger, and to win by a hair.
+  - Give: hard fights, long drops, a way through that's quicker and worse.
+  - Tell by: fights at low health, and doesn't turn back
+- **J5. The explorer** wants to see what's over there.
+  - Give: new places, hidden ways, things that nobody mentions.
+  - Tell by: places entered with no quest to send them
+- **J6. The problem solver** wants to work it out.
+  - Give: clues, locks, a foe with a weakness.
+  - Tell by: beats foes by something other than blows
+- **J7. The planner** wants to win before it starts.
+  - Give: warning of what's ahead, and time and means to prepare.
+  - Tell by: scouts, stocks up, sets traps
+- **J8. The dweller** wants to live in the world, and feel it's real.
+  - Give: people who remember, a town that changes, a place of their own.
+  - Tell by: talks when there's nothing to gain, walks, sits, eats
+- **J9. The story lover** wants to know what happens.
+  - Give: people who want things, hard choices, an ending that answers.
+  - Tell by: asks about everything, and reads every note
+- **J10. The friend** wants people.
+  - Give: companions, a marriage, a town that's glad to see them. (Q18 to Q22)
+  - Tell by: gifts, talks, and time spent with the same few
+- **J11. The maker** wants to build and craft.
+  - Give: crafts, tools, stuff to make things from, somewhere to build. (Q6, Q13, Q26)
+  - Tell by: digs, builds and makes
+- **J12. The trickster** wants to see what happens if.
+  - Give: ways to lie, steal, trap and set foes on each other.
+  - Tell by: tries the odd thing, and does it again
+
+**Until the game can tell,** every PLAYER is taken to be the same one: a climber who is also a dweller and a problem solver (J1, J8, J6). The words the Author gets are in [Rules, Constraints and Virtues](status.html?md=Virtues.md), "Who PLAYER is".
+
 ## E. Tempters
 
 What makes a hook, a breadcrumb, a giver or the quest itself interesting. It takes the place of none of them. It's how they show themselves.
@@ -525,16 +770,18 @@ What makes a hook, a breadcrumb, a giver or the quest itself interesting. It tak
 - **E4. Revenge,** or justice.
 - **E5. Somewhere new** to explore.
 
-**From our list of what's at stake** (Quest Writing.md, m2)
-- **E6. A life:** someone missing, captive or hunted.
-- **E7. A home or a livelihood.**
-- **E8. Family and love.**
-- **E9. Honor, and a name.**
-- **E10. The town's safety.**
-- **E11. The dead's rest.**
-- **E12. A great object or power.**
-- **E13. Wealth, or a deal.**
-- **E14. Belonging:** a trial to join, a title, a house.
+**A story can tempt** (M, above)
+- **E6. A life.** (M1)
+- **E7. A home or a livelihood.** (M2)
+- **E8. Family and love.** (M3, M4)
+- **E9. Honor, and a name.** (M13, M14)
+- **E10. The town's safety.** (M5)
+- **E11. The dead's rest.** (M11)
+
+**So can a stake** (Q, above)
+- **E12. A great object or power.** (Q3, Q9, Q10)
+- **E13. Wealth, or a deal.** (Q8)
+- **E14. Belonging:** a trial to join, a title, a house. (Q24 to Q28)
 
 **From our aims for a good quest** (rubric.js)
 - **E15. A hard choice:** two people, and both are right. (See K, below.)
@@ -576,6 +823,16 @@ A choice is more than picking what to say. **It changes how people treat you, or
 **Both at once**
 - **K12. Power, and people will know.** Take the dead king's eye. You see in the dark, and people step back from you.
 
+**More kinds** (28 Dec 2026)
+- **K13. Mercy, or an end to it?** It's beaten, and at your feet. It will never forget you, either way.
+- **K14. Keep it, or give it back?** The sword is the best you've held, and it's her father's.
+- **K15. One, or many?** Close the gate now, and the town is safe. The hunter is still outside.
+- **K16. Revenge, or peace?** He'd have it end here. She wants blood, and she's right to.
+- **K17. Who leads?** Two could be headman. The town will be a different place under each.
+- **K18. Use it, or destroy it?** It works. It has also ruined everyone who used it.
+- **K19. The old way, or the new?** The well is holy, and it's killing them.
+- **K20. Free it, or leave it bound?** It says it's innocent. It would say that.
+
 **What it can change in you:** any number on the list in [Treasures](status.html?md=Treasures.md), up or down, or a Legacy. One list serves both.
 
 **What makes a good one**
@@ -588,6 +845,42 @@ A choice is more than picking what to say. **It changes how people treat you, or
 - You can choose by doing, not only by saying. Killing the thief is an answer.
 
 **The game remembers every one,** and that feeds the twists.
+
+## F. Ways past a foe
+
+**Killing always works** (a rule, for now). These are the others. A good foe has two or three, each asking for something different.
+
+After each: **vox** (its creatures can be dealt with so today), **works** (the town can do it), or **not yet**.
+
+**By force**
+- **F1. Kill it.** (works, vox)
+- **F2. Beat it, and spare it.** It's down, and at PLAYER's mercy. (works)
+- **F3. Bring help:** a companion, a hireling. (they come along; in the town, the fight itself is only told)
+
+**By its weakness**
+- **F4. What it can't stand:** salt on a slug, fire on a web. (vox)
+- **F5. What it can't sense:** crouch past what hears, crawl past what sees, carry no smell. (vox)
+- **F6. What it wants:** throw food for the rats, honey for the bear. (vox)
+- **F7. What sets it off:** back away from the skeleton, and it calms. (vox)
+
+**By the place**
+- **F8. Let the place do it:** gas and a flame, or a long drop. (vox)
+- **F9. Shut it in, or out:** a door closed, a hole plugged, a gate jammed. (vox)
+- **F10. Go round:** climb over, crawl under, swim, find another way in. (vox)
+- **F11. A trap:** one that's there, or one PLAYER sets. (vox, for those that are there)
+
+**By words**, for those who can talk
+- **F12. Talk it round.** (works)
+- **F13. Pay it off,** or give it what it came for. (works in talk; in a quest, planned)
+- **F14. Frighten it off.** (not yet)
+- **F15. Trick it:** a lie, a disguise, a false trail. (not yet)
+- **F16. Set another foe on it.** (not yet)
+
+**By ending the cause**
+- **F17. Undo what made it:** break the curse, lay the bones to rest, cure the sick thing. (not yet)
+- **F18. Give it back what was taken:** its young, its gold, its name. (not yet)
+
+**vox keeps the tricks for each creature,** in its own list of tactics (`vox/js/tactics.js`). A quest should use those, and not make up a weakness the creature doesn't have.
 
 ## X. Twists
 
@@ -695,7 +988,7 @@ Some things a quest gives you can't be lost, or the quest breaks. Those are mark
 - **Fetch:** any of them. The plain kind comes back with time (W19).
 - **Kill:** opens at the first talk, or on seeing what it did (W6, W13, W17). Comes back only if something moves in.
 - **Deliver:** opens at the first talk (W6). Comes back with new people.
-- **Talk:** opens at the second talk or later, since people don't tell a stranger (W7, W8, W15). Never again.
+- **Talk:** opens at the first talk or later: people tell PLAYER their trouble readily (Ken, 28 Dec 2026; W7, W8, W15). Never again.
 - **Technique:** opens when you carry the thing and meet someone who uses one (W6, W12). Never again.
 - **Treasure:** any of them, but best once you've seen what stops you (W13, W14). Never the same one again.
 
@@ -708,20 +1001,7 @@ Some things a quest gives you can't be lost, or the quest breaks. Those are mark
 
 ## R. Rewards
 
-- **R1. Pay:** salt or gold.
-- **R2. Something useful:** food, a flask, arrows.
-- **R3. Something special:** one of a kind, with a story, never for sale.
-- **R4. A craft.** (Teaching)
-- **R5. A trick.** (Knowledge)
-- **R6. A better trade in town.** (Skill)
-- **R7. Goodwill:** lower prices, an open door, a good word.
-- **R8. A place:** a room, a key, a house.
-- **R9. A follower.**
-- **R10. A title or an office.**
-- **R11. A Legacy.** Rare, at the end of something big.
-- **R12. The town changes:** the tunnel is safe, the shop opens again.
-- **R13. The next quest.**
-- **R14. A treasure:** a golden animal that changes what you can do. (Treasure)
+**A reward is a stake that PLAYER wins.** The list is Q, above.
 
 **Rules**
 - A craft may be its own reward, since you keep what you made. A trick never is: something in the hand comes with it.
@@ -845,7 +1125,7 @@ Examples only. The people and places would come from the town.
   - Leads: secrets, quarrels and debts, wishes, happenings, old troubles, places, what you need
   - Hooks: first words, coming up to you, a scene, being sent, a place, a courier
   - Breadcrumbs: a rumor, asking, a note, and anyone aged 8 or more who can point you to someone with a quest
-  - Stories: the 29
+  - Plots: the 29
   - Books of a trade, and what they do for a town's workers
   - Topics and Trade
   - People a quest needs can't be killed until it's done

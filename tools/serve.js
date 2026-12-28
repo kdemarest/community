@@ -1,84 +1,64 @@
 #!/usr/bin/env node
-// Serves community's page, and the author's bridge it calls (Insight, insight.js): the model through
-// claude -p on Ken's subscription (tools/claude.js). Runs detached, as dev/CLAUDE.md asks of test servers.
-//   node tools/serve.js start [--port 8091] [--fake] [--apart <dir>] [--blind] [--new-game] [--plan <dir>]...   starts it in the background; prints
-//                                             the URL. --blind: a blind playtest's menu and log; --plan: a quest's plan made already
-//                                             (tools/questPlan.js), which its steps follow. --apart: real
-//                                             models, but the talk kept, the journal and item kinds in <dir>: a playtest's. --fake: the
-//                                             models stood in for (tools/fakeModels.js), for tools/talkcheck.js
-//   node tools/serve.js stop                  stops it
-//   node tools/serve.js status                says whether it runs, and where
-//   node tools/serve.js run [--port 8091]     runs it here, in the foreground
-// POST /api/author { kind: "insight", context } -> { text, cost, seconds }. Each call's cost is logged.
-// For talk.html (a chat with one resident, tools/chat.js): GET /api/people -> { town, hour, people: [{ id, name, age, job }] },
-// POST /api/talk { person, talk: [{ who, text }], say } -> lines of JSON: { text } as the reply is written, then
-// { done: { text, taps: { name: answer }, cost, seconds, keeping: id } } or { error }.
-// POST /api/chose { person, talk, name, answer } -> { taps, cost, seconds, keeping: id }: a tap, answered already.
-// GET /api/kept?id=<id> -> { kept, cost, seconds } when what was said is kept.
-// GET /api/context?person=<id> -> { person, parts: [{ id, title, cache, text }], traveller }: what their actor is sent (What's around).
-// GET /api/idle -> { idle: true } once the quests' steps being written are written (a test waits on it, never a guess).
-// GET /api/play -> the traveller's menu (tools/play.js view); POST /api/act { act, ... } -> the same, after the act.
-// POST /api/pick { person, id, after } -> { once, did, play }: a reply given to a quest of the quest language (tools/questHost.js), in its
-// fixed words, with no model: what is said once, what they did, and the menu. after: how many lines of talk came before it.
-// Each quest of the quest language that can be played on the page is a game of its own, at an address of its own (plan-bori.md,
-// n1): http://localhost:8091/bori/talk.html, and all its page asks for under /bori/ too. The AI-written quests aren't in it, and
-// the town's own game, at /talk.html, is never touched by it.
-// GET /api/commands[?person=<id>] -> the slash commands, for the hint list; POST /api/command { line } -> the menu, after it.
-// The game is saved (tools/chat.js, .cache/game/<seed>.json; a playtest's in its own dir) and resumed at start; --new-game, or
-// POST /api/newgame (/newgame) -> the menu of a new game, starts it over.
-// POST /api/note { text, person?, talk? } -> { notes, save }: /note, in the journal (tools/play.js note).
-// Every talk is logged as it goes (tools/play.js logTalk): .cache/notes/talks.jsonl; a test's, or a playtest's, in its own dir.
-// POST /api/undo { person, answer, reason } -> { facts }: /undo, the last turn of talk taken back, and nothing more (Plan.md
-// 10.5; Ken, 14 Dec 2026: "undo should stop after the thing is undone"); the next turn, { ..., undone: { answer, reason } },
-// tells them what was taken back, and why.
-// The door to the game (vox's seam, vox/js/sim.js; Ken, 26 Dec 2026, wn4, Join.md), by tools/simDoor.js: GET /api/sim/game ->
-// { game, clock, player, home, here } (the game being played, which vox keeps in its save; its clock, which vox's starts from; the traveller, the home Area, where they are); POST /api/sim/ask { game, asks: [{ verb, args }] } ->
-// { answers }; POST /api/sim/tell { game, act, args, clock, pack } -> { ok }. Open to vox's page (its server, port 8093; jd4).
-// GET /api/report -> { line, problems }: Go's pin for community (lens/bridge/pins.json), read from status.md (Ken, 26 Dec 2026, lw2).
-// GET /api/lens-link?url=<address> -> { link }: Open in Lens, Lens's Claude in the Community folder (lens/link.js). The town is built once, run to 11.
-// The log and the pid file are in ~/.cache/community/.
+// Serves community's pages, and the addresses the talk page, vox and Lens call. Only addresses: what each does is the game's
+// (game/game.js) and the door's (game/simDoor.js). Runs detached, as dev/CLAUDE.md asks of test servers.
+//   node tools/serve.js start [--port 8091] [--fake] [--apart <dir>] [--new-game]     starts it in the background, and prints the URL
+//        --apart: real AIs, but the games, the journal and the item kinds in <dir>: a playtest's. --fake: stand-ins for the AIs
+//        (tools/fakeModels.js), nothing spent, in a folder of its own. --new-game: start over, whatever was saved
+//   node tools/serve.js stop | status [--port 8091]     stops it; says whether it runs, and where
+//   node tools/serve.js run [...]                       runs it here, in the foreground
+//
+// The town's own game is at /talk.html, and asks for all it needs under /api/. Each quest of the quest language that can be played is a
+// game of its own at an address of its own: /bori/talk.html, asking under /bori/api/ (plan-bori.md, n1).
+//   GET  /api/play                 the menu (game/menu.js)
+//   POST /api/act { act, ... }     the player does something: the menu, after it
+//   POST /api/talk { person, talk, say | greet, does, command, undone }     a turn of talk, as lines of JSON: { text } as it is written, then
+//        { done } (game.talk's return, keeping an id for /api/kept) or { error }
+//   POST /api/chose { person, talk, name, answer }     a name tapped, answered already: { taps, ..., keeping }
+//   GET  /api/kept?id=             what was kept of what was said, once it is
+//   POST /api/pick { person, id, after }     a reply given to a quest, in its set words: { line, said, once, did, view }
+//   POST /api/bye { person, talk }           goodbye: what the talk leaves behind
+//   POST /api/undo { person, talk, said, reason }     the last turn taken back: { facts, undone }, undone sent with the next turn
+//   POST /api/note { text, person, talk }    a note in the journal: { notes, save }
+//   GET  /api/commands?person=     the slash commands, for the hint list; POST /api/command { line }: one done from the menu, and the menu
+//   POST /api/newgame              a new game, over the last: its menu
+//   GET  /api/context?person=      all the AI playing someone is sent: { person, parts }
+//   GET  /api/idle                 answers once nothing set going by talk is left to do (a test waits on it)
+//   GET  /api/sim/game, POST /api/sim/ask, /api/sim/tell     vox's door (Join.md), open to vox's page too (its server, port 8093)
+//   GET  /api/report               Go's pin for community (lens/bridge/pins.json): { line, problems }, from status.md
+//   GET  /api/lens-link?url=       Open in Lens, with the Community folder's Claude (lens/link.js): { link }
+// The game is saved as it changes. The log and the pid file are in ~/.cache/community/.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const http = require("http");
 const { spawn } = require("child_process");
-const model = require("./model.js");
-const { ask } = require("./claude.js");
-const { Chat } = require("./chat.js");
-const { Play } = require("./play.js");
-const { SimDoor } = require("./simDoor.js");
-const { PLAYABLE } = require("./questHost.js");
+const { ROOT } = require("./model.js");
+const { Game, MODELS, FILES } = require("../game/game.js");
+const { PLAYABLE } = require("../game/questParts.js");
+const { SimDoor } = require("../game/simDoor.js");
+const fake = require("./fakeModels.js");
 
-const argv = process.argv.slice(2);
-const command = argv[0];
-const portArg = argv.indexOf("--port");
-const PORT = portArg < 0 ? 8091 : Number(argv[portArg + 1]); // 8091: Layout has 8080
-const DIR = path.join(os.homedir(), ".cache", "community");
-const PID = path.join(DIR, PORT === 8091 ? "serve.pid" : `serve-${PORT}.pid`); // one server per port: a test's beside the real one
-const LOG = path.join(DIR, PORT === 8091 ? "serve.log" : `serve-${PORT}.log`);
-const SAVES = argv.indexOf("--apart") < 0 ? null : argv[argv.indexOf("--apart") + 1]; // --apart <dir>: a playtest's own talk kept, journal and item kinds, there, never the town's (real models, apart from Ken's play)
-const BLIND = argv.includes("--blind"); // a blind playtest (Quest Writing.md, "Testing a quest"): the menu and the log show only what a player sees
-const PLANS = argv.flatMap((x, i) => x === "--plan" ? [path.resolve(argv[i + 1])] : []); // --plan <dir>, any number: plans made already (tools/questPlan.js)
-const NEW_GAME = argv.includes("--new-game"); // start a new game, whatever was saved (a playtest has its own game, in its --apart dir)
-const FAKE = argv.includes("--fake"); // for tests (tools/talkcheck.js): the models stood in for by tools/fakeModels.js, nothing spent
+const argv = process.argv.slice(2), command = argv[0];
+const valueOf = name => { const i = argv.indexOf(name); if (i >= 0 && !argv[i + 1]) throw new Error(`serve: ${name} needs a value`); return i < 0 ? null : argv[i + 1]; };
+const PORT = Number(valueOf("--port") || 8091); // 8091 unless asked: Layout has 8080, vox 8093
+const DIR = path.join(os.homedir(), ".cache", "community"), own = PORT === 8091 ? "serve" : `serve-${PORT}`; // one server a port: a test's beside the real one
+const PID = path.join(DIR, `${own}.pid`), LOG = path.join(DIR, `${own}.log`);
+const FAKE = argv.includes("--fake"), APART = FAKE ? path.join(os.tmpdir(), `community-fake-${process.pid}`) : valueOf("--apart"), NEW_GAME = argv.includes("--new-game");
 
 const running = () => {
     if (!fs.existsSync(PID)) return null;
-    const { pid, port } = JSON.parse(fs.readFileSync(PID, "utf8"));
-    try { process.kill(pid, 0); return { pid, port }; } catch (e) {
+    const at = JSON.parse(fs.readFileSync(PID, "utf8"));
+    try { process.kill(at.pid, 0); return at; } catch (e) {
         if (e.code === "ESRCH") return null; // the pid file outlived its server: stale
         throw e;
     }
 };
+const log = text => console.log(`${new Date().toISOString()} ${text}`);
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".txt": "text/plain", ".ico": "image/x-icon", ".md": "text/markdown; charset=utf-8" };
-
-// Go's pin for community (lens/bridge/pins.json, report; Ken, 26 Dec 2026, lw2, as vox's tools/serve.py): { line, problems }
-// from status.md, which community's Claude keeps. line: how many big-picture areas and small items are open; problems: the
-// bullets under "## Problems". A status.md without its sections throws: the pin then says what's wrong.
+// Go's pin for community (Ken, 26 Dec 2026, lw2): how many big areas and small items are open in status.md, and the bullets under
+// "## Problems". A status.md without its sections throws: the pin then says what's wrong.
 function statusReport() {
-    const file = path.join(__dirname, "..", "status.md");
-    const sections = {};
+    const file = path.join(ROOT, "status.md"), sections = {};
     let at = null;
     for (const line of fs.readFileSync(file, "utf8").split("\n")) {
         if (line.startsWith("## ")) sections[at = line.slice(3).trim()] = [];
@@ -88,271 +68,110 @@ function statusReport() {
     return { line: `${sections["Big picture"].length} big areas, ${sections["Pending, small"].length} small items open`, problems: sections.Problems };
 }
 
+// The page's own commands, beside the verbs': /note anywhere, /undo in talk, /newgame on the menu.
+const PAGE_COMMANDS = [
+    { command: "note", args: ["text"], summary: "Save a note on this moment in the journal (.cache/notes): what you say, the talk, all they are told, and the sim." },
+    { command: "undo", args: ["[why]"], summary: "Take back their last answer and everything it did, and ask again; they are told it was unacceptable, and why. Kept as a note.", talk: true },
+    { command: "newgame", args: [], summary: "Start a new game: the town as it began, nothing said or done, every conversation forgotten. The game so far is written over.", menu: true }
+];
+
 function serve() {
-    const context = model.load();
-    const kinds = { insight: { system: () => context.Insight.system(), model: context.Insight.model } };
-    const HOUR = 11; // late morning: most people at work, where a traveller would find them
-    // The games: the town's (quest null), and one for each quest played on the page. chat (tools/chat.js) and play, the traveller's
-    // state beside it (tools/play.js), are built at a game's first talk, so the page alone never waits for them. lastTurn: the
-    // last turn of talk, for /undo, { person, mark } (tools/play.js mark); anything done since (an act, a command) ends it.
-    const games = new Map([null, ...Object.keys(PLAYABLE)].map(quest => [quest, { quest, chat: null, play: null, lastTurn: null }]));
-    const apart = () => { fs.mkdirSync(SAVES, { recursive: true }); const k = path.join(SAVES, "itemKinds.json"); if (!fs.existsSync(k)) fs.copyFileSync(require("./things.js").FILE, k); /* a playtest starts from the kinds judged so far */ return { Actor: require("./actor.js").Actor, ask: require("./claude.js").ask, game: path.join(SAVES, "game.json"), notes: path.join(SAVES, "notes"), kinds: path.join(SAVES, "itemKinds.json") }; };
-    // The game (tools/chat.js): resumed from its save, or a new one (--new-game, or /newgame from the menu).
-    const models = () => FAKE ? require("./fakeModels.js") : SAVES ? apart() : undefined;
-    const chatOf = g => g.chat || (g.chat = Chat(HOUR, models(), { newGame: NEW_GAME, quest: g.quest }));
-    const playOf = g => g.play || (g.play = Play(chatOf(g), { blind: BLIND, plans: g.quest ? [] : PLANS, planRoot: FAKE ? path.join(os.tmpdir(), `community-fake-plans-${process.pid}`) : undefined })); // plans made in play are logged in plans/, a playtest's too; the stand-ins' never // in memory: a restart starts the traveller over
-    // The page's own commands, beside the verbs': /note anywhere, /undo in talk (Plan.md 10.4, 10.5; Ken, 14 Dec 2026).
-    const PAGE_COMMANDS = [
-        { command: "note", args: ["text"], summary: "Save a note on this moment in the journal (.cache/notes): what you say, the talk, their whole context, and the sim." },
-        { command: "undo", args: ["[why]"], summary: "Take back their last answer and everything it did, and ask again; they are told it was unacceptable, and why. Kept as a note.", talk: true },
-        { command: "newgame", args: [], summary: "Start a new game: the town as it began, nothing said or done, every conversation forgotten. The game so far is written over.", menu: true }
-    ];
-    const keepings = { last: 0 }; // what each reply said, being kept: a promise each, until the page asks for it
-    const json = (res, value) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(value)); };
-    const server = http.createServer((req, res) => {
-        const own = req.url.match(/^\/(\w+)(\/.*)$/), g = games.get(own && games.has(own[1]) ? own[1] : null);
-        if (g.quest) req.url = own[2];
-        const theChat = () => chatOf(g), thePlay = () => playOf(g);
-        // The game is saved after each change the page asks for (what is done behind, chat and play save themselves).
-        if (req.method === "POST" && req.url !== "/api/author") res.on("finish", () => { if (g.chat) g.chat.save(); });
-        // vox's page (its server, port 8093) may call the door to the game (jd4), and only that.
-        if (req.url.startsWith("/api/sim/") && /^http:\/\/(127\.0\.0\.1|localhost):8093$/.test(req.headers.origin || "")) {
-            res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
-            res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-            if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
-        }
-        const fail = (code, msg) => { res.writeHead(code, { "Content-Type": "text/plain" }); res.end(msg); console.log(`${new Date().toISOString()} ${code} ${req.method} ${req.url}: ${msg}`); };
-        if (req.method === "POST" && req.url === "/api/author") {
-            let body = "";
-            req.on("data", d => body += d);
-            req.on("end", () => {
-                let q;
-                try { q = JSON.parse(body); } catch (e) { return fail(400, `the body isn't JSON: ${e.message}`); }
-                const kind = kinds[q.kind];
-                if (!kind) return fail(400, `no kind "${q.kind}" (there are ${Object.keys(kinds).join(", ")})`);
-                if (typeof q.context !== "string" || !q.context.trim()) return fail(400, "no context");
-                ask(kind.model, kind.system(), q.context, { role: "author", reason: q.kind }).then(a => {
-                    console.log(`${new Date().toISOString()} ${q.kind}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices`);
-                    res.writeHead(200, { "Content-Type": "application/json" });
-                    res.end(JSON.stringify({ text: a.text, cost: a.cost, seconds: a.seconds }));
-                }, e => fail(502, e.message));
-            });
-            return;
-        }
-        const kept = req.method === "GET" && req.url.match(/^\/api\/kept\?id=(\d+)$/);
-        if (kept) {
-            const keeping = keepings[kept[1]];
-            if (!keeping) return fail(404, `no keeping ${kept[1]} (the server restarted?)`);
-            keeping.then(k => { delete keepings[kept[1]]; json(res, k); }, e => fail(502, e.message));
-            return;
-        }
-        // "Open in Lens" (the two-part apps' "!"; Ken, 11 Dec 2026): a signed Lens link to this page, Lens's Claude in
-        // the Community folder beside it (lens/link.js openLink, which says how).
-        const lens = req.method === "GET" && req.url.match(/^\/api\/lens-link\?url=(.+)$/);
-        if (lens) {
-            try { return json(res, { link: require(path.join(model.ROOT, "..", "lens", "link.js")).openLink("Community", decodeURIComponent(lens[1])) }); } catch (e) { return fail(500, e.message); }
-        }
-        if (req.method === "GET" && req.url === "/api/people") {
-            try { return json(res, { town: theChat().town, hour: HOUR, people: theChat().people() }); } catch (e) { return fail(500, e.message); }
-        }
-        // A reply streams as lines of JSON: { text: <more of it> } as it is written, then { done: { text, taps, cost,
-        // seconds, keeping } } or { error }. A tap is answered by the page at once; /api/chose tells the actor which.
-        const body = then => {
-            let b = "";
-            req.on("data", d => b += d);
-            req.on("end", () => {
-                let q;
-                try { q = JSON.parse(b); } catch (e) { return fail(400, `the body isn't JSON: ${e.message}`); }
-                then(q);
-            });
-        };
-        const keepingOf = (person, keeping) => {
-            const id = ++keepings.last;
-            keepings[id] = keeping;
-            keeping.then(k => console.log(`${new Date().toISOString()} kept ${k.kept.length} from ${person}: ${k.seconds.toFixed(1)} s, $${k.cost.toFixed(4)}`),
-                e => console.log(`${new Date().toISOString()} KEEPING FAILED for ${person}: ${e.message}`));
-            return id;
-        };
-        if (req.method === "GET" && req.url === "/api/idle") { // for a test: answers once every quest step being written is written
-            thePlay().idle().then(() => json(res, { idle: true }), e => fail(500, e.message));
-            return;
-        }
-        // What a person's actor is sent, every part of it (talk.html: What's around, and everything): GET /api/context?person=<id>.
-        if (req.method === "GET" && req.url.startsWith("/api/context?")) {
-            const person = new URL(req.url, "http://x").searchParams.get("person");
-            if (!person) return fail(400, "/api/context needs ?person=<id>");
-            try { return json(res, theChat().contextFor(person)); } catch (e) { return fail(500, e.message); }
-        }
-        if (req.method === "GET" && req.url === "/api/play") {
-            try { return json(res, thePlay().view()); } catch (e) { return fail(500, e.message); }
-        }
-        // Slash commands (tools/play.js commands): the hint list, and one done from the menu.
-        if (req.method === "GET" && req.url.startsWith("/api/commands")) {
-            const person = new URL(req.url, "http://x").searchParams.get("person");
-            try { json(res, [...PAGE_COMMANDS.filter(c => person ? !c.menu : !c.talk).map(({ talk, menu, ...c }) => c), ...thePlay().commands(person)]); } catch (e) { fail(500, e.message); }
-            return;
-        }
-        if (req.method === "POST" && req.url === "/api/command") {
-            g.lastTurn = null;
-            body(q => thePlay().command(q.line, null).then(() => json(res, thePlay().view()), e => fail(e.message.startsWith("play:") ? 400 : 500, e.message)));
-            return;
-        }
-        // A new game (/newgame, from the menu): built now, and saved over the last; the page forgets its talk with it (its
-        // talk is kept by game, talk.html key).
-        if (req.method === "POST" && req.url === "/api/newgame") {
-            g.lastTurn = null;
-            body(async () => {
-                try {
-                    if (g.play) await g.play.leave(); // the Author's steps in hand, and what was said kept, written into the game being left
-                    if (g.chat) await g.chat.idle();
-                    g.chat = Chat(HOUR, models(), { newGame: true, quest: g.quest });
-                    g.play = null;
-                    g.chat.save();
-                    console.log(`${new Date().toISOString()} NEW GAME`);
-                    json(res, thePlay().view());
-                } catch (e) { fail(500, e.message); }
-            });
-            return;
-        }
-        if (req.method === "POST" && req.url === "/api/note") {
-            body(q => {
-                if (typeof q.text !== "string" || !q.text.trim()) return fail(400, "/note needs what to note: /note <text>");
-                try { const n = thePlay().note({ kind: "note", text: q.text.trim(), person: q.person || null, talk: q.talk || null }); console.log(`${new Date().toISOString()} noted: ${q.text.trim().slice(0, 80)}`); json(res, n); } catch (e) { fail(500, e.message); }
-            });
-            return;
-        }
-        if (req.method === "POST" && req.url === "/api/undo") {
-            body(async q => {
-                if (!g.lastTurn || g.lastTurn.person !== q.person) return fail(400, "/undo takes back only the last answer, in this talk, before anything else is done (the menu, a command, another undo, the server restarted)");
-                if (typeof q.answer !== "string" || !q.answer) return fail(400, "/undo needs the answer taken back");
-                try {
-                    const facts = await thePlay().undo(g.lastTurn.mark);
-                    g.lastTurn = null;
-                    thePlay().note({ kind: "undo", text: q.reason || null, person: q.person, talk: q.talk || null, said: q.said || null, answer: q.answer });
-                    thePlay().logTalk(q.person, "undo", { reason: q.reason || null, answer: q.answer });
-                    console.log(`${new Date().toISOString()} UNDO with ${q.person}${q.reason ? ` (${q.reason})` : ""}: the sim put back, ${facts} fact(s) kept taken back`);
-                    json(res, { facts });
-                } catch (e) { fail(500, e.message); }
-            });
-            return;
-        }
-        // Goodbye (talk.html): what the visit's talk leaves behind in them (tools/chat.js leave).
-        if (req.method === "POST" && req.url === "/api/bye") {
-            g.lastTurn = null;
-            body(q => {
-                if (typeof q.person !== "string" || !Array.isArray(q.talk)) return fail(400, "/api/bye needs { person, talk }: the visit's talk");
-                let job;
-                try { job = theChat().leave(q.person, q.talk, thePlay().visited(q.person)); } catch (e) { return fail(400, e.message); }
-                job.then(r => { thePlay().logTalk(q.person, "bye", { remembers: r.memory, feeling: r.feeling, cost: r.cost }); json(res, r); }).catch(e => { console.log(`${new Date().toISOString()} what the talk with ${q.person} leaves behind FAILED: ${e.message}`); fail(500, e.message); });
-            });
-            return;
-        }
-        if (req.method === "POST" && req.url === "/api/act") {
-            g.lastTurn = null;
-            body(q => thePlay().act(q).then(view => json(res, view), e => fail(e.message.startsWith("play:") ? 400 : 500, e.message)));
-            return;
-        }
-        if (req.method === "POST" && req.url === "/api/pick") {
-            g.lastTurn = null;
-            body(q => {
-                try {
-                    const { line, said, once, did, view } = thePlay().pick(q.person, q.id);
-                    thePlay().logTalk(q.person, "quest", { after: q.after, line, said, once, did });
-                    console.log(`${new Date().toISOString()} quest, with ${q.person}: "${said}"${did.length ? `: ${did.join("; ")}` : ""}`);
-                    json(res, { once, did, play: view });
-                } catch (e) { fail(e.message.startsWith("play:") ? 400 : 500, e.message); }
-            });
-            return;
-        }
-        if (req.method === "POST" && req.url === "/api/talk") {
-            body(async q => {
-                res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" });
-                const line = x => res.write(JSON.stringify(x) + "\n");
-                // A reply's act, done as it is said (q.does: { verb, ... }, tools/chat.js REPLY_VERBS; talk.html's replies), or a
-                // button pressed ({ button }, tools/play.js BUTTONS).
-                // A trade is said, and done by the turn's acts (enact, below).
-                // A slash command typed in talk (q.command, tools/play.js command): done first, and the person told, as a reply's act.
-                g.lastTurn = { person: q.person, mark: thePlay().mark() };
-                // An answer of theirs /undo took back (POST /api/undo), told with this turn, whatever the traveller says now.
-                if (q.undone && (typeof q.undone.answer !== "string" || !q.undone.answer)) { line({ error: "undone needs the answer taken back" }); return res.end(); }
-                const undone = q.undone ? { answer: q.undone.answer, reason: q.undone.reason || null } : undefined;
-                let note, answer = null; // answer: theirs, once written, for the log if what follows it fails
-                try {
-                    note = q.does ? thePlay().does(q.person, q.does) : null;
-                    if (q.command) note = await thePlay().command(q.command, q.person);
-                } catch (e) { line({ error: e.message }); return res.end(); }
-                const quests = thePlay().watching(q.person); // live quests talk with them would move on, for them to judge
-                const standing = thePlay().standing(q.person); // the Author's replies, already taps: not to be offered again
-                // q.greet: the traveller comes to them, and they speak first (chat.greet); else what the traveller says.
-                (q.greet ? theChat().greet(q.person, q.talk, text => line({ text }), { quests, standing, undone })
-                    : theChat().turn(q.person, q.talk, q.say, text => line({ text }), { note, quests, standing, undone })).then(async a => {
-                    answer = a.text;
-                    a.moved.forEach(card => { console.log(`${new Date().toISOString()} ${q.person} moved quest ${card} on`); thePlay().moved(card, q.person, q.greet ? null : q.say, a.text); });
-                    // The Author's standing replies the person set aside, as not fitting this moment (chat.js "dropped"): the
-                    // page hides them with this line only.
-                    if (a.dropped.length) console.log(`${new Date().toISOString()} ${q.person} set aside standing replies for this line: ${a.dropped.map(x => JSON.stringify(x)).join(", ")}`);
-                    // What the turn did in the world (chat.js "acts"), done by the sim; a refusal is set right in one more line.
-                    const e = await thePlay().enact(q.person, a.acts, q.does && q.does.button || null);
-                    const unfit = thePlay().turnOn(q.person, a.button);
-                    if (unfit) console.log(`${new Date().toISOString()} ${unfit}: not shown`);
-                    if (e.done.length) console.log(`${new Date().toISOString()} talk with ${q.person} did: ${e.done.join("; ")}`);
-                    let correction = null;
-                    if (e.refused) {
-                        console.log(`${new Date().toISOString()} talk with ${q.person} REFUSED: ${e.refused}`);
-                        const c = await theChat().correct(q.person, [...q.talk, ...(q.greet ? [] : [{ who: "traveller", text: q.say }]), { who: "them", text: a.text }], e.refused);
-                        correction = c.text;
-                        a.cost += c.cost;
-                    }
-                    const learned = thePlay().learn(a.text, q.person); // the places and things it names, now known to the traveller
-                    if (learned.length) console.log(`${new Date().toISOString()} learned ${learned.join(", ")}`);
-                    console.log(`${new Date().toISOString()} ${q.greet ? "greeting" : "talk"} ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
-                    // after: how many lines came before it (0: a talk begun, or started over).
-                    thePlay().logTalk(q.person, q.greet ? "greeting" : "say", { after: q.talk.length, said: q.greet ? null : q.say, command: q.command, does: q.does, answer: a.text, acts: e.done, refused: e.refused, correction, cost: a.cost, seconds: a.seconds });
-                    line({ done: { text: a.text, acts: e.done, refused: e.refused, correction, fight: e.fight, gone: e.gone, buttons: thePlay().buttons(q.person), dropped: a.dropped, moved: a.moved, replies: thePlay().offered(q.person, a.replies), taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) } });
-                    res.end();
-                }).catch(e => { // the turn's failure, or a correction's after it
-                    console.log(`${new Date().toISOString()} talk ${q.person} FAILED: ${e.message}`);
-                    line({ error: e.message });
-                    res.end();
-                    thePlay().logTalk(q.person, "failed", { after: q.talk.length, said: q.greet ? null : q.say, command: q.command, does: q.does, answer, error: e.message });
-                });
-            });
-            return;
-        }
-        if (req.method === "POST" && req.url === "/api/chose") {
-            body(q => theChat().chose(q.person, q.talk, q.name, q.answer).then(a => {
-                thePlay().learn(q.answer, q.person); // a tap's answer, as the traveller saw it
-                thePlay().logTalk(q.person, "tap", { after: q.talk.length, said: q.name, answer: q.answer, cost: a.cost, seconds: a.seconds });
-                console.log(`${new Date().toISOString()} chose ${q.name} with ${q.person}: ${a.seconds.toFixed(1)} s, $${a.cost.toFixed(4)} at API prices${a.retries ? `; RETRIED the answers for taps ${a.retries}x` : ""}`);
-                json(res, { taps: a.taps, retries: a.retries, cost: a.cost, seconds: a.seconds, keeping: keepingOf(q.person, a.keeping) });
-            }, e => fail(e.message.startsWith("chat:") ? 400 : 502, e.message)));
-            return;
-        }
-        // The door to the game (tools/simDoor.js): built on the game being played, each call (a new game is a new chat).
-        if (req.method === "GET" && req.url === "/api/sim/game") return json(res, SimDoor(theChat(), thePlay()).now());
-        if (req.method === "POST" && req.url === "/api/sim/ask") {
-            body(q => { try { json(res, SimDoor(theChat(), thePlay()).ask(q)); } catch (e) { fail(400, e.message); } });
-            return;
-        }
-        if (req.method === "POST" && req.url === "/api/sim/tell") {
-            g.lastTurn = null; // anything done since a turn of talk ends its /undo
-            body(q => SimDoor(theChat(), thePlay()).tell(q).then(a => json(res, a), e => fail(400, e.message)));
-            return;
-        }
-        if (req.method === "GET" && req.url === "/api/report") {
-            try { return json(res, statusReport()); } catch (e) { return fail(500, e.message); }
-        }
-        if (req.method !== "GET") return fail(405, "GET files, or POST /api/author, /api/talk, /api/chose or /api/act");
-        const rel = decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html";
-        const file = path.resolve(model.ROOT, rel);
-        if (!file.startsWith(model.ROOT + path.sep)) return fail(403, "outside community");
+    if (FAKE) { // its games go with it
+        ["SIGTERM", "SIGINT"].forEach(s => process.on(s, () => process.exit(0)));
+        process.on("exit", () => fs.rmSync(APART, { recursive: true, force: true }));
+    }
+    const models = FAKE ? fake : MODELS, files = APART ? fake.files(APART) : FILES;
+    // The games, each made at its first use, so a page alone never waits for one.
+    const games = new Map([null, ...Object.keys(PLAYABLE)].map(quest => [quest, null]));
+    const gameOf = (quest, newGame = NEW_GAME) => { if (!games.get(quest)) games.set(quest, Game({ quest, newGame, models, files })); return games.get(quest); };
+    const keepings = { last: 0 }; // what each answer said, being kept: a promise each, until the page asks for it
+    function keep(job) {
+        const id = ++keepings.last;
+        keepings[id] = job;
+        job.catch(e => log(`KEEPING FAILED: ${e.message}`)); // told again to the page, when it asks
+        return id;
+    }
+
+    // Each address: (q, game, quest) => what it answers, or a promise of it. q: the POST's body, or a GET's words after the ?.
+    const GET = {
+        "/api/play": (q, g) => g().view(),
+        "/api/idle": async (q, g) => { await g().idle(); return { idle: true }; },
+        "/api/context": (q, g) => g().prompt(q.person),
+        "/api/commands": (q, g) => [...PAGE_COMMANDS.filter(c => q.person ? !c.menu : !c.talk).map(({ command: name, args, summary }) => ({ command: name, args, summary })), ...g().commands(q.person || null)],
+        async "/api/kept"(q) {
+            if (!keepings[q.id]) throw new Error(`play: no keeping ${q.id} (the server restarted?)`);
+            const k = await keepings[q.id];
+            delete keepings[q.id];
+            return k;
+        },
+        "/api/sim/game": (q, g) => SimDoor(g()).now(),
+        "/api/report": statusReport,
+        "/api/lens-link": q => ({ link: require(path.join(ROOT, "..", "lens", "link.js")).openLink("Community", q.url) })
+    };
+    const POST = {
+        "/api/act": (q, g) => g().act(q),
+        "/api/pick": (q, g) => g().pick(q.person, q.id, q.after),
+        "/api/bye": (q, g) => g().bye(q.person, q.talk),
+        "/api/undo": (q, g) => g().undo(q.person, { reason: q.reason || null, talk: q.talk, said: q.said }), // a reason is Ken's to give or not
+        "/api/note": (q, g) => g().note(q.text, q.person || null, q.talk || null), // on the menu, with no one
+        "/api/command": (q, g) => g().command(q.line),
+        async "/api/chose"(q, g) { const a = await g().tap(q.person, q.talk, q.name, q.answer); return { ...a, keeping: keep(a.keeping) }; },
+        async "/api/newgame"(q, g, quest) {
+            const old = games.get(quest);
+            if (old) { await old.idle(); old.close(); }
+            games.set(quest, null);
+            log("NEW GAME");
+            return gameOf(quest, true).view();
+        },
+        "/api/sim/ask": (q, g) => SimDoor(g()).ask(q),
+        "/api/sim/tell": (q, g) => SimDoor(g()).tell(q)
+    };
+    // A turn of talk, written as it comes.
+    async function talk(q, res, g) {
+        res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" });
+        const line = x => res.write(JSON.stringify(x) + "\n");
+        try {
+            const a = await g().talk(q.person, q.talk, q, text => line({ text }));
+            line({ done: a.picked ? a : { ...a, keeping: keep(a.keeping) } });
+        } catch (e) { line({ error: e.message }); }
+        res.end();
+    }
+
+    const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".txt": "text/plain", ".ico": "image/x-icon", ".md": "text/markdown; charset=utf-8", ".quest": "text/plain; charset=utf-8" };
+    function sendFile(at, res, fail) {
+        const rel = decodeURIComponent(at).replace(/^\/+/, "") || "index.html", file = path.resolve(ROOT, rel);
+        if (!file.startsWith(ROOT + path.sep)) return fail(403, "outside community");
         fs.readFile(file, (err, data) => {
             if (err) return fail(404, `no file ${rel}`);
             res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
             res.end(data);
         });
-    });
-    server.listen(PORT, "127.0.0.1", () => console.log(`${new Date().toISOString()} community at http://localhost:${PORT}/ (pid ${process.pid})`));
+    }
+    async function answer(req, res) {
+        const fail = (code, msg) => { res.writeHead(code, { "Content-Type": "text/plain" }); res.end(msg); log(`${code} ${req.method} ${req.url}: ${msg}`); };
+        const url = new URL(req.url, "http://x"), under = url.pathname.match(/^\/(\w+)(\/.*)$/), quest = under && games.has(under[1]) ? under[1] : null;
+        const at = quest ? under[2] : url.pathname, g = () => gameOf(quest);
+        // vox's page may call the door to the game (jd4), and only that.
+        if (at.startsWith("/api/sim/") && /^http:\/\/(127\.0\.0\.1|localhost):8093$/.test(req.headers.origin || "")) { // no origin: a tool, or this server's own page
+            res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+            res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+            if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+        }
+        if (!at.startsWith("/api/")) return req.method === "GET" ? sendFile(at, res, fail) : fail(405, "files are read, with GET");
+        let q = Object.fromEntries(url.searchParams);
+        if (req.method === "POST") {
+            let body = "";
+            for await (const d of req.setEncoding("utf8")) body += d;
+            try { q = JSON.parse(body); } catch (e) { return fail(400, `the body isn't JSON: ${e.message}`); }
+            if (at === "/api/talk") return talk(q, res, g);
+        }
+        const f = (req.method === "POST" ? POST : GET)[at];
+        if (!f) return fail(404, `no ${req.method} ${at} here (tools/serve.js says what there is)`);
+        try { const a = await f(q, g, quest); res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(a)); }
+        catch (e) { fail(/^(play|talk|simDoor):/.test(e.message) ? 400 : 500, e.message); } // asked for what can't be; else something broke
+    }
+    const server = http.createServer((req, res) => { answer(req, res).catch(e => { log(`BROKE ${req.method} ${req.url}: ${e.stack}`); res.destroy(); }); });
+    server.listen(PORT, "127.0.0.1", () => log(`community at http://localhost:${PORT}/ (pid ${process.pid})`));
 }
 
 if (command === "run") serve();
@@ -361,7 +180,7 @@ else if (command === "start") {
     if (now) { console.log(`serve: already running, pid ${now.pid}, http://localhost:${now.port}/`); process.exit(0); }
     fs.mkdirSync(DIR, { recursive: true });
     const out = fs.openSync(LOG, "a");
-    const child = spawn(process.execPath, [__filename, "run", "--port", String(PORT), ...(FAKE ? ["--fake"] : []), ...(SAVES ? ["--apart", SAVES] : []), ...(BLIND ? ["--blind"] : []), ...PLANS.flatMap(d => ["--plan", d])], { detached: true, stdio: ["ignore", out, out] });
+    const child = spawn(process.execPath, [__filename, "run", ...argv.slice(1)], { detached: true, stdio: ["ignore", out, out] });
     fs.writeFileSync(PID, JSON.stringify({ pid: child.pid, port: PORT }));
     child.unref();
     console.log(`serve: started, pid ${child.pid}, http://localhost:${PORT}/ (log ${LOG})`);

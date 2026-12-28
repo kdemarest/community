@@ -1,0 +1,115 @@
+// The Eye-Shot (card 3, forbidden knowledge; from its plan, plans/2026-12-26-card3-forbiddenKnowledge)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest EyeShot {
+
+  tempter skill "Learn to shoot from someone who means it."
+  tempter choice "Take her along, or go behind her back."
+
+  cast {
+    archer:  person     // [l1] grown, whose father was lost on the water, and who can't read
+    friend:  person     // [l1] has young children, and lost a father the same way
+    father:  person     // [l1] the archer's, dead
+    beast:   creature
+    page:    thing
+    oldPage: thing      // the friend's, word for word the same
+    book:    plot thing
+    bow:     plot thing
+    grotto:  area
+    // what leads the player there
+    bottle:  thing
+    neighbor: person
+    targets: thing
+  }
+
+  world archer: alive -> dead
+  world friend: alive -> dead
+  world beast:  alive -> dead
+  quest hunt: unread | training | trained | warned | done
+  quest found: nothing | theBook
+  choice way: undecided | together | alone
+  count hits to 2
+
+  text page "Eye first. Then the mouth, when it opens. The rest is in my book, in the grotto."
+  text oldPage "Eye first. Then the mouth, when it opens. The rest is in my book, in the grotto."
+  text book "The water has risen. It can reach me now. It has no eyes. Shoot the mouth."
+
+  when hunt done, way together { done "{archer} killed that beast with you." }  // [l3] she should lose two fingers, and give you her own bow; [l5] and tell the town
+  when hunt done { done "That beast is dead, and {archer} will not forgive you." }
+  when archer dead { fail "{archer} is dead." }
+
+  when hunt unread {
+    breadcrumb neighbor "{archer!} has been shooting at painted eyes all week."
+    breadcrumb bottle "A {bottle!} with a {page!} in it. {friend!} won't touch it. {archer!} wants it."  { read page; hunt = training }
+    greet
+    archer "You can read? Read me this {page!}. It washed up here."
+    > "Let me see."  { read page; hunt = training; archer "{friend!} won't even touch it." }
+    > "Not now."
+  }
+
+  when hunt training, hits short {
+    on shoot targets with bow { hits + 1 }
+    journal "Shoot at {archer}'s marks: {hits} of 2."
+    compass archer
+    archer "A {beast!} took my {father!}. I'll kill it. Here's a {bow!}. Shoot with me."
+    > "Give it here."  { give bow }  // [b5] nothing stops this being said again: whether you have it is a fact the quest must keep by hand
+    > "Why the eye?"   { archer "The page says so. Eye first, then the mouth." }
+  }
+
+  when hunt training, friend dead {
+    journal "Tell {archer} you're ready."
+    compass archer
+    archer "You shoot well. The {beast!} hides in the {grotto!}. Will you come?"
+    > "Let's go."  { hunt = warned; way = together; archer feels + 6 }
+  }
+  when hunt training {
+    journal "Ask {friend} about that bottle."
+    compass friend
+    archer "{friend!} went white when that bottle came in. I don't know why. Ask."
+    > "I will."
+    friend "My own father had this {oldPage!} when he died. It's bait. A {beast!} sends them."
+    > "Show me."  { read oldPage; hunt = trained; friend "That thing lives in the {grotto!}." }
+  }
+
+  when hunt trained {
+    journal "Choose: tell {archer}, or go to the {grotto} alone."
+    compass archer
+    friend "Go without {archer}. Please. You can walk to the {grotto}."
+    > "I'll go alone."  { way = alone; hunt = warned; friend feels + 5; archer feels - 6 }
+    > "I'll think about it."
+    archer "What did {friend} say?"
+    > "The page is bait."  { archer "Then I know where it will be. Get in! We'll go together."; way = together; hunt = warned; archer feels + 6; friend feels - 2 }
+    > "Nothing much."
+  }
+
+  when hunt warned, beast alive, found nothing {
+    on take book at grotto { found = theBook }  // [g3] and the page can't show its words here
+    journal "Find the {book!} in the grotto."
+    compass grotto
+    archer "Keep that bow dry."  // [l6] she should be here, in the boat and in the fight
+    > "I will."
+    friend "Be careful down there."
+    > "I will."
+  }
+  when hunt warned, beast alive {
+    journal "Kill the {beast!}. Shoot the mouth."
+    compass beast
+    archer "Is it dead?"
+    > "Not yet."
+    friend "Is it dead?"
+    > "Not yet."
+  }
+  when hunt warned, way together {
+    journal "Tell {archer} it's over."
+    compass archer
+    archer "It never had an eye. All that shooting! Read me the {book!}."
+    > "I will."  { hunt = done }
+  }
+  when hunt warned {
+    journal "Face {archer}."
+    compass archer
+    greet
+    archer "You went without me. That was mine to do. Give me the {book!}."
+    > "Here. It's yours."  { hunt = done; archer feels + 2 }  // [l2]
+    > "I'm keeping it."    { hunt = done; archer feels - 3 }
+  }
+}

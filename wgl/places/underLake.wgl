@@ -1,0 +1,25 @@
+// Don't Look (qdl/quests/dontLook.quest)
+area lake like crypt {
+  rooms: easy, hard, climax
+  water: knee deep
+  lives: ghoul
+  crossed by: chasm
+
+  entry {
+    holds: skeleton dead, note in the skeleton
+  }
+
+  climax like tomb {
+    shape: round
+    light: none
+    has: dais, niches
+    holds: thing deadly
+  }
+}
+
+creature skeleton like skeleton
+creature thing like the thing beneath
+thing note like note {
+  called: "a note, stuffed in its eye"
+  says: "He looked. Don't you."
+}

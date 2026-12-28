@@ -1,0 +1,76 @@
+// Jolán's Sun (card 1, a cursed relic)
+// A trial of the language, not for play. A mark like [l3] is what was lost there: QDL Shortcomings.md
+quest SunInTheFist {
+
+  tempter power "A little sun that won't let go."
+
+  cast {
+    bearer:  person   // [l1] a trader, married to the husband
+    husband: person
+    child:   person   // [l1] sits with the bearer
+    crystal: thing    // [l7] stuck in the bearer's hand: no fact can say so
+    halls:   area
+    font:    place    // in the halls
+    slate:   thing    // by the font
+  }
+
+  world bearer:  alive -> dead
+  world husband: alive -> dead
+  world child:   alive -> dead
+  quest search: unasked | hired | pointed | read
+  choice sun: held | returned | given
+
+  text slate "This crystal holds the door shut. Take it, and it sours. Put it back."
+
+  when sun returned { done "The crystal is back where it sat, and {bearer}'s hand is open." }
+  when sun given    { done "{child} has the little sun. The door below stands open." }  // [l3] and something should come through it one day
+  when bearer dead  { fail "{bearer} is dead." }
+
+  when search unasked {
+    greet
+    bearer "I bought a {crystal!}, bright as day. Now my hand won't open. Will you help?"
+    > "I'll help."  { search = hired; bearer "Ask {husband!} where it came from. We bought it together." }
+    > "No."
+  }
+
+  when search hired, husband alive {
+    journal "Ask {husband} where the crystal came from."
+    compass husband
+    bearer "Ask {husband}. We bought it together."
+    > "I will."
+    husband "It was dug out of the old {halls!}. I kept quiet, since our salt was stolen."
+    > "I'll go and look."  { search = pointed }
+  }
+  when search hired {
+    journal "Ask {bearer} where the crystal came from."
+    compass bearer
+    bearer "It came from the old {halls!}. That's all I know."
+    > "I'll go and look."  { search = pointed }
+  }
+
+  when search pointed {
+    on read slate { search = read }  // the words on it are shown by the game, not by this
+    journal "Search the old halls for where the crystal sat."
+    compass halls
+    bearer "Did you find anything?"
+    > "Not yet."
+  }
+
+  when search read, child alive {
+    journal "Tell {bearer} the crystal must go back."
+    compass bearer
+    greet
+    bearer "What did you find?"
+    > "It has to go back."  { sun = returned; bearer feels + 4; child feels - 3 }  // [l3] whoever puts it back, nothing moves it; [l6] the bearer should walk down there with the player, and put it back
+    child "It isn't cold when I hold it. Tell {bearer} I can have it?"
+    > "It's yours."         { sun = given; child feels + 6; bearer feels + 2 }
+    > "It's too dangerous."
+  }
+  when search read {
+    journal "Tell {bearer} the crystal must go back."
+    compass bearer
+    greet
+    bearer "What did you find?"
+    > "It has to go back."  { sun = returned; bearer feels + 4 }
+  }
+}

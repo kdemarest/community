@@ -1,4 +1,4 @@
-// What a quest's writers read (tools/canon.js, the town's stories; tools/questPlan.js, a quest's design): each resident
+// What a quest's writers read (tools/canon.js, the town's stories): each resident
 // briefly, and each card as drawn and cast. require("./questText.js")(context, world) -> { resident, cardText }.
 module.exports = function (context, world) {
     const { Canon, Mind, QuestTypes } = context;
@@ -6,7 +6,7 @@ module.exports = function (context, world) {
     // Each resident, briefly: what the story is written from.
     function resident(p) {
         const m = Mind.sheet(p, ["identity", "role", "relationships", "secrets", "goals", "home"]);
-        const strong = Object.entries(p.mind.relationships).filter(([id, r]) => id !== "player" && Math.abs(r.value) >= 20 && v.isAlive(id))
+        const strong = Object.entries(p.mind.relationships).filter(([id, r]) => id !== "player" && Math.abs(r.value) >= 2 && v.isAlive(id))
             .map(([id, r]) => `${id} ${r.value > 0 ? "+" : ""}${r.value}${r.reasons.length ? " (" + r.reasons.slice(0, 2).join("; ") + ")" : ""}`);
         return [
             `${p.id}: ${v.name(p.id)}, ${p.age}, ${p.isMale ? "man" : "woman"}; ${p.jobType.id}${p.venue ? " at " + p.venue.text.name : ""}`,
@@ -25,7 +25,7 @@ module.exports = function (context, world) {
         const who = id => `${v.name(id)} (${id})`;
         const roles = Object.entries(c.roles).map(([id, x]) => `    ${id} (${t.roles[id].is}${t.roles[id].refuses ? "; refuses to act" : ""}${t.roles[id].claimant ? "; a claimant the ending may choose" : ""}): ${x.person ? who(x.person) + (x.becomes ? `, who takes up the work of a ${x.becomes} for it` : "") : "someone from outside town, unnamed here"}`);
         const away = c.away.map(a => a.kind === null
-            ? `    ${a.hint}: a new Area, ${a.area}, off ${placeName(a.largo)} (a largo, ${Canon.largoKind(Canon.World.places.find(p => p.id === a.largo)).text}; it lets onto: ${Canon.largoKind(Canon.World.places.find(p => p.id === a.largo)).letsOnto.join(", ")})`
+            ? `    ${a.hint}: a new Area, ${a.area}, off ${placeName(a.hub)} (a hub, ${Canon.hubKind(Canon.World.places.find(p => p.id === a.hub)).text}; it lets onto: ${Canon.hubKind(Canon.World.places.find(p => p.id === a.hub)).letsOnto.join(", ")})`
             : `    ${a.hint}: ${a.name}, a place of the world (${a.kind})`);
         const where = id => id === null ? "in " + Canon.Data.settlement.name : (c.away.find(a => a.area === id).name || id); // null: the home settlement
         return [
@@ -42,17 +42,4 @@ module.exports = function (context, world) {
     }
 
     return { resident, cardText };
-};
-
-// The creatures the game has: vox's entity kinds (tools/natures.js), the town's own peoples aside, with a few notes each.
-const Townsfolk = ["man", "elf", "dwarf", "gnome"];
-module.exports.creatures = function () {
-    const kinds = require("./natures.js").read();
-    for (const k of Townsfolk) if (!kinds[k]) throw new Error(`questText: vox has no kind "${k}" (vox/tools/natures.js), one of the town's peoples left out of the creatures`);
-    return Object.entries(kinds).filter(([kind]) => !Townsfolk.includes(kind)).map(([kind, r]) => {
-        for (const f of ["mindless", "incorporeal", "blind"]) if (typeof r[f] !== "boolean") throw new Error(`questText: the ${kind}'s ${f} is ${JSON.stringify(r[f])}, not true or false (vox/tools/natures.js)`);
-        if (!Array.isArray(r.likes)) throw new Error(`questText: the ${kind}'s likes is ${JSON.stringify(r.likes)}, not a list (vox/tools/natures.js)`);
-        return { kind, notes: [r.mindless && "mindless", r.incorporeal && "incorporeal", r.blind && "blind, senses life",
-            r.likes.length && "drawn to " + r.likes.join(" and ")].filter(Boolean) };
-    });
 };

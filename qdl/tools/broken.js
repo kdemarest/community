@@ -35,7 +35,7 @@ module.exports = [
     ["bori", "two twists", TWIST, TWIST + TWIST, "2 twists: one is plenty"],
     ["boriRare", "a rare case with nothing written", /^ {2}else \{[\s\S]*?^ {2}\}\n/m, "", "not handled"],
     ["gold", "a count that nothing adds to", /^ {4}on mine[\s\S]*?\}\n/m, "", "nothing ever adds to dug"],
-    ["oneDose", "a choice where nothing lasts", /; \w+ feels \+ 60; \w+ feels - 60/g, "", "changes nothing that lasts"],
+    ["oneDose", "a choice where nothing lasts", /; \w+ feels \+ 6; \w+ feels - 6/g, "", "changes nothing that lasts"],
     ["blackWell", "an answer no one can pick", '    > "No."\n        { drink = refused }\n', '    > "No."\n', "nobody can ever choose drink refused"],
     ["blackWell", "a gift the abilities don't have", "give nightEyes", "give owlEyes", 'the abilities give no "owlEyes" (they give nightEyes)'],
     ["blackWell", "a thing of its own given, and not in the cast", /gives nightEyes .*/, "thing nightEyes like potion { }", "nightEyes is a thing: it's given once it's in the cast"],

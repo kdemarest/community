@@ -82,7 +82,7 @@ function print(person) {
 }
 
 if (!ROLL) {
-    const all = [...world.personList.list, ...world.community.ancestorList.list];
+    const all = [...world.personList.list, ...world.settlement.ancestorList.list];
     const person = all.find(p => p.id === who) || all.find(p => p.text.nameFirst.toLowerCase() === who.toLowerCase());
     if (!person) throw new Error(`mind: no one in seed ${SEED}'s town has the id or first name "${who}"`);
     print(person);

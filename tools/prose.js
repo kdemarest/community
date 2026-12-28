@@ -13,7 +13,8 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const model = require("./model.js");
-const { ask, pool, jsonBlock } = require("./claude.js");
+const { ask, pool } = require("./claude.js");
+const { asked, json } = require("./asked.js");
 
 const CACHE = path.join(model.ROOT, ".cache", "prose");
 
@@ -60,13 +61,17 @@ async function writeProse(context, world, seed, people, modelName) {
     return pool(people.map(person => async () => {
         const sheet = sheetFor(context, person);
         if (kept(seed, person, sheet)) return { id: person.id, cached: true, cost: 0 };
-        const answer = await ask(modelName, system, "The person:\n" + JSON.stringify(sheet, null, 1));
-        const prose = jsonBlock(answer.text, `prose for ${person.id}`);
-        if (typeof prose.backstory !== "string" || !prose.backstory.trim()) throw new Error(`prose for ${person.id}: no backstory`);
-        if (!Array.isArray(prose.samples) || prose.samples.length !== 3 || !prose.samples.every(s => typeof s === "string" && s.trim())) throw new Error(`prose for ${person.id}: samples must be three lines`);
+        const { value: prose, cost, seconds } = await asked({ what: `prose for ${person.id}`, tries: 2,
+            ask: problem => ask(modelName, system, "The person:\n" + JSON.stringify(sheet, null, 1) + (problem ? `\n\nYour last answer was wrong: ${problem.why}. Answer again, whole.` : "")),
+            read(text) {
+                const p = json(text);
+                if (typeof p.backstory !== "string" || !p.backstory.trim()) throw new Error("no backstory");
+                if (!Array.isArray(p.samples) || p.samples.length !== 3 || !p.samples.every(x => typeof x === "string" && x.trim())) throw new Error("samples must be three lines");
+                return p;
+            } });
         fs.mkdirSync(path.dirname(fileFor(seed, person.id)), { recursive: true });
         fs.writeFileSync(fileFor(seed, person.id), JSON.stringify({ id: person.id, from: hashOf(sheet), model: modelName, backstory: prose.backstory, samples: prose.samples }, null, 1));
-        return { id: person.id, cached: false, cost: answer.cost, seconds: answer.seconds };
+        return { id: person.id, cached: false, cost, seconds };
     }), 4);
 }
 
