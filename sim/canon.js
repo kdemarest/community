@@ -12,7 +12,7 @@ Canon.drawGuilds = function(rand) {
 };
 
 // Each foe's kind against vox's entities (natures: tools/vox.js natures, so only in Node: tools/canon.js as it writes,
-// tests/placed.js): one vox has, of the people its culture is, or of none for one with no mind.
+// tests/checks/placed.js): one vox has, of the people its culture is, or of none for one with no mind.
 // One new to the world (newKind; plan-new-creatures.md) is a text of the game's own form, which reads(text), vox's own
 // reader (tools/vox.js abilities), says what it brings: that one creature, by the name the foe's kind is, like one vox has, whose
 // people it is of.

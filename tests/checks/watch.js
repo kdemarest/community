@@ -1,6 +1,6 @@
 // The page that watches the town (index.html, page/watch.js), run whole in Node with linkedom's DOM, no browser: nothing is drawn or laid
 // out, but every part of it is made. Any console.error fails it.
-//   node tests/page/watch.js
+//   check:watch
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");

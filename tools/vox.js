@@ -13,6 +13,7 @@
 //   abilitiesForm()   what such a text may say, as vox prints it for whoever writes one; null while vox can't make a creature
 //   tables()       its modules as they are, loaded into this process, for the one tool that writes a page of what they hold (tools/gameCatalog.js):
 //                  { CreatureKinds, Tactics, BlockType... }, whatever they export. Never changed, and never in a process that plays the game
+//   reader()       its reader of a data file, JSON with // comments (vox/js/data.js): read(text, whose), loud for a name said twice. For the list of tests (tests/list.js)
 //   constant(file, name)   a number one of its files keeps to itself, read from that file's own line
 const fs = require("fs");
 const path = require("path");
@@ -53,6 +54,7 @@ module.exports = {
         if (!fs.existsSync(tool("voxload.js"))) throw new Error(`vox: no ${tool("voxload.js")}: vox is cloned beside community (setup.sh), and is it current?`);
         return kept.tables = kept.tables || require(tool("voxload.js"))(require(tool("files.js")).through("commands")); // the last file of its that needs no page
     },
+    reader: () => require(path.join(VOX, "tools", "files.js")).reader(),
     constant(file, name) {
         const full = path.join(VOX, "js", `${file}.js`), m = fs.readFileSync(full, "utf8").match(new RegExp(`\\b${name} = (\\d+(?:\\.\\d+)?)\\b`));
         if (!m) throw new Error(`vox: ${full} has no line that says ${name} = <a number>: it moved, or was renamed (asked by tools/gameCatalog.js)`);

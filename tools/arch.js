@@ -6,6 +6,7 @@
 //   list      sim/files.js names every file of the sim and its tables, and nothing that isn't there
 //   circles   a file of that list uses only what the files before it give; no two files elsewhere need each other
 //   layers    who may use whom, by folder (LAYERS)
+//   missing   a file requires one that isn't there. Only what is named whole is seen, not a name put together as it runs
 //   dead      a function nothing calls: its name appears nowhere in the code but where it is made. By name alone (X.name
 //             for one put on an object by its name), so one that shares its name with something used isn't seen; a name used only as text built from pieces is named in CALLED_BY_NAME
 //   copies    a table copied by hand from vox (data/canonCore.js) whose original has changed since it was read
@@ -17,7 +18,7 @@ const acorn = require(path.join(process.env.HOME, ".local/share/devenv-tools/nod
 
 const FOLDERS = ["sim", "data", "talk", "game", "qdl", "wgl", "page", "tools", "tests", "names"];
 // A folder's code may require only from these, itself aside. sim/ and data/ require nothing: tools/model.js loads them.
-const LAYERS = { sim: [], data: [], qdl: [], wgl: [], page: [], names: [], talk: ["tools/asked.js"], game: ["talk", "tools", "qdl"], tools: ["game", "talk", "sim", "qdl"], tests: ["tools", "game", "talk", "sim", "qdl"] };
+const LAYERS = { sim: [], data: [], qdl: [], wgl: [], page: [], names: [], talk: ["tools/asked.js"], game: ["talk", "tools", "qdl"], tools: ["game", "talk", "sim", "qdl"], tests: ["tools", "game", "talk", "sim", "qdl", "wgl", "../tools/tests/run.js", "../tools/tests/checks.js"] }; // dev/tools/tests: the shared test command
 const CALLED_BY_NAME = ["afterLoad"]; // save.js calls it on whatever has one
 const PROMISED = ["Canon.areasOff"]; // made for vox, which means to call it (vox/design.md, a hub's gates)
 
@@ -75,7 +76,7 @@ for (const f of files) {
 pages.forEach((p, i) => { if (p.trimEnd().split("\n").length > 500) say("length", `the page ${PAGES[i]} has over 500 lines`); });
 
 // list
-for (const f of MODEL) if (!code[f]) say("list", `sim/files.js names ${f}, which isn't there`);
+for (const f of MODEL) if (!code[f]) say("list", `sim/files.js names ${f}, which isn't there (a file is named whole, .js and all)`);
 for (const f of files) if (/^(sim|data)\//.test(f) && f !== "sim/files.js" && !MODEL.includes(f)) say("list", `${f} isn't in sim/files.js, so nothing loads it`);
 
 // circles, in the sim: a name some later file gives
@@ -87,6 +88,7 @@ MODEL.forEach((f, i) => {
 // circles and layers, in what requires
 const folder = f => f.split("/")[0];
 for (const f of files) for (const to of code[f].requires) {
+    if (!fs.existsSync(path.join(ROOT, to))) say("missing", `${f} requires ${to}, which isn't there (a file is named whole, .js and all)`);
     if (folder(to) !== folder(f) && !LAYERS[folder(f)].some(x => x === to || x === folder(to))) say("layers", `${f} requires ${to}`);
 }
 const done = new Set();

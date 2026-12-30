@@ -393,7 +393,7 @@ Each leaves the game working. Built in a copy, on the gaps plan's code. A call b
 - **s16. The truth.** Modules, README and every header are read against the code. The list in the tool is empty.
   - *Proof:* a new audit, whole, by someone who took no part, this time with what was left unread. It runs s4's proof again. Its report goes to you as they give it.
 
-**Each go ends with every test there is,** vox's own check of us, and the two joined. Then it's swapped in while you're not playing.
+**Each go names its own tests in its plan, like any job** (Ken's one rule, 30 Dec 2026; `plan-tests.md`), vox's own check of us and the two joined among them when it changes what vox asks. Then it's swapped in while you're not playing.
 
 **Time:** a rough guess, two to three hours of Claude's work in all, under one of it for the first go. Much of it is tests and the second reader.
 

@@ -1,9 +1,9 @@
 // A game, whole (game/game.js), with stand-in AIs: what is where as it begins, a turn of talk and all it does, /undo, slash commands, the
 // journal, and the save: closed and taken up again, all is as it was.
-//   node tests/game.js
+//   check:game
 const fs = require("fs");
 const path = require("path");
-const { Bench } = require("./bench.js");
+const { Bench } = require("../bench.js");
 
 const bench = Bench("game"), { ok, refuses, files } = bench;
 const lines = file => fs.readFileSync(path.join(files.notes, file), "utf8").trim().split("\n").map(x => JSON.parse(x));
@@ -56,7 +56,7 @@ bench.run(async () => {
     const pay = await g.talk(who, talk, { say: r.replies[0].say, does: r.replies[0].does });
     ok(me.salt === salt - 1, "a reply's act is done as it is said");
     await pay.keeping;
-    const { first, third } = require("../tools/fakeModels.js").names, tapped = await g.tap(who, talk, first, `Yes. Ask about {${third}} next.`);
+    const { first, third } = require("../../tools/fakeModels.js").names, tapped = await g.tap(who, talk, first, `Yes. Ask about {${third}} next.`);
     ok(Object.keys(tapped.taps).join() === third, "a tap: the answers for what its answer names");
     await tapped.keeping;
     r = await g.talk(who, talk, { say: "This will break." });

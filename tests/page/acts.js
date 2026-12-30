@@ -1,5 +1,5 @@
 // The talk page: what talk does.
-// One part of the page's test (tests/page/run.js).
+// One part of the page's test (tests/checks/page.js): check:page-acts.
 const { js, until, must, click, Q, journal, linesOf, logOf } = require("./ocular.js");
 // What talk does: trade, replies, acts, /undo, /note, Goodbye, slash commands.
 function acts() {

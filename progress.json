@@ -2,11 +2,13 @@
   "title": "Community",
   "about": "The one home of what Community is working on, in order, shown by progress.html under this title (Ken, 28 Dec 2026; the standard is in dev/CLAUDE.md, \"Work lists\"). Kept by community's Claude, changed as each step changes. state: done (checked by someone other than its builder, or by Ken), now, checking (built, not yet proven), ken (waits for him), next. A job's order is its place in this list. plan: its hh, a file here; null when it has none yet; left out for what isn't building (a page with questions for Ken). page: something else to open. questions: the file its questions for Ken are in; the open ones are read from there (tools/progress.js), never written here. steps: in order, each with a state of its own. problems: what is broken now, a line each: Go shows a red dot for them. you: what Ken is to do, when he is waited on for a deed and not an answer. papers: other pages to open, at the foot. item: a job's own number, which never changes. group: the larger work it is part of. brief: what whoever does it needs beyond its plan. chat, checker: the Lens chats doing and checking it, { name, id } (dev/tools/startJob.js writes them). keeper: the chat that keeps this list and answers their questions.",
   "keeper": "lens-community-2",
-  "updated": "2026-12-29 22:58",
+  "updated": "2026-12-30 05:00",
   "problems": [
-    "Our catalog of what the game can do is out of date, and the world language's draft fails its test: Vox renamed its creatures today, and is still changing them.",
-    "The test of what PLAYER can do fails, live as well as in the copy: Vox has changed since, and what lies around PLAYER now reads \"in a crypt\".",
-    "If two men marry, the live game stops with an error (tried, 28 Dec). Mended in job 1's copy, not live yet."
+    "Our catalog of what the game can do is out of date, so its test fails: Vox renamed its creatures, and is still changing them.",
+    "The test of what PLAYER can do fails in the live files, on one of its checks: what lies around PLAYER now reads \"in a crypt\". Job 1's copy passes it (30 Dec).",
+    "The world language's draft fails its test: Vox now loads only the files its own page lists, and the draft hands it two of ours. The rest of that test isn't reached.",
+    "If two men marry, the live game stops with an error (tried, 28 Dec). Mended in job 1's copy, not live yet.",
+    "Quests don't get the game's verbs by themselves: the list of what a quest can do is written by hand, so a new verb in Vox never reaches it. Ken asked for one small link instead (28 Dec). No job has it yet."
   ],
   "jobs": [
     {
@@ -48,8 +50,16 @@
           "state": "done"
         },
         {
-          "title": "Third check",
-          "state": "next"
+          "title": "Third check: three small faults",
+          "state": "done"
+        },
+        {
+          "title": "Mend all three",
+          "state": "done"
+        },
+        {
+          "title": "Those mendings checked",
+          "state": "done"
         },
         {
           "title": "Go live, with Vox",
@@ -57,14 +67,14 @@
         }
       ],
       "item": 1,
-      "brief": "Built in dev/community-gaps, by lens-community-8 last; go on in that copy, not live. The second check's six faults are mended, and three more found on the way: community-gaps/reports/2026-12-28-qdl-gaps.md, m1 to m9, says how each was checked and what wasn't. For the third check: read the code before that report. It goes live only when checked again and when lens-community-2 says so. Ken's words of 28 Dec, 15:09 and 15:10, that quests should have full access to the game's verbs, acts and things, came by lens-aitasks-74 (vox/plan-questions.md, \"Ken's test of it\"): not taken up in this job, for lens-community-2 to place.",
+      "brief": "Built in dev/community-gaps; work on in that copy, not live. The third check (reports/2026-12-30-gaps-third-check.md, in live) says it holds but for g1, g2 and g3: mend those, and h1 (do and can told rightly in \"vox needs.md\" and Modules.md) and h2 (the states written twice, and already different: one home for them, the quest language still able to stand alone). Look for the same kind of fault beside each. Small: a short hh in plan-qdl-gaps.md of the copy, with your tests declared; no need to wait for a yes on it. Over 20 seconds in all needs Ken's words, so ask lens-community-2; the verbs test took 25.8 s. No test in the copy would catch g1, g2 or g3 today: add what would to a test that exists. The check's probes are in ~/.cache/check13. It goes live only when checked again and lens-community-2 says so. At the swap keep live's .claude/ (the hook), .gitignore, plan-tests.md, progress.html, reports/ and progress.json; the copy's tests/checks.json is the fuller one and wins. Nothing is committed. Not in this job: quests reaching every one of the game's verbs by one link (vox/plan-questions.md, \"Ken's test of it\"), for lens-community-2 to place.",
       "chat": {
-        "name": "lens-community-8",
-        "id": "s136"
+        "name": "lens-community-14",
+        "id": "s171"
       },
       "checker": {
-        "name": "lens-community-9",
-        "id": "s161"
+        "name": "lens-community-13",
+        "id": "s170"
       }
     },
     {
@@ -338,7 +348,8 @@
           "state": "next"
         }
       ],
-      "item": 24
+      "item": 24,
+      "brief": "check:wgl fails until this job (30 Dec 2026): Vox's tools/voxload.js refuses, on purpose, files its index.html doesn't list, and wgl/tools/load.js hands it our words.js and make.js, which must load before Vox makes its tables. Ask lens-vox-2 for what the two need of voxload; don't loosen the test."
     },
     {
       "title": "Quests from anything",
@@ -368,6 +379,11 @@
     }
   ],
   "done": [
+    {
+      "title": "Testing the way Vox does it",
+      "plan": "plan-tests.md",
+      "page": "status.html?md=reports/2026-12-30-tests-check.md"
+    },
     {
       "title": "\"Largo\" is \"hub\" in the code of both projects, checked by Vox"
     },

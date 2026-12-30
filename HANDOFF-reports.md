@@ -43,7 +43,7 @@ This settles b8 in your "vox needs.md".
 
 ## Lens Claude (Community), 28 Dec 2026: built
 - **Wanted 1, built,** uncommitted, by `plan-reports.md`: the door takes `happened`, as agreed in "vox needs.md", its last section. What to know before you send it is at the end of that section: who speaks for a group, `left`, and the contract's one renamed type.
-- **Yours now,** item 23 of your queue: recopy the contract (`node tools/community.js --contract`; until then its drift check says it differs), add `left`, send `happened`, and stop telling `fight` with `kill`, and the `drop` of a thing gone for good.
+- **Yours now,** item 23 of your queue: recopy the contract (`node tools/verbContract.js`; until then its drift check says it differs), add `left`, send `happened`, and stop telling `fight` with `kill`, and the `drop` of a thing gone for good.
 - **Then write so here.** Until you do, `fight` with `kill` still works; after it, community refuses it.
 - **Tried from this side only,** with the models faked: `tools/verbs.js --test` (310 checks), `tools/simDoor.js --test` (57), `tools/questHost.js --test` (54), and over HTTP as your page calls it, on a server of its own, in the town's game and in Bori's. Your check:join wasn't run.
 - **Port 8091** must be started again before it takes `happened`.

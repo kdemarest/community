@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Tries every verb there is (sim/verbs.js) on seed 42's town: what each does, each refusal, an actor's rules, the log, and save and load.
 // The parts run one after another on the same town.
-//   node tests/verbs/run.js
+//   check:verbs; the parts are in tests/verbs/
 const fs = require("fs");
 const path = require("path");
 const context = require("../../tools/model.js").load();
@@ -32,9 +32,9 @@ world.verbs.makeSpot("upperRoom", homeArea, "a room over the shop", world.venueL
 
 const roles = { gv: { role: "game" }, test: { role: "test" }, pv: { role: "actor", person: "player" }, jv: { role: "actor", person: "jagna" } };
 const town = { context, sim, world, w: world.verbs, check, refuses, standBy, come, settlement: world.settlement, homeArea, ...Object.fromEntries(Object.entries(roles).map(([k, caller]) => [k, world.verbsFor(caller)])) };
-for (const part of PARTS) require(`./${part}.js`)(town);
+for (const part of PARTS) require(`../verbs/${part}.js`)(town);
 
 // Every verb is tried here (Ken, 15 Dec 2026: "do we have a micro test for each verb?"): each is called in one of the parts.
-const text = PARTS.map(p => fs.readFileSync(path.join(__dirname, `${p}.js`), "utf8")).join("\n"), untried = Object.keys(Verbs.hash).filter(id => !new RegExp(`\\.${id}\\(`).test(text));
+const text = PARTS.map(p => fs.readFileSync(path.join(__dirname, "..", "verbs", `${p}.js`), "utf8")).join("\n"), untried = Object.keys(Verbs.hash).filter(id => !new RegExp(`\\.${id}\\(`).test(text));
 check(`every verb is tried; not: ${untried.join(", ")}`, !untried.length);
 console.log(`verbs: ${checks} checks on ${Object.keys(Verbs.hash).length} verbs, all passed`);

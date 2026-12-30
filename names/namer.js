@@ -1,7 +1,7 @@
-const NameFirst = require('./nameUtilities').NameFirst;
-const NameLast  = require('./nameUtilities').NameLast;
-const NameFirstParser = require('./nameFirstParser').NameFirstParser;
-const NameLastParser  = require('./nameLastParser').NameLastParser;
+const NameFirst = require('./nameUtilities.js').NameFirst;
+const NameLast  = require('./nameUtilities.js').NameLast;
+const NameFirstParser = require('./nameFirstParser.js').NameFirstParser;
+const NameLastParser  = require('./nameLastParser.js').NameLastParser;
 
 console.assert = (value)=>{
 	if( !value ) {

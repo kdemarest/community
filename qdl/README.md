@@ -16,5 +16,5 @@ Quests as facts and rules, proven before they're played (Ken, 27 Dec 2026). [The
 A game loads `read.js`, `rules.js`, `check.js`, `engine.js`, in that order.
 
 - `node qdl/tools/check.js <file.quest, or a name> | --all [--words words.json] [--reads "<command>"]`: checks a quest; what's wrong, where, and how a player gets there. `--reads` has the game itself read a quest's abilities; without it only their names are known. From community's folder: `node qdl/tools/check.js --all --reads "node ../vox/tools/abilities.js --check - --json"`
-- `node qdl/tools/test.js [language | check | engine]`: the tests. `tools/broken.js` holds the quests broken on purpose.
+- Its tests: `check:qdl` (community's README, Tests), in `../tests/checks/qdl.js`. `../tests/qdl/broken.js` holds the quests broken on purpose.
 - A new quest: `quests/<name>.quest`, and its name in `quests/list.json` (the tests say if it's missing).

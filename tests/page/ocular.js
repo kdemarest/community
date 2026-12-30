@@ -1,5 +1,5 @@
 // What the parts of the page's test share: one part's own server (tools/serve.js --fake, on a port of its own) and its own hidden page in
-// Ocular, driven by lens/drive.js; the parts are run by tests/page/run.js, each in a process of its own.
+// Ocular, driven by lens/drive.js; the parts are run by tests/checks/page.js, each in a process of its own.
 //   js(expr)          evaluated in the page; until(expr, seconds): waited for; click(selector); drive(...): lens/drive.js, as it is
 //   must("what", ok)  a check: one that fails ends the part
 //   FIRST, TAPPED, THIRD, TOPIC   the places and the topic the stand-in AIs name (tools/fakeModels.js); TAPPED, as it is said

@@ -18,7 +18,7 @@ A town simulation: families, homes, jobs, needs, minds and what people know, and
 - `wgl/`: a draft of the world language, joined to nothing (`wgl/README.md`)
 - `page/`: the pages' scripts and styles, for `talk.html` and `index.html`
 - `tools/`: what is run by hand, and what the rest shares (asking an AI, asking vox)
-- `tests/`: the tests
+- `tests/`: the tests, their list and the command that runs them
 - `names/`: the name lists `data/dataNames.js` was made from
 - `world/`: the world as pages to read in Obsidian, written with it; edits to them are lost
 
@@ -26,7 +26,7 @@ A town simulation: families, homes, jobs, needs, minds and what people know, and
 
 - `node tools/arch.js`: the architecture rules, in about two seconds
 - `jslint community`, from `dev/`
-- The tests of what you touched (below). `node tests/all.js` runs every one but the page's, a few at a time
+- The tests your plan names (Tests, below)
 
 ## Tools
 
@@ -60,8 +60,10 @@ Each file's header has its options.
 
 ## Tests
 
-- **The sim:** `tests/verbs/run.js`, `know.js`, `happen.js`, `visitors.js`, `placed.js`, `tomes.js`, `cards.js`, `routines.js`, `save.js`, `world.js`
-- **The game,** with stand-in AIs: `tests/game.js`, `buttons.js`, `questHost.js`, `simDoor.js`, `newCreatures.js`
-- **The pages:** `tests/page/run.js` (the talk page, in Ocular, about two minutes), `tests/page/watch.js`
-- **The world language's draft:** `wgl/tools/test.js`
-- **The quest language:** `qdl/tools/test.js`, and `node qdl/tools/check.js --all --reads "node ../vox/tools/abilities.js --check - --json"`
+As `../CLAUDE.md`, "Tests", says: a plan names its tests before any code is written, and one command runs those.
+
+- **Name them** in the plan, under `## Tests`: `1. check:save, 5 s. Saves a sim and runs on. Could catch: a save that comes back different.`
+- **See them:** `node tests/run.js --list`: every test there is, what it does, what it could catch, its time
+- **Run them:** `node tests/run.js <plan>.md [<test> ...]`. Over 20 seconds, it needs Ken's yes: `--yes "<his words>"`. A hook (`.claude/settings.json`) refuses a test started by itself
+- **A new test** is a program in `tests/checks/` and its row in `tests/checks.json`, the one list. What tests share is beside them: `tests/bench.js`, `voxText.js`, and the parts of `verbs`, `page` and `qdl` in folders of those names
+- None spends anything: where an AI would answer, a stand-in does (`tools/fakeModels.js`)

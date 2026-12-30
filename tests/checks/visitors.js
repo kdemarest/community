@@ -1,10 +1,10 @@
 // Visitors (sim/visitors.js, visitorKinds.js; Plan.md 9e), on the canon's town, the size the game is meant to be: who comes, with their kin
 // at home, and goes again; the town's own people who are away (the backstage); the open field; hirelings, regular and rare. Those a quest
-// or a story puts somewhere are in tests/placed.js.
-//   node tests/visitors.js
-const model = require("../tools/model.js");
-const { USES } = require("../tools/things.js");
-const { RULES } = require("../talk/instructions.js");
+// or a story puts somewhere are in tests/checks/placed.js.
+//   check:visitors
+const model = require("../../tools/model.js");
+const { USES } = require("../../tools/things.js");
+const { RULES } = require("../../talk/instructions.js");
 const context = model.load();
 const { Canon, Context, Generate, HappeningKinds, HappeningsPerDay, Hirelings, Knowledge, Mind, Pick, Save, Sim, VisitorKinds, Visitors, Where } = context;
 const runHours = (s, n) => { for (let i = 0; i < n; i++) s.step(60 * 1000); }; // a step of 60000 is an hour of game time

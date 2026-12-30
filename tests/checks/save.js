@@ -1,7 +1,7 @@
 // Saves (sim/save.js): two days in, a saved sim, loaded, writes back the same text; and both run a day more, from the same random state,
 // to the same save. Then the snapshot /undo rests on: a day on, put back, the save is as it was.
-//   node tests/save.js [--seed N]
-const context = require("../tools/model.js").load();
+//   check:save; its program takes [--seed N]
+const context = require("../../tools/model.js").load();
 const { Save, Sim } = context;
 const at = process.argv.indexOf("--seed");
 const sim = new Sim({ population: 30, clockRate: 1.0, seed: at < 0 ? 42 : Number(process.argv[at + 1]), story: false });

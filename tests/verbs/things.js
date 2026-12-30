@@ -1,4 +1,4 @@
-// The verbs (sim/verbs.js), tried one after another on one town (tests/verbs/run.js): things and salt: made, given, taken, paid, bought, taught; and an actor's rules.
+// The verbs (sim/verbs.js), tried one after another on one town (tests/checks/verbs.js): things and salt: made, given, taken, paid, bought, taught; and an actor's rules.
 module.exports = function ({ context, world, w, check, refuses, standBy, come, settlement, homeArea, pv, jv, test }) {
     const { Verbs } = context;
     // Reach: handing over, taking, opening and talking need it

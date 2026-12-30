@@ -107,3 +107,6 @@ dist
 
 # Files copied to attach to an email (dev/CLAUDE.md, Attaching files)
 .attach/
+
+# Claude Code's own lock, made as it runs
+.claude/scheduled_tasks.lock

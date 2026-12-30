@@ -1,7 +1,7 @@
 // Routines (sim/routine.js) over a week, so the rest day comes: everyone reaches the place of every stint of theirs, in the step it
 // begins, and is there till it ends. Prints how many stints of each routine ran, the rest day's and the night watch's included.
-//   node tests/routines.js [--seed N]
-const { Routine, Sim } = require("../tools/model.js").load();
+//   check:routines; its program takes [--seed N]
+const { Routine, Sim } = require("../../tools/model.js").load();
 const at = process.argv.indexOf("--seed"), DAYS = 7, DAY = 24 * 60 * 60 * 1000;
 const sim = new Sim({ population: 30, clockRate: 1.0, seed: at < 0 ? 42 : Number(process.argv[at + 1]), story: false }), people = sim.world.home.personList;
 const clockText = () => `day ${sim.clock.day} ${String(sim.clock.hour).padStart(2, "0")}:${String(sim.clock.minute).padStart(2, "0")}`;

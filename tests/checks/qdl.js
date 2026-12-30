@@ -1,8 +1,8 @@
-// Tests the quest language, its checker and its engine, with no game: only a pretend world (../pretend.js).
-//   node qdl/tools/test.js [language|check|engine]        one part, or all
+// Tests the quest language, its checker and its engine, with no game: only a pretend world (qdl/pretend.js).
+//   check:qdl; its program takes [language|check|engine], one part of it
 const assert = require("assert");
-const loader = require("./load.js");
-const broken = require("./broken.js");
+const loader = require("../../qdl/tools/load.js");
+const broken = require("../qdl/broken.js");
 
 const { Qdl, QuestEngine, Pretend } = loader.load({ pretend: true });
 const same = (a, b, ...why) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), ...why); // they come from another context, so not deepStrictEqual

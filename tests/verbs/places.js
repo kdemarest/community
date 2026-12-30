@@ -1,4 +1,4 @@
-// The verbs (sim/verbs.js), tried one after another on one town (tests/verbs/run.js): places and promises: what is staged, spots, on and by, the register, and where everyone is.
+// The verbs (sim/verbs.js), tried one after another on one town (tests/checks/verbs.js): places and promises: what is staged, spots, on and by, the register, and where everyone is.
 module.exports = function ({ context, sim, world, w, gv, check, refuses, come, homeArea }) {
     const { Canon, Verbs, Where } = context;
     // A thing in an Area beyond town (game/player.js): only someone in that Area reaches it; dropped there, it stays.

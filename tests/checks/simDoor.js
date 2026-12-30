@@ -1,7 +1,7 @@
 // vox's door to the game (game/simDoor.js; Join.md), with stand-in AIs: what it asks, and what it tells the player did or what happened.
-//   node tests/simDoor.js
-const { SimDoor } = require("../game/simDoor.js");
-const { Bench } = require("./bench.js");
+//   check:simDoor
+const { SimDoor } = require("../../game/simDoor.js");
+const { Bench } = require("../bench.js");
 
 const bench = Bench("simDoor"), { ok, refuses } = bench;
 // Deaths and ends told by happened: what the town and the player's record make of each.

@@ -1,7 +1,7 @@
 // Tomes (sim/tomes.js), on the canon's town with whatever trades it has: no person, trade or seed is named. A tome given to a worker of its
 // trade goes on a plinth where they work, and lifts everyone of the trade while it stands there; whose is only carried; where they come from.
-//   node tests/tomes.js    (each check says what it checks, as it passes)
-const model = require("../tools/model.js");
+//   check:tomes    (each check says what it checks, as it passes)
+const model = require("../../tools/model.js");
 const { Context, JobTypeHash, Knowledge, Save, Sim, Tomes, Verbs, Visitors, Where } = model.load();
 const sim = Sim.ofTown();
 const world = sim.world, v = world.verbs, town = world.home;

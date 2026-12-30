@@ -1,7 +1,7 @@
 // Happenings (sim/happenings.js, data/happeningKinds.js): every kind fits someone, a month brings some of each scope, they spread at their
 // urgency, each settlement has its own, a save keeps them.
-//   node tests/happen.js    (a month of a test town)
-const { happenings } = require("../tools/happen.js");
+//   check:happen    (a month of a test town)
+const { happenings } = require("../../tools/happen.js");
 const { Canon, HappeningKinds, Happen, Knowledge, Save, sim, people, knowers, run } = happenings(42);
 const world = sim.world, DAYS = 30;
 let checks = 0;

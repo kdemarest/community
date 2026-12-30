@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // What community promises vox, the game: every id, shape and verb vox builds on, printed from the model itself, so vox reads this and never
-// our files (Modules.md; Ken, 28 Dec 2026). vox's check (vox/tools/community.js) compares it with vox's own tables, and copies the verbs.
+// our files (Modules.md; Ken, 28 Dec 2026). vox's check (vox/tests/checks/community.js) compares it with vox's own tables, and copies the verbs.
 //   node tools/contract.js [--json]     prints it: a summary, or with --json all of it, one JSON object:
 //     areaKinds     [id]: the kinds of Area there are (Canon.Core.dungeons, and "hub")
 //     hubKinds      { id: { letsOnto: [kind of Area, in words] } }

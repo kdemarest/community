@@ -1,5 +1,5 @@
 // The talk page: the player's menu.
-// One part of the page's test (tests/page/run.js).
+// One part of the page's test (tests/checks/page.js): check:page-menu.
 const fs = require("fs");
 const path = require("path");
 const { js, until, must, click, drive, folder, PORT, Q } = require("./ocular.js");

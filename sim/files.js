@@ -1,4 +1,4 @@
-// The model's files, in the order they load: the one list of them (index.html, tools/model.js, tests/page/watch.js and tools/arch.js
+// The model's files, in the order they load: the one list of them (index.html, tools/model.js, tests/checks/watch.js and tools/arch.js
 // read it). A file may use only what is loaded before it (tools/arch.js checks that). save.js is last: it catalogs what every
 // other file exports.
 const ModelFiles = [

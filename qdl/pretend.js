@@ -1,6 +1,6 @@
 Module.add( 'questPretend', ()=>{
 
-// A pretend world for a quest to be tried in, with no town: what the tests (tools/test.js) and the page (try.html) play
+// A pretend world for a quest to be tried in, with no town: what the tests (tests/checks/qdl.js) and the page (try.html) play
 // quests against. It isn't part of the language, and no game loads it.
 //   const w = new Pretend( quest );      someone or something for each part of its cast
 //   const e = new QuestEngine( w.host() ); e.start( quest, w.cast, Pretend.brings( quest.abilities ) );

@@ -37,7 +37,7 @@ Ken, 28 Dec 2026: "I am deeply committed to good architecture." The rules are in
 
 **Modules others reach into** (rule 4)
 - **f12. Talk isn't a module yet,** as `Modules.md` says itself. One turn of talk is run by the web server's own code, with 15 different calls into two files.
-- **f13. vox reads our insides.** `vox/tools/community.js` opens `canon.js`, `cards.js`, `canonCore.js`, `canonWorld.js` and `tools/things.js`, and picks facts out of their text, mostly by pattern. Splitting one of those files breaks it. No contract mentions this.
+- **f13. vox reads our insides.** `vox/tests/checks/community.js` opens `canon.js`, `cards.js`, `canonCore.js`, `canonWorld.js` and `tools/things.js`, and picks facts out of their text, mostly by pattern. Splitting one of those files breaks it. No contract mentions this.
 - **f14. The sim's own systems are on no map.** `Modules.md` names four modules, and the sim is none of them.
 
 **Deciding mixed with doing** (rules 8 and 10)

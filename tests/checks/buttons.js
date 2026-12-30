@@ -1,7 +1,7 @@
 // The buttons beside a talk (game/buttons.js): hire me, follow me, go home, with stand-in AIs.
-//   node tests/buttons.js
-const fake = require("../tools/fakeModels.js");
-const { Bench } = require("./bench.js");
+//   check:buttons
+const fake = require("../../tools/fakeModels.js");
+const { Bench } = require("../bench.js");
 
 const bench = Bench("buttons"), { ok, refuses } = bench;
 bench.run(async () => {

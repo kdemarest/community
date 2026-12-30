@@ -1,5 +1,5 @@
 // The talk page: a quest, from start to end.
-// One part of the page's test (tests/page/run.js).
+// One part of the page's test (tests/checks/page.js): check:page-quest.
 const { js, until, must, drive, Q, logOf, folder, PORT } = require("./ocular.js");
 const path = require("path");
 // Bori's quest (qdl/quests/bori.quest, game/questHost.js), played by its buttons as a player would, whoever plays the parts.

@@ -28,7 +28,7 @@ Ken, 27 Dec 2026: "Yeah start a separate task to write this for community only. 
 1. **The language and the engine, a plain file each,** that know nothing of the sim, the page or Node.
    - The language turns a quest's text into data; says which rule fits a set of facts, and what that rule shows; and says what a reply or an act changes. It calls nothing.
    - The engine holds the running quests. It reaches the world only by `ask` and `do`, and hears of it only by `happened`.
-   - vox will take both files whole, with a check that they haven't drifted (as `vox/tools/community.js` does for other things). So they must load in vox's page as they do here.
+   - vox will take both files whole, with a check that they haven't drifted (as `vox/tests/checks/community.js` does for other things). So they must load in vox's page as they do here.
 2. **The checker**, and a command to run it on a quest file. Everything in "Mistakes the checker catches", and the same under each word (hooks, tempters, choices, twists, scenes, `on`, `revisit`). Clear words: what's wrong, the line, and how a player gets there.
 3. **Community's side (the host, in Modules.md):** the small part that answers "is the beast alive?" from the sim, notices what the player does, and does what a reply says, through the verbs.
 4. **The talk page:** a Quest button beside Topics and Trade, showing the person's line and its replies: fixed words, no model call. `button "Shield"` names its own. `greet` says it as you come up. The Journal line and the Compass on the menu (here, the Compass is the name of the place or person). Anything typed is ordinary talk, as now.
@@ -67,4 +67,4 @@ Ken said yes to Wanted 3 to 5. The plan and its seven decisions: `plan-bori.md`.
 - **Wanted 4:** in `talk.html`, with `POST /api/pick` in `tools/serve.js` and `pick` in `tools/play.js`. The quest is played in a game of its own, `/bori/talk.html`, with none of the AI-written quests. The older quest systems are as they were, in the town's own game.
 - **Wanted 5:** every way listed is in `node tools/questHost.js --test` (43), and the quest is tapped through on the page in `node tools/talkcheck.js quest` (28).
 - **The contract gained two words,** `goesOn` and `plot`, in `shows()` (Modules.md).
-- **For vox, when it suits:** its copy of our verbs is out of date (five verbs refuse one thing more each, no new verb), and `itemKinds.json` proposes a kind, `note`. `node vox/tools/community.js` says both.
+- **For vox, when it suits:** its copy of our verbs is out of date (five verbs refuse one thing more each, no new verb), and `itemKinds.json` proposes a kind, `note`. `node vox/tests/checks/community.js` says both.

@@ -1,4 +1,4 @@
-// The verbs (sim/verbs.js), tried one after another on one town (tests/verbs/run.js): people: walking, moods, kin, talking round, another settlement, and the player's own acts (waiting, travelling, fighting, hiring).
+// The verbs (sim/verbs.js), tried one after another on one town (tests/checks/verbs.js): people: walking, moods, kin, talking round, another settlement, and the player's own acts (waiting, travelling, fighting, hiring).
 module.exports = function ({ context, sim, world, w, check, refuses, standBy, come, settlement, homeArea, pv, jv, test }) {
     const { Canon, Hirelings, JobTypeHash, Save, Staging } = context;
     // Moving

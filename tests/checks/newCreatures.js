@@ -1,10 +1,10 @@
 // The list of every creature new to the world (tools/newCreatures.js), on a quest and a story made up for it.
-//   node tests/newCreatures.js
+//   check:newCreatures
 const assert = require("assert");
-const loader = require("../qdl/tools/load.js");
-const { every } = require("../tools/newCreatures.js");
-const { Sim } = require("../tools/model.js").load();
-const { reads, vox } = require("./voxText.js").tested();
+const loader = require("../../qdl/tools/load.js");
+const { every } = require("../../tools/newCreatures.js");
+const { Sim } = require("../../tools/model.js").load();
+const { reads, vox } = require("../voxText.js").tested();
 if (vox) console.log(`     (vox can't read a creature yet, "${vox}": a stand-in reads them here)`);
 
 const quest = { from: "a test's quest", text: loader.quest("bori").replace("  // what the world decides", '  abilities { creature beast like waterSnake { looks "a snake" } }\n\n  // what the world decides') };

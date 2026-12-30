@@ -11,4 +11,4 @@ DRAFT (Ken, 28 Dec 2026), to learn what the language and vox lack. [The language
 - `places/`: eight places, from quests of ours. A `lacks: "..."` line is something wanted that the language has no word for
 
 - `node wgl/tools/try.js [name ...] [--check] [--quiet] [--seeds N] [--from N]`: sent through the door, made, and what came of each line
-- `node wgl/tools/test.js`: its tests
+- Its tests: `check:wgl` (community's README, Tests)

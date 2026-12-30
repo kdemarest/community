@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// The world language's own tests: node wgl/tools/test.js (a few seconds)
+// The world language's own tests: check:wgl
 "use strict";
-const L = require("./load.js"), { Wgl } = L.language();
+const L = require("../../wgl/tools/load.js"), { Wgl } = L.language();
 let bad = 0, n = 0;
 const ok = (is, what) => { n++; if (!is) { bad++; console.log(`FAILED: ${what}`); } };
 const refuses = (f, re, what) => { try { f(); ok(false, `${what}: not refused`); } catch (e) { ok(re.test(e.message), `${what}: refused with "${e.message}"`); } };
@@ -33,7 +33,7 @@ const refuses = (f, re, what) => { try { f(); ok(false, `${what}: not refused`);
     has(/the quest needs beast/, "area a like cave", "one of the quest's, missing", ["beast"]);
 
     // The door
-    const door = require("../door.js")({ words, places: { a: "area a like cave { mood: eerie }", b: L.places().goldMine } }), asks = area => ({ game: "wgl-draft", asks: [{ verb: "place", args: { area } }] });
+    const door = require("../../wgl/door.js")({ words, places: { a: "area a like cave { mood: eerie }", b: L.places().goldMine } }), asks = area => ({ game: "wgl-draft", asks: [{ verb: "place", args: { area } }] });
     ok(JSON.stringify(door.ask(asks("b")).answers[0]) === JSON.stringify(Wgl.read(L.places().goldMine)), "a place goes through whole");
     refuses(() => door.ask(asks("a")), /isn't sent: line 1/, "a wrong place isn't sent");
     refuses(() => door.ask(asks("c")), /no place "c"/, "no such place");

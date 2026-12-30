@@ -1,12 +1,12 @@
 // The quest's host (game/questHost.js, questParts.js), played as the page plays it, with stand-in AIs: Bori's quest and the black well.
-//   node tests/questHost.js
-const loader = require("../qdl/tools/load.js");
-const vox = require("../tools/vox.js");
-const { unshown } = require("../game/questHost.js");
-const { PLAYABLE, Town } = require("../game/questParts.js");
-const { SimDoor } = require("../game/simDoor.js");
-const { Bench } = require("./bench.js");
-const { tested } = require("./voxText.js");
+//   check:questHost
+const loader = require("../../qdl/tools/load.js");
+const vox = require("../../tools/vox.js");
+const { unshown } = require("../../game/questHost.js");
+const { PLAYABLE, Town } = require("../../game/questParts.js");
+const { SimDoor } = require("../../game/simDoor.js");
+const { Bench } = require("../bench.js");
+const { tested } = require("../voxText.js");
 
 const bench = Bench("questHost"), { ok, refuses } = bench;
 // A game of Bori's quest, or another's, and what a player does in it.

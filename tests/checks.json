@@ -1,0 +1,42 @@
+// Every test there is, a row each (dev/CLAUDE.md, "Tests"). tests/list.js reads this; nothing else lists tests. JSON, with // comments.
+{
+// A test: check:<its name>.
+//   run      its program, by its path in this folder, and the words it is given. A program in tests/checks/ with no row here is an error, and a row whose
+//            program isn't there
+//   does     what it does, in a few plain words: Ken reads it before he says yes to a run
+//   catches  what it could catch, the same way
+//   cores    true: it uses every core, so no other such runs beside it
+"checks": {
+	// The architecture and the lists kept by tools, each checked by its tool's own option
+	"arch": { "run": [ "tools/arch.js" ], "does": "reads all the code against the architecture rules a tool can see", "catches": "a file grown too long, a file asked for that isn't there, a needless link between folders, unused code" },
+	"catalog": { "run": [ "tools/gameCatalog.js", "--check" ], "does": "compares Game Catalog.md with what Vox's tables and ours say now", "catches": "the catalog out of date" },
+	"ledger": { "run": [ "tools/ledger.js", "--check" ], "does": "adds up made-up AI calls, and reads each line of the real record of them", "catches": "a broken record, or a cost added up wrong" },
+	"quests": { "run": [ "qdl/tools/check.js", "--all", "--reads", "node ../vox/tools/abilities.js --check - --json" ], "does": "plays every quest of ours each way it could go, with Vox reading what it brings", "catches": "a quest that can't be ended, or that Vox can't read" },
+	// The sim
+	"verbs": { "run": [ "tests/checks/verbs.js" ], "does": "tries every verb there is on one settlement, each refusal too", "catches": "a verb that does the wrong thing, or refuses without saying why" },
+	"know": { "run": [ "tests/checks/know.js" ], "does": "what people know, how it spreads, and how it is recalled", "catches": "a secret that leaks, news that never travels, a fact out of shape taken in" },
+	"happen": { "run": [ "tests/checks/happen.js" ], "does": "a month of a settlement's happenings", "catches": "a happening that fits no one, or never spreads" },
+	"visitors": { "run": [ "tests/checks/visitors.js" ], "does": "who comes to a settlement and goes again, and its own people who are away", "catches": "a visitor who never leaves, kin left out, a hireling wrong" },
+	"placed": { "run": [ "tests/checks/placed.js" ], "does": "people, foes and new creatures put somewhere by a quest or a story", "catches": "someone put nowhere, or with no home or people of their own" },
+	"tomes": { "run": [ "tests/checks/tomes.js" ], "does": "tomes given, put on their plinths and carried", "catches": "a tome that lifts the wrong trade, or goes on lifting once taken" },
+	"routines": { "run": [ "tests/checks/routines.js" ], "does": "a week of everyone's days, the rest day too", "catches": "someone who isn't where their work or bed is" },
+	"save": { "run": [ "tests/checks/save.js" ], "does": "saves a sim, loads it, and runs both on", "catches": "a save that comes back different" },
+	"cards": { "run": [ "tests/checks/cards.js" ], "does": "draws and casts 50 hands of quest cards", "catches": "a card no one can play, or one person in too many parts" },
+	"world": { "run": [ "tests/checks/world.js" ], "does": "the written world against its own checks, and some worlds broken on purpose", "catches": "a world with a hole in it; and the check itself gone blind" },
+	"watch": { "run": [ "tests/checks/watch.js" ], "does": "makes the page that watches a settlement, whole, with no browser", "catches": "a part of that page that breaks as it is made" },
+	// The game, with stand-in AIs: nothing is spent
+	"game": { "run": [ "tests/checks/game.js" ], "does": "a whole game: talk and all it does, undo, the journal, saved and taken up again", "catches": "a turn of talk that does nothing, an undo or a save that loses something" },
+	"buttons": { "run": [ "tests/checks/buttons.js" ], "does": "the buttons beside a talk: hire me, follow me, go home", "catches": "a button that shows when it shouldn't, or does nothing" },
+	"simDoor": { "run": [ "tests/checks/simDoor.js" ], "does": "Vox's door to the game: what it asks and what it tells", "catches": "an answer Vox can't use, a death or a fight not taken in" },
+	"newCreatures": { "run": [ "tests/checks/newCreatures.js" ], "does": "the list of creatures new to the world, on a made-up quest and story", "catches": "a new creature missing from the list" },
+	"questHost": { "run": [ "tests/checks/questHost.js" ], "does": "Bori's quest and the black well, played as the page plays them", "catches": "a quest that can't be begun, played on or ended" },
+	// The two languages, with no game
+	"qdl": { "run": [ "tests/checks/qdl.js" ], "does": "the quest language, its checker and its engine, on a pretend world, with quests broken on purpose", "catches": "a mistake in a quest let through, or a good one refused" },
+	"wgl": { "run": [ "tests/checks/wgl.js" ], "does": "the draft of the world language, read and made by Vox", "catches": "a place's text that can't be read, or that Vox no longer knows a word of" },
+	// The talk page in a real browser (Ocular, hidden), a part at a time, each with a server and stand-in AIs of its own
+	"page-talk": { "run": [ "tests/checks/page.js", "talk" ], "does": "talks with someone on the talk page: replies, taps on names, topics, what's around", "catches": "a reply that doesn't show, a tap that says nothing" },
+	"page-menu": { "run": [ "tests/checks/page.js", "menu" ], "does": "PLAYER's menu on that page: travel, fights, finding and carrying things", "catches": "a menu that offers what can't be done, or doesn't show what was" },
+	"page-acts": { "run": [ "tests/checks/page.js", "acts" ], "does": "what talk does, on that page: trade, replies to tap, undo, notes, following", "catches": "salt or things gone astray, an undo that isn't whole" },
+	"page-quest": { "run": [ "tests/checks/page.js", "quest" ], "does": "Bori's quest on that page, start to end, then the black well", "catches": "a quest's words or replies not showing" }
+}
+}

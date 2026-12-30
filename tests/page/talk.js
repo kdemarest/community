@@ -1,5 +1,5 @@
 // The talk page: talk itself, a line at a time.
-// One part of the page's test (tests/page/run.js).
+// One part of the page's test (tests/checks/page.js): check:page-talk.
 const { js, until, must, drive, Q, FIRST, TAPPED, THIRD, TOPIC, journal, logOf } = require("./ocular.js");
 // Talk itself: the list, a reply streamed, taps, broken answers, coming back, topics.
 function talk() {

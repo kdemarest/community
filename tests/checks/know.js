@@ -1,9 +1,9 @@
 // What people know, and how it spreads (sim/knowledge.js): the healer's knowledge, secrets, spreading, recall and its gaps, a fact out of
 // shape refused, a correction, an alarm's speed, a save's round trip.
-//   node tests/know.js [--seed N]
+//   check:know; its program takes [--seed N]
 // It needs a town with a healer. Which seeds have one changes whenever the town's names change (a culture's kit), so without --seed it
 // takes the first seed from 42 whose town has one, and says so.
-const model = require("../tools/model.js");
+const model = require("../../tools/model.js");
 const { Sim, Knowledge, Save } = model.load();
 const at = process.argv.indexOf("--seed"), given = at < 0 ? null : Number(process.argv[at + 1]);
 const build = seed => new Sim({ population: 30, clockRate: 1.0, seed, story: false });

@@ -1,9 +1,9 @@
 // Those a quest or a story puts somewhere, and who lives there, on the canon's town: people made in town and beyond it (the verb makePerson),
 // a settlement with newcomers (its Mix), foes in any Area (Staging.md, s8), creatures new to the world, and a faction's people.
-//   node tests/placed.js
-const model = require("../tools/model.js");
-const vox = require("../tools/vox.js");
-const { tested } = require("./voxText.js");
+//   check:placed
+const model = require("../../tools/model.js");
+const vox = require("../../tools/vox.js");
+const { tested } = require("../voxText.js");
 const context = model.load();
 const { Canon, Context, Pages, Sim, Visitors, Where } = context;
 const runHours = (s, n) => { for (let i = 0; i < n; i++) s.step(60 * 1000); }; // a step of 60000 is an hour of game time

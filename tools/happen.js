@@ -3,7 +3,7 @@
 //   node tools/happen.js [--days N] [--all-kinds] [--seed N]
 // Without flags: runs a test town 30 days and prints each day's happenings, who knew within the day, and how many know now.
 // --all-kinds: renders every kind of happening once, on a person or place it fits.
-//   const { happenings } = require("./happen.js")    the town and its counts, for tests/happen.js
+//   const { happenings } = require("./happen.js")    the town and its counts, for tests/checks/happen.js
 const model = require("./model.js");
 
 // A test town of a seed: the model's names, its sim, people, knowers(happening), run(days, each).

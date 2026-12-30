@@ -1,5 +1,5 @@
 // Quests broken on purpose, each a good one of this folder with one thing changed, and what the checker must say
-// (Qdl.md, "Mistakes the checker catches"). tools/test.js runs them.
+// (Qdl.md, "Mistakes the checker catches"). tests/checks/qdl.js runs them.
 const TWIST = `  twist when deal hired, beast dead {
     true "The beast wears a collar. Someone keeps it."
     open "Who, and why that matters to this player."

@@ -1,6 +1,6 @@
 # wn4: joining community's sim to vox (hh plan, 26 Dec 2026)
 
-Ken: "jp1-jp5 go, jd1-jd5 as recommended" (26 Dec 2026). **Community's side built** (game/simDoor.js, tools/serve.js; `node tests/simDoor.js`); vox's side was ordered 27 Dec 2026, switched off until Ken says. The door's final shape is in "vox needs.md", 2026-12-26 and 2026-12-27 (jn1-jn4: who and where the traveller is, what is real of what was promised, `give`, and the places of an Area).
+Ken: "jp1-jp5 go, jd1-jd5 as recommended" (26 Dec 2026). **Community's side built** (game/simDoor.js, tools/serve.js; `check:simDoor`); vox's side was ordered 27 Dec 2026, switched off until Ken says. The door's final shape is in "vox needs.md", 2026-12-26 and 2026-12-27 (jn1-jn4: who and where the traveller is, what is real of what was promised, `give`, and the places of an Area).
 
 ## What exists
 - **vox's seam** (`vox/js/sim.js`): the only door to the sim. It asks `area`, `staged`, `residents`, `fate`, `whereIs` and tells `travel`, `fight … kill`, `take`, `drop`, as caller `game`, and checks each record whole. Today it talks to a hand-written stand-in (`js/simWorld.js`). Its questions answer at once (vox's note: at the join, an area's records are fetched before it's built).

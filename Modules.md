@@ -101,7 +101,7 @@ It doesn't know there is a page, an AI, or a vox.
 - **The host:** `game/questHost.js`, for our talk page. It can't show scenes or hooks yet, nor words an `on` says, and refuses a quest that has them. vox will need a host of its own.
 - **4:** a draft, 28 Dec 2026, joined to nothing (`wgl/`, its README; [what it found](status.html?md=reports/2026-12-28-wgl.md)). vox's door for what community promises already works by contract, and `make` would be one more call through it.
 
-`node tools/arch.js` checks what a machine can of this page: who may use whom, no circles, one list of the sim's files, no file too long, nothing dead.
+`node tools/arch.js` checks what a machine can of this page: who may use whom, no circles, one list of the sim's files, no file asked for that isn't there, no file too long, nothing dead.
 
 ## Who may use whom
 

@@ -1,4 +1,4 @@
-// The verbs (sim/verbs.js), tried one after another on one town (tests/verbs/run.js): what changes a life: feelings, minds, jobs, offices, marriages, homes, habits, guilds.
+// The verbs (sim/verbs.js), tried one after another on one town (tests/checks/verbs.js): what changes a life: feelings, minds, jobs, offices, marriages, homes, habits, guilds.
 module.exports = function ({ context, sim, world, w, check, refuses, come, settlement, test }) {
     const { Canon, JobTypeHash, Routine } = context;
     // The deeds a quest may need (QuestTypes.deeds): a feeling, a mind, a job, an office, a marriage, a home.
