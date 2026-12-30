@@ -2,7 +2,7 @@
 
 [Status](status.html) · [Influence](status.html?md=Influence.md) · [Clean-up plan](status.html?md=plan-cleanup.md) · [What the AI is sent](status.html?md=Talk%20Prompt.md)
 
-Ken, 28 Dec 2026: "Think of this hierarchy: how I feel, how my family feels, how my associates feel, how my community feels, how my species feels; all tinted by who I am, what I know, my culture's norms, and the pressures, if any, of the current situation." **A plan only: nothing is built.** It is built after the clean-up is swapped in, and is written against the clean-up's files. The decisions are at the end.
+Ken, 28 Dec 2026: "Think of this hierarchy: how I feel, how my family feels, how my associates feel, how my community feels, how my species feels; all tinted by who I am, what I know, my culture's norms, and the pressures, if any, of the current situation." **A plan only: nothing is built.** Its part on sanctions waits for [the ladder of permits](status.html?md=Permits.md), which Ken is designing. It is built after the rebuild (plan-rebuild.md), and speaks of "the town" where it must be any settlement: to be put right before it's built.
 
 **In short**
 - **Nobody gets a new number.** Each person already keeps one feeling about PLAYER, -10 to 10. How a family or a town feels is worked out from its people's feelings whenever it's asked. Nothing is stored, so nothing goes stale.
@@ -96,7 +96,7 @@ Each group's feeling is the average of those in it who have any feeling about PL
 
 ## Questions for Ken
 
-fs2. What should killing someone do to how people feel about PLAYER?
+~~fs2. What should killing someone do to how people feel about PLAYER?~~ answered 28 Dec: they lose what they felt for the dead (as recommended)
    Recommend: They lose what they felt for the dead
    Choices: Nothing, as now
    Why: Today a killing changes nobody's feelings. People hear of it, but the widow still feels 0 about PLAYER until they talk. So without this, almost nothing would ever bring a sanction.
@@ -105,7 +105,7 @@ fs2. What should killing someone do to how people feel about PLAYER?
    - **Why I like it:** it needs no table of guesses. The feelings are there already, and the 5 is your own mark for a fight.
    - **In play:** kill a villager, and the town stops coming to you with its troubles until you mend it.
 
-fs4. Under a sanction, can PLAYER still do the quest?
+~~fs4. Under a sanction, can PLAYER still do the quest?~~ answered 28 Dec: yes, if PLAYER brings it up (as recommended). And: "I was considering making a number of different kinds of sanctions", a ladder of permits, designed in [Permits](status.html?md=Permits.md)
    Recommend: Yes, if PLAYER brings it up
    Choices: No, not until the sanction lifts
    Why: You said a person shouldn't start with their quest while PLAYER is under a sanction. This is about what happens if PLAYER asks.

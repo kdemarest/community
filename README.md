@@ -5,6 +5,7 @@ A town simulation: families, homes, jobs, needs, minds and what people know, and
 - **Play:** `node tools/serve.js start`, then `http://localhost:8091/talk.html`. Bori's quest is at `/bori/talk.html`, the black well at `/blackWell/talk.html`.
 - **Watch the town:** `http://localhost:8091/`. It only watches; `?seed=N` shows another town.
 - **What each part is, and what it may use:** `Modules.md`. Every file's own header says how it works and how it is called.
+- **Being designed with Ken, in a chat of its own:** the ladder of permits, what a community lets PLAYER do. Start from `Permits.md`: his words, the Flogue original, what to talk through. Keep his decisions there.
 - **The designs:** `Qdl.md` and `Wgl.md` (quests), `Virtues.md` (what makes one good), `NPC Minds.md`, `Generation.md`, `Staging.md`, `Join.md` (vox's door), `vox needs.md`. `Plan.md`, `Quests.md` and `REVIEW.md` tell how it came to be, and name files that have since moved.
 
 ## The folders

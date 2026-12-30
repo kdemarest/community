@@ -25,7 +25,8 @@
 //   GET  /api/idle                 answers once nothing set going by talk is left to do (a test waits on it)
 //   GET  /api/sim/game, POST /api/sim/ask, /api/sim/tell     vox's door (Join.md), open to vox's page too (its server, port 8093)
 //   GET  /api/report               Go's pin for community (lens/bridge/pins.json): { line, problems }, from progress.json
-//   GET  /api/progress             progress.json, with each job's open questions for Ken (tools/progress.js); /api/questions?file=  { page } to answer them on
+//   GET  /api/progress             progress.json, with each job's open questions for Ken (tools/progress.js); /api/questions?file=  { page } to answer
+//        them on; /api/paper?file=  { text } of a note; POST /api/open-chat { item, whose } brings a job's chat to the front in Lens. These and /api/report take ?project=, a folder beside this one with a progress.json of its own
 //   GET  /api/lens-link?url=       Open in Lens, with the Community folder's Claude (lens/link.js): { link }
 // The game is saved as it changes. The log and the pid file are in ~/.cache/community/.
 const fs = require("fs");
@@ -38,7 +39,7 @@ const { Game, MODELS, FILES } = require("../game/game.js");
 const { PLAYABLE } = require("../game/questParts.js");
 const { SimDoor } = require("../game/simDoor.js");
 const fake = require("./fakeModels.js");
-const { progress, questionsAt, report } = require("./progress.js");
+const { openChat, paper, progress, questionsAt, report } = require("./progress.js");
 
 const argv = process.argv.slice(2), command = argv[0];
 const valueOf = name => { const i = argv.indexOf(name); if (i >= 0 && !argv[i + 1]) throw new Error(`serve: ${name} needs a value`); return i < 0 ? null : argv[i + 1]; };
@@ -94,9 +95,10 @@ function serve() {
             return k;
         },
         "/api/sim/game": (q, g) => SimDoor(g()).now(),
-        "/api/report": report,
-        "/api/progress": progress,
-        "/api/questions": q => ({ page: questionsAt(q.file) }),
+        "/api/report": q => report(q.project),
+        "/api/progress": q => progress(q.project),
+        "/api/questions": q => ({ page: questionsAt(q.project, q.file) }),
+        "/api/paper": q => ({ text: paper(q.project, q.file) }),
         "/api/lens-link": q => ({ link: require(path.join(ROOT, "..", "lens", "link.js")).openLink("Community", q.url) })
     };
     const POST = {
@@ -106,6 +108,7 @@ function serve() {
         "/api/undo": (q, g) => g().undo(q.person, { reason: q.reason || null, talk: q.talk, said: q.said }), // a reason is Ken's to give or not
         "/api/note": (q, g) => g().note(q.text, q.person || null, q.talk || null), // on the menu, with no one
         "/api/command": (q, g) => g().command(q.line),
+        "/api/open-chat": q => openChat(q.project, q.item, q.whose),
         async "/api/chose"(q, g) { const a = await g().tap(q.person, q.talk, q.name, q.answer); return { ...a, keeping: keep(a.keeping) }; },
         async "/api/newgame"(q, g, quest) {
             const old = games.get(quest);

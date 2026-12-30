@@ -40,13 +40,15 @@ function render(md) {
 	return html;
 }
 // ?md=<file>: another of community's notes shown the same way (a plan, Join.md), else status.md.
-let file = new URLSearchParams( location.search ).get( 'md' ) || 'status.md';
+// &project=<folder>: a note of another project's, whose list progress.html shows; its links to its own notes stay in it.
+let asked = new URLSearchParams( location.search ), project = asked.get( 'project' ), file = asked.get( 'md' ) || 'status.md';
+if( project ) { let plain = inline; inline = s => plain( s ).replace( /href="(?:status\.html\?md=)?([^":?#]+\.md)"/g, ( all, md ) => 'href="status.html?project='+encodeURIComponent( project )+'&md='+md+'"' ); }
 document.title = file == 'status.md' ? document.title : 'community: '+file;
 async function load() {
 	try {
-		let r = await fetch( file+'?'+Date.now() );
-		if( !r.ok ) throw new Error( file+': '+r.status+' '+r.statusText+' (community/'+file+', served by tools/serve.js)' );
-		document.getElementById('out').innerHTML = render( await r.text() );
+		let r = await fetch( project ? 'api/paper?'+new URLSearchParams( { project, file } ) : file+'?'+Date.now() );
+		if( !r.ok ) throw new Error( file+': '+r.status+' '+r.statusText+' ('+( project ? await r.text() : 'community/'+file )+', served by tools/serve.js)' );
+		document.getElementById('out').innerHTML = render( project ? ( await r.json() ).text : await r.text() );
 		document.getElementById('err').textContent = '';
 	} catch( e ) { document.getElementById('err').textContent = 'Could not load the status: '+e.message; }
 }

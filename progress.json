@@ -1,36 +1,18 @@
 {
-  "about": "The one home of what Community is working on, in order, shown by progress.html (Ken, 28 Dec 2026; the standard is in dev/CLAUDE.md, \"Work lists\"). Kept by community's Claude, changed as each step changes. state: done (checked by someone other than its builder, or by Ken), now, checking (built, not yet proven), ken (waits for him), next. A job's order is its place in this list. plan: its hh, a file here; null when it has none yet; left out for what isn't building (a page with questions for Ken). page: something else to open. questions: the file its questions for Ken are in; the open ones are read from there (tools/progress.js), never written here. steps: in order, each with a state of its own. problems: what is broken now, a line each: Go shows a red dot for them.",
-  "updated": "2026-12-28 10:04",
-  "problems": [],
+  "title": "Community",
+  "about": "The one home of what Community is working on, in order, shown by progress.html under this title (Ken, 28 Dec 2026; the standard is in dev/CLAUDE.md, \"Work lists\"). Kept by community's Claude, changed as each step changes. state: done (checked by someone other than its builder, or by Ken), now, checking (built, not yet proven), ken (waits for him), next. A job's order is its place in this list. plan: its hh, a file here; null when it has none yet; left out for what isn't building (a page with questions for Ken). page: something else to open. questions: the file its questions for Ken are in; the open ones are read from there (tools/progress.js), never written here. steps: in order, each with a state of its own. problems: what is broken now, a line each: Go shows a red dot for them. you: what Ken is to do, when he is waited on for a deed and not an answer. papers: other pages to open, at the foot. item: a job's own number, which never changes. group: the larger work it is part of. brief: what whoever does it needs beyond its plan. chat, checker: the Lens chats doing and checking it, { name, id } (dev/tools/startJob.js writes them). keeper: the chat that keeps this list and answers their questions.",
+  "keeper": "lens-community-2",
+  "updated": "2026-12-29 22:58",
+  "problems": [
+    "Our catalog of what the game can do is out of date, and the world language's draft fails its test: Vox renamed its creatures today, and is still changing them.",
+    "The test of what PLAYER can do fails, live as well as in the copy: Vox has changed since, and what lies around PLAYER now reads \"in a crypt\".",
+    "If two men marry, the live game stops with an error (tried, 28 Dec). Mended in job 1's copy, not live yet."
+  ],
   "jobs": [
-    {
-      "title": "\"Largo\" becomes \"hub\" in the code",
-      "why": "One word in both projects, yours.",
-      "state": "now",
-      "plan": null,
-      "steps": [
-        {
-          "title": "Community's side",
-          "state": "done"
-        },
-        {
-          "title": "Vox's side",
-          "state": "done"
-        },
-        {
-          "title": "Vox checks the two against each other",
-          "state": "done"
-        },
-        {
-          "title": "Commit, when you say so",
-          "state": "now"
-        }
-      ]
-    },
     {
       "title": "The quest language's gaps",
       "why": "PLAYER can hand things over and pay, quests notice every act, and what a quest changes lasts.",
-      "state": "now",
+      "state": "checking",
       "plan": "plan-qdl-gaps.md",
       "steps": [
         {
@@ -42,62 +24,239 @@
           "state": "done"
         },
         {
-          "title": "A second Claude checks it: ten faults found",
+          "title": "First check: ten faults",
           "state": "done"
         },
         {
           "title": "Mend all ten",
-          "state": "now"
+          "state": "done"
         },
         {
-          "title": "The same Claude checks it again",
+          "title": "Fewer acts: moves to, lives with, works as",
+          "state": "done"
+        },
+        {
+          "title": "The page tested again",
+          "state": "done"
+        },
+        {
+          "title": "Second check: six faults",
+          "state": "done"
+        },
+        {
+          "title": "Mend all six",
+          "state": "done"
+        },
+        {
+          "title": "Third check",
           "state": "next"
         },
         {
           "title": "Go live, with Vox",
           "state": "next"
-        },
-        {
-          "title": "Commit",
-          "state": "next"
         }
-      ]
+      ],
+      "item": 1,
+      "brief": "Built in dev/community-gaps, by lens-community-8 last; go on in that copy, not live. The second check's six faults are mended, and three more found on the way: community-gaps/reports/2026-12-28-qdl-gaps.md, m1 to m9, says how each was checked and what wasn't. For the third check: read the code before that report. It goes live only when checked again and when lens-community-2 says so. Ken's words of 28 Dec, 15:09 and 15:10, that quests should have full access to the game's verbs, acts and things, came by lens-aitasks-74 (vox/plan-questions.md, \"Ken's test of it\"): not taken up in this job, for lens-community-2 to place.",
+      "chat": {
+        "name": "lens-community-8",
+        "id": "s136"
+      },
+      "checker": {
+        "name": "lens-community-9",
+        "id": "s161"
+      }
     },
     {
-      "title": "The rebuild, to your architecture law",
-      "why": "Every settlement equal, one home for every fact, all data in data files. Food, stores and morale go.",
+      "title": "The ladder of permits",
+      "why": "Attacked on sight, then trade, then entry, then better prices: what a community lets you do, apart from how it feels.",
       "state": "now",
-      "plan": "plan-rebuild.md",
+      "plan": null,
+      "page": "status.html?md=Permits.md",
       "steps": [
         {
-          "title": "An outside check of the code",
+          "title": "Your original found, in the Flogue design document",
           "state": "done"
         },
         {
-          "title": "First plan: wrong, it still had a main town",
-          "state": "done"
-        },
-        {
-          "title": "New plan: no main town, only settlements in Areas",
+          "title": "Design it with you, in a chat of its own",
           "state": "now"
         },
         {
-          "title": "Take out food, stores, needs and morale",
+          "title": "Plan",
           "state": "next"
         },
         {
-          "title": "Your answers",
-          "state": "next"
-        },
-        {
-          "title": "Build, in goes, each checked by a second Claude",
-          "state": "next"
-        },
-        {
-          "title": "A new outside check of everything",
+          "title": "Build, after the rebuild",
           "state": "next"
         }
-      ]
+      ],
+      "item": 19,
+      "chat": {
+        "name": "lens-community-5",
+        "id": "s129"
+      }
+    },
+    {
+      "item": 2,
+      "title": "Food, stores, needs and morale out",
+      "why": "Your order.",
+      "state": "next",
+      "group": "The rebuild, first go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s1 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 3,
+      "title": "A settlement is a row of data",
+      "why": "Your order. Any of them is built by the same code.",
+      "state": "next",
+      "group": "The rebuild, first go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s2 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 4,
+      "title": "What one settlement has, all have",
+      "why": "Your order. Visitors, hirelings, news, happenings, offices, followers.",
+      "state": "next",
+      "group": "The rebuild, first go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s3 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 5,
+      "title": "No main town in quests, talk or words",
+      "why": "Your order. The proof: start in two different settlements, and leave one for good.",
+      "state": "next",
+      "group": "The rebuild, first go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s4 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 6,
+      "title": "The checking tool sees more",
+      "why": "So these faults can't come back.",
+      "state": "ken",
+      "group": "The rebuild, second go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s5 of plan-rebuild.md.",
+      "steps": [],
+      "questions": "plan-rebuild.md"
+    },
+    {
+      "item": 7,
+      "title": "One door for all data",
+      "why": "Read once, checked once, refused by name.",
+      "state": "next",
+      "group": "The rebuild, second go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s6 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 8,
+      "title": "Jobs, workplaces and days as data",
+      "why": "A job is in nine places today. Then it's one row.",
+      "state": "next",
+      "group": "The rebuild, second go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s7 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 9,
+      "title": "Minds, happenings and visitors as data",
+      "why": "So you can change them without code.",
+      "state": "next",
+      "group": "The rebuild, second go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s8 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 10,
+      "title": "The written world, and what AIs are told, as data",
+      "why": "And the texts, in files you can read.",
+      "state": "next",
+      "group": "The rebuild, second go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s9 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 11,
+      "title": "What happened is told once",
+      "why": "To everyone who should hear of it.",
+      "state": "next",
+      "group": "The rebuild, third go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s10 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 12,
+      "title": "Things and places",
+      "why": "The tome is just a thing. Nobody sells you an AK-47.",
+      "state": "next",
+      "group": "The rebuild, third go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s11 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 13,
+      "title": "People",
+      "why": "One owner for a life: home, work, office, guild, where they are.",
+      "state": "next",
+      "group": "The rebuild, third go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s12 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 14,
+      "title": "The sim gives back what isn't its own",
+      "why": "The quest, the game, and the AI's words.",
+      "state": "next",
+      "group": "The rebuild, third go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s13 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 15,
+      "title": "Verbs, talk and the game",
+      "why": "Every verb's work is one call.",
+      "state": "next",
+      "group": "The rebuild, fourth go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s14 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 16,
+      "title": "The two languages",
+      "why": "Everything a text says is used or refused.",
+      "state": "next",
+      "group": "The rebuild, fourth go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s15 of plan-rebuild.md.",
+      "steps": []
+    },
+    {
+      "item": 17,
+      "title": "A new outside check of everything",
+      "why": "By someone who took no part.",
+      "state": "next",
+      "group": "The rebuild, fourth go",
+      "plan": "plan-rebuild.md",
+      "brief": "Step s16 of plan-rebuild.md.",
+      "steps": []
     },
     {
       "title": "The Wrong One, written again",
@@ -105,14 +264,14 @@
       "state": "next",
       "plan": null,
       "page": "pitch8.html",
-      "steps": []
+      "steps": [],
+      "item": 18
     },
     {
       "title": "How family, settlement and species feel about PLAYER",
       "why": "And who has you under sanction.",
-      "state": "ken",
+      "state": "next",
       "plan": "plan-standing.md",
-      "questions": "plan-standing.md",
       "steps": [
         {
           "title": "Plan",
@@ -120,13 +279,18 @@
         },
         {
           "title": "Your answers",
-          "state": "ken"
+          "state": "done"
+        },
+        {
+          "title": "The ladder of permits, first",
+          "state": "next"
         },
         {
           "title": "Build, after the rebuild",
           "state": "next"
         }
-      ]
+      ],
+      "item": 20
     },
     {
       "title": "Who fits each part of a quest",
@@ -134,14 +298,16 @@
       "state": "ken",
       "plan": null,
       "questions": "plan-qdl-gaps.md",
-      "steps": []
+      "steps": [],
+      "item": 21
     },
     {
       "title": "New creatures from quests",
       "why": "Ours is built. Vox takes them in after its own clean-up.",
       "state": "next",
       "plan": "plan-new-creatures.md",
-      "steps": []
+      "steps": [],
+      "item": 22
     },
     {
       "title": "One world with Vox",
@@ -149,7 +315,8 @@
       "state": "next",
       "plan": null,
       "page": "status.html?md=Join.md",
-      "steps": []
+      "steps": [],
+      "item": 23
     },
     {
       "title": "The world language, for real",
@@ -170,14 +337,16 @@
           "title": "Build",
           "state": "next"
         }
-      ]
+      ],
+      "item": 24
     },
     {
       "title": "Quests from anything",
       "why": "Even a rock can give you a quest.",
       "state": "next",
       "plan": null,
-      "steps": []
+      "steps": [],
+      "item": 25
     },
     {
       "title": "Legacies, explained",
@@ -185,7 +354,8 @@
       "state": "ken",
       "page": "status.html?md=Legacies.md",
       "questions": "Legacies.md",
-      "steps": []
+      "steps": [],
+      "item": 26
     },
     {
       "title": "What the game can do",
@@ -193,10 +363,14 @@
       "state": "ken",
       "page": "status.html?md=Game%20Catalog.md",
       "questions": "Game Catalog.md",
-      "steps": []
+      "steps": [],
+      "item": 27
     }
   ],
   "done": [
+    {
+      "title": "\"Largo\" is \"hub\" in the code of both projects, checked by Vox"
+    },
     {
       "title": "An outside check of Community's code",
       "page": "status.html?md=reports/2026-12-28-audit.md"
@@ -215,6 +389,12 @@
     {
       "title": "Every old quest tried in the quest language (a second Claude ran them; its list of gaps is unchecked)",
       "page": "status.html?md=QDL%20Shortcomings.md"
+    }
+  ],
+  "papers": [
+    {
+      "title": "What has been built, and its papers",
+      "page": "status.html"
     }
   ]
 }
